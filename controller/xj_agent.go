@@ -1,0 +1,621 @@
+package controller
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/gin-gonic/gin"
+)
+
+const xjAgentArtifactRoot = "/opt/xingji/agent_artifacts"
+
+type xjAgentStep struct {
+	Index            int      `json:"index"`
+	Model            string   `json:"model,omitempty"`
+	Thought          string   `json:"thought"`
+	Action           string   `json:"action"`
+	Input            string   `json:"input"`
+	Output           string   `json:"output"`
+	DurationMs       int64    `json:"duration_ms"`
+	PromptTokens     int      `json:"prompt_tokens,omitempty"`
+	CompletionTokens int      `json:"completion_tokens,omitempty"`
+	CachedTokens     int      `json:"cached_tokens,omitempty"`
+	Images           []string `json:"images,omitempty"` // read_image 产生的图片引用（artifact:xxx / workspace:xxx），上下文构建时转成 image_url
+	At               int64    `json:"at"`
+}
+
+type xjAgentArtifact struct {
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+	Step int    `json:"step"`
+}
+
+func xjTaskArtifacts(id int) []xjAgentArtifact {
+	dir := filepath.Join(xjAgentArtifactRoot, strconv.Itoa(id))
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return []xjAgentArtifact{}
+	}
+	out := make([]xjAgentArtifact, 0, len(entries))
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		out = append(out, xjAgentArtifact{Name: e.Name(), Size: info.Size()})
+	}
+	return out
+}
+
+func xjTaskDTO(t *model.XjAgentTask, withSteps bool) gin.H {
+	steps := []xjAgentStep{}
+	if t.StepsJson != "" {
+		_ = json.Unmarshal([]byte(t.StepsJson), &steps)
+	}
+	arts := []xjAgentArtifact{}
+	if t.ArtifactsJson != "" {
+		_ = json.Unmarshal([]byte(t.ArtifactsJson), &arts)
+	}
+	diskArts := xjTaskArtifacts(t.Id)
+	if len(arts) == 0 {
+		arts = diskArts
+	} else if len(diskArts) > 0 {
+		// 产物被恢复/覆盖后磁盘大小会变化，DTO 以磁盘实际大小为准。
+		sizes := make(map[string]int64, len(diskArts))
+		for _, a := range diskArts {
+			sizes[a.Name] = a.Size
+		}
+		for i := range arts {
+			if sz, ok := sizes[arts[i].Name]; ok {
+				arts[i].Size = sz
+			}
+		}
+	}
+	plan := xjAgentParsePlanItems(t.PlanJson)
+	h := gin.H{
+		"id":              t.Id,
+		"title":           t.Title,
+		"prompt":          t.Prompt,
+		"model":           t.Model,
+		"group":           t.Group,
+		"project_id":      t.ProjectId,
+		"branch":          t.Branch,
+		"base_branch":     t.BaseBranch,
+		"merge_status":    t.MergeStatus,
+		"merged_at":       t.MergedAt,
+		"merge_commit":    t.MergeCommit,
+		"route":           xjAgentParseRoute(t.RouteJson),
+		"permission_mode": xjAgentTaskPermissionMode(t),
+		"status":          t.Status,
+		"result":          t.Result,
+		"error":           t.Error,
+		"artifacts":       arts,
+		"step_count":      t.StepCount,
+		"cost_quota":      t.CostQuota,
+		"max_steps":       t.MaxSteps,
+		"max_cost_quota":  t.MaxCostQuota,
+		"priority":        t.Priority,
+		"queue_weight":    t.QueueWeight,
+		"resume_count":    t.ResumeCount,
+		"followups":       xjAgentFollowupPrompts(t.Prompt),
+		"attachments":     xjAgentAttachmentMetaDTO(xjAgentTaskAttachments(t)),
+		"granted_tools":   xjAgentTaskGrantedTools(t),
+		"plan":            plan,
+		"can_resume":      xjAgentTaskCanResume(t),
+		"can_followup":    xjAgentTaskCanFollowup(t),
+		"trace":           xjAgentTraceSummary(t, steps),
+		"created_at":      t.CreatedAt,
+		"updated_at":      t.UpdatedAt,
+		"started_at":      t.StartedAt,
+		"finished_at":     t.FinishedAt,
+	}
+	h["trusted_hooks_digest"] = t.TrustedHooksDigest
+	h["user_id"] = t.UserId
+	if creator, _ := xjAgentUserDisplayName(t.UserId); creator != "" {
+		h["creator_name"] = creator
+	}
+	if t.ProjectId > 0 {
+		if p, _ := model.GetXjAgentProjectById(t.ProjectId); p != nil {
+			h["project_name"] = p.Name
+			h["project_team_id"] = p.TeamId
+		}
+	}
+	if withSteps {
+		h["steps"] = steps
+		if subs := model.ListXjAgentSubtasks(t.Id); len(subs) > 0 {
+			out := make([]map[string]any, 0, len(subs))
+			for _, sub := range subs {
+				if sub == nil {
+					continue
+				}
+				subSteps := []xjAgentStep{}
+				if sub.StepsJson != "" {
+					_ = json.Unmarshal([]byte(sub.StepsJson), &subSteps)
+				}
+				files := []string{}
+				if sub.FilesJson != "" {
+					_ = json.Unmarshal([]byte(sub.FilesJson), &files)
+				}
+				conflicts := []string{}
+				if sub.ConflictsJson != "" {
+					_ = json.Unmarshal([]byte(sub.ConflictsJson), &conflicts)
+				}
+				role := sub.Role
+				if role == "" {
+					role = "general"
+				}
+				out = append(out, map[string]any{
+					"id":            sub.Id,
+					"prompt":        sub.Prompt,
+					"role":          role,
+					"role_label":    xjAgentSubagentRoleLabel(role),
+					"mode":          sub.Mode,
+					"status":        sub.Status,
+					"result":        sub.Result,
+					"error":         sub.Error,
+					"step_count":    sub.StepCount,
+					"steps":         subSteps,
+					"isolated":      sub.Isolated,
+					"background":    sub.Background,
+					"workflow":      sub.Workflow,
+					"phase":         sub.Phase,
+					"changed_files": sub.ChangedFiles,
+					"files":         files,
+					"conflicts":     conflicts,
+					"duration_ms":   sub.DurationMs,
+					"created_at":    sub.CreatedAt,
+					"finished_at":   sub.FinishedAt,
+				})
+			}
+			h["subtasks"] = out
+		}
+	}
+	if t.Status == "waiting_approval" {
+		if pa := xjAgentPendingApprovalFromTask(t); pa != nil {
+			h["pending_approval"] = xjAgentPendingApprovalDTO(pa)
+		}
+	}
+	if ws, ok := xjAgentTaskWorkspace(t); ok {
+		if hooks, digest, events, err := xjAgentProjectHooks(ws); err == nil && digest != "" {
+			h["project_hooks"] = map[string]any{
+				"digest":  digest,
+				"count":   len(hooks),
+				"events":  events,
+				"trusted": xjAgentProjectHooksTrusted(digest, t.TrustedHooksDigest),
+			}
+		}
+	}
+	return h
+}
+
+// XjAgentPreview 执行前评估：预计步骤、费用、工具和余额，需用户确认后才创建任务。
+func XjAgentPreview(c *gin.Context) {
+	userId := c.GetInt("id")
+	if userId == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{"success": false, "message": "请先登录"})
+		return
+	}
+	var req struct {
+		Prompt string `json:"prompt"`
+		Model  string `json:"model"`
+		Group  string `json:"group"`
+	}
+	if err := xjAgentBindJSONLimited(c, &req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": xjAgentBindErrorMessage(err)})
+		return
+	}
+	req.Prompt = strings.TrimSpace(req.Prompt)
+	req.Model = strings.TrimSpace(req.Model)
+	req.Group = strings.TrimSpace(req.Group)
+	if req.Prompt == "" || utf8.RuneCountInString(req.Prompt) > 4000 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "任务描述不能为空，且不超过 4000 字"})
+		return
+	}
+	provider, _ := model.GetXjAgentProvider(userId)
+	if provider != nil {
+		if req.Model == "" {
+			req.Model = strings.TrimSpace(provider.Model)
+		}
+		if req.Model == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "还没有选择模型，请先在模型接入中识别并选择模型"})
+			return
+		}
+		est := &xjAgentEstimateData{
+			Free: false, Byok: true, EstSteps: 8, MaxSteps: xjAgentPaidMaxSteps,
+			Tools:      xjAgentModeAllowedToolNames(xjAgentModeBuild),
+			Note:       "使用你自行配置的中转接口和 API Key 执行；实际费用由该中转站按 tokens 结算，与星际站内余额无关。",
+			BalanceCNY: 0, EnoughBalance: true,
+		}
+		c.JSON(http.StatusOK, gin.H{"success": true, "data": est})
+		return
+	}
+	if req.Model == "" || req.Group == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "请先选择执行任务的模型"})
+		return
+	}
+	est, err := xjAgentEstimateInfo(req.Prompt, req.Model, req.Group)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	if est.Free {
+		if msg, blocked := xjAgentFreeModelBlocked(req.Model); blocked {
+			c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": msg})
+			return
+		}
+	}
+	q, _ := model.GetUserQuota(userId, true)
+	balanceCNY := float64(q) / xjAgentQuotaPerCNY
+	estQuota := int64(math.Ceil(est.EstCostCNY * xjAgentQuotaPerCNY))
+	enough := est.Free || int64(q) >= estQuota
+	est.BalanceCNY = math.Round(balanceCNY*100) / 100
+	est.EnoughBalance = enough
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": est})
+}
+
+// XjAgentCreateTask 创建 Agent 任务（需确认并提供金额上限；进入队列由独立 worker 执行）。
+func XjAgentCreateTask(c *gin.Context) {
+	userId := c.GetInt("id")
+	if userId == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{"success": false, "message": "请先登录"})
+		return
+	}
+	var req struct {
+		Prompt         string              `json:"prompt"`
+		Model          string              `json:"model"`
+		Group          string              `json:"group"`
+		PermissionMode string              `json:"permission_mode"`
+		Title          string              `json:"title"`
+		Confirmed      bool                `json:"confirmed"`
+		MaxCost        float64             `json:"max_cost"`
+		ProjectId      int                 `json:"project_id"`
+		Branch         string              `json:"branch"`
+		Attachments    []xjAgentAttachment `json:"attachments"`
+	}
+	if err := xjAgentBindJSONLimited(c, &req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": xjAgentBindErrorMessage(err)})
+		return
+	}
+	req.Prompt = strings.TrimSpace(req.Prompt)
+	req.Model = strings.TrimSpace(req.Model)
+	req.Group = strings.TrimSpace(req.Group)
+	atts, attErr := xjAgentSanitizeAttachments(req.Attachments, 0)
+	if attErr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": attErr.Error()})
+		return
+	}
+	if req.Prompt == "" && len(atts) > 0 {
+		req.Prompt = "请阅读并处理我附带的文件"
+	}
+	if req.Prompt == "" || utf8.RuneCountInString(req.Prompt) > 4000 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "任务描述不能为空，且不超过 4000 字"})
+		return
+	}
+	provider, _ := model.GetXjAgentProvider(userId)
+	byok := provider != nil
+	if byok {
+		if req.Model == "" {
+			req.Model = strings.TrimSpace(provider.Model)
+		}
+		if req.Model == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "还没有选择模型，请先在模型接入中识别并选择模型"})
+			return
+		}
+		req.Group = "provider"
+	} else if req.Model == "" || req.Group == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "请先选择执行任务的模型"})
+		return
+	}
+	permissionMode, modeOK := xjAgentNormalizePermissionMode(req.PermissionMode)
+	if !modeOK {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "权限模式无效，可选 plan（只读分析）/ edit（文件编辑）/ build（完整执行）/ guarded（写操作与代码执行逐次审批）/ yolo（自动批准）"})
+		return
+	}
+	if !req.Confirmed {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "请先确认任务步骤、工具和费用上限"})
+		return
+	}
+	var est *xjAgentEstimateData
+	if byok {
+		est = &xjAgentEstimateData{Byok: true, MaxSteps: xjAgentPaidMaxSteps, EnoughBalance: true}
+	} else {
+		var eerr error
+		est, eerr = xjAgentEstimateInfo(req.Prompt, req.Model, req.Group)
+		if eerr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": eerr.Error()})
+			return
+		}
+	}
+	isFree := est.Free
+	if isFree && !byok {
+		if msg, blocked := xjAgentFreeModelBlocked(req.Model); blocked {
+			c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": msg})
+			return
+		}
+	}
+	maxCost := req.MaxCost
+	maxCostQuota := int64(0)
+	if !isFree && !byok {
+		if maxCost == 0 {
+			maxCost = xjAgentDefaultMaxCostCNY
+		}
+		if maxCost < 0.5 || maxCost > xjAgentMaxCostCNY {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "单任务金额上限需在 ¥0.5 到 ¥20 之间"})
+			return
+		}
+		maxCost = math.Round(maxCost*100) / 100
+		maxCostQuota = int64(math.Ceil(maxCost * xjAgentQuotaPerCNY))
+		q, _ := model.GetUserQuota(userId, true)
+		estQuota := int64(math.Ceil(est.EstCostCNY * xjAgentQuotaPerCNY))
+		if q <= 0 || int64(q) < estQuota {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "余额不足：本次任务预估约 ¥" + strconv.FormatFloat(est.EstCostCNY, 'f', 2, 64) + "，请先充值或换免费模型"})
+			return
+		}
+	}
+	var project *model.XjAgentProject
+	if req.ProjectId < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "项目参数无效"})
+		return
+	}
+	if req.ProjectId > 0 {
+		var projectRole string
+		project, projectRole = model.GetXjAgentProjectAccess(req.ProjectId, userId)
+		if project == nil || projectRole == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "项目不存在或无权访问"})
+			return
+		}
+		if model.XjAgentTeamRoleRank(projectRole) < 2 {
+			c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "只读成员不能在团队项目中创建任务"})
+			return
+		}
+		if !xjAgentProjectWorkspaceAlive(project) {
+			c.JSON(http.StatusConflict, gin.H{"success": false, "message": "项目工作区不存在或已丢失，请重新创建项目"})
+			return
+		}
+		if msg := xjAgentTeamQuotaBlocked(project); msg != "" {
+			c.JSON(http.StatusConflict, gin.H{"success": false, "message": msg})
+			return
+		}
+	} else if strings.TrimSpace(req.Branch) != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "未绑定项目时不能指定分支"})
+		return
+	}
+	title := strings.TrimSpace(req.Title)
+	if title == "" {
+		title = req.Prompt
+		if project != nil {
+			title = project.Name + "：" + req.Prompt
+		}
+	}
+	if utf8.RuneCountInString(title) > 40 {
+		title = string([]rune(title)[:40]) + "…"
+	}
+	attsRaw, _ := json.Marshal(atts)
+	now := common.GetTimestamp()
+	quotaBefore, _ := model.GetUserQuota(userId, true)
+	priority := 1
+	maxSteps := xjAgentPaidMaxSteps
+	if isFree {
+		priority = 0
+		maxSteps = xjAgentFreeMaxSteps
+	}
+	route := xjAgentResolveRoute(req.Model, req.Group, req.Prompt, est.EstSteps, isFree, byok)
+	task := &model.XjAgentTask{
+		UserId:          userId,
+		Title:           title,
+		Prompt:          req.Prompt,
+		Model:           req.Model,
+		Group:           req.Group,
+		RouteJson:       xjAgentRouteJSON(route),
+		ProjectId:       req.ProjectId,
+		PermissionMode:  permissionMode,
+		Status:          "queued",
+		StepsJson:       "[]",
+		AttachmentsJson: string(attsRaw),
+		QuotaBefore:     int64(quotaBefore),
+		QuotaAfter:      int64(quotaBefore),
+		MaxSteps:        maxSteps,
+		MaxCostQuota:    maxCostQuota,
+		Priority:        priority,
+		QueueWeight:     xjAgentQueueWeightInteractive,
+		Confirmed:       true,
+		CreatedAt:       now,
+		UpdatedAt:       now,
+		LastProgressAt:  now,
+	}
+	var setup *xjAgentBranchSetup
+	if project != nil {
+		xjAgentProjectBranchOpsMu.Lock()
+		var berr error
+		setup, berr = xjAgentSetupTaskBranch(project, req.Branch)
+		if berr != nil {
+			xjAgentProjectBranchOpsMu.Unlock()
+			var herr *xjAgentBranchHTTPError
+			if errors.As(berr, &herr) {
+				c.JSON(herr.Status, gin.H{"success": false, "message": herr.Message})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "准备工作分支失败：" + berr.Error()})
+			}
+			return
+		}
+		xjAgentApplyBranchFields(task, setup)
+	}
+	created, err := model.CreateXjAgentTaskWithActiveLimit(task, model.XjAgentMaxActiveTasksPerUser)
+	if project != nil {
+		xjAgentProjectBranchOpsMu.Unlock()
+	}
+	if err != nil {
+		if project != nil {
+			xjAgentCleanupPreparedBranch(project, setup)
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "任务创建失败：" + err.Error()})
+		return
+	}
+	if !created {
+		if project != nil {
+			xjAgentCleanupPreparedBranch(project, setup)
+		}
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": fmt.Sprintf("最多同时保留 %d 个 Agent 任务在排队或运行，请等其中一个结束或先停止一个", model.XjAgentMaxActiveTasksPerUser)})
+		return
+	}
+	if project != nil {
+		_ = model.UpdateXjAgentProjectById(project.Id, map[string]any{"last_task_at": now, "updated_at": now})
+		if project.TeamId > 0 {
+			xjAgentTeamAudit(c, project.TeamId, userId, "task.create", "task", task.Id, "在团队项目「"+project.Name+"」创建任务")
+		}
+	}
+	if !byok {
+		tok, terr := xjAgentCreateTaskToken(task)
+		if terr != nil {
+			_ = model.UpdateXjAgentTask(task.Id, map[string]any{
+				"status":      "failed",
+				"error":       "创建任务令牌失败",
+				"finished_at": now,
+				"updated_at":  now,
+			})
+			if project != nil && setup != nil && setup.Worktree != "" {
+				xjAgentCleanupPreparedBranch(project, setup)
+				_ = model.UpdateXjAgentTaskMergeFields(task.Id, map[string]any{"worktree": "", "merge_status": ""})
+			}
+			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "任务创建失败：无法创建任务令牌"})
+			return
+		}
+		_ = model.UpdateXjAgentTask(task.Id, map[string]any{"token_id": tok.Id})
+		task.TokenId = tok.Id
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjTaskDTO(task, true)})
+}
+
+// XjAgentListTasks 列出当前用户的 Agent 任务。
+func XjAgentListTasks(c *gin.Context) {
+	userId := c.GetInt("id")
+	list, err := model.ListXjAgentTasksAccessible(userId, 30)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "读取任务列表失败"})
+		return
+	}
+	items := make([]gin.H, 0, len(list))
+	for _, t := range list {
+		items = append(items, xjTaskDTO(t, false))
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{"tasks": items}})
+}
+
+// XjAgentGetTask 查看单个任务详情（含步骤明细）。
+func XjAgentGetTask(c *gin.Context) {
+	userId := c.GetInt("id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	t, err := model.GetXjAgentTask(id, userId)
+	if err != nil || t == nil {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "任务不存在"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjTaskDTO(t, true)})
+}
+
+// XjAgentStopTask 停止排队或运行中的 Agent 任务（只扣实际已发生的消耗）。
+func XjAgentStopTask(c *gin.Context) {
+	userId := c.GetInt("id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	t, err := model.GetXjAgentTask(id, userId)
+	if err != nil || t == nil {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "任务不存在"})
+		return
+	}
+	if !xjAgentCanWriteTask(t, userId) {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "只读成员不能停止任务"})
+		return
+	}
+	if t.Status == "queued" || t.Status == "running" || t.Status == "waiting_approval" {
+		xjAgentCancelLocal(id)
+		xjAgentCancelBackgroundSubtasks(id)
+		cost := t.CostQuota
+		if t.TokenId > 0 {
+			used := int64(0)
+			if tok, e := model.GetTokenById(t.TokenId); e == nil && tok != nil {
+				used = int64(tok.UsedQuota)
+			}
+			if logged := model.SumConsumeQuotaByTokenId(t.TokenId); logged > used {
+				used = logged
+			}
+			if used > cost {
+				cost = used
+			}
+		}
+		now := common.GetTimestamp()
+		ok, err := model.UpdateXjAgentTaskIfActiveAny(id, map[string]any{
+			"status":                "stopped",
+			"error":                 "已手动停止",
+			"cost_quota":            cost,
+			"finished_at":           now,
+			"updated_at":            now,
+			"worker_id":             "",
+			"lease_until":           0,
+			"pending_approval_json": "",
+		})
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "停止任务失败，请稍后重试"})
+			return
+		}
+		if ok {
+			if t.TokenId > 0 {
+				if tok, e := model.GetTokenById(t.TokenId); e == nil && tok != nil {
+					_ = tok.Delete()
+				}
+			}
+			t.Status = "stopped"
+			t.Error = "已手动停止"
+			t.CostQuota = cost
+			t.FinishedAt = now
+			t.PendingApprovalJson = ""
+			xjAgentEventPublish(id)
+			xjTraceEvent(id, "task_stopped", map[string]any{"by": "user", "step_count": t.StepCount}, 0)
+			xjAgentAuditTaskAction(c, t, "task.stop", "停止任务")
+			go xjAgentDispatchUserWebhooks(userId, id, "task.stopped", nil)
+		} else if fresh, e := model.GetXjAgentTask(id, userId); e == nil && fresh != nil {
+			// 任务在读取后已经被 worker 正常收尾，返回最新状态，不覆盖结果。
+			t = fresh
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjTaskDTO(t, true)})
+}
+
+// XjAgentDownloadArtifact 下载 Agent 产物文件。
+func XjAgentDownloadArtifact(c *gin.Context) {
+	userId := c.GetInt("id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	t, err := model.GetXjAgentTask(id, userId)
+	if err != nil || t == nil {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "任务不存在"})
+		return
+	}
+	name, nameErr := xjAgentArtifactValidName(c.Param("name"))
+	if nameErr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "文件名无效"})
+		return
+	}
+	full := filepath.Join(xjAgentArtifactRoot, strconv.Itoa(t.Id), name)
+	// Lstat 不跟随符号链接，只允许下载普通产物文件。
+	if st, err := os.Lstat(full); err != nil || !st.Mode().IsRegular() {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "文件不存在"})
+		return
+	}
+	c.FileAttachment(full, name)
+}
+
+// 兼容旧引用；时间统一取服务端时间戳。
+var _ = time.Now

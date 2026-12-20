@@ -1,0 +1,387 @@
+import {
+  BookOpen,
+  CalendarCheck,
+  Menu,
+  MessageSquare,
+  KeyRound,
+  Layers,
+  LogIn,
+  Plus,
+  Search,
+  Settings,
+  User,
+  Wallet,
+  X,
+} from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+
+import { Drawer, DrawerContent } from '@/components/ui/drawer'
+import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
+
+import { loadActive, loadConversations, saveActive } from '@/features/xj-chat/storage'
+import type { Conversation } from '@/features/xj-chat/types'
+
+export function XingjiMark({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg viewBox='0 0 24 24' className={className} aria-hidden='true' fill='currentColor'>
+      <path d='M12 2.8c.5 4.9 2.5 7.1 7.2 7.7v.9c-4.7.6-6.7 2.8-7.2 7.8h-.9c-.5-5-2.5-7.2-7.2-7.8v-.9c4.7-.6 6.7-2.8 7.2-7.7h.9z' />
+    </svg>
+  )
+}
+
+export type WorkspaceNavKey =
+  | 'home'
+  | 'chat'
+  | 'models'
+  | 'points'
+  | 'api'
+  | 'wallet'
+  | 'settings'
+  | 'doc'
+
+export const NAV_ITEMS: Array<{ key: WorkspaceNavKey; label: string; href: string; icon: typeof Layers }> = [
+  { key: 'chat', label: '对话', href: '/?view=chat', icon: MessageSquare },
+  { key: 'models', label: '模型广场', href: '/models', icon: Layers },
+  { key: 'points', label: '签到积分', href: '/points', icon: CalendarCheck },
+  { key: 'api', label: '接入中心', href: '/developer', icon: KeyRound },
+  { key: 'wallet', label: '钱包', href: '/wallet', icon: Wallet },
+  { key: 'doc', label: '文档', href: '/guide', icon: BookOpen },
+]
+
+const PATH_META: Array<{ prefix: string; key: WorkspaceNavKey; title: string }> = [
+  { prefix: '/models', key: 'models', title: '模型广场' },
+  { prefix: '/docs', key: 'doc', title: 'API 文档' },
+  { prefix: '/guide', key: 'doc', title: '新手指南' },
+  { prefix: '/limits', key: 'models', title: '免费模型' },
+  { prefix: '/tools', key: 'api', title: '工具箱' },
+  { prefix: '/developer', key: 'api', title: '接入中心' },
+  { prefix: '/wallet', key: 'wallet', title: '钱包' },
+  { prefix: '/settings', key: 'settings', title: '设置' },
+  { prefix: '/about', key: 'doc', title: '关于' },
+  { prefix: '/help', key: 'doc', title: '帮助' },
+  { prefix: '/status', key: 'doc', title: '服务状态' },
+  { prefix: '/support', key: 'doc', title: '工单' },
+  { prefix: '/points', key: 'points', title: '签到积分' },
+  { prefix: '/admin', key: 'settings', title: '管理' },
+]
+
+export function metaFromPath(pathname: string): { key: WorkspaceNavKey; title: string } {
+  const hit = PATH_META.find((m) => pathname === m.prefix || pathname.startsWith(`${m.prefix}/`))
+  return hit ? { key: hit.key, title: hit.title } : { key: 'chat', title: '星际' }
+}
+
+function useBalanceCNY() {
+  const user = useAuthStore((s) => s.auth.user)
+  const quota = Number(user?.quota || 0)
+  return { user, balance: ((quota / 500000) * 7.3).toFixed(2) }
+}
+
+function useSidebarConversations() {
+  const user = useAuthStore((s) => s.auth.user)
+  const [convs, setConvs] = useState<Conversation[]>([])
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const scope = user?.id ? `u${user.id}` : 'guest'
+  useEffect(() => {
+    const read = () => {
+      const list = loadConversations(scope)
+        .filter((c) => c.turns.length > 0)
+        .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt)
+        .slice(0, 8)
+      setConvs(list)
+      setActiveId(loadActive(scope))
+    }
+    read()
+    window.addEventListener('storage', read)
+    window.addEventListener('focus', read)
+    return () => {
+      window.removeEventListener('storage', read)
+      window.removeEventListener('focus', read)
+    }
+  }, [scope])
+  return { convs, activeId, scope }
+}
+
+type SidebarProps = {
+  active: WorkspaceNavKey
+  onNavigate?: () => void
+  closeButton?: boolean
+  onClose?: () => void
+  className?: string
+  /** 入口页只保留导航，不显示对话列表 */
+  compact?: boolean
+}
+
+export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, className, compact = false }: SidebarProps) {
+  const { user, balance } = useBalanceCNY()
+  const { convs, activeId, scope } = useSidebarConversations()
+  const [query, setQuery] = useState('')
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return q ? convs.filter((c) => c.title.toLowerCase().includes(q)) : convs
+  }, [convs, query])
+
+  const selectConv = (id: string) => {
+    saveActive(scope, id)
+    onNavigate?.()
+    window.location.href = '/?view=chat'
+  }
+
+  return (
+    <div className={cn('xjv-side', className)}>
+      <div className='xjv-side-brand'>
+        <a href='/' className='xjv-brand-link' onClick={onNavigate}>
+          <XingjiMark className='h-[21px] w-[21px]' />
+          <span>星际</span>
+        </a>
+        {closeButton ? (
+          <button type='button' onClick={onClose} className='xjv-icon-btn md:hidden' aria-label='关闭侧栏'>
+            <X className='h-4 w-4' />
+          </button>
+        ) : null}
+      </div>
+
+      {!compact && (
+        <>
+          <a href='/?view=chat&new=1' className='xjv-newchat' onClick={onNavigate}>
+            <Plus className='h-4 w-4' />
+            新对话
+          </a>
+          <div className='xjv-searchbox'>
+            <Search className='h-[15px] w-[15px]' />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder='搜索对话'
+              aria-label='搜索对话'
+            />
+          </div>
+        </>
+      )}
+
+      <div className='xjv-side-scroll' style={compact ? { display: 'none' } : undefined}>
+        <div className='xjv-side-label'>最近对话</div>
+        {shown.length === 0 ? (
+          <div className='xjv-side-empty'>还没有对话<br />从上面开始你的第一个问题</div>
+        ) : (
+          <div className='xjv-conv-list'>
+            {shown.map((c) => (
+              <button
+                key={c.id}
+                type='button'
+                className={cn('xjv-conv', c.id === activeId && active === 'chat' && 'on')}
+                onClick={() => selectConv(c.id)}
+                title={c.title}
+              >
+                <span>{c.title || '新对话'}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {compact && <div className='xjv-side-hint'>填好自己的中转 Key，模型和对话都在这里。</div>}
+      </div>
+
+      <nav className='xjv-nav' aria-label='站内导航'>
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon
+          return (
+            <a
+              key={item.key}
+              href={item.href}
+              onClick={onNavigate}
+              className={cn('xjv-nav-item', active === item.key && 'on')}
+            >
+              <Icon className='h-4 w-4' />
+              {item.label}
+            </a>
+          )
+        })}
+        {user ? (
+          <a
+            href='/settings/profile'
+            onClick={onNavigate}
+            className={cn('xjv-nav-item', active === 'settings' && 'on')}
+          >
+            <Settings className='h-4 w-4' />
+            设置
+          </a>
+        ) : null}
+      </nav>
+
+      <div className='xjv-side-bottom'>
+        <a href='/wallet' className='xjv-wallet-card' onClick={onNavigate}>
+          <span>
+            <small>钱包余额</small>
+            <b>{user ? `¥${balance}` : '登录后查看'}</b>
+          </span>
+          <em>充值</em>
+        </a>
+        {user ? (
+          <div className='xjv-account-row'>
+            <a href='/wallet' className='xjv-account-main' onClick={onNavigate}>
+              <span className='xjv-avatar'>{(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}</span>
+              <span className='xjv-account-text'>
+                <b>{user.display_name || user.username}</b>
+                <small>{user.email || '已登录'}</small>
+              </span>
+            </a>
+            <a href='/settings/profile' className='xjv-icon-btn' aria-label='设置' onClick={onNavigate}>
+              <Settings className='h-[17px] w-[17px]' />
+            </a>
+          </div>
+        ) : (
+          <a href='/sign-in' className='xjv-login-row' onClick={onNavigate}>
+            <LogIn className='h-4 w-4' />
+            登录 / 注册
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
+
+type ShellProps = {
+  children: ReactNode
+  active?: WorkspaceNavKey
+  title?: string
+  className?: string
+  contentClassName?: string
+  showTopbar?: boolean
+  hideWallet?: boolean
+  compactSidebar?: boolean
+  sidebar?: ReactNode
+  drawerOpen?: boolean
+  onDrawerOpenChange?: (open: boolean) => void
+}
+
+export function WorkspaceShell({
+  children,
+  active,
+  title,
+  className,
+  contentClassName,
+  showTopbar = true,
+  hideWallet = false,
+  compactSidebar = false,
+  sidebar,
+  drawerOpen,
+  onDrawerOpenChange,
+}: ShellProps) {
+  const user = useAuthStore((s) => s.auth.user)
+  const { balance } = useBalanceCNY()
+  const pathname = useMemo(() => (typeof window === 'undefined' ? '/' : window.location.pathname), [])
+  const meta = metaFromPath(pathname)
+  const activeKey = active ?? meta.key
+  const pageTitle = title ?? meta.title
+  const isChat = activeKey === 'chat'
+  const [innerDrawerOpen, setInnerDrawerOpen] = useState(false)
+  const shownDrawerOpen = drawerOpen ?? innerDrawerOpen
+  const setShownDrawerOpen = (open: boolean) => {
+    if (onDrawerOpenChange) onDrawerOpenChange(open)
+    else setInnerDrawerOpen(open)
+  }
+
+  return (
+    <div className={cn('xjv-shell', className)}>
+      <aside className='xjv-side-desktop'>
+        {sidebar ?? <WorkspaceSidebar active={activeKey} compact={compactSidebar || activeKey !== 'chat'} />}
+      </aside>
+
+      <Drawer direction='left' open={shownDrawerOpen} onOpenChange={setShownDrawerOpen}>
+        <DrawerContent className='xjv-drawer w-[86vw] max-w-[300px] gap-0 border-0 p-0'>
+          {sidebar ?? (
+            <WorkspaceSidebar
+              active={activeKey}
+              closeButton
+              onClose={() => setShownDrawerOpen(false)}
+              onNavigate={() => setShownDrawerOpen(false)}
+            />
+          )}
+        </DrawerContent>
+      </Drawer>
+
+      <div className={cn('xjv-main', active !== 'chat' && 'xjv-main-has-tabbar')}>
+        {showTopbar && (
+          <header className='xjv-topbar'>
+            {isChat ? (
+              <>
+                <div className='xjv-topbar-left'>
+                  <button
+                    type='button'
+                    className='xjv-icon-btn xjv-chat-menu'
+                    onClick={() => setShownDrawerOpen(true)}
+                    aria-label='打开侧栏'
+                  >
+                    <Menu className='h-[19px] w-[19px]' />
+                  </button>
+                  <span className='xjv-topbar-title xjv-chat-title'>{pageTitle}</span>
+                </div>
+                <a className='xjv-topbar-brand-mobile' href='/' aria-label='回到首页'>
+                  <XingjiMark className='h-[19px] w-[19px]' />
+                  <span>星际</span>
+                </a>
+                {!hideWallet && (
+                  <div className='xjv-topbar-actions'>
+                    <a href='/points' className='xjv-top-wallet xjv-top-checkin'>
+                      <CalendarCheck className='h-4 w-4' />
+                      签到
+                    </a>
+                    <a href='/wallet' className='xjv-top-wallet'>
+                      <Wallet className='h-4 w-4' />
+                      {user ? `¥${balance}` : '充值'}
+                    </a>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className='xjv-topbar-left'>
+                  <button type='button' className='xjv-icon-btn xjv-mobile-menu' onClick={() => setShownDrawerOpen(true)} aria-label='打开导航'>
+                    <Layers className='h-[17px] w-[17px]' />
+                  </button>
+                  <span className='xjv-topbar-title'>{pageTitle}</span>
+                </div>
+                <div className='xjv-topbar-actions'>
+                  <a href='/points' className='xjv-top-wallet xjv-top-checkin'>
+                    <CalendarCheck className='h-4 w-4' />
+                    签到
+                  </a>
+                  <a href='/wallet' className='xjv-top-wallet'>
+                    <Wallet className='h-4 w-4' />
+                    {user ? `¥${balance}` : '充值'}
+                  </a>
+                  {user ? (
+                    <a href='/settings/profile' className='xjv-top-avatar' aria-label='设置'>
+                      {(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}
+                    </a>
+                  ) : null}
+                </div>
+              </>
+            )}
+          </header>
+        )}
+        <div className={cn('xjv-content', contentClassName)}>{children}</div>
+      </div>
+      {active !== 'chat' && (
+        <nav className='xjv-tabbar' aria-label='底部导航'>
+          {[
+            { key: 'chat', label: '对话', href: '/?view=chat', icon: MessageSquare },
+            { key: 'models', label: '模型广场', href: '/models', icon: Layers },
+            { key: 'points', label: '签到', href: '/points', icon: CalendarCheck },
+            { key: 'wallet', label: '钱包', href: '/wallet', icon: Wallet },
+            { key: 'settings', label: '我的', href: '/settings/profile', icon: User },
+          ].map((item) => {
+            const Icon = item.icon
+            const on = active === item.key
+            return (
+              <a key={item.key} href={item.href} className={cn('xjv-tabbar-item', on && 'is-on')}>
+                <Icon className='h-[19px] w-[19px]' />
+                <span>{item.label}</span>
+              </a>
+            )
+          })}
+        </nav>
+      )}
+    </div>
+  )
+}

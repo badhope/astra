@@ -1,0 +1,502 @@
+package controller
+
+import (
+	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/gin-gonic/gin"
+)
+
+// xjAgentPendingApproval 记录 guarded 模式下等待用户批准的单个工具调用。
+// 持久化在任务表 pending_approval_json 中，审批通过后由 worker 从断点续跑执行。
+type xjAgentPendingApproval struct {
+	Kind             string   `json:"kind,omitempty"` // "" / approval 表示工具审批，question 表示 ask_user_question 待回答
+	Question         string   `json:"question,omitempty"`
+	Options          []string `json:"options,omitempty"`
+	Answer           string   `json:"answer,omitempty"`
+	Step             int      `json:"step"`
+	Thought          string   `json:"thought"`
+	Action           string   `json:"action"`
+	Input            string   `json:"input"`
+	Name             string   `json:"name,omitempty"`
+	Content          string   `json:"content,omitempty"`
+	PromptTokens     int      `json:"prompt_tokens,omitempty"`
+	CompletionTokens int      `json:"completion_tokens,omitempty"`
+	CachedTokens     int      `json:"cached_tokens,omitempty"`
+	DurationMs       int64    `json:"duration_ms,omitempty"`
+	RequestedAt      int64    `json:"requested_at"`
+	Decision         string   `json:"decision,omitempty"` // "" pending / approved / denied
+}
+
+func xjAgentPendingApprovalFromTask(t *model.XjAgentTask) *xjAgentPendingApproval {
+	if t == nil || strings.TrimSpace(t.PendingApprovalJson) == "" {
+		return nil
+	}
+	var p xjAgentPendingApproval
+	if err := json.Unmarshal([]byte(t.PendingApprovalJson), &p); err != nil {
+		return nil
+	}
+	if strings.TrimSpace(p.Action) == "" {
+		return nil
+	}
+	return &p
+}
+
+// xjAgentTaskGrantedTools 返回本任务内用户已选择“始终允许”的工具名列表。
+func xjAgentTaskGrantedTools(t *model.XjAgentTask) []string {
+	if t == nil || strings.TrimSpace(t.GrantedToolsJson) == "" {
+		return []string{}
+	}
+	var raw []string
+	if err := json.Unmarshal([]byte(t.GrantedToolsJson), &raw); err != nil {
+		return []string{}
+	}
+	seen := map[string]bool{}
+	out := make([]string, 0, len(raw))
+	for _, item := range raw {
+		key := strings.ToLower(strings.TrimSpace(item))
+		if key == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, key)
+	}
+	return out
+}
+
+func xjAgentTaskToolGranted(t *model.XjAgentTask, tool string) bool {
+	key := strings.ToLower(strings.TrimSpace(tool))
+	if key == "" {
+		return false
+	}
+	for _, item := range xjAgentTaskGrantedTools(t) {
+		if item == key {
+			return true
+		}
+	}
+	return false
+}
+
+func xjAgentAppendGrantedTool(t *model.XjAgentTask, tool string) []string {
+	key := strings.ToLower(strings.TrimSpace(tool))
+	list := xjAgentTaskGrantedTools(t)
+	if key != "" {
+		found := false
+		for _, item := range list {
+			if item == key {
+				found = true
+				break
+			}
+		}
+		if !found {
+			list = append(list, key)
+		}
+	}
+	return list
+}
+
+func xjAgentPendingApprovalDTO(p *xjAgentPendingApproval) map[string]any {
+	if p == nil {
+		return nil
+	}
+	kind := strings.TrimSpace(p.Kind)
+	if kind == "" {
+		kind = "approval"
+	}
+	dto := map[string]any{
+		"kind":         kind,
+		"step":         p.Step,
+		"thought":      p.Thought,
+		"action":       p.Action,
+		"input":        xjTruncate(p.Input, 4000),
+		"name":         p.Name,
+		"requested_at": p.RequestedAt,
+	}
+	if kind == "question" {
+		dto["question"] = p.Question
+		dto["options"] = p.Options
+	}
+	return dto
+}
+
+// XjAgentApproval 对 waiting_approval 任务给出批准/拒绝决定；批准或拒绝都会重新入队，
+// worker 续跑后按决定执行工具或把拒绝原因反馈给模型。
+func XjAgentApproval(c *gin.Context) {
+	userId := c.GetInt("id")
+	if userId == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{"success": false, "message": "请先登录"})
+		return
+	}
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "任务编号无效"})
+		return
+	}
+	var req struct {
+		Decision string `json:"decision"`
+		// Remember / Scope=task 表示批准并在本任务后续自动放行同类工具，不再逐次询问。
+		Remember bool   `json:"remember"`
+		Scope    string `json:"scope"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "请求格式错误"})
+		return
+	}
+	decision := strings.ToLower(strings.TrimSpace(req.Decision))
+	switch decision {
+	case "approve", "approved", "allow", "yes":
+		decision = "approved"
+	case "deny", "denied", "reject", "no":
+		decision = "denied"
+	default:
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "decision 只能是 approve 或 deny"})
+		return
+	}
+	t, err := model.GetXjAgentTask(id, userId)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "读取任务失败"})
+		return
+	}
+	if t == nil {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "任务不存在"})
+		return
+	}
+	if !xjAgentCanWriteTask(t, userId) {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "只读成员不能审批任务"})
+		return
+	}
+	if t.Status != "waiting_approval" {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "任务当前不在等待审批状态"})
+		return
+	}
+	p := xjAgentPendingApprovalFromTask(t)
+	if p == nil {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "任务没有待审批的调用"})
+		return
+	}
+	p.Decision = decision
+	raw, _ := json.Marshal(p)
+	now := common.GetTimestamp()
+	fields := map[string]any{
+		"status":                "queued",
+		"pending_approval_json": string(raw),
+		"error":                 "",
+		"worker_id":             "",
+		"lease_until":           0,
+		"last_progress_at":      now,
+		"updated_at":            now,
+	}
+	scope := strings.ToLower(strings.TrimSpace(req.Scope))
+	if decision == "approved" && (req.Remember || scope == "task" || scope == "always") {
+		granted := xjAgentAppendGrantedTool(t, p.Action)
+		if gb, e := json.Marshal(granted); e == nil {
+			fields["granted_tools_json"] = string(gb)
+		}
+	}
+	ok, err := model.UpdateXjAgentTaskIfStatusAny(id, []string{"waiting_approval"}, fields)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "保存审批结果失败，请稍后重试"})
+		return
+	}
+	if !ok {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "任务状态已变化，请刷新后重试"})
+		return
+	}
+	xjAgentEventPublish(id)
+	xjAgentAuditTaskAction(c, t, "task.approval", decision+" "+p.Action)
+	fresh, _ := model.GetXjAgentTask(id, userId)
+	if fresh != nil {
+		t = fresh
+	} else {
+		t.Status = "queued"
+		t.PendingApprovalJson = string(raw)
+		t.UpdatedAt = now
+	}
+	msg := map[string]string{"approved": "已批准，任务继续执行", "denied": "已拒绝，模型将调整方案"}[decision]
+	if decision == "approved" && req.Remember {
+		msg = "已批准，本任务后续使用 " + p.Action + " 将不再逐次询问"
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": msg, "data": xjTaskDTO(t, true)})
+}
+
+type xjAgentNotifyChannel struct {
+	Type   string `json:"type"`
+	URL    string `json:"url"`
+	Secret string `json:"secret,omitempty"`
+}
+
+func xjAgentApprovalNotifyChannels() []xjAgentNotifyChannel {
+	out := make([]xjAgentNotifyChannel, 0, 8)
+	index := map[string]int{}
+	add := func(ch xjAgentNotifyChannel) {
+		ch.Type = strings.ToLower(strings.TrimSpace(ch.Type))
+		ch.URL = strings.TrimSpace(ch.URL)
+		if ch.Type == "" {
+			ch.Type = "webhook"
+		}
+		if ch.URL == "" || ch.Type == "" {
+			return
+		}
+		if ch.Type == "email" {
+			normalized, ok := xjAgentNormalizeEmailList(ch.URL)
+			if !ok {
+				return
+			}
+			ch.URL = normalized
+		} else {
+			u, err := url.Parse(ch.URL)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+				return
+			}
+		}
+		key := ch.Type + "|" + ch.URL
+		if i, exists := index[key]; exists {
+			if strings.TrimSpace(ch.Secret) != "" {
+				out[i].Secret = ch.Secret
+			}
+			return
+		}
+		index[key] = len(out)
+		out = append(out, ch)
+	}
+	if raw := strings.TrimSpace(os.Getenv("XJ_AGENT_NOTIFY_CHANNELS")); raw != "" {
+		var channels []xjAgentNotifyChannel
+		if json.Unmarshal([]byte(raw), &channels) == nil {
+			for _, ch := range channels {
+				if ch.Type == "" {
+					ch.Type = "webhook"
+				}
+				add(ch)
+			}
+		} else {
+			common.SysError("xj agent notify channels config is not valid JSON")
+		}
+	}
+	legacy := strings.TrimSpace(os.Getenv("XJ_AGENT_APPROVAL_WEBHOOK"))
+	if legacy != "" {
+		for _, item := range strings.FieldsFunc(legacy, func(r rune) bool {
+			return r == ',' || r == '\n' || r == ';' || r == ' '
+		}) {
+			add(xjAgentNotifyChannel{Type: "webhook", URL: item, Secret: strings.TrimSpace(os.Getenv("XJ_AGENT_APPROVAL_WEBHOOK_SECRET"))})
+		}
+	}
+	if rows, err := model.ListXjAgentNotifyChannels(); err == nil {
+		for _, row := range rows {
+			if row == nil || !row.Enabled {
+				continue
+			}
+			add(xjAgentNotifyChannel{Type: row.Type, URL: row.URL, Secret: row.Secret})
+		}
+	}
+	return out
+}
+
+func xjAgentApprovalNotifyText(task *model.XjAgentTask, pa *xjAgentPendingApproval, link string) string {
+	title := strings.TrimSpace(task.Title)
+	if title == "" {
+		title = fmt.Sprintf("任务 #%d", task.Id)
+	}
+	action := ""
+	input := ""
+	if pa != nil {
+		action = strings.TrimSpace(pa.Action)
+		if action == "" {
+			action = strings.TrimSpace(pa.Name)
+		}
+		input = xjTruncate(strings.TrimSpace(pa.Input), 300)
+	}
+	var b strings.Builder
+	b.WriteString("**Agent 等待审批**\n")
+	b.WriteString("任务：" + title + "\n")
+	if task.Model != "" {
+		b.WriteString("模型：" + task.Model + "\n")
+	}
+	if action != "" {
+		b.WriteString("操作：" + action + "\n")
+	}
+	if input != "" {
+		b.WriteString("参数：" + input + "\n")
+	}
+	if link != "" {
+		b.WriteString("处理：" + link)
+	}
+	return b.String()
+}
+
+func xjAgentFeishuSign(timestamp, secret string) string {
+	key := timestamp + "\n" + secret
+	mac := hmac.New(sha256.New, []byte(key))
+	return base64.StdEncoding.EncodeToString(mac.Sum(nil))
+}
+
+func xjAgentDingTalkSign(timestamp, secret string) string {
+	key := secret
+	stringToSign := timestamp + "\n" + secret
+	mac := hmac.New(sha256.New, []byte(key))
+	mac.Write([]byte(stringToSign))
+	return base64.StdEncoding.EncodeToString(mac.Sum(nil))
+}
+
+func xjAgentBuildNotifyRequest(ch xjAgentNotifyChannel, payload map[string]any, task *model.XjAgentTask, pa *xjAgentPendingApproval, link string) ([]byte, string, error) {
+	text := xjAgentApprovalNotifyText(task, pa, link)
+	title := "Agent 等待审批"
+	if task != nil && strings.TrimSpace(task.Title) != "" {
+		title = "Agent 等待审批 · " + xjTruncate(strings.TrimSpace(task.Title), 60)
+	}
+	switch ch.Type {
+	case "feishu", "lark":
+		card := map[string]any{
+			"msg_type": "interactive",
+			"card": map[string]any{
+				"config": map[string]any{"wide_screen_mode": true},
+				"header": map[string]any{
+					"template": "orange",
+					"title":    map[string]any{"tag": "plain_text", "content": title},
+				},
+				"elements": []any{
+					map[string]any{
+						"tag":  "div",
+						"text": map[string]any{"tag": "lark_md", "content": text},
+					},
+					map[string]any{
+						"tag": "action",
+						"actions": []any{
+							map[string]any{
+								"tag":  "button",
+								"type": "primary",
+								"text": map[string]any{"tag": "plain_text", "content": "打开任务"},
+								"url":  link,
+							},
+						},
+					},
+				},
+			},
+		}
+		if ch.Secret != "" {
+			ts := strconv.FormatInt(time.Now().Unix(), 10)
+			card["timestamp"] = ts
+			card["sign"] = xjAgentFeishuSign(ts, ch.Secret)
+		}
+		raw, err := json.Marshal(card)
+		return raw, ch.URL, err
+	case "wecom", "wechat_work", "qywx":
+		body := map[string]any{
+			"msgtype":  "markdown",
+			"markdown": map[string]any{"content": text},
+		}
+		raw, err := json.Marshal(body)
+		return raw, ch.URL, err
+	case "dingtalk", "ding":
+		targetURL := ch.URL
+		if ch.Secret != "" {
+			ts := strconv.FormatInt(time.Now().UnixMilli(), 10)
+			sign := xjAgentDingTalkSign(ts, ch.Secret)
+			u, err := url.Parse(targetURL)
+			if err != nil {
+				return nil, "", err
+			}
+			q := u.Query()
+			q.Set("timestamp", ts)
+			q.Set("sign", sign)
+			u.RawQuery = q.Encode()
+			targetURL = u.String()
+		}
+		body := map[string]any{
+			"msgtype":  "markdown",
+			"markdown": map[string]any{"title": title, "text": text},
+		}
+		raw, err := json.Marshal(body)
+		return raw, targetURL, err
+	default:
+		raw, err := json.Marshal(payload)
+		return raw, ch.URL, err
+	}
+}
+
+func xjAgentSendNotifyChannel(ctx context.Context, ch xjAgentNotifyChannel, payload map[string]any, task *model.XjAgentTask, pa *xjAgentPendingApproval, link string) error {
+	if ch.Type == "email" {
+		subject := "Agent 等待审批"
+		if task != nil && strings.TrimSpace(task.Title) != "" {
+			subject = "Agent 等待审批 · " + xjAgentTruncateRunes(strings.TrimSpace(task.Title), 60)
+		}
+		return xjAgentSendEmailChannel(ctx, ch.URL, subject, xjAgentApprovalNotifyText(task, pa, link))
+	}
+	body, targetURL, err := xjAgentBuildNotifyRequest(ch, payload, task, pa, link)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, targetURL, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "xingji-agent-approval/0.0.143")
+	if ch.Type == "webhook" && strings.TrimSpace(ch.Secret) != "" {
+		req.Header.Set("X-Xj-Webhook-Secret", ch.Secret)
+	}
+	resp, err := (&http.Client{Timeout: 8 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("通知通道 HTTP %d", resp.StatusCode)
+	}
+	return nil
+}
+
+// xjAgentNotifyApprovalWebhook 在 guarded 模式挂起审批时通知所有已配置通道。
+func xjAgentNotifyApprovalWebhook(taskId, userId int, task *model.XjAgentTask, pa *xjAgentPendingApproval) {
+	if task == nil {
+		return
+	}
+	channels := xjAgentApprovalNotifyChannels()
+	if len(channels) == 0 {
+		return
+	}
+	base := strings.TrimRight(strings.TrimSpace(os.Getenv("XJ_PUBLIC_BASE_URL")), "/")
+	if base == "" {
+		base = "https://xingji.badhope.top"
+	}
+	link := base + "/agent"
+	payload := map[string]any{
+		"type":             "agent_waiting_approval",
+		"task_id":          taskId,
+		"user_id":          userId,
+		"title":            task.Title,
+		"model":            task.Model,
+		"group":            task.Group,
+		"status":           "waiting_approval",
+		"pending_approval": xjAgentPendingApprovalDTO(pa),
+		"link":             link,
+		"at":               time.Now().Unix(),
+	}
+	var wg sync.WaitGroup
+	for _, ch := range channels {
+		ch := ch
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			defer cancel()
+			if err := xjAgentSendNotifyChannel(ctx, ch, payload, task, pa, link); err != nil {
+				common.SysError("xj agent approval notify " + ch.Type + " error: " + err.Error())
+			}
+		}()
+	}
+	wg.Wait()
+}

@@ -1,0 +1,40 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { createFileRoute } from '@tanstack/react-router'
+import z from 'zod'
+
+import { XingjiChatPage } from '@/features/xj-chat'
+import { XingjiHomePage } from '@/features/xj-home'
+
+const rootSearchSchema = z.object({
+  // 前置入口：不带 view 时是入口页，?view=chat 进入对话
+  view: z.enum(['chat']).optional().catch(undefined),
+  new: z.string().optional(),
+  model: z.string().optional(),
+})
+
+function RootEntry() {
+  const { view } = Route.useSearch()
+  return view === 'chat' ? <XingjiChatPage /> : <XingjiHomePage />
+}
+
+export const Route = createFileRoute('/')({
+  validateSearch: rootSearchSchema,
+  component: RootEntry,
+})

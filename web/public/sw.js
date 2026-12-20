@@ -1,0 +1,82 @@
+/* 星际服务端外壳 Service Worker：只缓存静态资源，价格/额度 JSON 走网络优先，接口与对话一律直连网络。 */
+const CACHE = 'xj-shell-v12'
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png']))
+      .catch(() => undefined)
+      .then(() => self.skipWaiting())
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  )
+})
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  if (req.method !== 'GET') return
+  const url = new URL(req.url)
+  if (url.origin !== self.location.origin) return
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/pg/') ||
+    url.pathname.startsWith('/v1/') ||
+    url.pathname.startsWith('/v1beta/') ||
+    url.pathname.startsWith('/share/') ||
+    url.pathname.startsWith('/admin')
+  ) {
+    return
+  }
+
+  // 运行数据 JSON（价格额度、速度榜、缓存实测等）：一律网络优先并绕过 HTTP 缓存，离线才回退旧副本。
+  const isRuntimeJson =
+    url.pathname.startsWith('/brand/') ||
+    (url.pathname.startsWith('/static/') && url.pathname.toLowerCase().endsWith('.json'))
+  if (isRuntimeJson) {
+    event.respondWith(
+      fetch(req, { cache: 'no-store' })
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone()
+            caches.open(CACHE).then((c) => c.put(req, copy))
+          }
+          return res
+        })
+        .catch(() => caches.match(req).then((hit) => hit || Response.error()))
+    )
+    return
+  }
+
+  // 带 hash 的静态资源与品牌图标：缓存优先。
+  if (url.pathname.startsWith('/static/') || url.pathname.startsWith('/icons/')) {
+    event.respondWith(
+      caches.match(req).then((hit) => {
+        if (hit) return hit
+        return fetch(req).then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone()
+            caches.open(CACHE).then((c) => c.put(req, copy))
+          }
+          return res
+        })
+      })
+    )
+    return
+  }
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).catch(() =>
+        caches.match(req).then((hit) => hit || caches.match('/')).then((hit) => hit || new Response('离线中，请联网后再试', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }))
+      )
+    )
+  }
+})

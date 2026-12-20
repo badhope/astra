@@ -1,0 +1,405 @@
+/* =====================================================================
+   内容页统一样式（about / docs / guide / help / points / terms / privacy / aup）
+   原则：所有页面共用这一份，页面类 .doc-xxx 只做标记，不再各自重复声明。
+   视觉与首页同一套：墨色文字、单强调色、浅玻璃卡片、细边框。
+   ===================================================================== */
+
+.site-doc {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  --bg: transparent;
+  --line: rgba(10, 16, 32, 0.08);
+  --text: #0a1020;
+  --muted: #58647a;
+  --accent: #1b1b19;
+  --ok: #0d9488;
+  --warn: #b45309;
+  --card: rgba(255, 255, 255, 0.72);
+  --card-line: rgba(10, 16, 32, 0.08);
+  --code-bg: #0b1220;
+  --code-text: #dbe4f5;
+  margin: 0;
+  background: transparent;
+  color: var(--text);
+  font: 15px/1.85 var(--font-body, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif);
+}
+
+.dark .site-doc {
+  --line: rgba(148, 172, 226, 0.14);
+  --text: #e8eefc;
+  --muted: #93a1bd;
+  --accent: #8fb4ff;
+  --ok: #4fd1c5;
+  --warn: #f0c464;
+  --card: rgba(20, 28, 44, 0.66);
+  --card-line: rgba(148, 172, 226, 0.14);
+  --code-bg: #060a12;
+  --code-text: #dbe4f5;
+  color-scheme: dark;
+}
+
+.site-doc * { box-sizing: border-box; }
+
+.site-doc .wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 44px 24px 72px;
+}
+
+/* ---------- 品牌与标题 ---------- */
+.site-doc .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.site-doc .brand img { width: 40px; height: 40px; border-radius: 12px; }
+.site-doc .brand b { font-size: 18px; letter-spacing: 0.01em; }
+
+.site-doc h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3.4vw, 2.3rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 22px 0 6px;
+  color: var(--text);
+}
+
+.site-doc .meta {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 24px;
+}
+
+/* ---------- 首段 ---------- */
+.site-doc .lead {
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 18px;
+  padding: 20px 24px;
+  font-size: 15px;
+  line-height: 1.95;
+  color: var(--text);
+  backdrop-filter: blur(14px);
+}
+.site-doc .lead b { color: var(--accent); }
+
+/* ---------- 分区卡 ---------- */
+.site-doc section {
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 18px;
+  padding: 22px 26px;
+  margin: 14px 0;
+  backdrop-filter: blur(14px);
+}
+.site-doc section h2 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+.site-doc section h2 span:empty {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: inline-block;
+  flex: none;
+}
+
+/* 指南页用带数字的序号徽标 */
+.site-doc section h2 span:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+
+.site-doc p,
+.site-doc li { font-size: 14.6px; color: var(--text); }
+.site-doc ol,
+.site-doc ul { padding-left: 22px; margin: 8px 0; }
+.site-doc a { color: var(--accent); text-decoration: none; }
+.site-doc a:hover { text-decoration: underline; }
+
+/* ---------- 目录胶囊 ---------- */
+.site-doc .toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+.site-doc .toc a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  padding: 5px 12px;
+  border-radius: 999px;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+.site-doc .toc a:hover {
+  color: var(--accent);
+  border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  text-decoration: none;
+}
+
+/* ---------- 表格 ---------- */
+.site-doc table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.site-doc th,
+.site-doc td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.site-doc th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+  background: color-mix(in oklab, var(--accent) 5%, transparent);
+}
+.site-doc tr:last-child td { border-bottom: none; }
+
+/* ---------- 代码 ---------- */
+.site-doc code {
+  background: color-mix(in oklab, var(--accent) 7%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 13px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.site-doc pre {
+  max-width: 100%;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border: 1px solid rgba(148, 172, 226, 0.12);
+  border-radius: 14px;
+  padding: 16px 18px;
+  overflow: auto;
+  max-width: 100%;
+  font: 13.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+  margin: 12px 0;
+}
+.site-doc pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.site-doc pre .c { color: #8b98b0; }
+.site-doc pre .k { color: #f0a8d0; }
+.site-doc pre .s { color: #9be3b0; }
+
+/* ---------- 提示条 ---------- */
+.site-doc .note,
+.site-doc .tip,
+.site-doc .warn,
+.site-doc .ok-note {
+  border-left: 3px solid var(--accent);
+  background: color-mix(in oklab, var(--accent) 6%, transparent);
+  border-radius: 0 12px 12px 0;
+  padding: 13px 18px;
+  margin: 14px 0;
+  font-size: 14px;
+  color: var(--text);
+}
+.site-doc .tip,
+.site-doc .ok-note {
+  border-left-color: var(--ok);
+  background: color-mix(in oklab, var(--ok) 7%, transparent);
+}
+.site-doc .warn {
+  border-left-color: var(--warn);
+  background: color-mix(in oklab, var(--warn) 8%, transparent);
+}
+
+/* ---------- 地址复制框 ---------- */
+.site-doc .url-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: color-mix(in oklab, var(--accent) 5%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 18px;
+  margin: 12px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14.5px;
+  overflow: auto;
+}
+.site-doc .url-box b { color: var(--ok); font-weight: 600; white-space: nowrap; }
+.site-doc .url-box .val { color: var(--text); flex: 1; white-space: nowrap; }
+.site-doc .copy-btn {
+  cursor: pointer;
+  background: #0a1020;
+  border: none;
+  color: #fff;
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.18s ease;
+}
+.dark .site-doc .copy-btn { background: #f2f6ff; color: #0a1020; }
+.site-doc .copy-btn:hover { filter: brightness(1.1); }
+
+/* ---------- 标签 ---------- */
+.site-doc .tag {
+  display: inline-block;
+  font-size: 11.5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.site-doc .tag.reason {
+  color: var(--warn);
+  border-color: color-mix(in oklab, var(--warn) 35%, transparent);
+  background: color-mix(in oklab, var(--warn) 8%, transparent);
+}
+.site-doc .tag.fast {
+  color: var(--ok);
+  border-color: color-mix(in oklab, var(--ok) 35%, transparent);
+  background: color-mix(in oklab, var(--ok) 8%, transparent);
+}
+
+/* ---------- FAQ ---------- */
+.site-doc .faq dt { font-weight: 600; margin-top: 12px; }
+.site-doc .faq dd { margin: 4px 0 0; color: var(--muted); }
+
+/* ---------- 按钮 ---------- */
+.site-doc .btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #0a1020;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+.site-doc .btn:hover { background: #16233c; transform: translateY(-1px); text-decoration: none; }
+.site-doc .btn.ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line);
+}
+.site-doc .btn.ghost:hover { border-color: color-mix(in oklab, var(--accent) 40%, var(--line)); }
+.dark .site-doc .btn { background: #f2f6ff; color: #0a1020; }
+.dark .site-doc .btn.ghost { background: transparent; color: var(--text); }
+
+/* ---------- 页脚 ---------- */
+.site-doc .foot {
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.site-doc .foot .nav a { margin-right: 14px; color: var(--muted); }
+.site-doc .foot .nav a:hover { color: var(--accent); }
+
+/* ---------- 文档页顶部引导条（原内联样式，收归一处） ---------- */
+.site-doc .guide-bar {
+  margin: 14px 0 6px;
+  padding: 13px 18px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--text);
+}
+.site-doc .guide-bar a { font-weight: 700; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 760px) {
+  .site-doc .wrap { padding: 32px 16px 56px; }
+  .site-doc section { padding: 18px 18px; border-radius: 16px; }
+  .site-doc h1 { font-size: 1.6rem; }
+  .site-doc table {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .site-doc th,
+  .site-doc td { white-space: nowrap; padding: 8px 9px; font-size: 12.5px; }
+  .site-doc th { font-size: 12px; }
+  .site-doc img { max-width: 100%; height: auto; }
+  /* 地址框：长 URL 允许换行，复制按钮不挤出屏幕 */
+  .site-doc .url-box { flex-wrap: wrap; }
+  .site-doc .url-box .val { flex: 1 1 100%; white-space: normal; word-break: break-all; }
+  .site-doc .url-box .copy-btn { margin-left: auto; }
+}
+
+/* 内联样式收归后的小工具类 */
+.site-doc .fw-bold { font-weight: 700; }
+.site-doc .toc-active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.site-doc .muted { color: var(--muted); }
+.site-doc .muted.small { font-size: 13px; }
+.site-doc .dim { opacity: 0.75; }
+.site-doc .actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
+
+@media (max-width: 767px) {
+  .site-doc .toc {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scrollbar-width: none;
+  }
+  .site-doc .toc::-webkit-scrollbar { display: none; }
+  .site-doc .toc a { flex: 0 0 auto; }
+  .site-doc pre { font-size: 11.5px; padding: 12px 12px; }
+  .site-doc table { display: block; overflow-x: auto; }
+}
+
+
+/* 免费模型页积分表：避免 +100 被挤成两行 */
+.site-doc.doc-points table th:nth-child(2),
+.site-doc.doc-points table td:nth-child(2) {
+  width: 72px;
+  white-space: nowrap;
+}
+
+/* 成熟文档站阅读体验：右侧/移动端目录接管章节导航，隐藏旧版顶部胶囊目录 */
+.site-doc .toc { display: none; }
+.site-doc :is(h2, h3) { scroll-margin-top: 6rem; }
+@media (max-width: 640px) {
+  .site-doc section { padding: 18px 16px; border-radius: 16px; }
+  .site-doc .lead { padding: 16px 18px; }
+}

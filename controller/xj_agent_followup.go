@@ -1,0 +1,211 @@
+package controller
+
+import (
+	"encoding/json"
+	"net/http"
+	"os"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/gin-gonic/gin"
+)
+
+const xjAgentFollowupMarker = "\n\n【用户追加要求】\n"
+
+// xjAgentFollowupPrompts 从任务原始 prompt 中拆出追加要求，供对话内回显与续跑次数统计。
+func xjAgentFollowupPrompts(prompt string) []string {
+	out := []string{}
+	if !strings.Contains(prompt, xjAgentFollowupMarker) {
+		return out
+	}
+	parts := strings.Split(prompt, xjAgentFollowupMarker)
+	for _, part := range parts[1:] {
+		if v := strings.TrimSpace(part); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func xjAgentTaskWorkspaceAlive(task *model.XjAgentTask) bool {
+	if task == nil {
+		return false
+	}
+	ws, ok := xjAgentTaskWorkspace(task)
+	if !ok {
+		return false
+	}
+	fi, err := os.Lstat(ws)
+	return err == nil && fi.IsDir() && fi.Mode()&os.ModeSymlink == 0
+}
+
+func xjAgentTaskCanFollowup(task *model.XjAgentTask) bool {
+	if task == nil {
+		return false
+	}
+	switch task.Status {
+	case "done", "failed", "stopped":
+		return xjAgentTaskWorkspaceAlive(task)
+	default:
+		return false
+	}
+}
+
+// XjAgentFollowupTask 在已完成/失败/停止的任务上继续追问：复用原工作区、产物、历史步骤与权限模式，
+// 只追加新的用户要求，不新建任务卡，交互上等同于 Codex / ZCode 的同一线程继续执行。
+func XjAgentFollowupTask(c *gin.Context) {
+	userId := c.GetInt("id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	task, err := model.GetXjAgentTask(id, userId)
+	if err != nil || task == nil {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "任务不存在"})
+		return
+	}
+	if !xjAgentCanWriteTask(task, userId) {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "只读成员不能继续任务"})
+		return
+	}
+	if !xjAgentTaskCanFollowup(task) {
+		if task.Status == "queued" || task.Status == "running" || task.Status == "waiting_approval" {
+			c.JSON(http.StatusConflict, gin.H{"success": false, "message": "任务仍在执行中，请等它结束后再追加要求"})
+			return
+		}
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "原任务工作区已过期或已被清理，无法继续，请新建任务"})
+		return
+	}
+	var req struct {
+		Prompt         string              `json:"prompt"`
+		ExtraSteps     int                 `json:"extra_steps"`
+		PermissionMode string              `json:"permission_mode"`
+		Attachments    []xjAgentAttachment `json:"attachments"`
+	}
+	if err := xjAgentBindJSONLimited(c, &req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": xjAgentBindErrorMessage(err)})
+		return
+	}
+	req.Prompt = strings.TrimSpace(req.Prompt)
+	existingFollowups := xjAgentFollowupPrompts(task.Prompt)
+	attachments, attErr := xjAgentSanitizeAttachments(req.Attachments, len(existingFollowups)+1)
+	if attErr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": attErr.Error()})
+		return
+	}
+	if req.Prompt == "" && len(attachments) > 0 {
+		req.Prompt = "请阅读并处理我附带的文件"
+	}
+	if req.Prompt == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "请输入要继续执行的要求"})
+		return
+	}
+	if utf8.RuneCountInString(req.Prompt) > 4000 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "追加要求过长，请控制在 4000 字以内"})
+		return
+	}
+	mode := xjAgentTaskPermissionMode(task)
+	if strings.TrimSpace(req.PermissionMode) != "" {
+		normalized, ok := xjAgentNormalizePermissionMode(req.PermissionMode)
+		if !ok {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "无效的执行权限模式"})
+			return
+		}
+		mode = normalized
+	}
+	if req.ExtraSteps <= 0 {
+		req.ExtraSteps = 10
+	}
+	if req.ExtraSteps > 30 {
+		req.ExtraSteps = 30
+	}
+	if task.ProjectId > 0 {
+		if n, _ := model.CountActiveXjAgentTasksByProjectAny(task.ProjectId); n > 0 {
+			c.JSON(http.StatusConflict, gin.H{"success": false, "message": "该项目已有其他进行中的任务，请等待完成或先停止后再继续"})
+			return
+		}
+		if p, _ := model.GetXjAgentProjectById(task.ProjectId); p != nil {
+			if msg := xjAgentTeamQuotaBlocked(p); msg != "" {
+				c.JSON(http.StatusConflict, gin.H{"success": false, "message": msg})
+				return
+			}
+		}
+	}
+	if task.Group != "free" {
+		if task.MaxCostQuota > 0 && task.CostQuota >= task.MaxCostQuota {
+			c.JSON(http.StatusConflict, gin.H{"success": false, "message": "任务已达到单任务金额上限，无法继续；请新建任务并调高上限"})
+			return
+		}
+		q, _ := model.GetUserQuota(userId, true)
+		if q <= 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "余额不足，请先充值后再继续"})
+			return
+		}
+	}
+	steps := xjAgentParseStepsJSON(task.StepsJson)
+	newMax := len(steps) + req.ExtraSteps
+	if newMax > 60 {
+		newMax = 60
+	}
+	if task.MaxSteps > newMax {
+		newMax = task.MaxSteps
+	}
+	now := common.GetTimestamp()
+	quotaBefore, _ := model.GetUserQuota(userId, true)
+	newPrompt := strings.TrimRight(task.Prompt, " \n\t") + xjAgentFollowupMarker + req.Prompt
+	allAttachments := append(xjAgentTaskAttachments(task), attachments...)
+	attachmentsRaw, _ := json.Marshal(allAttachments)
+	fields := map[string]any{
+		"prompt":                newPrompt,
+		"attachments_json":      string(attachmentsRaw),
+		"permission_mode":       mode,
+		"status":                "queued",
+		"result":                "",
+		"error":                 "",
+		"finished_at":           0,
+		"worker_id":             "",
+		"lease_until":           0,
+		"heartbeat_at":          0,
+		"pending_approval_json": "",
+		"token_id":              0,
+		"resume_count":          task.ResumeCount + 1,
+		"max_steps":             newMax,
+		"quota_before":          int64(quotaBefore),
+		"quota_after":           int64(quotaBefore),
+		"updated_at":            now,
+		"last_progress_at":      now,
+	}
+	ok, limitHit, err := model.UpdateXjAgentTaskIfStatusWithActiveLimitAny(id, userId, []string{"done", "failed", "stopped"}, fields, model.XjAgentMaxActiveTasksPerUser)
+	if err != nil {
+		msg := strings.ToLower(err.Error())
+		if strings.Contains(msg, "unique constraint") {
+			c.JSON(http.StatusConflict, gin.H{"success": false, "message": "任务状态冲突，请刷新后重试"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "提交追加要求失败，请稍后重试"})
+		return
+	}
+	if limitHit {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "已有 3 个 Agent 任务在排队或运行，请等其中一个结束或先停止一个再继续追问"})
+		return
+	}
+	if !ok {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "任务状态已变化，请刷新后重试"})
+		return
+	}
+	fresh, _ := model.GetXjAgentTask(id, userId)
+	if fresh == nil {
+		fresh = task
+		fresh.Status = "queued"
+		fresh.Prompt = newPrompt
+	}
+	xjAgentEventPublish(id)
+	xjAgentAuditTaskAction(c, task, "task.followup", "继续追问："+xjAgentTruncateRunes(req.Prompt, 200))
+	xjTraceEvent(id, "task_followup", map[string]any{
+		"prompt":      req.Prompt,
+		"extra_steps": req.ExtraSteps,
+		"max_steps":   newMax,
+		"mode":        mode,
+	}, 0)
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjTaskDTO(fresh, true)})
+}

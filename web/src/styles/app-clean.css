@@ -1,0 +1,568 @@
+/* =====================================================================
+   星际网关 · Clean AI Workspace Shell
+   One flat, calm, Doubao/ChatGPT-like surface across every page.
+   Loaded after cosmic.css / xj-ui.css, so it overrides the old starfield
+   decorations without touching page logic.
+   ===================================================================== */
+
+:root {
+  --app-bg: #f7f8fb;
+  --app-surface: #ffffff;
+  --app-surface-soft: #f2f4f8;
+  --app-border: #e8ecf4;
+  --app-border-strong: #dde3ee;
+  --app-text: #111827;
+  --app-muted: #6b7280;
+  --app-blue: #2563eb;
+  --app-blue-soft: #eff5ff;
+}
+
+.dark {
+  --app-bg: #0b0f19;
+  --app-surface: #111827;
+  --app-surface-soft: #182032;
+  --app-border: rgba(255, 255, 255, 0.09);
+  --app-border-strong: rgba(255, 255, 255, 0.15);
+  --app-text: #f3f4f6;
+  --app-muted: #9ca3af;
+  --app-blue-soft: rgba(59, 130, 246, 0.16);
+}
+
+html,
+body {
+  background: var(--app-bg) !important;
+}
+
+body {
+  color: var(--app-text);
+}
+
+.xj-app-shell,
+.cosmic-shell {
+  background: var(--app-bg) !important;
+}
+
+/* Remove the old starfield/aurora/canvas layers for good */
+.cosmic-backdrop,
+.cosmic-aurora,
+.cosmic-stars,
+.cosmic-stars-b,
+.cosmic-spark,
+.cosmic-rail,
+.cosmic-constellation,
+.cosmic-field,
+.cosmic-field-front,
+.xj-app-shell .cosmic-backdrop,
+.xj-app-shell .cosmic-aurora,
+.xj-app-shell .cosmic-stars,
+.xj-app-shell .cosmic-spark,
+.xj-app-shell .cosmic-rail {
+  display: none !important;
+}
+
+/* ---------- Unified top bar: calm white, full width, no floating pill ---------- */
+header.pointer-events-none {
+  pointer-events: none;
+}
+
+.cosmic-nav-shell {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transition: none !important;
+}
+
+.cosmic-nav,
+.cosmic-nav-solid {
+  max-width: none !important;
+  width: 100% !important;
+  height: 60px !important;
+  padding: 0 20px !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--app-border) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(18px) saturate(1.25) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+  transition: none !important;
+}
+
+.dark .cosmic-nav,
+.dark .cosmic-nav-solid {
+  background: rgba(17, 24, 39, 0.92) !important;
+  border-bottom-color: var(--app-border) !important;
+}
+
+@media (min-width: 768px) {
+  .cosmic-nav,
+  .cosmic-nav-solid {
+    padding: 0 28px !important;
+  }
+}
+
+.cosmic-nav a {
+  text-decoration: none;
+}
+
+.cosmic-nav .text-muted-foreground {
+  color: var(--app-muted);
+}
+
+.xj-nav-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--app-blue-soft);
+  color: #2563eb;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.xj-nav-wallet:hover {
+  background: #e3efff;
+  color: #1d4ed8;
+}
+
+.dark .xj-nav-wallet {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+}
+
+.dark .xj-nav-wallet:hover {
+  background: rgba(59, 130, 246, 0.28);
+}
+
+.xj-nav-wallet-sm {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* ---------- Cards & surfaces: flat white, light borders ---------- */
+.cosmic-card,
+.xj-surface,
+.xj-kpi,
+.xj-page-hero,
+.auth-panel {
+  background: var(--app-surface) !important;
+  border: 1px solid var(--app-border) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+}
+
+.cosmic-card::before,
+.cosmic-card::after,
+.cosmic-card:hover::before,
+.cosmic-card:hover::after,
+.xj-page-hero::after {
+  display: none !important;
+  content: none !important;
+}
+
+.cosmic-card:hover {
+  transform: none !important;
+  border-color: var(--app-border-strong) !important;
+  box-shadow: 0 6px 22px -18px rgba(15, 23, 42, 0.25) !important;
+}
+
+.xj-kpi,
+.xj-page-hero,
+.xj-surface,
+.auth-panel {
+  border-radius: 18px !important;
+}
+
+.xj-kpi {
+  padding: 0.8rem 1rem !important;
+}
+
+.xj-kpi-value {
+  font-size: 1.3rem !important;
+}
+
+.xj-page-hero {
+  padding: 1.15rem 1.35rem !important;
+}
+
+.xj-hero-title {
+  font-size: clamp(1.45rem, 2.4vw, 2rem) !important;
+  letter-spacing: -0.025em !important;
+  color: var(--app-text) !important;
+}
+
+.xj-hero-sub {
+  max-width: 48rem !important;
+  font-size: 0.88rem !important;
+  line-height: 1.65 !important;
+  color: var(--app-muted) !important;
+}
+
+.cosmic-gradient-text {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+.xj-eyebrow {
+  border: 0 !important;
+  background: var(--app-blue-soft) !important;
+  color: #2563eb !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  font-size: 11px !important;
+  padding: 0.28rem 0.6rem !important;
+}
+
+/* Pills / filter tabs */
+.xj-pill-tab {
+  border-radius: 999px !important;
+  border: 1px solid var(--app-border) !important;
+  background: var(--app-surface) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  color: var(--app-muted) !important;
+  font-size: 12.5px !important;
+  padding: 0.45rem 0.8rem !important;
+}
+
+.xj-pill-tab[data-active='true'] {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #fff !important;
+}
+
+.xj-pill-tab[data-active='true'] .xj-pill-count {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #fff !important;
+}
+
+.xj-pill-count {
+  background: var(--app-surface-soft) !important;
+  color: var(--app-muted) !important;
+}
+
+/* Footer quieter */
+footer {
+  background: transparent !important;
+  border-top-color: var(--app-border) !important;
+}
+
+footer .animate-ping {
+  display: none !important;
+}
+
+/* Docs / guide pages: readable document rhythm, no dense wall */
+.site-doc {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  color: var(--app-text) !important;
+}
+
+.xj-app-shell .site-doc section {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.site-doc h1,
+.site-doc h2,
+.site-doc h3 {
+  letter-spacing: -0.02em;
+  color: var(--app-text) !important;
+}
+
+.site-doc p,
+.site-doc li {
+  color: #4b5563 !important;
+  font-size: 14.5px !important;
+  line-height: 1.8 !important;
+}
+
+.dark .site-doc p,
+.dark .site-doc li {
+  color: #cbd5e1 !important;
+}
+
+.site-doc table {
+  border: 1px solid var(--app-border) !important;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 100% !important;
+}
+
+@media (max-width: 760px) {
+  .site-doc table {
+    display: block !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+.site-doc th,
+.site-doc td {
+  border-color: var(--app-border) !important;
+}
+
+.site-doc code {
+  background: var(--app-surface-soft) !important;
+  border-radius: 6px;
+}
+
+/* ---------- Chat app surfaces ---------- */
+.xj-blur-panel {
+  background: var(--app-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.xj-chat-shell {
+  background: var(--app-surface) !important;
+  border: 1px solid var(--app-border) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+
+@media (max-width: 767px) {
+  .xj-chat-shell {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Mobile login page spacing */
+@media (max-width: 640px) {
+  .cosmic-nav,
+  .cosmic-nav-solid {
+    padding: 0 14px !important;
+  }
+}
+
+/* =====================================================================
+   v2 · Modern AI product polish (2026-12-17)
+   ===================================================================== */
+
+:root {
+  --app-bg: #f6f7f9;
+  --app-ink: #101828;
+  --app-ink-soft: #475467;
+  --app-line: #e9ebf2;
+}
+
+body {
+  font-family: "Inter", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Top navigation — slim glass bar, dark active pill, clear wallet CTA */
+.cosmic-nav,
+.cosmic-nav-solid {
+  height: 62px !important;
+  padding: 0 24px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-bottom: 1px solid rgba(233, 235, 242, 0.9) !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03) !important;
+  backdrop-filter: blur(20px) saturate(1.4) !important;
+}
+
+.dark .cosmic-nav,
+.dark .cosmic-nav-solid {
+  background: rgba(15, 21, 35, 0.88) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+@media (min-width: 768px) {
+  .cosmic-nav,
+  .cosmic-nav-solid {
+    padding: 0 32px !important;
+  }
+}
+
+.cosmic-nav a[aria-current='page'] {
+  background: var(--app-ink) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px -9px rgba(16, 24, 40, 0.7);
+}
+
+.dark .cosmic-nav a[aria-current='page'] {
+  background: #ffffff !important;
+  color: #101828 !important;
+}
+
+.cosmic-nav a[aria-current='page']:hover {
+  background: #1f2937 !important;
+  color: #ffffff !important;
+}
+
+.cosmic-nav > div a:not([aria-current='page']):not(.xj-nav-wallet),
+.cosmic-nav > div button:not([aria-label]) {
+  border-radius: 999px;
+}
+
+.xj-nav-wallet {
+  height: 34px !important;
+  padding: 0 14px !important;
+  border: 1px solid #dbe7ff;
+  background: #f2f7ff !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.04);
+}
+
+.xj-nav-wallet:hover {
+  background: #e8f1ff !important;
+  border-color: #c5d9ff;
+}
+
+/* Pricing: modern search + sidebar + toolbar */
+.xj-app-shell input[type='text'] {
+  font-size: 13.5px;
+}
+
+.xj-app-shell input[type='text']::placeholder {
+  color: #98a2b3;
+}
+
+.xj-pill-tab {
+  height: 34px;
+  padding: 0 14px !important;
+  font-size: 12.5px !important;
+  font-weight: 500;
+  gap: 6px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.xj-pill-tab[data-active='true'] {
+  background: #101828 !important;
+  border-color: #101828 !important;
+  color: #fff !important;
+  box-shadow: 0 6px 14px -10px rgba(16, 24, 40, 0.7);
+}
+
+.xj-pill-tab .xj-pill-count {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.xj-pricing-toolbar {
+  border-radius: 16px !important;
+  border-color: var(--app-line) !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03) !important;
+}
+
+.xj-pricing-sidebar {
+  border-radius: 20px !important;
+  border-color: var(--app-line) !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03) !important;
+  scrollbar-width: thin;
+}
+
+.xj-pricing-sidebar .border-border\/70 {
+  border-color: #f0f1f5;
+}
+
+.xj-pricing-sidebar button[aria-pressed='true'] {
+  background: #eef5ff !important;
+  border-color: #bcd4ff !important;
+  color: #1d4ed8 !important;
+}
+
+.xj-pricing-sidebar button[aria-pressed='false'] {
+  background: #fbfcfe !important;
+  border-color: #e9ebf2 !important;
+  color: #475467 !important;
+}
+
+.xj-pricing-sidebar button[aria-pressed='false']:hover {
+  border-color: #cfd8e8 !important;
+  background: #fff !important;
+}
+
+.xj-model-card {
+  backdrop-filter: none !important;
+}
+
+.xj-model-card .cosmic-gradient-text {
+  color: inherit !important;
+}
+
+/* Make `<details>` helpers feel like quiet cards instead of raw browser widgets */
+.xj-app-shell details[open] > summary {
+  color: #1d4ed8;
+}
+
+/* Ranking sub-nav */
+nav[aria-label='榜单导航'] {
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-color: var(--app-line) !important;
+  box-shadow: 0 8px 22px -20px rgba(16, 24, 40, 0.3) !important;
+  backdrop-filter: blur(16px) !important;
+}
+
+/* Chat composer */
+.xj-composer textarea {
+  font-family: inherit;
+}
+
+.xj-composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 10px;
+}
+
+.xj-chat .xj-scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.xj-composer-dock {
+  position: relative;
+}
+
+@media (max-width: 640px) {
+  .xj-composer-tools {
+    flex-wrap: wrap;
+  }
+  .xj-composer-tools .xj-composer-toolstrip {
+    order: 3;
+    flex-basis: 100%;
+    margin-top: 2px;
+    padding-bottom: 1px;
+  }
+  .xj-composer-tools .ml-auto {
+    order: 2;
+  }
+  .xj-composer {
+    border-radius: 22px !important;
+  }
+}
+
+/* Theme switch / language / notifications hover polish */
+.cosmic-nav button.rounded-full:hover,
+.cosmic-nav a.rounded-full:hover {
+  background-color: rgba(16, 24, 40, 0.05);
+}
+
+.dark .cosmic-nav button.rounded-full:hover,
+.dark .cosmic-nav a.rounded-full:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}

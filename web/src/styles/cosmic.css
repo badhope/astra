@@ -1,0 +1,1856 @@
+/* =====================================================================
+   星际网关 · 星际主题 2.0
+   设计逻辑：
+   1) 一层「深空底色」：把过去纯白/杂色块统一成冷调雾蓝渐变，亮暗各一套；
+   2) 一层「星云」：三团低饱和高斯光斑缓慢呼吸漂移，负责氛围不抢内容；
+   3) 一层「星野」：两组错位星点，亮度呼吸 + 极慢漂移，亮色下也能看见；
+   4) 一层「星尘」：canvas 微粒 + 偶尔的流星，z-index 在内容之下、卡片之上视差穿过；
+   5) 卡片统一成玻璃立体件：外发光 + 内高光 + 尘埃反光 + 悬浮位移。
+   ===================================================================== */
+
+:root {
+  --cos-ink: #0c1526;
+  --cos-ink-soft: #4d5c7a;
+  --cos-line: rgba(28, 48, 110, 0.1);
+  --cos-line-strong: rgba(28, 48, 110, 0.16);
+  --cos-azure: #2563eb;
+  --cos-violet: #7c3aed;
+  --cos-teal: #0d9488;
+  --cos-gold: #ffd27a;
+  --cos-glass: rgba(255, 255, 255, 0.72);
+  --cos-glass-strong: rgba(255, 255, 255, 0.9);
+  --cos-shadow: 24, 44, 110;
+  --cos-halo: 0.5;
+  --font-display: 'Public Sans Variable', 'Public Sans', 'PingFang SC',
+    'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+}
+
+.dark {
+  --cos-ink: #e8eeff;
+  --cos-ink-soft: #9aa9c8;
+  --cos-line: rgba(150, 180, 255, 0.14);
+  --cos-line-strong: rgba(150, 180, 255, 0.24);
+  --cos-glass: rgba(18, 26, 46, 0.62);
+  --cos-glass-strong: rgba(20, 30, 52, 0.82);
+  --cos-shadow: 0, 0, 0;
+  --cos-halo: 0.9;
+}
+
+.cosmic-shell {
+  isolation: isolate;
+  background: transparent;
+}
+
+/* ---------- 1. 深空底色 ---------- */
+.cosmic-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(1200px 720px at 10% -10%, rgba(47, 107, 255, 0.24), transparent 62%),
+    radial-gradient(1000px 640px at 92% -6%, rgba(123, 92, 255, 0.2), transparent 60%),
+    radial-gradient(1100px 820px at 46% 112%, rgba(20, 168, 154, 0.14), transparent 64%),
+    linear-gradient(180deg, #e9effe 0%, #e1e9fd 44%, #e8f0fe 100%);
+}
+
+.dark .cosmic-backdrop {
+  background:
+    radial-gradient(1200px 720px at 12% -10%, rgba(47, 107, 255, 0.24), transparent 62%),
+    radial-gradient(1000px 640px at 90% -4%, rgba(123, 92, 255, 0.2), transparent 60%),
+    radial-gradient(1100px 820px at 46% 112%, rgba(20, 168, 154, 0.14), transparent 64%),
+    linear-gradient(180deg, #070b16 0%, #0a1022 46%, #060a14 100%);
+}
+
+/* 星云：三团高斯光斑，缓慢呼吸 */
+.cosmic-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cosmic-aurora::before,
+.cosmic-aurora::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: calc(var(--cos-halo) * 0.72);
+  will-change: transform;
+}
+
+.cosmic-aurora::before {
+  width: 52vmax;
+  height: 34vmax;
+  left: -12vmax;
+  top: -10vmax;
+  background:
+    radial-gradient(circle at 42% 40%, rgba(74, 120, 255, 0.34), transparent 66%),
+    radial-gradient(circle at 68% 66%, rgba(123, 92, 255, 0.26), transparent 64%);
+  animation: cosmic-breath 26s ease-in-out infinite alternate;
+}
+
+.cosmic-aurora::after {
+  width: 46vmax;
+  height: 32vmax;
+  right: -14vmax;
+  bottom: -12vmax;
+  background:
+    radial-gradient(circle at 46% 44%, rgba(20, 168, 154, 0.24), transparent 66%),
+    radial-gradient(circle at 30% 70%, rgba(96, 130, 255, 0.22), transparent 62%);
+  animation: cosmic-breath 32s ease-in-out infinite alternate-reverse;
+}
+
+/* ---------- 2. 星野 ---------- */
+.cosmic-stars {
+  position: fixed;
+  inset: -12%;
+  z-index: -2;
+  pointer-events: none;
+  background-repeat: repeat;
+  background-image:
+    radial-gradient(1.6px 1.6px at 14% 22%, rgba(22, 52, 158, 0.98) 0 40%, transparent 62%),
+    radial-gradient(1.2px 1.2px at 62% 41%, rgba(36, 68, 190, 0.85) 0 40%, transparent 62%),
+    radial-gradient(2px 2px at 83% 14%, rgba(26, 58, 170, 0.9) 0 40%, transparent 62%),
+    radial-gradient(1.2px 1.2px at 36% 74%, rgba(38, 78, 200, 0.8) 0 40%, transparent 62%),
+    radial-gradient(1.3px 1.3px at 7% 58%, rgba(24, 54, 128, 0.65) 0 40%, transparent 62%),
+    radial-gradient(1.7px 1.7px at 71% 86%, rgba(30, 62, 140, 0.72) 0 40%, transparent 62%),
+    radial-gradient(1.2px 1.2px at 48% 8%, rgba(60, 90, 190, 0.6) 0 40%, transparent 60%),
+    radial-gradient(1.4px 1.4px at 92% 62%, rgba(30, 62, 140, 0.7) 0 40%, transparent 62%);
+  background-size:
+    260px 240px, 320px 300px, 220px 260px, 340px 340px,
+    200px 190px, 420px 400px, 280px 270px, 380px 360px;
+  background-position:
+    0 0, 70px 110px, 140px 30px, 220px 200px,
+    40px 160px, 300px 60px, 180px 250px, 90px 40px;
+  opacity: 0.78;
+  animation: cosmic-twinkle 9s ease-in-out infinite;
+}
+
+.cosmic-stars-b {
+  z-index: -1;
+  inset: -6%;
+  background-image:
+    radial-gradient(1px 1px at 22% 16%, rgba(255, 255, 255, 0.95) 0 42%, transparent 60%),
+    radial-gradient(1.4px 1.4px at 64% 36%, rgba(214, 228, 255, 0.9) 0 42%, transparent 60%),
+    radial-gradient(1px 1px at 88% 22%, rgba(255, 255, 255, 0.85) 0 42%, transparent 60%),
+    radial-gradient(1.1px 1.1px at 40% 82%, rgba(206, 222, 255, 0.85) 0 42%, transparent 60%),
+    radial-gradient(1.3px 1.3px at 12% 68%, rgba(255, 255, 255, 0.8) 0 42%, transparent 60%);
+  background-size: 300px 300px, 380px 360px, 260px 280px, 440px 420px, 240px 260px;
+  background-position: 0 0, 120px 80px, 60px 200px, 260px 40px, 40px 120px;
+  opacity: 0.45;
+  animation-duration: 6.5s;
+  animation-delay: -2.4s;
+}
+
+.dark .cosmic-stars {
+  opacity: 0.55;
+  background-image:
+    radial-gradient(1.3px 1.3px at 14% 22%, rgba(255, 255, 255, 0.95) 0 40%, transparent 62%),
+    radial-gradient(1px 1px at 62% 41%, rgba(196, 214, 255, 0.8) 0 40%, transparent 62%),
+    radial-gradient(1.8px 1.8px at 83% 14%, rgba(255, 255, 255, 0.9) 0 40%, transparent 62%),
+    radial-gradient(1px 1px at 36% 74%, rgba(190, 210, 255, 0.75) 0 40%, transparent 62%),
+    radial-gradient(1.2px 1.2px at 7% 58%, rgba(255, 255, 255, 0.7) 0 40%, transparent 62%),
+    radial-gradient(1.6px 1.6px at 71% 86%, rgba(210, 226, 255, 0.8) 0 40%, transparent 62%);
+  background-size:
+    240px 230px, 320px 300px, 220px 260px, 340px 340px, 200px 190px, 400px 380px;
+}
+
+.dark .cosmic-stars-b {
+  opacity: 0.85;
+  background-image:
+    radial-gradient(1.2px 1.2px at 22% 16%, rgba(255, 255, 255, 0.98) 0 42%, transparent 60%),
+    radial-gradient(1.6px 1.6px at 64% 36%, rgba(222, 234, 255, 0.92) 0 42%, transparent 60%),
+    radial-gradient(1px 1px at 88% 22%, rgba(255, 255, 255, 0.9) 0 42%, transparent 60%),
+    radial-gradient(1.4px 1.4px at 40% 82%, rgba(214, 228, 255, 0.88) 0 42%, transparent 60%),
+    radial-gradient(1.6px 1.6px at 12% 68%, rgba(255, 255, 255, 0.85) 0 42%, transparent 60%);
+}
+
+/* 十字星芒：少量、慢慢亮起，点亮页面留白 */
+.cosmic-spark {
+  position: fixed;
+  z-index: -1;
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+  opacity: 0.5;
+  animation: cosmic-spark 7s ease-in-out infinite;
+}
+
+.cosmic-spark::before,
+.cosmic-spark::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(90deg, transparent, rgba(90, 130, 255, 0.85), transparent);
+  border-radius: 999px;
+}
+
+.cosmic-spark::before {
+  width: 26px;
+  height: 1.4px;
+}
+
+.cosmic-spark::after {
+  width: 1.4px;
+  height: 26px;
+}
+
+.dark .cosmic-spark::before,
+.dark .cosmic-spark::after {
+  background: linear-gradient(90deg, transparent, rgba(214, 230, 255, 0.95), transparent);
+}
+
+/* ---------- 3. 星轨 / 侧边装饰 ---------- */
+.cosmic-rail {
+  position: fixed;
+  top: 12vh;
+  bottom: 12vh;
+  width: 76px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.55;
+  color: rgba(60, 96, 190, 0.6);
+}
+
+.cosmic-rail-left {
+  left: 8px;
+}
+
+.cosmic-rail-right {
+  right: 8px;
+  transform: scaleX(-1);
+}
+
+.dark .cosmic-rail {
+  opacity: 0.45;
+  color: rgba(170, 198, 255, 0.72);
+}
+
+.cosmic-rail {
+  background:
+    linear-gradient(180deg, transparent, rgba(47, 107, 255, 0.22) 18%, rgba(123, 92, 255, 0.18) 62%, transparent),
+    radial-gradient(1.4px 1.4px at 50% 0%, currentColor 0 40%, transparent 62%),
+    radial-gradient(1px 1px at 58% 0%, currentColor 0 40%, transparent 62%);
+  background-size: 1px 100%, 34px 190px, 46px 260px;
+  background-repeat: no-repeat, repeat-y, repeat-y;
+  opacity: 0.5;
+}
+
+.cosmic-rail::before {
+  content: '';
+  position: absolute;
+  inset: 12% -14px 12% auto;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(20, 168, 154, 0.28), transparent);
+}
+
+.cosmic-rail svg {
+  width: 100%;
+  height: 100%;
+}
+
+.cosmic-rail-path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-dasharray: 2 9;
+  opacity: 0.55;
+}
+
+.cosmic-rail-node {
+  fill: currentColor;
+  animation: cosmic-twinkle 6s ease-in-out infinite;
+}
+
+/* 北斗七星：只在留白处出现 */
+.cosmic-constellation {
+  position: fixed;
+  top: 8%;
+  right: 3.2%;
+  width: clamp(180px, 26vw, 320px);
+  height: auto;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.28;
+  transition: opacity 0.4s ease;
+}
+
+.dark .cosmic-constellation {
+  opacity: 0.55;
+}
+
+.cosmic-constellation-line {
+  stroke: rgba(80, 120, 220, 0.4);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-dasharray: 3 5;
+}
+
+.dark .cosmic-constellation-line {
+  stroke: rgba(160, 192, 255, 0.5);
+}
+
+.cosmic-constellation-star {
+  fill: #7fa2ff;
+  filter: drop-shadow(0 0 6px rgba(90, 130, 255, 0.65));
+  animation: cosmic-twinkle 5.5s ease-in-out infinite;
+}
+
+.dark .cosmic-constellation-star {
+  fill: #ffffff;
+  filter: drop-shadow(0 0 7px rgba(140, 175, 255, 0.9));
+}
+
+/* ---------- 4. 字体与标题 ---------- */
+.cosmic-display,
+.cosmic-heading {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.cosmic-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--cos-ink-soft) 88%, transparent);
+}
+
+.cosmic-eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cos-azure));
+}
+
+.cosmic-gradient-text {
+  /* gradient defined once in the v3 block below */
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cosmic-sheen 14s ease-in-out infinite;
+}
+
+.dark .cosmic-gradient-text {
+  
+}
+
+/* 首页主标题：星际网关 */
+.cosmic-hero-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(3.05rem, 14.6vw, 5.6rem);
+  line-height: 0.98;
+  letter-spacing: 0.04em;
+}
+
+.cosmic-hero-title::after {
+  content: '';
+  display: block;
+  margin-top: 0.34em;
+  height: 1px;
+  width: 64%;
+  background: linear-gradient(90deg, var(--cos-azure), var(--cos-violet) 46%, transparent);
+  opacity: 0.7;
+}
+
+/* 打字机：主标题下的小字补充 */
+.cosmic-type {
+  flex-wrap: wrap;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: color-mix(in oklab, var(--cos-ink-soft) 92%, transparent);
+}
+
+.cosmic-type-caret {
+  display: inline-block;
+  width: 1px;
+  height: 1em;
+  translate: 0 0.1em;
+  background: linear-gradient(180deg, var(--cos-azure), var(--cos-teal));
+  animation: cosmic-caret 1s steps(2, start) infinite;
+}
+
+/* ---------- 5. 立体玻璃卡片 ---------- */
+.cosmic-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: 18px;
+  border: 1px solid color-mix(in oklab, var(--cos-azure) 16%, var(--cos-line-strong));
+  background:
+    linear-gradient(158deg, rgba(255, 255, 255, 0.82), rgba(243, 247, 255, 0.62) 62%, rgba(232, 240, 255, 0.76)),
+    radial-gradient(circle at 82% 6%, rgba(123, 92, 255, 0.08), transparent 46%);
+  backdrop-filter: blur(18px) saturate(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(16, 36, 90, 0.05),
+    0 10px 20px -14px rgba(var(--cos-shadow), 0.3),
+    0 26px 54px -38px rgba(var(--cos-shadow), 0.52),
+    0 3px 6px -4px rgba(var(--cos-shadow), 0.18);
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease,
+    border-color 0.28s ease;
+}
+
+.dark .cosmic-card {
+  background:
+    linear-gradient(158deg, rgba(26, 38, 62, 0.86), rgba(15, 22, 40, 0.72) 60%, rgba(20, 30, 52, 0.82)),
+    radial-gradient(circle at 82% 6%, rgba(123, 92, 255, 0.16), transparent 46%);
+  border-color: color-mix(in oklab, var(--cos-azure) 26%, rgba(255, 255, 255, 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+    0 14px 30px -18px rgba(0, 0, 0, 0.6),
+    0 40px 80px -50px rgba(0, 0, 0, 0.8);
+}
+
+/* 卡片后方的高斯光晕：让卡片像浮在星尘里 */
+.cosmic-card::before {
+  content: '';
+  position: absolute;
+  inset: 24% 14% -3%;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    118deg,
+    rgba(47, 107, 255, 0.34),
+    rgba(123, 92, 255, 0.26) 48%,
+    rgba(20, 168, 154, 0.24)
+  );
+  filter: blur(36px);
+  opacity: 0.26;
+  transition: opacity 0.3s ease, filter 0.3s ease;
+  pointer-events: none;
+}
+
+.dark .cosmic-card::before {
+  opacity: 0.5;
+}
+
+/* 玻璃反光 + 星尘纹理 */
+.cosmic-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(120% 86% at 22% -18%, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.16) 42%, transparent 68%),
+    radial-gradient(1px 1px at 88% 12%, rgba(80, 120, 220, 0.45) 0 40%, transparent 60%),
+    radial-gradient(1px 1px at 62% 88%, rgba(123, 92, 255, 0.38) 0 40%, transparent 60%),
+    radial-gradient(1.4px 1.4px at 24% 68%, rgba(20, 168, 154, 0.3) 0 40%, transparent 60%),
+    radial-gradient(circle at 96% 92%, rgba(123, 92, 255, 0.1), transparent 42%);
+  opacity: 0.75;
+  transition: opacity 0.3s ease;
+}
+
+.dark .cosmic-card::after {
+  background-image:
+    radial-gradient(120% 86% at 22% -18%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 44%, transparent 70%),
+    radial-gradient(1px 1px at 88% 12%, rgba(190, 214, 255, 0.55) 0 40%, transparent 60%),
+    radial-gradient(1px 1px at 62% 88%, rgba(178, 152, 255, 0.45) 0 40%, transparent 60%),
+    radial-gradient(circle at 96% 92%, rgba(123, 92, 255, 0.18), transparent 42%);
+}
+
+.cosmic-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.cosmic-card:hover {
+  transform: translateY(-5px);
+  border-color: color-mix(in oklab, var(--cos-azure) 42%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 16px 28px -18px rgba(var(--cos-shadow), 0.4),
+    0 44px 80px -46px rgba(var(--cos-shadow), 0.62);
+}
+
+.cosmic-card:hover::before {
+  opacity: 0.5;
+  filter: blur(40px);
+}
+
+.cosmic-card:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--cos-azure) 55%, transparent);
+  outline-offset: 3px;
+}
+
+/* 小圆角版本（数据条、标签块） */
+.cosmic-tile {
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+/* 卡片顶部的星轨线，用于分区标题卡 */
+.cosmic-card-line {
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--cos-azure) 60%, transparent), transparent);
+  opacity: 0.8;
+}
+
+/* ---------- 6. 数据条 ---------- */
+.cosmic-band {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.3) 32%,
+    rgba(255, 255, 255, 0.22) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  backdrop-filter: blur(10px);
+}
+
+.dark .cosmic-band {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 30, 52, 0) 0%,
+    rgba(20, 30, 52, 0.42) 32%,
+    rgba(10, 16, 30, 0.3) 68%,
+    rgba(10, 16, 30, 0) 100%
+  );
+}
+
+.cosmic-band::before,
+.cosmic-band::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--cos-azure) 40%, transparent) 30%,
+    color-mix(in oklab, var(--cos-violet) 36%, transparent) 62%,
+    transparent
+  );
+  opacity: 0.18;
+}
+
+.cosmic-band::before {
+  top: 0;
+}
+
+.cosmic-band::after {
+  bottom: 0;
+}
+
+.cosmic-stat-index {
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  color: color-mix(in oklab, var(--cos-ink-soft) 70%, transparent);
+}
+
+.cosmic-stat-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.6vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .cosmic-stat-value {
+  background-image: linear-gradient(120deg, #cfe0ff, #8fb4ff 40%, #c3b0ff 80%);
+}
+
+/* ---------- 7. 按钮 ---------- */
+.cosmic-glow-btn {
+  position: relative;
+  isolation: isolate;
+  box-shadow:
+    0 10px 24px -14px rgba(47, 107, 255, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.cosmic-glow-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: inherit;
+  filter: blur(14px);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.cosmic-glow-btn:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 32px -14px rgba(47, 107, 255, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  filter: saturate(1.06);
+}
+
+.cosmic-glow-btn:hover::after {
+  opacity: 0.55;
+}
+
+.cosmic-outline-btn {
+  border-color: color-mix(in oklab, var(--cos-azure) 34%, transparent);
+  background: color-mix(in oklab, #ffffff 78%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 16px -14px rgba(24, 44, 110, 0.5);
+}
+
+.dark .cosmic-outline-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(150, 180, 255, 0.26);
+}
+
+/* ---------- 8. 分区容器 ---------- */
+.cosmic-section {
+  position: relative;
+  z-index: 10;
+}
+
+.cosmic-section-head {
+  max-width: 40rem;
+}
+
+.cosmic-section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+}
+
+.cosmic-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cos-line-strong), transparent);
+}
+
+/* 步骤轨道 */
+.cosmic-track {
+  position: relative;
+}
+
+.cosmic-track::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 38px;
+  height: 1px;
+  background-image: linear-gradient(90deg, transparent, rgba(47, 107, 255, 0.45) 12%, rgba(123, 92, 255, 0.4) 50%, rgba(20, 168, 154, 0.35) 88%, transparent);
+  background-size: 100% 1px;
+}
+
+@media (max-width: 768px) {
+  .cosmic-track::before {
+    display: none;
+  }
+}
+
+.cosmic-node {
+  position: relative;
+  display: flex;
+  width: 76px;
+  height: 76px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  border: 1px solid color-mix(in oklab, var(--cos-azure) 24%, transparent);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(238, 244, 255, 0.72));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 18px 36px -24px rgba(24, 44, 110, 0.5);
+}
+
+.dark .cosmic-node {
+  background: linear-gradient(150deg, rgba(32, 46, 74, 0.9), rgba(16, 24, 42, 0.8));
+  border-color: rgba(150, 180, 255, 0.22);
+}
+
+.cosmic-node::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: 32px;
+  background: radial-gradient(circle, rgba(47, 107, 255, 0.26), transparent 66%);
+  filter: blur(12px);
+  z-index: -1;
+}
+
+/* ---------- 9. 动效 ---------- */
+@keyframes cosmic-twinkle {
+  0%, 100% { opacity: var(--cos-twinkle-min, 0.42); }
+  38% { opacity: var(--cos-twinkle-max, 0.72); }
+  64% { opacity: calc(var(--cos-twinkle-max, 0.72) * 0.72); }
+}
+
+.cosmic-stars { --cos-twinkle-min: 0.36; --cos-twinkle-max: 0.62; }
+.dark .cosmic-stars { --cos-twinkle-min: 0.42; --cos-twinkle-max: 0.72; }
+
+@keyframes cosmic-spark {
+  0%, 100% { opacity: 0.18; transform: scale(0.9); }
+  42% { opacity: 0.6; transform: scale(1.06); }
+}
+
+@keyframes cosmic-sheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes cosmic-breath {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(3vw, 2vh, 0) scale(1.09); }
+}
+
+@keyframes cosmic-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+@keyframes cosmic-float-soft {
+  from { transform: translateY(0); }
+  to { transform: translateY(-6px); }
+}
+
+/* 星尘画布 */
+.cosmic-field,
+.cosmic-field-front {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+.cosmic-field {
+  z-index: -1;
+  filter: none; /* blur 在动画 canvas 上每帧重算，移动端直接吃掉 GPU */
+  opacity: 0.9;
+}
+
+.cosmic-field-front {
+  z-index: 0;
+  opacity: 0.34;
+  filter: none;
+  mix-blend-mode: multiply;
+}
+
+.dark .cosmic-field-front {
+  mix-blend-mode: screen;
+  opacity: 0.5;
+}
+
+/* ---------- 10. 小屏 ---------- */
+@media (max-width: 640px) {
+  .cosmic-constellation,
+  .cosmic-rail,
+  .cosmic-spark {
+    display: none;
+  }
+
+  .cosmic-stars { opacity: 0.34; }
+  .dark .cosmic-stars { opacity: 0.45; }
+  .cosmic-aurora::before { filter: blur(56px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmic-stars,
+  .cosmic-stars-b,
+  .cosmic-spark,
+  .cosmic-aurora::before,
+  .cosmic-aurora::after,
+  .cosmic-gradient-text {
+    animation: none !important;
+  }
+}
+
+/* ---------- 11. 内容页（帮助/关于/文档）统一成玻璃纸 ---------- */
+/* 暗色内容页：整块翻成夜航纸 */
+.dark .site-doc {
+  color-scheme: dark;
+}
+
+.dark .site-doc.doc-about,
+.dark .site-doc.doc-docs,
+.dark .site-doc.doc-guide,
+.dark .site-doc.doc-help,
+.dark .site-doc.doc-points,
+.dark .site-doc.doc-terms,
+.dark .site-doc.doc-privacy,
+.dark .site-doc.doc-aup {
+  --bg: #0f131c;
+  --line: rgba(255, 255, 255, 0.14);
+  --text: #e6edf9;
+  --muted: #96a3ba;
+  --accent: #7fb0ff;
+  --ok: #5ed68f;
+  --warn: #f0c464;
+  background: transparent;
+  color: var(--text);
+}
+
+.dark .cosmic-shell .site-doc section,
+.dark .cosmic-shell .site-doc .lead {
+  background: linear-gradient(160deg, rgba(28, 40, 64, 0.86), rgba(14, 20, 34, 0.76)) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.dark .cosmic-shell .site-doc th {
+  background-color: rgba(120, 160, 255, 0.08) !important;
+}
+
+.dark .site-doc code,
+.dark .site-doc pre {
+  background: #161c28;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #cfe3ff;
+}
+
+.dark .site-doc .url-box {
+  background: #161c28;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.dark .site-doc .url-box .val,
+.dark .site-doc .faq dd,
+.dark .site-doc p,
+.dark .site-doc li {
+  color: var(--text);
+}
+
+.dark .site-doc .tip {
+  background: rgba(94, 214, 143, 0.1);
+  color: #a9e9c3;
+}
+
+.dark .site-doc .warn {
+  background: rgba(240, 196, 100, 0.12);
+  color: #f3d79b;
+}
+
+.dark .site-doc table {
+  border-color: var(--line);
+}
+
+.dark .site-doc th,
+.dark .site-doc td {
+  border-color: var(--line);
+}
+
+.dark .site-doc .foot {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+
+/* ---------- 12. 组件级装饰（2.0 新增） ---------- */
+.cosmic-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--cos-azure) 24%, transparent);
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.82), rgba(238, 244, 255, 0.62));
+  padding: 6px 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: color-mix(in oklab, var(--cos-ink) 78%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 20px -18px rgba(24, 44, 110, 0.6);
+  backdrop-filter: blur(10px);
+}
+
+.dark .cosmic-badge {
+  background: linear-gradient(120deg, rgba(36, 50, 80, 0.8), rgba(18, 26, 44, 0.7));
+  border-color: rgba(150, 180, 255, 0.24);
+  color: #dbe6ff;
+}
+
+.cosmic-badge-dot {
+  position: relative;
+  display: inline-flex;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cos-teal);
+  box-shadow: 0 0 10px rgba(20, 168, 154, 0.7);
+}
+
+.cosmic-badge-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 168, 154, 0.5);
+  animation: cosmic-ping 2.6s ease-out infinite;
+}
+
+.cosmic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--cos-azure) 18%, transparent);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.86), rgba(240, 246, 255, 0.6));
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--cos-ink) 86%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 24px -22px rgba(24, 44, 110, 0.7);
+  backdrop-filter: blur(10px);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+.cosmic-chip:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--cos-azure) 46%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 16px 30px -22px rgba(24, 44, 110, 0.8);
+}
+
+.dark .cosmic-chip {
+  background: linear-gradient(150deg, rgba(34, 48, 76, 0.72), rgba(16, 24, 42, 0.6));
+  border-color: rgba(150, 180, 255, 0.2);
+  color: #e2eaff;
+}
+
+.cosmic-icon-halo {
+  position: relative;
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklab, var(--cos-azure) 22%, transparent);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(235, 242, 255, 0.7));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 18px -14px rgba(24, 44, 110, 0.6);
+}
+
+.cosmic-icon-halo::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 18px;
+  background: radial-gradient(circle, rgba(47, 107, 255, 0.2), transparent 68%);
+  filter: blur(10px);
+  z-index: -1;
+}
+
+.dark .cosmic-icon-halo {
+  background: linear-gradient(150deg, rgba(38, 54, 84, 0.86), rgba(16, 24, 42, 0.74));
+  border-color: rgba(150, 180, 255, 0.2);
+}
+
+/* 大号的「星门」光环，首页标题区专用 */
+.cosmic-gate {
+  position: absolute;
+  left: 16%;
+  top: -2%;
+  width: min(46vw, 560px);
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(47, 107, 255, 0.16), transparent 58%),
+    conic-gradient(from 210deg, rgba(47, 107, 255, 0.22), rgba(123, 92, 255, 0.16) 40%, rgba(20, 168, 154, 0.16) 68%, rgba(47, 107, 255, 0.2));
+  mask-image: radial-gradient(circle, transparent 62%, black 65%, black 68%, transparent 71%);
+  -webkit-mask-image: radial-gradient(circle, transparent 62%, black 65%, black 68%, transparent 71%);
+  opacity: 0.26;
+  animation: cosmic-gate-spin 90s linear infinite;
+}
+
+.dark .cosmic-gate {
+  opacity: 0.55;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(90, 130, 255, 0.2), transparent 58%),
+    conic-gradient(from 210deg, rgba(120, 160, 255, 0.3), rgba(170, 140, 255, 0.22) 40%, rgba(90, 230, 210, 0.2) 68%, rgba(120, 160, 255, 0.28));
+}
+
+.csmic-gate-mask {
+  display: none;
+}
+
+/* 区块分隔的星图线 */
+.cosmic-starline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: color-mix(in oklab, var(--cos-ink-soft) 60%, transparent);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+}
+
+.cosmic-starline::before,
+.cosmic-starline::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--cos-line-strong), transparent);
+}
+
+@keyframes cosmic-ping {
+  0% { opacity: 0.8; transform: scale(0.6); }
+  70% { opacity: 0; transform: scale(1.6); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+
+@keyframes cosmic-gate-spin {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+
+@media (max-width: 640px) {
+  .cosmic-gate { width: 92vw; opacity: 0.3; left: 4%; }
+  .cosmic-aurora { display: none; }
+}
+
+
+/* 顶部导航：无论是否滚动都垫一层玻璃，避免正文压在导航上 */
+.cosmic-nav {
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(244, 248, 255, 0.5));
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 10px 30px -22px rgba(24, 44, 110, 0.5);
+  backdrop-filter: blur(18px) saturate(1.1);
+}
+
+.dark .cosmic-nav {
+  background: linear-gradient(180deg, rgba(20, 28, 46, 0.72), rgba(10, 16, 28, 0.55));
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.cosmic-terminal {
+  border-radius: 18px !important;
+  border-color: color-mix(in oklab, var(--cos-azure) 20%, transparent) !important;
+  background: linear-gradient(158deg, rgba(255, 255, 255, 0.9), rgba(242, 247, 255, 0.78)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 18px 40px -28px rgba(24, 44, 110, 0.55) !important;
+  backdrop-filter: blur(16px);
+}
+
+.dark .cosmic-terminal {
+  background: linear-gradient(158deg, rgba(26, 38, 62, 0.9), rgba(12, 18, 32, 0.82)) !important;
+  border-color: rgba(150, 180, 255, 0.18) !important;
+}
+
+
+/* 行动区卡片里的静态星尘 */
+.cosmic-cta-stars {
+  background-image:
+    radial-gradient(1.4px 1.4px at 16% 22%, rgba(60, 100, 210, 0.55) 0 40%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 74% 16%, rgba(110, 86, 220, 0.5) 0 40%, transparent 60%),
+    radial-gradient(1.6px 1.6px at 86% 70%, rgba(30, 150, 140, 0.45) 0 40%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 34% 84%, rgba(60, 100, 210, 0.45) 0 40%, transparent 60%),
+    radial-gradient(1px 1px at 54% 52%, rgba(60, 100, 210, 0.5) 0 40%, transparent 60%);
+  background-size: 210px 190px, 250px 230px, 190px 210px, 270px 250px, 150px 170px;
+  opacity: 0.75;
+  mask-image: radial-gradient(ellipse 78% 72% at 50% 46%, black, transparent 82%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 46%, black, transparent 82%);
+}
+
+.dark .cosmic-cta-stars {
+  background-image:
+    radial-gradient(1.4px 1.4px at 16% 22%, rgba(210, 226, 255, 0.8) 0 40%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 74% 16%, rgba(190, 170, 255, 0.7) 0 40%, transparent 60%),
+    radial-gradient(1.6px 1.6px at 86% 70%, rgba(140, 240, 226, 0.6) 0 40%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 34% 84%, rgba(210, 226, 255, 0.6) 0 40%, transparent 60%);
+}
+
+/* 移动端只保留底层星尘：前层尘埃 + mix-blend-mode 是合成开销最大的部分，视觉贡献很小 */
+@media (max-width: 768px) {
+  .cosmic-field-front {
+    display: none;
+  }
+
+  /* 毛玻璃降级：导航是 fixed、卡片压着动画 canvas，blur 每帧重算，是移动端掉帧的主因 */
+  .cosmic-nav,
+  .cosmic-card,
+  .cosmic-terminal {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .cosmic-nav {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgba(214, 226, 250, 0.9);
+  }
+
+  .dark .cosmic-nav {
+    background: rgba(13, 19, 32, 0.96);
+  }
+
+  .cosmic-card {
+    background: rgba(255, 255, 255, 0.92);
+  }
+
+  .dark .cosmic-card {
+    background: rgba(18, 26, 44, 0.92);
+  }
+
+  .cosmic-terminal {
+    background: rgba(255, 255, 255, 0.97) !important;
+  }
+
+  /* 这个 46vw 的旋转光锥在窄屏会露出一条亮边，还白占一个常驻合成层 */
+  .cosmic-gate {
+    display: none;
+  }
+
+  /* 手机不逐字显示，光标留着只是静止闪烁，反而像加载卡住 */
+  .cosmic-type-caret {
+    display: none;
+  }
+
+  /* 移动端大标题此前占屏近三分之一，压到 11.2vw 之后首屏能一次看到按钮和卡片 */
+  .cosmic-hero-title {
+    font-size: clamp(2.35rem, 11.2vw, 3.05rem) !important;
+    line-height: 1.12 !important;
+  }
+
+  .dark .cosmic-terminal {
+    background: rgba(14, 20, 34, 0.95) !important;
+  }
+}
+
+/* =====================================================================
+   星际主题 3.0 · 静默星际（Quiet Cosmos）
+   设计原则（对齐 Apple / Tesla 的产品页语法）：
+   1) 少即是多：一个页面只有一个强调色，渐变只留给一个词、一个数字；
+   2) 干净的天幕：底色回到近白冷色，星点变细变稀，去掉雾感；
+   3) 秩序：卡片、按钮、数据统一 20px / 999px / 8px 三级圆角语言；
+   4) 留白即层级：标题与正文之间用断崖式字阶，而不是加装饰。
+   本段追加在 cosmic.css 末尾，只覆盖视觉，不改任何布局与交互逻辑。
+   ===================================================================== */
+
+:root {
+  --cos-ink: #0a1020;
+  --cos-ink-soft: #58647a;
+  --cos-line: rgba(10, 16, 32, 0.07);
+  --cos-line-strong: rgba(10, 16, 32, 0.13);
+  --cos-azure: #2563eb;
+  --cos-violet: #7c3aed;
+  --cos-teal: #0d9488;
+  --cos-glass: rgba(255, 255, 255, 0.68);
+  --cos-glass-strong: rgba(255, 255, 255, 0.9);
+  --cos-shadow: 10, 18, 38;
+  --cos-halo: 0.36;
+}
+
+.dark {
+  --cos-ink: #eef3ff;
+  --cos-ink-soft: #93a1bd;
+  --cos-line: rgba(148, 172, 226, 0.12);
+  --cos-line-strong: rgba(148, 172, 226, 0.2);
+  --cos-glass: rgba(13, 19, 33, 0.66);
+  --cos-glass-strong: rgba(16, 24, 42, 0.86);
+  --cos-shadow: 0, 0, 0;
+  --cos-halo: 0.72;
+}
+
+/* ---------- 天幕：近白冷色 / 深空黑 ---------- */
+.cosmic-backdrop {
+  background:
+    radial-gradient(880px 500px at 12% -8%, rgba(37, 99, 235, 0.1), transparent 62%),
+    radial-gradient(780px 460px at 88% -6%, rgba(124, 58, 237, 0.08), transparent 60%),
+    radial-gradient(900px 620px at 50% 112%, rgba(13, 148, 136, 0.05), transparent 64%),
+    linear-gradient(180deg, #fbfcff 0%, #f5f8fe 46%, #fbfcff 100%);
+}
+
+.dark .cosmic-backdrop {
+  background:
+    radial-gradient(880px 500px at 12% -8%, rgba(37, 99, 235, 0.16), transparent 62%),
+    radial-gradient(780px 460px at 88% -6%, rgba(124, 58, 237, 0.13), transparent 60%),
+    radial-gradient(900px 620px at 50% 112%, rgba(13, 148, 136, 0.08), transparent 64%),
+    linear-gradient(180deg, #05070d 0%, #080d18 46%, #05070d 100%);
+}
+
+/* 星野：更细、更稀、更慢 */
+.cosmic-stars {
+  opacity: 0.3;
+  animation-duration: 14s;
+}
+
+.dark .cosmic-stars {
+  opacity: 0.42;
+}
+
+.cosmic-stars-b {
+  opacity: 0.22;
+}
+
+.dark .cosmic-stars-b {
+  opacity: 0.3;
+}
+
+.cosmic-aurora::before,
+.cosmic-aurora::after {
+  filter: blur(96px);
+  opacity: calc(var(--cos-halo) * 0.6);
+}
+
+/* ---------- 标题：墨色为主，渐变只给一个词 ---------- */
+.cosmic-hero-title {
+  font-weight: 800;
+  font-size: clamp(3.15rem, 9.2vw, 6rem);
+  line-height: 1.04;
+  letter-spacing: -0.028em;
+  color: var(--cos-ink);
+  text-wrap: balance;
+}
+
+/* 去掉旧版标题下的渐变短线，改由信任条承担分隔职责 */
+.cosmic-hero-title::after {
+  display: none;
+}
+
+.cosmic-gradient-text.cosmic-gradient-text {
+  background-image: linear-gradient(96deg, #1d4ed8 0%, #4f6bff 44%, #8b5cf6 100%);
+  background-size: 160% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.dark .cosmic-gradient-text.cosmic-gradient-text {
+  background-image: linear-gradient(96deg, #9cb9ff 0%, #b9c7ff 44%, #c4b5fd 100%);
+  -webkit-text-fill-color: transparent;
+}
+
+.cosmic-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  color: color-mix(in oklab, var(--cos-ink-soft) 72%, transparent);
+}
+
+.cosmic-eyebrow::before {
+  background: linear-gradient(90deg, transparent, var(--cos-azure));
+  opacity: 0.7;
+}
+
+/* ---------- 信任条：一条细线 + 四个小指标 ---------- */
+.cosmic-trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1.4rem;
+  margin-top: 2.1rem;
+  padding-top: 1.05rem;
+  border-top: 1px solid var(--cos-line);
+  max-width: 34rem;
+}
+
+.cosmic-trust-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: color-mix(in oklab, var(--cos-ink-soft) 90%, transparent);
+}
+
+.cosmic-trust-num {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cos-ink);
+}
+
+.cosmic-trust-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cos-ink-soft) 45%, transparent);
+}
+
+/* ---------- 卡片：浅玻璃 + 细边框 + 干净投影 ---------- */
+.cosmic-card.cosmic-card {
+  border-radius: 20px;
+  border: 1px solid var(--cos-line);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.62));
+  backdrop-filter: blur(20px) saturate(1.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(10, 18, 38, 0.04),
+    0 20px 44px -30px rgba(10, 18, 38, 0.3);
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease,
+    border-color 0.32s ease,
+    background 0.32s ease;
+}
+
+.dark .cosmic-card.cosmic-card {
+  border-color: rgba(148, 172, 226, 0.14);
+  background:
+    linear-gradient(180deg, rgba(23, 32, 52, 0.86), rgba(12, 18, 32, 0.72));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 24px 52px -34px rgba(0, 0, 0, 0.75);
+}
+
+/* 星尘反光收得很轻，避免脏 */
+.cosmic-card::after {
+  opacity: 0.32;
+  background-image:
+    radial-gradient(120% 80% at 20% -14%, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.12) 42%, transparent 66%);
+}
+
+.dark .cosmic-card::after {
+  opacity: 0.5;
+  background-image:
+    radial-gradient(120% 80% at 20% -14%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 44%, transparent 68%);
+}
+
+.cosmic-card::before {
+  opacity: 0.14;
+  filter: blur(42px);
+}
+
+.dark .cosmic-card::before {
+  opacity: 0.32;
+}
+
+.cosmic-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--cos-azure) 30%, var(--cos-line-strong));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 4px rgba(10, 18, 38, 0.04),
+    0 30px 60px -34px color-mix(in oklab, var(--cos-azure) 26%, rgba(10, 18, 38, 0.28));
+}
+
+.cosmic-card:hover::before {
+  opacity: 0.24;
+  filter: blur(46px);
+}
+
+.cosmic-tile {
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+
+/* ---------- 数据：墨色数字，等宽对齐 ---------- */
+.cosmic-stat-index {
+  font-size: 9px;
+  letter-spacing: 0.26em;
+  color: color-mix(in oklab, var(--cos-ink-soft) 58%, transparent);
+}
+
+.cosmic-stat-value.cosmic-stat-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.95rem, 4vw, 2.7rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  background: none;
+  background-image: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--cos-ink);
+  -webkit-text-fill-color: currentColor;
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .cosmic-stat-value.cosmic-stat-value {
+  color: #f0f5ff;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+.cosmic-band {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.46) 32%,
+    rgba(255, 255, 255, 0.28) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  backdrop-filter: blur(8px);
+}
+
+.dark .cosmic-band {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 30, 52, 0) 0%,
+    rgba(20, 30, 52, 0.4) 32%,
+    rgba(10, 16, 30, 0.28) 68%,
+    rgba(10, 16, 30, 0) 100%
+  );
+}
+
+/* ---------- 按钮：胶囊 + 墨色实心，只保留一层光 ---------- */
+.cosmic-glow-btn.cosmic-glow-btn {
+  border-radius: 999px;
+  background-image: none;
+  background-color: #0a1020;
+  color: #ffffff;
+  box-shadow:
+    0 12px 28px -18px rgba(10, 16, 32, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.cosmic-glow-btn.cosmic-glow-btn::after {
+  display: none;
+}
+
+.cosmic-glow-btn.cosmic-glow-btn:hover {
+  background-color: #16233c;
+  transform: translateY(-1px);
+  box-shadow:
+    0 18px 34px -20px rgba(10, 16, 32, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  filter: none;
+}
+
+.dark .cosmic-glow-btn.cosmic-glow-btn {
+  background-color: #f2f6ff;
+  color: #0a1020;
+  box-shadow:
+    0 12px 28px -20px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.dark .cosmic-glow-btn.cosmic-glow-btn:hover {
+  background-color: #ffffff;
+}
+
+.cosmic-outline-btn.cosmic-outline-btn {
+  border-radius: 999px;
+  border-color: var(--cos-line-strong);
+  background: color-mix(in oklab, #ffffff 66%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: none;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.cosmic-outline-btn.cosmic-outline-btn:hover {
+  border-color: color-mix(in oklab, var(--cos-azure) 34%, var(--cos-line-strong));
+  background: rgba(255, 255, 255, 0.82);
+  transform: translateY(-1px);
+}
+
+.dark .cosmic-outline-btn.cosmic-outline-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(148, 172, 226, 0.22);
+}
+
+.dark .cosmic-outline-btn.cosmic-outline-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* ---------- 分区标题：字阶断崖 ---------- */
+.cosmic-section-title {
+  font-weight: 750;
+  letter-spacing: -0.022em;
+  line-height: 1.14;
+  text-wrap: balance;
+}
+
+/* ---------- 徽标 ---------- */
+.cosmic-badge {
+  border: 1px solid var(--cos-line);
+  background: color-mix(in oklab, #ffffff 72%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 1px 2px rgba(10, 18, 38, 0.04);
+}
+
+.dark .cosmic-badge {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(148, 172, 226, 0.16);
+}
+
+/* ---------- 滚动揭示（轻量，不影响减少动效偏好） ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .cosmic-reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .cosmic-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- 移动端收敛 ---------- */
+@media (max-width: 768px) {
+  .cosmic-hero-title {
+    font-size: clamp(2.7rem, 12vw, 3.6rem);
+    letter-spacing: -0.02em;
+  }
+
+  .cosmic-trust {
+    gap: 0.45rem 1rem;
+    margin-top: 1.6rem;
+  }
+
+  .cosmic-card.cosmic-card {
+    border-radius: 16px;
+  }
+}
+
+.cosmic-type{font-size:15px;line-height:1.75;letter-spacing:.02em;max-width:30rem}
+
+/* 深色卡片再提一档，避免与深空底色糊在一起 */
+.dark .cosmic-card.cosmic-card {
+  border-color: rgba(158, 184, 240, 0.18);
+  background: linear-gradient(180deg, rgba(28, 38, 60, 0.9), rgba(15, 22, 38, 0.78));
+}
+
+/* ============================================================
+   移动端（≤ 767px）：另一套编排，不是等比缩小
+   ============================================================ */
+@media (max-width: 767px) {
+  /* 顶栏：贴顶实底，滚动不穿透 */
+  .cosmic-nav-shell { max-width: 100% !important; padding: 0 !important; }
+  .cosmic-nav {
+    height: 52px !important;
+    border-radius: 0 !important;
+    padding-inline: 14px !important;
+    background: #fbfcff !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+    backdrop-filter: none !important;
+  }
+  .dark .cosmic-nav {
+    background: #0a1122 !important;
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+  }
+
+  /* Hero 标题与信任条 */
+  .cosmic-hero-title { font-size: 32px !important; line-height: 1.12 !important; letter-spacing: -0.035em; }
+  .cosmic-trust { gap: 4px 10px !important; font-size: 11px; }
+  .cosmic-trust-num { font-size: 13px; }
+
+  /* 终端卡：只留请求段，省掉 260px 高度 */
+  .cosmic-terminal .cosmic-code-response,
+  .cosmic-terminal .cosmic-code-foot { display: none !important; }
+  .cosmic-terminal .cosmic-code-request { max-height: 172px; overflow: hidden; }
+
+  /* 数据卡与能力卡压紧 */
+  .cosmic-tile { padding: 12px 13px !important; border-radius: 14px !important; }
+  .cosmic-stat-value { font-size: 25px !important; }
+  .cosmic-feature-visual { max-height: 128px; overflow: hidden; }
+
+  /* 广场筛选 chip：一行横滑 */
+  .xj-chip-row {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .xj-chip-row::-webkit-scrollbar { display: none; }
+  .xj-chip-row > * { flex: 0 0 auto; }
+
+  /* 排行榜统计：一行三列 */
+  .xj-rank-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .xj-rank-stats > div { padding: 9px 10px !important; border-radius: 10px !important; }
+  .xj-rank-stats > div > div:nth-child(1) { font-size: 10px !important; line-height: 1.3; }
+  .xj-rank-stats > div > div:nth-child(2) { margin-top: 2px !important; font-size: 14px !important; }
+  .xj-rank-stats > div > div:nth-child(3) { display: none !important; }
+}
+
+@media (max-width: 767px) {
+  /* 终端演示：去掉固定 400px 高度，内容自然收口 */
+  .cosmic-terminal > .grid {
+    height: auto !important;
+    grid-template-rows: auto !important;
+  }
+  .cosmic-terminal .cosmic-code-request { max-height: none !important; }
+
+  /* 文档代码：移动端换行，不横切 */
+  .site-doc pre,
+  .site-doc pre code { white-space: pre-wrap; word-break: break-word; overflow-x: hidden; }
+}
+
+.cosmic-mobile-sheet {
+  border-radius: 28px 28px 0 0 !important;
+  border: 1px solid color-mix(in oklab, var(--cos-azure, #2563eb) 18%, var(--cos-line-strong, rgba(15, 23, 42, 0.12)));
+  border-bottom: 0;
+  background:
+    radial-gradient(70% 40% at 82% 0%, rgba(37, 99, 235, 0.14), transparent 68%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(240, 246, 255, 0.95) 62%, rgba(232, 241, 255, 0.97)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 -18px 48px -28px rgba(24, 44, 110, 0.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.12);
+  backdrop-filter: blur(22px) saturate(1.12);
+}
+.dark .cosmic-mobile-sheet {
+  border-color: rgba(125, 160, 255, 0.22);
+  background:
+    radial-gradient(70% 40% at 82% 0%, rgba(59, 130, 246, 0.18), transparent 68%),
+    linear-gradient(160deg, rgba(26, 38, 62, 0.97), rgba(15, 22, 40, 0.96) 60%, rgba(20, 30, 52, 0.97)) !important;
+}
+.cosmic-chat-drawer {
+  width: min(86vw, 320px) !important;
+  max-width: 86vw !important;
+  height: 100% !important;
+  border: 0 !important;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.94), rgba(243, 247, 255, 0.9) 64%, rgba(234, 241, 255, 0.94)) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.1);
+  backdrop-filter: blur(22px) saturate(1.1);
+  box-shadow: 16px 0 48px -30px rgba(24, 44, 110, 0.55) !important;
+}
+.dark .cosmic-chat-drawer {
+  background:
+    linear-gradient(160deg, rgba(24, 36, 60, 0.97), rgba(14, 21, 38, 0.95) 64%, rgba(19, 28, 48, 0.97)) !important;
+}
+[data-slot='drawer-overlay'] {
+  background: rgba(15, 23, 42, 0.32) !important;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.cosmic-mobile-nav {
+  background:
+    radial-gradient(70% 46% at 82% 4%, rgba(37, 99, 235, 0.14), transparent 68%),
+    radial-gradient(52% 42% at 10% 92%, rgba(124, 58, 237, 0.1), transparent 70%),
+    linear-gradient(180deg, rgba(251, 252, 255, 0.97), rgba(237, 243, 255, 0.97));
+  -webkit-backdrop-filter: blur(20px) saturate(1.12);
+  backdrop-filter: blur(20px) saturate(1.12);
+}
+.dark .cosmic-mobile-nav {
+  background:
+    radial-gradient(70% 46% at 82% 4%, rgba(59, 130, 246, 0.18), transparent 68%),
+    radial-gradient(52% 42% at 10% 92%, rgba(124, 58, 237, 0.16), transparent 70%),
+    linear-gradient(180deg, rgba(8, 13, 26, 0.97), rgba(11, 18, 34, 0.97));
+}
+
+.cosmic-mobile-drawer {
+  border-color: color-mix(in oklab, var(--cos-azure, #2563eb) 20%, var(--cos-line-strong, rgba(15, 23, 42, 0.14)));
+  background:
+    linear-gradient(158deg, rgba(255, 255, 255, 0.94), rgba(243, 247, 255, 0.9) 62%, rgba(232, 240, 255, 0.94));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 20px 48px -24px rgba(24, 44, 110, 0.45),
+    0 36px 80px -48px rgba(24, 44, 110, 0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(1.12);
+  backdrop-filter: blur(22px) saturate(1.12);
+}
+.dark .cosmic-mobile-drawer {
+  border-color: rgba(125, 160, 255, 0.22);
+  background:
+    linear-gradient(158deg, rgba(26, 38, 62, 0.96), rgba(15, 22, 40, 0.94) 60%, rgba(20, 30, 52, 0.96));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 26px 60px -28px rgba(0, 0, 0, 0.7);
+}
+
+/* 顶栏滚动态实底（Tailwind 未生成 bg-background/80+/95，这里手写一份） */
+.cosmic-nav-solid {
+  background: rgba(251, 252, 255, 0.88) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+.dark .cosmic-nav-solid {
+  background: rgba(9, 15, 30, 0.9) !important;
+}
+
+/* ============================================================
+   认证页（登录 / 注册 / 找回密码）：与全站星际玻璃视觉统一
+   ============================================================ */
+.auth-shell {
+  background: transparent;
+}
+.auth-panel {
+  border-radius: 24px;
+  border: 1px solid color-mix(in oklab, var(--cos-azure, #2563eb) 18%, var(--cos-line-strong, rgba(15, 23, 42, 0.12)));
+  background:
+    linear-gradient(158deg, rgba(255, 255, 255, 0.9), rgba(243, 247, 255, 0.76) 62%, rgba(232, 240, 255, 0.82));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(16, 36, 90, 0.05),
+    0 12px 24px -16px rgba(var(--cos-shadow, 24 44 110), 0.32),
+    0 32px 64px -44px rgba(var(--cos-shadow, 24 44 110), 0.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.12);
+  backdrop-filter: blur(22px) saturate(1.12);
+}
+.dark .auth-panel {
+  border-color: rgba(125, 160, 255, 0.22);
+  background:
+    linear-gradient(158deg, rgba(26, 38, 62, 0.9), rgba(15, 22, 40, 0.82) 60%, rgba(20, 30, 52, 0.88));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+    0 20px 42px -24px rgba(0, 0, 0, 0.66),
+    0 48px 88px -56px rgba(0, 0, 0, 0.8);
+}
+
+.auth-panel input {
+  height: 44px;
+  border-radius: 12px;
+  border-color: color-mix(in oklab, var(--border, #dbe3f2) 82%, transparent);
+  background: color-mix(in oklab, var(--card, #fff) 84%, transparent);
+}
+.auth-panel input:focus-visible {
+  border-color: color-mix(in oklab, var(--primary, #2563eb) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary, #2563eb) 14%, transparent);
+}
+
+.auth-panel button[type='submit'] {
+  height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2563eb 0%, #4f6df5 55%, #6d5dfc 100%) !important;
+  color: #fff !important;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 16px 32px -18px rgba(37, 99, 235, 0.7);
+}
+.auth-panel button[type='submit']:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 18px 36px -18px rgba(37, 99, 235, 0.78);
+}
+.dark .auth-panel button[type='submit'] {
+  background: linear-gradient(135deg, #3b82f6 0%, #5b7cfa 55%, #7c6cff 100%) !important;
+  color: #fff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 18px 34px -20px rgba(59, 130, 246, 0.7);
+}
+.dark .auth-panel button[type='submit']:hover {
+  filter: brightness(1.08);
+}
+
+/* ============================================================
+   控制台（登录后）：外壳材料与公开站对齐，业务结构不动
+   ============================================================ */
+.console-shell {
+  --app-bg: #fbfcfe;
+  --overview-accent-1: oklch(0.62 0.09 262);
+  --overview-accent-2: oklch(0.64 0.06 235);
+  --overview-accent-3: oklch(0.63 0.06 292);
+}
+.dark .console-shell {
+  --app-bg: #080d18;
+}
+
+/* 实心主按钮：墨黑胶囊，暗色反白 */
+.console-shell [data-slot='button'].bg-primary {
+  border-radius: 999px;
+  background: #0d1526 !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px -18px rgba(13, 21, 38, 0.55);
+}
+.console-shell [data-slot='button'].bg-primary:hover {
+  background: #1a2438 !important;
+}
+.dark .console-shell [data-slot='button'].bg-primary {
+  background: #e8eefc !important;
+  color: #0b1220 !important;
+}
+.dark .console-shell [data-slot='button'].bg-primary:hover {
+  background: #ffffff !important;
+}
+
+/* 品牌蓝淡底/描边一律转中性冷灰，避免与墨黑按钮打架 */
+.console-shell [class*='bg-primary/'] {
+  background-color: rgba(13, 21, 38, 0.035) !important;
+}
+.console-shell [class*='border-primary/'] {
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+.dark .console-shell [class*='bg-primary/'] {
+  background-color: rgba(232, 238, 252, 0.06) !important;
+}
+.dark .console-shell [class*='border-primary/'] {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* 卡片：统一 16 圆角与极细描边 */
+.console-shell [data-slot='card'] {
+  border-radius: 16px;
+  border-color: rgba(15, 23, 42, 0.07);
+}
+.dark .console-shell [data-slot='card'] {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+/* 侧边栏激活项：中性墨色，不用品牌蓝 */
+[data-slot='sidebar-menu-button'][data-active] {
+  background: rgba(13, 21, 38, 0.06);
+  color: #0d1526;
+  font-weight: 500;
+}
+.dark .dark [data-slot='sidebar-menu-button'][data-active] {
+  background: rgba(232, 238, 252, 0.1);
+  color: #e8eefc;
+}
+
+/* 移动端滚动后顶栏仍保持实底（.cosmic-nav-solid 会覆盖前面的不透明规则） */
+@media (max-width: 767px) {
+  .cosmic-nav.cosmic-nav-solid {
+    background: #fbfcff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .dark .cosmic-nav.cosmic-nav-solid {
+    background: #0a1122 !important;
+  }
+}
+
+/* 桌面滚动后：顶栏由悬浮胶囊转为通栏毛玻璃，避免两侧露出页面内容 */
+@media (min-width: 768px) {
+  .cosmic-nav-shell:has(.cosmic-nav-solid) {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  .cosmic-nav.cosmic-nav-solid {
+    height: 60px !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+    padding-inline: max(1.25rem, calc((100vw - 72rem) / 2)) !important;
+    box-shadow: 0 12px 32px -28px rgba(10, 16, 32, 0.5);
+  }
+  .dark .cosmic-nav.cosmic-nav-solid {
+    border-bottom-color: rgba(255, 255, 255, 0.07) !important;
+  }
+}

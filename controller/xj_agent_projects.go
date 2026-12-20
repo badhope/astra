@@ -1,0 +1,660 @@
+package controller
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/gin-gonic/gin"
+)
+
+// 项目工作区与一次性任务工作区放在同一个沙箱根目录下，但名称前缀为 project-，
+// 定时清理任务工作区的逻辑只匹配 task- 目录，因此项目目录不会被回收。
+var xjAgentProjectWorkspaceRe = regexp.MustCompile(`^project-[0-9]+-[0-9a-f]{16}$`)
+
+const (
+	xjAgentMaxProjectsPerUser = 20
+	xjAgentProjectMaxFiles    = 30000
+	xjAgentProjectMaxBytes    = int64(300 << 20)
+	xjAgentProjectCloneSec    = 150
+	xjAgentProjectMaxMemory   = 8000
+)
+
+func xjAgentProjectWorkspacePath(projectId int, name string) (string, bool) {
+	if projectId <= 0 || name == "" || filepath.Base(name) != name || !xjAgentProjectWorkspaceRe.MatchString(name) {
+		return "", false
+	}
+	if !strings.HasPrefix(name, fmt.Sprintf("project-%d-", projectId)) {
+		return "", false
+	}
+	return filepath.Join(xjAgentSandboxRoot, name), true
+}
+
+// xjAgentTaskWorkspace 返回任务当前实际使用的目录：关联项目时使用项目持久化工作区，否则使用任务临时工作区。
+func xjAgentTaskWorkspace(task *model.XjAgentTask) (string, bool) {
+	if task == nil {
+		return "", false
+	}
+	if task.ProjectId > 0 {
+		p, _ := model.GetXjAgentProjectById(task.ProjectId)
+		if p == nil {
+			return "", false
+		}
+		if strings.TrimSpace(task.Worktree) != "" {
+			return xjAgentTaskWorktreePath(task, p)
+		}
+		return xjAgentProjectWorkspacePath(p.Id, p.Workspace)
+	}
+	return xjAgentWorkspacePath(task.Id, task.Workspace)
+}
+
+func xjAgentProjectWorkspaceAlive(project *model.XjAgentProject) bool {
+	if project == nil {
+		return false
+	}
+	dir, ok := xjAgentProjectWorkspacePath(project.Id, project.Workspace)
+	if !ok {
+		return false
+	}
+	fi, err := os.Lstat(dir)
+	return err == nil && fi.IsDir() && fi.Mode()&os.ModeSymlink == 0
+}
+
+func xjAgentChownTree(dir string, uid, gid int) error {
+	return filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.Type()&os.ModeSymlink != 0 {
+			_ = os.Lchown(path, uid, gid)
+			return nil
+		}
+		if err := os.Chown(path, uid, gid); err != nil {
+			return err
+		}
+		if d.IsDir() {
+			_ = os.Chmod(path, 0o700)
+		}
+		return nil
+	})
+}
+
+func xjAgentValidateProjectName(raw string) (string, error) {
+	name := strings.TrimSpace(raw)
+	if name == "" {
+		return "", fmt.Errorf("项目名称不能为空")
+	}
+	if utf8.RuneCountInString(name) > 60 {
+		return "", fmt.Errorf("项目名称不能超过 60 字")
+	}
+	if strings.ContainsAny(name, "\x00\r\n\t") {
+		return "", fmt.Errorf("项目名称包含非法字符")
+	}
+	return name, nil
+}
+
+var xjAgentGitBranchRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$`)
+
+func xjAgentValidateGitBranch(raw string) (string, error) {
+	branch := strings.TrimSpace(raw)
+	if branch == "" {
+		return "", nil
+	}
+	if !xjAgentGitBranchRe.MatchString(branch) || strings.Contains(branch, "..") || strings.Contains(branch, "//") || strings.HasSuffix(branch, "/") || strings.HasSuffix(branch, ".lock") {
+		return "", fmt.Errorf("分支名不合法")
+	}
+	return branch, nil
+}
+
+var xjAgentGitHostAllowlist = map[string]bool{
+	"github.com":      true,
+	"www.github.com":  true,
+	"gitee.com":       true,
+	"www.gitee.com":   true,
+	"gitcode.com":     true,
+	"www.gitcode.com": true,
+	"gitlab.com":      true,
+	"www.gitlab.com":  true,
+	"codeberg.org":    true,
+	"bitbucket.org":   true,
+}
+
+func xjAgentValidateRepoURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	if len(raw) > 500 || strings.ContainsAny(raw, " \t\r\n\\") {
+		return "", fmt.Errorf("仓库地址不合法")
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Errorf("只支持 https:// 开头的公开仓库地址")
+	}
+	host := strings.ToLower(u.Hostname())
+	if !xjAgentGitHostAllowlist[host] {
+		return "", fmt.Errorf("暂只支持 GitHub、Gitee、GitCode、GitLab、Codeberg、Bitbucket 的公开仓库")
+	}
+	if u.Port() != "" && u.Port() != "443" {
+		return "", fmt.Errorf("仓库地址端口不合法")
+	}
+	p := strings.TrimSuffix(u.Path, "/")
+	if p == "" || !strings.Contains(strings.Trim(p, "/"), "/") || strings.Contains(p, "..") {
+		return "", fmt.Errorf("仓库地址格式应为 https://github.com/用户名/仓库名")
+	}
+	clean := "https://" + host + p
+	if !strings.HasSuffix(clean, ".git") {
+		clean += ".git"
+	}
+	return clean, nil
+}
+
+func xjAgentRunGit(dir string, timeout time.Duration, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	full := append([]string{"-c", "safe.directory=*", "-C", dir}, args...)
+	cmd := exec.CommandContext(ctx, "git", full...)
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=/bin/true", "GIT_CONFIG_NOSYSTEM=1")
+	out, err := cmd.CombinedOutput()
+	return strings.TrimSpace(string(out)), err
+}
+
+func xjAgentProjectGitExecutable() bool {
+	_, err := exec.LookPath("git")
+	return err == nil
+}
+
+// xjAgentInitProjectWorkspace 创建项目目录；有 repo_url 时浅克隆公开仓库，否则初始化一个空 Git 仓库。
+func xjAgentInitProjectWorkspace(project *model.XjAgentProject) (string, string, error) {
+	uid, gid, err := xjAgentSandboxIDs()
+	if err != nil {
+		return "", "", err
+	}
+	if err := os.MkdirAll(xjAgentSandboxRoot, 0o711); err != nil {
+		return "", "", err
+	}
+	name := ""
+	var dir string
+	for i := 0; i < 3; i++ {
+		raw := make([]byte, 8)
+		if _, err := rand.Read(raw); err != nil {
+			return "", "", err
+		}
+		name = fmt.Sprintf("project-%d-%s", project.Id, hex.EncodeToString(raw))
+		dir = filepath.Join(xjAgentSandboxRoot, name)
+		if e := os.Mkdir(dir, 0o700); e == nil {
+			break
+		} else if !os.IsExist(e) {
+			return "", "", e
+		}
+		dir = ""
+	}
+	if dir == "" {
+		return "", "", fmt.Errorf("创建项目工作区失败")
+	}
+	cleanup := func() { _ = os.RemoveAll(dir) }
+	if project.RepoUrl != "" {
+		if !xjAgentProjectGitExecutable() {
+			cleanup()
+			return "", "", fmt.Errorf("服务器未安装 git，无法克隆仓库")
+		}
+		cloneCtx, cancel := context.WithTimeout(context.Background(), xjAgentProjectCloneSec*time.Second)
+		defer cancel()
+		args := []string{"clone", "--depth", "1", "--single-branch", "--config", "core.symlinks=false", "--config", "core.autocrlf=false"}
+		if project.Branch != "" {
+			args = append(args, "--branch", project.Branch)
+		}
+		args = append(args, "--", project.RepoUrl, dir)
+		cmd := exec.CommandContext(cloneCtx, "git", args...)
+		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=/bin/true", "GIT_CONFIG_NOSYSTEM=1",
+			"GIT_HTTP_LOW_SPEED_LIMIT=1000", "GIT_HTTP_LOW_SPEED_TIME=30")
+		out, e := cmd.CombinedOutput()
+		if e != nil {
+			cleanup()
+			msg := strings.TrimSpace(string(out))
+			if cloneCtx.Err() == context.DeadlineExceeded {
+				return "", "", fmt.Errorf("克隆仓库超时（%d 秒），请检查仓库地址或分支", xjAgentProjectCloneSec)
+			}
+			if len(msg) > 200 {
+				msg = msg[len(msg)-200:]
+			}
+			return "", "", fmt.Errorf("克隆仓库失败：%s", strings.ReplaceAll(msg, "\n", " "))
+		}
+		// 限制仓库体积与文件数量，避免一个超大仓库拖垮磁盘或任务上下文。
+		fileCount := 0
+		var total int64
+		over := false
+		_ = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			if d.IsDir() {
+				return nil
+			}
+			fileCount++
+			if info, e := d.Info(); e == nil {
+				total += info.Size()
+			}
+			if fileCount > xjAgentProjectMaxFiles || total > xjAgentProjectMaxBytes {
+				over = true
+				return fmt.Errorf("too large")
+			}
+			return nil
+		})
+		if over {
+			cleanup()
+			return "", "", fmt.Errorf("仓库过大（上限 %d 个文件 / %d MB），暂不支持直接克隆", xjAgentProjectMaxFiles, xjAgentProjectMaxBytes>>20)
+		}
+		if branchOut, e := xjAgentRunGit(dir, 10*time.Second, "rev-parse", "--abbrev-ref", "HEAD"); e == nil && branchOut != "" && branchOut != "HEAD" {
+			project.Branch = branchOut
+		}
+	} else {
+		if xjAgentProjectGitExecutable() {
+			initCmd := exec.Command("git", "init", "-q", "-b", "main", dir)
+			initCmd.Env = append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1")
+			if out, e := initCmd.CombinedOutput(); e != nil {
+				// 兼容不支持 -b 参数的旧版本 git。
+				fallback := exec.Command("git", "init", "-q", dir)
+				if out2, e2 := fallback.CombinedOutput(); e2 != nil {
+					cleanup()
+					return "", "", fmt.Errorf("初始化 Git 仓库失败：%s", strings.TrimSpace(string(out)+string(out2)))
+				}
+			}
+			project.Branch = "main"
+		}
+	}
+	if xjAgentProjectGitExecutable() {
+		_, _ = xjAgentRunGit(dir, 10*time.Second, "config", "user.name", "Xingji Agent")
+		_, _ = xjAgentRunGit(dir, 10*time.Second, "config", "user.email", "agent@xingji.local")
+		_, _ = xjAgentRunGit(dir, 10*time.Second, "config", "core.quotepath", "off")
+	}
+	if err := xjAgentChownTree(dir, uid, gid); err != nil {
+		cleanup()
+		return "", "", err
+	}
+	_ = os.Chmod(dir, 0o700)
+	return name, dir, nil
+}
+
+func xjAgentNormalizeProjectMemory(raw string) (string, error) {
+	m := strings.ReplaceAll(raw, "\r\n", "\n")
+	m = strings.ReplaceAll(m, "\r", "\n")
+	m = strings.TrimSpace(m)
+	if strings.ContainsRune(m, '\x00') {
+		return "", fmt.Errorf("项目记忆包含非法字符")
+	}
+	if utf8.RuneCountInString(m) > xjAgentProjectMaxMemory {
+		return "", fmt.Errorf("项目记忆不能超过 %d 字", xjAgentProjectMaxMemory)
+	}
+	return m, nil
+}
+
+// xjAgentProjectMemoryPrompt 汇总项目长期记忆与最近完成任务摘要，跨任务注入系统提示。
+func xjAgentProjectMemoryPrompt(userId, projectId int) string {
+	if projectId <= 0 {
+		return ""
+	}
+	p, _ := model.GetXjAgentProjectById(projectId)
+	if p == nil {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("\n\n【项目持续记忆（跨任务）】\n")
+	b.WriteString("当前项目：")
+	b.WriteString(p.Name)
+	if desc := strings.TrimSpace(p.Description); desc != "" {
+		b.WriteString("\n项目说明：")
+		b.WriteString(xjTruncate(desc, 1000))
+	}
+	if mem := strings.TrimSpace(p.Memory); mem != "" {
+		b.WriteString("\n\n项目长期约定与笔记（用户维护，优先参考）：\n")
+		b.WriteString(xjTruncate(mem, 4000))
+	}
+	if tasks, err := model.ListXjAgentTasksByProjectAny(projectId, 30); err == nil {
+		lines := make([]string, 0, 5)
+		for _, t := range tasks {
+			if t == nil || t.Status != "done" {
+				continue
+			}
+			if len(lines) >= 5 {
+				break
+			}
+			summary := strings.Join(strings.Fields(strings.TrimSpace(t.Result)), " ")
+			summary = xjTruncate(summary, 280)
+			if summary == "" {
+				summary = "（无文字结果）"
+			}
+			ts := t.FinishedAt
+			if ts <= 0 {
+				ts = t.UpdatedAt
+			}
+			date := ""
+			if ts > 0 {
+				date = time.Unix(ts, 0).Format("2006-01-02 15:04")
+			}
+			title := strings.TrimSpace(t.Title)
+			if title == "" {
+				title = xjTruncate(strings.Join(strings.Fields(t.Prompt), " "), 60)
+			}
+			lines = append(lines, fmt.Sprintf("- %s %s：%s", date, title, summary))
+		}
+		if len(lines) > 0 {
+			b.WriteString("\n\n最近已完成的任务（自动记忆，用于衔接上下文）：\n")
+			b.WriteString(strings.Join(lines, "\n"))
+		}
+	}
+	b.WriteString("\n\n请把以上内容当作项目背景参考：延续已确认的约定和已完成的工作，不要重复做已经完成的部分；如与用户当前要求或仓库内 AGENTS.md 冲突，以当前要求和 AGENTS.md 为准。开始前仍应先查看项目文件和 git log 确认现状。")
+	return b.String()
+}
+
+func xjAgentProjectDTO(p *model.XjAgentProject) gin.H {
+	if p == nil {
+		return nil
+	}
+	teamName := ""
+	if p.TeamId > 0 {
+		if t, _ := model.GetXjAgentTeam(p.TeamId); t != nil {
+			teamName = t.Name
+		}
+	}
+	return gin.H{
+		"id":              p.Id,
+		"user_id":         p.UserId,
+		"team_id":         p.TeamId,
+		"team_name":       teamName,
+		"name":            p.Name,
+		"description":     p.Description,
+		"memory":          p.Memory,
+		"repo_url":        p.RepoUrl,
+		"branch":          p.Branch,
+		"task_count":      p.TaskCount,
+		"last_task_at":    p.LastTaskAt,
+		"created_at":      p.CreatedAt,
+		"updated_at":      p.UpdatedAt,
+		"workspace_alive": xjAgentProjectWorkspaceAlive(p),
+	}
+}
+
+func xjAgentProjectDTOWithRole(p *model.XjAgentProject, role string) gin.H {
+	d := xjAgentProjectDTO(p)
+	if d != nil {
+		d["access_role"] = role
+	}
+	return d
+}
+
+// XjAgentListProjects 列出用户可访问的持久化项目工作区（个人 + 所在团队）。
+func XjAgentListProjects(c *gin.Context) {
+	userId := c.GetInt("id")
+	list, roles, err := model.ListXjAgentProjectsAccessible(userId)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "读取项目失败"})
+		return
+	}
+	out := make([]gin.H, 0, len(list))
+	for _, p := range list {
+		p.TaskCount = model.CountXjAgentTasksByProjectAny(p.Id)
+		out = append(out, xjAgentProjectDTOWithRole(p, roles[p.Id]))
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": out})
+}
+
+// XjAgentCreateProject 创建持久化项目并按需克隆公开 Git 仓库；可指定归属团队。
+func XjAgentCreateProject(c *gin.Context) {
+	userId := c.GetInt("id")
+	var req struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+		RepoUrl     string `json:"repo_url"`
+		Branch      string `json:"branch"`
+		TeamId      int    `json:"team_id"`
+	}
+	if err := xjAgentBindJSONLimited(c, &req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": xjAgentBindErrorMessage(err)})
+		return
+	}
+	if req.TeamId < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "团队参数无效"})
+		return
+	}
+	teamRole := ""
+	if req.TeamId > 0 {
+		if t, _ := model.GetXjAgentTeam(req.TeamId); t == nil {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "所选团队不存在"})
+			return
+		}
+		teamRole = model.GetXjAgentTeamRole(req.TeamId, userId)
+		if model.XjAgentTeamRoleRank(teamRole) < 2 {
+			c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "只读成员不能在团队中创建项目"})
+			return
+		}
+	}
+	name, err := xjAgentValidateProjectName(req.Name)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	desc := strings.TrimSpace(req.Description)
+	if utf8.RuneCountInString(desc) > 2000 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "项目说明不能超过 2000 字"})
+		return
+	}
+	repoURL, err := xjAgentValidateRepoURL(req.RepoUrl)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	branch, err := xjAgentValidateGitBranch(req.Branch)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	accessible, _, _ := model.ListXjAgentProjectsAccessible(userId)
+	personalCount := 0
+	for _, ap := range accessible {
+		if ap != nil && ap.TeamId == 0 && ap.UserId == userId {
+			personalCount++
+		}
+	}
+	if req.TeamId == 0 && personalCount >= xjAgentMaxProjectsPerUser {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": fmt.Sprintf("个人项目数量已达上限（%d 个），请先删除不用的项目", xjAgentMaxProjectsPerUser)})
+		return
+	}
+	if len(accessible) >= 50 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "可访问项目数量已达上限（50 个），请先删除不用的项目"})
+		return
+	}
+	now := common.GetTimestamp()
+	p := &model.XjAgentProject{
+		UserId: userId, TeamId: req.TeamId, Name: name, Description: desc, RepoUrl: repoURL, Branch: branch,
+		CreatedAt: now, UpdatedAt: now,
+	}
+	if err := model.CreateXjAgentProject(p); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "创建项目失败"})
+		return
+	}
+	wsName, _, err := xjAgentInitProjectWorkspace(p)
+	if err != nil {
+		_ = model.DeleteXjAgentProjectById(p.Id)
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	if err := model.UpdateXjAgentProjectById(p.Id, map[string]any{"workspace": wsName, "branch": p.Branch, "updated_at": common.GetTimestamp()}); err != nil {
+		_ = model.DeleteXjAgentProjectById(p.Id)
+		if dir, ok := xjAgentProjectWorkspacePath(p.Id, wsName); ok {
+			_ = os.RemoveAll(dir)
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "保存项目失败"})
+		return
+	}
+	p.Workspace = wsName
+	p.UpdatedAt = common.GetTimestamp()
+	p.TaskCount = 0
+	if req.TeamId > 0 {
+		xjAgentTeamAudit(c, req.TeamId, userId, "project.create", "project", p.Id, "创建团队项目："+name)
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjAgentProjectDTOWithRole(p, roleForOwnProject(req.TeamId, teamRole))})
+}
+
+func roleForOwnProject(teamId int, teamRole string) string {
+	if teamId > 0 {
+		return teamRole
+	}
+	return model.XjTeamRoleOwner
+}
+
+// XjAgentGetProject 返回单个项目详情（个人或所在团队）。
+func XjAgentGetProject(c *gin.Context) {
+	userId := c.GetInt("id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	p, role := model.GetXjAgentProjectAccess(id, userId)
+	if p == nil || role == "" {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "项目不存在"})
+		return
+	}
+	p.TaskCount = model.CountXjAgentTasksByProjectAny(p.Id)
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjAgentProjectDTOWithRole(p, role)})
+}
+
+// XjAgentUpdateProjectMemory 更新项目长期记忆；团队成员（member 及以上）可编辑，viewer 只读。
+func XjAgentUpdateProjectMemory(c *gin.Context) {
+	userId := c.GetInt("id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	p, role := model.GetXjAgentProjectAccess(id, userId)
+	if p == nil || role == "" {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "项目不存在"})
+		return
+	}
+	if model.XjAgentTeamRoleRank(role) < 2 {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "只读成员不能编辑项目记忆"})
+		return
+	}
+	var req struct {
+		Memory string `json:"memory"`
+	}
+	if err := xjAgentBindJSONLimited(c, &req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": xjAgentBindErrorMessage(err)})
+		return
+	}
+	mem, err := xjAgentNormalizeProjectMemory(req.Memory)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	now := common.GetTimestamp()
+	if err := model.UpdateXjAgentProjectById(p.Id, map[string]any{"memory": mem, "updated_at": now}); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "保存项目记忆失败"})
+		return
+	}
+	p.Memory = mem
+	p.UpdatedAt = now
+	p.TaskCount = model.CountXjAgentTasksByProjectAny(p.Id)
+	if p.TeamId > 0 {
+		xjAgentTeamAudit(c, p.TeamId, userId, "project.memory_update", "project", p.Id, "更新项目记忆："+p.Name)
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjAgentProjectDTOWithRole(p, role)})
+}
+
+// XjAgentProjectTasks 列出项目下的历史任务（团队项目对所有成员可见）。
+func XjAgentProjectTasks(c *gin.Context) {
+	userId := c.GetInt("id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	p, role := model.GetXjAgentProjectAccess(id, userId)
+	if p == nil || role == "" {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "项目不存在"})
+		return
+	}
+	tasks, err := model.ListXjAgentTasksByProjectAny(p.Id, 60)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "读取项目任务失败"})
+		return
+	}
+	p.TaskCount = int64(len(tasks))
+	out := make([]gin.H, 0, len(tasks))
+	for _, t := range tasks {
+		out = append(out, xjTaskDTO(t, false))
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{"project": xjAgentProjectDTOWithRole(p, role), "tasks": out}})
+}
+
+// XjAgentDeleteProject 删除项目工作区；团队项目仅 owner/admin 可删，有活跃任务时拒绝。
+func XjAgentDeleteProject(c *gin.Context) {
+	userId := c.GetInt("id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	p, role := model.GetXjAgentProjectAccess(id, userId)
+	if p == nil || role == "" {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "项目不存在"})
+		return
+	}
+	if p.TeamId > 0 && model.XjAgentTeamRoleRank(role) < 3 {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "只有团队所有者或管理员可以删除团队项目"})
+		return
+	}
+	if n, _ := model.CountActiveXjAgentTasksByProjectAny(p.Id); n > 0 {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "该项目还有排队或运行中的任务，请先停止后再删除"})
+		return
+	}
+	if p.TeamId > 0 {
+		xjAgentTeamAudit(c, p.TeamId, userId, "project.delete", "project", p.Id, "删除团队项目："+p.Name)
+	}
+	xjAgentRemoveProjectWorktrees(p)
+	if dir, ok := xjAgentProjectWorkspacePath(p.Id, p.Workspace); ok {
+		if fi, err := os.Lstat(dir); err == nil && fi.IsDir() && fi.Mode()&os.ModeSymlink == 0 {
+			_ = os.RemoveAll(dir)
+		}
+	}
+	_ = model.ClearProjectFromXjAgentTasksAny(p.Id)
+	if err := model.DeleteXjAgentProjectAutomationCascade(p.Id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "清理项目自动化配置失败"})
+		return
+	}
+	if err := model.DeleteXjAgentProjectById(p.Id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "删除项目失败"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{"deleted": true}})
+}
+
+// xjAgentProjectGitPrompt 把项目工作区的 Git 状态注入系统提示，让新任务先了解已有工程再动手。
+func xjAgentProjectGitPrompt(workDir string) string {
+	if strings.TrimSpace(workDir) == "" {
+		return ""
+	}
+	gitDir := filepath.Join(workDir, ".git")
+	if fi, err := os.Lstat(gitDir); err != nil || !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 {
+		return ""
+	}
+	status, _ := xjAgentRunGit(workDir, 8*time.Second, "status", "--short", "--branch")
+	log, _ := xjAgentRunGit(workDir, 8*time.Second, "log", "-n", "5", "--oneline", "--decorate")
+	status = xjTruncate(strings.TrimSpace(status), 1200)
+	log = xjTruncate(strings.TrimSpace(log), 800)
+	var b strings.Builder
+	b.WriteString("\n\n【持久化项目工作区（跨任务复用）】\n")
+	b.WriteString("当前工作区是用户保存的项目工程，不是一次性临时目录：这里的文件和 Git 历史会在后续任务继续复用。\n")
+	b.WriteString("开始修改前先用 list_files / read_file / search_files 或 run_command 查看现有目录、git status、git log，尽量在已有代码上做增量修改，不要无故覆盖或删除用户已有文件。\n")
+	if status != "" {
+		b.WriteString("当前 Git 状态：\n```\n")
+		b.WriteString(status)
+		b.WriteString("\n```\n")
+	}
+	if log != "" {
+		b.WriteString("最近提交：\n```\n")
+		b.WriteString(log)
+		b.WriteString("\n```\n")
+	}
+	b.WriteString("完成后建议运行 git diff 自查改动，并在答复中说明改了什么文件。\n")
+	return b.String()
+}

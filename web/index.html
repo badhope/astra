@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 新用户默认中文：只补默认值，不覆盖用户自己的选择 -->
+    <script>
+      try {
+        if (!localStorage.getItem('i18nextLng')) localStorage.setItem('i18nextLng', 'zhCN')
+      } catch (e) {}
+    </script>
+    <meta name="google" content="notranslate" />
+
+    <!-- Primary Meta Tags -->
+    <title>星际 · 多模型对话与对比，也能调用全部模型 API</title>
+    <meta name="title" content="星际" />
+    <meta
+      name="description"
+      content="星际：打开网页就能直接聊 Claude、GPT、DeepSeek 等全部模型，支持多模型同屏对比与联网搜索；注册后一个密钥也能调用全部模型 API。"
+    />
+    <meta name="keywords" content="AI 模型,Claude,GPT,DeepSeek,Grok,GLM,Kimi,API,免费模型" />
+
+    <!-- Open Graph / Social -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="星际" />
+    <meta property="og:title" content="星际 · 多模型对话与对比，也能调用全部模型 API" />
+    <meta
+      property="og:description"
+      content="免费模型每天 100 次免费用；Claude、GPT、Grok、DeepSeek、GLM、Kimi 一个密钥全部可调。"
+    />
+    <meta property="og:image" content="https://xingji.badhope.top/brand/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="星际 · 多模型对话与对比，也能调用全部模型 API" />
+    <meta
+      name="twitter:description"
+      content="免费模型每天 100 次免费用；Claude、GPT、Grok、DeepSeek、GLM、Kimi 一个密钥全部可调。"
+    />
+
+    <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="canonical" href="https://xingji.badhope.top/" />
+    <meta property="og:url" content="https://xingji.badhope.top/" />
+    <meta property="og:image:alt" content="星际 · 多模型对话与 API 平台" />
+    <meta name="twitter:image" content="https://xingji.badhope.top/brand/share.png" />
+    <meta name="twitter:image:alt" content="星际 · 多模型对话与 API 平台" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://xingji.badhope.top/#website",
+            "url": "https://xingji.badhope.top/",
+            "name": "星际",
+            "alternateName": ["Xingji AI Cloud", "星际 AI"],
+            "description": "一个入口对话与调用全球前沿模型：多模型对比、透明价格与 OpenAI 兼容 API。",
+            "inLanguage": "zh-CN",
+            "publisher": { "@id": "https://xingji.badhope.top/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://xingji.badhope.top/#organization",
+            "name": "星际",
+            "alternateName": "Xingji AI Cloud",
+            "url": "https://xingji.badhope.top/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://xingji.badhope.top/icons/icon-512.png"
+            }
+          }
+        ]
+      }
+    </script>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="星际" />
+    <!-- Resolve the theme before first paint so the page never flashes light
+         and one-shot detectors (e.g. Dark Reader) see the real theme.
+         Keep in sync with ThemeProvider and THEME_STORAGE_KEYS.mode. -->
+    <script>
+      ;(function () {
+        var theme = 'system'
+        try {
+          theme = localStorage.getItem('newapi:theme:v1:mode') || 'system'
+        } catch (e) {}
+        if (theme !== 'dark' && theme !== 'light') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+        }
+        document.documentElement.classList.add(theme)
+      })()
+    </script>
+    <!--umami-->
+    <!--Google Analytics-->
+    <style id="xj-boot-style">
+      /* 首屏加载：与工作台一致的暖纸底、墨黑星标和单一蓝色强调 */
+      .xj-boot {
+        display: none;
+        position: fixed;
+        inset: 0;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        background: #f7f6f3;
+        color: #1b1b19;
+        font-family: 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .xj-boot__inner { text-align: center; padding: 0 24px; }
+      .xj-boot__mark {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 18px;
+        border-radius: 17px;
+        background: #1b1b19;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 14px 28px -20px rgba(27, 27, 25, 0.5);
+        animation: xj-boot-breathe 2.2s ease-in-out infinite;
+      }
+      .xj-boot__mark svg { width: 26px; height: 26px; }
+      .xj-boot__name {
+        font-size: 20px;
+        font-weight: 660;
+        letter-spacing: 0.08em;
+        line-height: 1.3;
+      }
+      .xj-boot__sub {
+        margin: 8px 0 0;
+        font-size: 12.5px;
+        letter-spacing: 0.01em;
+        color: #6e6d68;
+      }
+      .xj-boot__dots {
+        margin: 18px auto 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 6px;
+      }
+      .xj-boot__dots span {
+        display: block;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #2f66f5;
+        opacity: 0.22;
+        animation: xj-boot-dot 1.15s ease-in-out infinite;
+      }
+      .xj-boot__dots span:nth-child(2) { animation-delay: 0.16s; }
+      .xj-boot__dots span:nth-child(3) { animation-delay: 0.32s; }
+      @keyframes xj-boot-dot {
+        0%, 80%, 100% { opacity: 0.22; transform: translateY(0) scale(0.82); }
+        40% { opacity: 1; transform: translateY(-1px) scale(1); }
+      }
+      @keyframes xj-boot-breathe {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(0.94); }
+      }
+      html.xj-boot-dark .xj-boot { background: #141413; color: #f3f2ee; }
+      html.xj-boot-dark .xj-boot__mark {
+        background: #f3f2ee;
+        color: #1b1b19;
+        box-shadow: none;
+      }
+      html.xj-boot-dark .xj-boot__sub { color: #a3a19b; }
+      @media (prefers-reduced-motion: reduce) {
+        .xj-boot__mark,
+        .xj-boot__dots span { animation-duration: 2.6s; }
+      }
+      /* React 一旦往 #root 写入内容，骨架自动让位；不需要任何 JS 清理 */
+      #root:empty ~ .xj-boot { display: flex; }
+    </style>
+    <script>
+      try {
+        var xjKeys = ['newapi:theme:v1:mode', 'newapi:theme', 'theme', 'vite-ui-theme']
+        var xjTheme = null
+        for (var i = 0; i < xjKeys.length; i++) {
+          var v = localStorage.getItem(xjKeys[i])
+          if (v) { xjTheme = v; break }
+        }
+        var xjDark = (xjTheme && xjTheme.indexOf('dark') > -1) ||
+          (!xjTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (xjDark) document.documentElement.classList.add('xj-boot-dark')
+      } catch (e) {}
+    </script>
+  </head>
+
+  <body>
+    <div id="root" translate="no" class="notranslate"></div>
+    <div class="xj-boot" aria-hidden="true">
+      <div class="xj-boot__inner">
+        <div class="xj-boot__mark">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <path d="M12 2.8c.5 4.9 2.5 7.1 7.2 7.7v.9c-4.7.6-6.7 2.8-7.2 7.8h-.9c-.5-5-2.5-7.2-7.2-7.8v-.9c4.7-.6 6.7-2.8 7.2-7.7h.9z" />
+          </svg>
+        </div>
+        <div class="xj-boot__name">星际</div>
+        <p class="xj-boot__sub">打开就能聊，也能多模型同屏对比</p>
+        <div class="xj-boot__dots"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+  </body>
+</html>

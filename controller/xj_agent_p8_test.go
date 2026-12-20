@@ -1,0 +1,74 @@
+package controller
+
+import (
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestXjAgentCronParseAndNext(t *testing.T) {
+	loc := time.FixedZone("CST", 8*3600)
+	base := time.Date(2026, 12, 19, 10, 30, 45, 0, loc)
+	next, err := xjAgentCronNext("*/15 * * * *", base)
+	if err != nil {
+		t.Fatalf("parse */15: %v", err)
+	}
+	want := time.Date(2026, 12, 19, 10, 45, 0, 0, loc)
+	if !next.Equal(want) {
+		t.Fatalf("*/15 next = %v, want %v", next, want)
+	}
+	next, err = xjAgentCronNext("0 9 * * 1-5", time.Date(2026, 12, 19, 10, 0, 0, 0, loc)) // Saturday
+	if err != nil {
+		t.Fatalf("parse weekday: %v", err)
+	}
+	want = time.Date(2026, 12, 21, 9, 0, 0, 0, loc) // Monday
+	if !next.Equal(want) {
+		t.Fatalf("weekday next = %v, want %v", next, want)
+	}
+	next, err = xjAgentCronNext("@daily", base)
+	if err != nil {
+		t.Fatalf("parse @daily: %v", err)
+	}
+	want = time.Date(2026, 12, 20, 0, 0, 0, 0, loc)
+	if !next.Equal(want) {
+		t.Fatalf("@daily next = %v, want %v", next, want)
+	}
+	next, err = xjAgentCronNext("30 8 1 * *", time.Date(2026, 12, 19, 10, 0, 0, 0, loc))
+	if err != nil {
+		t.Fatalf("parse monthly: %v", err)
+	}
+	want = time.Date(2027, 1, 1, 8, 30, 0, 0, loc)
+	if !next.Equal(want) {
+		t.Fatalf("monthly next = %v, want %v", next, want)
+	}
+	next, err = xjAgentCronNext("0 0 * * 7", time.Date(2026, 12, 19, 10, 0, 0, 0, loc)) // Sunday
+	if err != nil {
+		t.Fatalf("parse dow7: %v", err)
+	}
+	want = time.Date(2026, 12, 20, 0, 0, 0, 0, loc)
+	if !next.Equal(want) {
+		t.Fatalf("dow7 next = %v, want %v", next, want)
+	}
+	if _, err := xjAgentCronNext("61 * * * *", base); err == nil {
+		t.Fatalf("expected error for minute 61")
+	}
+	if _, err := xjAgentCronNext("* * *", base); err == nil {
+		t.Fatalf("expected error for 3 fields")
+	}
+	if _, err := xjAgentCronNext("0 0 * *", base); err == nil {
+		t.Fatalf("expected error for 4 fields")
+	}
+}
+
+func TestXjAgentCITokenHelpers(t *testing.T) {
+	token := xjAgentCITokenPlain()
+	if !strings.HasPrefix(token, "xjci_") || len(token) != len("xjci_")+48 {
+		t.Fatalf("token format invalid: %q", token)
+	}
+	if xjAgentCITokenHash(token) == xjAgentCITokenHash(token+"x") {
+		t.Fatalf("hash should differ")
+	}
+	if xjAgentCITokenDisplayPrefix(token) != token[:12] {
+		t.Fatalf("prefix mismatch")
+	}
+}

@@ -1,32 +1,73 @@
-node_modules
-dist
-target
-coverage
-.aqg/
-# 工具运行时的后台日志（含本机绝对路径，不入库）
-.zwork/
-.meituan-catpaw/
-*.local
+.idea
+.review
+.vscode
+.zed
+.history
+upload
+*.exe
+*.db
+build
+*.db-journal
+*.db-shm
+*.db-wal
+logs
+web/dist
+web/node_modules
+.env
+one-api
+new-api
+/__debug_bin*
 .DS_Store
-# 数据文件损坏时的备份，别进仓库
-*.corrupt-*
+tiktoken_cache
+.eslintcache
+.gocache
+.gomodcache/
+.cache
+.plans
+.claude
+.cursor
 
-# Tauri 自动生成的 schema（构建时自动再生）
-src-tauri/gen/
+electron/node_modules
+electron/dist
+/data/
+.gomodcache/
+.gocache-temp
+.gopath
+.test
+token_estimator_test.go
+skills-lock.json
+.playwright-mcp
 
-# Playwright
-test-results/
-playwright-report/
-blob-report/
+# Local-only live probes and scratch test workspaces.
+.local-tests/
+relaykit/relayconvert/chat_responses_live_local_test.go
+service/openaicompat/chat_responses_live_local_test.go
+go.work
+go.work.sum
+new-api-xj*
+xj*.bin
 
-# Python bytecode from the icon scripts
-__pycache__/
-*.pyc
-tmp-*
 
-# 本地临时目录（截图草稿、构建日志、serve 测试数据）
-.tmp/
-
-# CI 日志误下载时不要入库（256KB 的 runner 输出，无任何价值）
+# --- Repository hygiene (Xingji) ---
+# Root build outputs / debug binaries
+/new-api
+/new-api-*
+/new-api-xj*
+*.bin
+# Environment overrides (keep tracked example)
+.env
+.env.*
+!.env.example
+# Logs and local databases
 *.log
-!docs/**/*.log
+*.sqlite
+*.sqlite3
+*.sqlite-*
+# Local backups / editor scratch
+*.bak
+*.bak-*
+*.orig
+*.rej
+.bak-agent*/
+# Internal operations log (kept on server, not part of source repo)
+/AGENT_CODEX_PLAN.md

@@ -1,0 +1,177 @@
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { memo, useState } from 'react'
+import { toast } from 'sonner'
+
+import { cn } from '@/lib/utils'
+
+import { DEFAULT_TOKEN_UNIT } from '../constants'
+import { formatPercent, getOfficialDiscount } from '../lib/official-discount'
+import { formatCny, getTokenCostSummary, getTypical100M } from '../lib/token-cost'
+import { groupLabel } from '../lib/group-meta'
+import { formatPrice } from '../lib/price'
+import { resolveCacheHit, type CacheProbeEntry } from '../lib/cache-probe'
+import type { PricingModel, TokenUnit } from '../types'
+
+export type TierRow = {
+  tier: string
+  pm: PricingModel
+}
+
+export interface ModelGroupCardProps {
+  title: string
+  vendor?: string
+  tiers: TierRow[]
+  onClick: (modelName: string) => void
+  priceRate?: number
+  usdExchangeRate?: number
+  tokenUnit?: TokenUnit
+  showRechargePrice?: boolean
+  selectedGroup?: string
+  probe?: Record<string, { ok?: boolean; ms?: number }>
+  speed?: Record<string, { tps?: number; samples?: number }>
+  cache?: Record<string, CacheProbeEntry>
+}
+
+export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCardProps) {
+  const tokenUnit = props.tokenUnit ?? DEFAULT_TOKEN_UNIT
+  const multi = props.tiers.length > 1
+  const unitLabel = tokenUnit === 'K' ? '1K' : '1M'
+  const initial = (props.title || '?').charAt(0).toUpperCase()
+  const [probing, setProbing] = useState('')
+  const [results, setResults] = useState<Record<string, { ok?: boolean; ms?: number }>>({})
+  const [expanded, setExpanded] = useState(false)
+  const visibleTiers = expanded ? props.tiers : props.tiers.slice(0, 2)
+
+  const runProbe = async (name: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (probing) return
+    setProbing(name)
+    try {
+      const res = await fetch(`/api/model-probe?model=${encodeURIComponent(name)}`, { cache: 'no-store' })
+      const data = await res.json()
+      setResults((prev) => ({ ...prev, [name]: { ok: Boolean(data.ok), ms: data.ms } }))
+      if (data.ok) toast.success(`${name} 实测可用 · ${(data.ms / 1000).toFixed(1)}s`)
+      else toast.error(`${name} 实测不可用：${data.error || '上游无响应'}`)
+    } catch {
+      toast.error('检测请求失败，请稍后再试')
+    } finally {
+      setProbing('')
+    }
+  }
+
+  return (
+    <article className='xjv-mcard xj-model-card'>
+      <div className='xjv-mcard-head'>
+        <span className='xjv-prov' aria-hidden>{initial}</span>
+        <button type='button' onClick={() => props.tiers[0] && props.onClick(props.tiers[0].pm.model_name || '')} className='xjv-mcard-title'>
+          <b>{props.title}</b>
+          <small>{props.vendor || 'AI'}{multi ? ` · ${props.tiers.length} 条线路` : ''}</small>
+        </button>
+        <ChevronRight className='h-4 w-4 opacity-35' />
+      </div>
+
+      <div className='xjv-pricerows'>
+        {visibleTiers.map((row) => {
+          const name = row.pm.model_name || ''
+          const price = formatPrice(
+            row.pm,
+            'input',
+            tokenUnit,
+            props.showRechargePrice,
+            props.priceRate ?? 1,
+            props.usdExchangeRate ?? 1,
+            props.selectedGroup
+          )
+          const probe = results[name]
+          const spd = props.speed?.[name]
+          const isFree = row.pm.model_ratio === 0 && row.pm.model_price === 0
+          const tokenCostSummary = getTokenCostSummary(
+            row.pm,
+            row.pm.group_ratio || {},
+            props.selectedGroup,
+            props.usdExchangeRate ?? 7.3
+          )
+          const tokenCost = tokenCostSummary.cost
+          const cache = resolveCacheHit(name, props.cache, row.pm.cache_hit_rate)
+          const typical100M = tokenCost
+            ? getTypical100M(tokenCost, cache ? cache.pct / 100 : null)
+            : null
+          const officialDiscount = getOfficialDiscount(
+            row.pm,
+            props.usdExchangeRate ?? 7.3,
+            row.pm.group_ratio,
+            props.selectedGroup
+          )
+          const discountPct =
+            officialDiscount &&
+            Number.isFinite(officialDiscount.inputPct) &&
+            officialDiscount.inputPct > 0 &&
+            officialDiscount.inputPct < 999
+              ? formatPercent(officialDiscount.inputPct)
+              : null
+          const groupPriceTitle = tokenCostSummary.costs
+            .map(
+              (item) =>
+                `${groupLabel(item.group)}：输入 ${formatCny(item.inputPerM)}/M · 输出 ${formatCny(item.outputPerM)}/M${
+                  item.cachePerM != null ? ` · 缓存 ${formatCny(item.cachePerM)}/M` : ''
+                }`
+            )
+            .join('\n')
+
+          return (
+            <div key={name} className='xjv-pricerow-wrap'>
+              <button type='button' onClick={() => props.onClick(name)} className='xjv-pricerow'>
+                <span className='xjv-pricerow-l'>
+                  <span className='xjv-line-name'>
+                    {multi && row.tier ? <span className='xjv-tier-tag'>{row.tier}</span> : null}
+                    {name}
+                  </span>
+                  <span className='xjv-line-meta'>
+                    {spd?.tps ? <span>{spd.tps >= 100 ? Math.round(spd.tps) : Number(spd.tps).toFixed(1)} tok/s</span> : null}
+                    {spd?.tps && cache ? <span className='xjv-dot' /> : null}
+                    {cache ? <span className='cg'>缓存 {cache.pct}%</span> : null}
+                    {!spd?.tps && !cache ? <span>暂无实测</span> : null}
+                  </span>
+                  {tokenCost && !isFree ? (
+                    <span className='xjv-line-extra'>
+                      1亿典型 {formatCny(typical100M ?? tokenCost.mixed50_100M)}
+                      {discountPct ? ` · 约官方 ${discountPct}` : ''}
+                    </span>
+                  ) : null}
+                </span>
+                <span className='xjv-pricerow-r'>
+                  {isFree ? (
+                    <b className='free'>免费</b>
+                  ) : (
+                    <>
+                      <b>{price}</b>
+                      <small>/ {unitLabel} 输入</small>
+                    </>
+                  )}
+                  {tokenCost && !isFree ? <span className='out'>输出 {formatCny(tokenCost.outputPerM)}</span> : null}
+                </span>
+              </button>
+              <span className='xjv-probe-slot'>
+                <button
+                  type='button'
+                  onClick={(e) => void runProbe(name, e)}
+                  className={cn('xjv-probe-btn', probe?.ok === true && 'is-ok', probe?.ok === false && 'is-bad')}
+                  title={groupPriceTitle || '检测这条线路'}
+                >
+                  {probing === name ? '检测中' : probe?.ok === true ? '可用' : probe?.ok === false ? '不通' : '检测'}
+                </button>
+              </span>
+            </div>
+          )
+        })}
+      </div>
+
+      {props.tiers.length > 2 ? (
+        <button type='button' onClick={() => setExpanded((v) => !v)} className='xjv-mcard-foot'>
+          <span>{expanded ? '收起线路' : `展开另外 ${props.tiers.length - 2} 条线路`}</span>
+          <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', expanded && 'rotate-180')} />
+        </button>
+      ) : null}
+    </article>
+  )
+})

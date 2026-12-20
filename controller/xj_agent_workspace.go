@@ -1,0 +1,959 @@
+package controller
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+	"unicode/utf8"
+)
+
+// 模块 12：对标 Codex 的工作区工具链。
+// list_files / read_file / search_files 走工作区只读通道，逐段拒绝符号链接；
+// run_command 在独立 systemd 瞬态服务中执行，低权限用户、禁网、只读系统、仅任务工作区可写。
+
+const (
+	xjAgentMaxReadFileBytes   = 2 * 1024 * 1024
+	xjAgentMaxSearchFileBytes = 512 * 1024
+	xjAgentMaxReadLines       = 300
+	xjAgentMaxListDepth       = 4
+	xjAgentMaxListEntries     = 300
+	xjAgentMaxSearchMatches   = 80
+	xjAgentMaxSearchFiles     = 2000
+	xjAgentMaxCommandChars    = 8000
+)
+
+// xjAgentWorkspaceArgs 解析工具参数：原生调用传入 JSON 对象；兼容旧协议直接传字符串。
+func xjAgentWorkspaceArgs(raw string) (map[string]any, string) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return map[string]any{}, ""
+	}
+	if strings.HasPrefix(trimmed, "{") {
+		args := map[string]any{}
+		if err := json.Unmarshal([]byte(trimmed), &args); err == nil {
+			return args, ""
+		}
+	}
+	return map[string]any{}, trimmed
+}
+
+func xjAgentArgString(args map[string]any, raw string, keys ...string) string {
+	for _, k := range keys {
+		if v, ok := args[k]; ok && v != nil {
+			if s, ok := v.(string); ok {
+				return strings.TrimSpace(s)
+			}
+			return strings.TrimSpace(xjAgentInputString(v))
+		}
+	}
+	return strings.TrimSpace(raw)
+}
+
+func xjAgentArgInt(args map[string]any, def, minValue, maxValue int, keys ...string) int {
+	for _, k := range keys {
+		v, ok := args[k]
+		if !ok || v == nil {
+			continue
+		}
+		n := 0
+		switch t := v.(type) {
+		case float64:
+			n = int(t)
+		case int:
+			n = t
+		case int64:
+			n = int(t)
+		case json.Number:
+			if n64, err := t.Int64(); err == nil {
+				n = int(n64)
+			}
+		case string:
+			n, _ = strconv.Atoi(strings.TrimSpace(t))
+		}
+		if n < minValue {
+			n = minValue
+		}
+		if n > maxValue {
+			n = maxValue
+		}
+		return n
+	}
+	return def
+}
+
+func xjAgentArgBool(args map[string]any, def bool, keys ...string) bool {
+	for _, k := range keys {
+		v, ok := args[k]
+		if !ok || v == nil {
+			continue
+		}
+		switch t := v.(type) {
+		case bool:
+			return t
+		case string:
+			s := strings.ToLower(strings.TrimSpace(t))
+			if s == "true" || s == "1" || s == "yes" {
+				return true
+			}
+			if s == "false" || s == "0" || s == "no" {
+				return false
+			}
+		}
+	}
+	return def
+}
+
+// xjAgentWorkspaceDirPath 解析并校验工作区内的目录路径；根目录用 "" 或 "." 表示。
+func xjAgentWorkspaceDirPath(workDir, rel string) (full string, cleanRel string, err error) {
+	base := filepath.Clean(workDir)
+	li, e := os.Lstat(base)
+	if e != nil || !li.IsDir() || li.Mode()&os.ModeSymlink != 0 {
+		return "", "", fmt.Errorf("任务工作区不存在或不安全")
+	}
+	rel = strings.TrimSpace(strings.ReplaceAll(rel, "\\", "/"))
+	if rel == "" || rel == "." || rel == "./" {
+		return base, "", nil
+	}
+	cleanRel, err = xjAgentPatchCleanPath(rel)
+	if err != nil {
+		return "", "", err
+	}
+	cur := base
+	parts := strings.Split(cleanRel, "/")
+	for _, part := range parts {
+		if part == "" || part == "." || part == ".." {
+			return "", "", fmt.Errorf("路径无效：%s", rel)
+		}
+		cur = filepath.Join(cur, part)
+		fi, e := os.Lstat(cur)
+		if e != nil {
+			if os.IsNotExist(e) {
+				return "", "", fmt.Errorf("目录不存在：%s", cleanRel)
+			}
+			return "", "", e
+		}
+		if fi.Mode()&os.ModeSymlink != 0 {
+			return "", "", fmt.Errorf("路径包含符号链接，已拒绝：%s", rel)
+		}
+		if !fi.IsDir() {
+			return "", "", fmt.Errorf("不是目录：%s", cleanRel)
+		}
+	}
+	return cur, cleanRel, nil
+}
+
+func xjAgentFriendlySize(n int64) string {
+	if n < 1024 {
+		return fmt.Sprintf("%d B", n)
+	}
+	if n < 1024*1024 {
+		return fmt.Sprintf("%.1f KB", float64(n)/1024)
+	}
+	return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
+}
+
+func xjAgentWorkspaceSkippedName(name string) bool {
+	return strings.HasPrefix(name, ".") || name == "main.py"
+}
+
+// xjAgentListFilesTool 列出工作区目录树，最多 300 项、深度 4，拒绝符号链接。
+func xjAgentListFilesTool(workDir, raw string) (string, error) {
+	args, rawPath := xjAgentWorkspaceArgs(raw)
+	rel := xjAgentArgString(args, rawPath, "path", "dir", "directory")
+	full, cleanRel, err := xjAgentWorkspaceDirPath(workDir, rel)
+	if err != nil {
+		return "", err
+	}
+	depth := xjAgentArgInt(args, 2, 1, xjAgentMaxListDepth, "depth", "max_depth")
+	limit := xjAgentArgInt(args, 120, 1, xjAgentMaxListEntries, "limit", "max_entries")
+	lines := make([]string, 0, 32)
+	truncated := false
+	var walk func(abs, relDir string, level int)
+	walk = func(abs, relDir string, level int) {
+		if truncated {
+			return
+		}
+		entries, e := os.ReadDir(abs)
+		if e != nil {
+			lines = append(lines, fmt.Sprintf("%s[无法读取目录]", strings.Repeat("  ", level-1)))
+			return
+		}
+		for _, ent := range entries {
+			if truncated {
+				return
+			}
+			name := ent.Name()
+			if xjAgentWorkspaceSkippedName(name) {
+				continue
+			}
+			info, e := ent.Info()
+			if e != nil || info.Mode()&os.ModeSymlink != 0 {
+				continue
+			}
+			childRel := name
+			if relDir != "" {
+				childRel = relDir + "/" + name
+			}
+			indent := strings.Repeat("  ", level-1)
+			if info.IsDir() {
+				if len(lines) >= limit {
+					truncated = true
+					return
+				}
+				lines = append(lines, indent+childRel+"/")
+				if level < depth {
+					walk(filepath.Join(abs, name), childRel, level+1)
+				}
+				continue
+			}
+			if !info.Mode().IsRegular() {
+				continue
+			}
+			if len(lines) >= limit {
+				truncated = true
+				return
+			}
+			lines = append(lines, fmt.Sprintf("%s%s (%s)", indent, childRel, xjAgentFriendlySize(info.Size())))
+		}
+	}
+	walk(full, cleanRel, 1)
+	head := "工作区目录"
+	if cleanRel == "" {
+		head = "工作区根目录"
+	} else {
+		head += "：" + cleanRel
+	}
+	var b strings.Builder
+	b.WriteString(fmt.Sprintf("%s（深度 %d，最多 %d 项）：\n", head, depth, limit))
+	if len(lines) == 0 {
+		b.WriteString("（空）")
+	} else {
+		b.WriteString(strings.Join(lines, "\n"))
+	}
+	if truncated {
+		b.WriteString("\n[已截断：条目数达到上限，请缩小 path 或 depth]")
+	}
+	return b.String(), nil
+}
+
+// xjAgentReadFileTool 读取工作区文本文件，带行号与行范围，拒绝二进制、符号链接和超大文件。
+func xjAgentReadFileTool(workDir, raw string) (string, error) {
+	args, rawPath := xjAgentWorkspaceArgs(raw)
+	rel := xjAgentArgString(args, rawPath, "path", "file", "filename")
+	if rel == "" {
+		return "", fmt.Errorf("read_file 需要 path 参数")
+	}
+	data, ok, err := xjAgentReadWorkspaceRegular(workDir, rel)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", fmt.Errorf("文件不存在：%s", rel)
+	}
+	if len(data) > xjAgentMaxReadFileBytes {
+		return "", fmt.Errorf("文件超过 2MB，请先用 search_files 定位或使用 run_command 分段查看")
+	}
+	if bytes.IndexByte(data, 0) >= 0 {
+		return "", fmt.Errorf("二进制文件不支持 read_file：%s", rel)
+	}
+	startLine := xjAgentArgInt(args, 1, 1, 1_000_000, "start_line", "offset")
+	maxLines := xjAgentArgInt(args, 120, 1, xjAgentMaxReadLines, "max_lines", "limit")
+	text := strings.ReplaceAll(string(data), "\r\n", "\n")
+	text = strings.ReplaceAll(text, "\r", "\n")
+	all := strings.Split(text, "\n")
+	if len(all) > 0 && all[len(all)-1] == "" {
+		all = all[:len(all)-1]
+	}
+	total := len(all)
+	if total == 0 {
+		return fmt.Sprintf("文件：%s（0 行，空文件）", rel), nil
+	}
+	if startLine > total {
+		return fmt.Sprintf("文件：%s 共 %d 行，start_line=%d 超出范围", rel, total, startLine), nil
+	}
+	endLine := startLine + maxLines - 1
+	if endLine > total {
+		endLine = total
+	}
+	var b strings.Builder
+	b.WriteString(fmt.Sprintf("文件：%s（共 %d 行，显示第 %d-%d 行）\n", rel, total, startLine, endLine))
+	for i := startLine - 1; i < endLine; i++ {
+		line := strings.ToValidUTF8(all[i], "")
+		if len(line) > 4000 {
+			line = line[:4000] + " …[行已截断]"
+		}
+		b.WriteString(fmt.Sprintf("%5d| %s\n", i+1, line))
+	}
+	if endLine < total {
+		b.WriteString(fmt.Sprintf("[还有 %d 行未显示，可用 start_line=%d 继续读取]", total-endLine, endLine+1))
+	}
+	return strings.TrimRight(b.String(), "\n"), nil
+}
+
+// xjAgentSearchFilesTool 在工作区文本文件中按正则搜索，返回 path:line: 内容。
+func xjAgentSearchFilesTool(workDir, raw string) (string, error) {
+	args, rawQuery := xjAgentWorkspaceArgs(raw)
+	query := xjAgentArgString(args, "", "query", "pattern", "q")
+	if query == "" && rawQuery != "" && !strings.HasPrefix(strings.TrimSpace(raw), "{") {
+		query = rawQuery
+	}
+	query = strings.TrimSpace(query)
+	if query == "" {
+		return "", fmt.Errorf("search_files 需要 query 参数")
+	}
+	if len(query) > 240 {
+		return "", fmt.Errorf("搜索表达式过长（最多 240 字符）")
+	}
+	rel := xjAgentArgString(args, "", "path", "dir")
+	glob := xjAgentArgString(args, "", "glob", "include")
+	caseSensitive := xjAgentArgBool(args, true, "case_sensitive")
+	maxMatches := xjAgentArgInt(args, 40, 1, xjAgentMaxSearchMatches, "max_matches", "limit")
+	expr := query
+	if !caseSensitive {
+		expr = "(?i)" + expr
+	}
+	re, err := regexp.Compile(expr)
+	if err != nil {
+		return "", fmt.Errorf("搜索表达式无效：%v", err)
+	}
+	if glob != "" {
+		if _, err := filepath.Match(glob, "probe"); err != nil {
+			return "", fmt.Errorf("glob 模式无效：%v", err)
+		}
+	}
+	full, cleanRel, err := xjAgentWorkspaceDirPath(workDir, rel)
+	if err != nil {
+		return "", err
+	}
+	matches := make([]string, 0, maxMatches)
+	filesScanned := 0
+	truncated := false
+	processFile := func(abs, relPath string) {
+		if truncated || filesScanned >= xjAgentMaxSearchFiles {
+			return
+		}
+		if glob != "" {
+			matched := false
+			if strings.Contains(glob, "/") {
+				matched, _ = filepath.Match(glob, relPath)
+			} else {
+				matched, _ = filepath.Match(glob, filepath.Base(relPath))
+			}
+			if !matched {
+				return
+			}
+		}
+		fi, e := os.Lstat(abs)
+		if e != nil || !fi.Mode().IsRegular() || fi.Size() > xjAgentMaxSearchFileBytes {
+			return
+		}
+		f, e := os.OpenFile(abs, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+		if e != nil {
+			return
+		}
+		defer f.Close()
+		filesScanned++
+		data := make([]byte, 0, minInt(int(fi.Size()), 4096))
+		buf := make([]byte, 32*1024)
+		for {
+			n, rerr := f.Read(buf)
+			if n > 0 {
+				data = append(data, buf[:n]...)
+				if len(data) > xjAgentMaxSearchFileBytes {
+					return
+				}
+			}
+			if rerr != nil {
+				break
+			}
+		}
+		if bytes.IndexByte(data, 0) >= 0 {
+			return
+		}
+		sc := bufio.NewScanner(bytes.NewReader(data))
+		sc.Buffer(make([]byte, 64*1024), 1024*1024)
+		lineNo := 0
+		for sc.Scan() {
+			lineNo++
+			if !truncated && re.MatchString(sc.Text()) {
+				line := strings.ToValidUTF8(sc.Text(), "")
+				if len(line) > 240 {
+					line = line[:240] + " …"
+				}
+				matches = append(matches, fmt.Sprintf("%s:%d: %s", relPath, lineNo, line))
+				if len(matches) >= maxMatches {
+					truncated = true
+					return
+				}
+			}
+			if truncated {
+				return
+			}
+		}
+	}
+	var walk func(abs, relDir string, depth int)
+	walk = func(abs, relDir string, depth int) {
+		if truncated || filesScanned >= xjAgentMaxSearchFiles || depth > 6 {
+			return
+		}
+		entries, e := os.ReadDir(abs)
+		if e != nil {
+			return
+		}
+		for _, ent := range entries {
+			if truncated || filesScanned >= xjAgentMaxSearchFiles {
+				return
+			}
+			name := ent.Name()
+			if strings.HasPrefix(name, ".") || (relDir == "" && name == "main.py") {
+				continue
+			}
+			info, e := ent.Info()
+			if e != nil || info.Mode()&os.ModeSymlink != 0 {
+				continue
+			}
+			childAbs := filepath.Join(abs, name)
+			childRel := name
+			if relDir != "" {
+				childRel = relDir + "/" + name
+			}
+			if info.IsDir() {
+				walk(childAbs, childRel, depth+1)
+				continue
+			}
+			processFile(childAbs, childRel)
+		}
+	}
+	walk(full, cleanRel, 1)
+	var b strings.Builder
+	target := "工作区"
+	if cleanRel != "" {
+		target = cleanRel
+	}
+	if len(matches) == 0 {
+		fmt.Fprintf(&b, "在 %s 中未找到匹配「%s」（已扫描 %d 个文件）", target, query, filesScanned)
+		if filesScanned >= xjAgentMaxSearchFiles {
+			b.WriteString("，已达扫描上限")
+		}
+		return b.String(), nil
+	}
+	b.WriteString(fmt.Sprintf("在 %s 中找到 %d 条匹配（已扫描 %d 个文件）：\n", target, len(matches), filesScanned))
+	b.WriteString(strings.Join(matches, "\n"))
+	if truncated {
+		b.WriteString("\n[已截断：匹配数达到上限，请缩小 path 或使用更精确的表达式]")
+	}
+	return b.String(), nil
+}
+
+// xjAgentLoadWorkspaceInstructions 加载 Codex 风格的分层 AGENTS 指令：
+// 每个目录优先 AGENTS.override.md，其次 AGENTS.md；根目录在前，子目录按路径排序在后。
+// 只读普通文件，拒绝符号链接；总预算 8000 字符，单文件最多 4000 字符。
+func xjAgentLoadWorkspaceInstructions(workDir string) string {
+	const maxTotal = 8000
+	const maxPerFile = 4000
+	type doc struct {
+		rel  string
+		text string
+	}
+	docs := make([]doc, 0, 4)
+	seenDirs := map[string]bool{}
+	var visitDir func(abs, rel string, depth int)
+	visitDir = func(abs, rel string, depth int) {
+		if depth > 3 || len(docs) >= 12 {
+			return
+		}
+		// 同一目录下 AGENTS.override.md 优先于 AGENTS.md。
+		for _, name := range []string{"AGENTS.override.md", "AGENTS.md"} {
+			childRel := name
+			if rel != "" {
+				childRel = rel + "/" + name
+			}
+			data, ok, err := xjAgentReadWorkspaceRegular(workDir, childRel)
+			if err != nil || !ok || len(bytes.TrimSpace(data)) == 0 {
+				if name == "AGENTS.override.md" {
+					continue
+				}
+				break
+			}
+			text := strings.TrimSpace(strings.ToValidUTF8(string(data), ""))
+			if text != "" {
+				docs = append(docs, doc{rel: childRel, text: xjTruncate(text, maxPerFile)})
+			}
+			break // 同目录只取优先文件
+		}
+		if depth >= 3 {
+			return
+		}
+		entries, err := os.ReadDir(abs)
+		if err != nil {
+			return
+		}
+		dirs := make([]string, 0, 4)
+		for _, ent := range entries {
+			name := ent.Name()
+			if strings.HasPrefix(name, ".") || xjAgentWorkspaceSkippedName(name) {
+				continue
+			}
+			info, err := ent.Info()
+			if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+				continue
+			}
+			dirs = append(dirs, name)
+		}
+		sort.Strings(dirs)
+		for _, name := range dirs {
+			childAbs := filepath.Join(abs, name)
+			childRel := name
+			if rel != "" {
+				childRel = rel + "/" + name
+			}
+			if seenDirs[childRel] {
+				continue
+			}
+			seenDirs[childRel] = true
+			visitDir(childAbs, childRel, depth+1)
+		}
+	}
+	visitDir(filepath.Clean(workDir), "", 1)
+	if len(docs) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	remaining := maxTotal
+	for i, d := range docs {
+		section := fmt.Sprintf("【%s】\n%s", d.rel, d.text)
+		if i > 0 {
+			section = "\n\n" + section
+		}
+		if remaining <= 0 {
+			b.WriteString("\n\n[更多 AGENTS 指令因总长度上限未加载]")
+			break
+		}
+		runes := []rune(section)
+		if len(runes) > remaining {
+			b.WriteString(string(runes[:remaining]))
+			b.WriteString("\n[AGENTS 指令已截断]")
+			break
+		}
+		b.WriteString(section)
+		remaining -= len(runes)
+	}
+	return b.String()
+}
+
+// xjAgentPrepareSandboxWork 确保工作区目录属于沙箱用户且可读写，供 Python/Shell 瞬态服务使用。
+func xjAgentPrepareSandboxWork(work string) error {
+	if !strings.HasPrefix(filepath.Clean(work), xjAgentSandboxRoot+string(os.PathSeparator)) {
+		return fmt.Errorf("任务工作区路径非法")
+	}
+	li, err := os.Lstat(work)
+	if err != nil || !li.IsDir() || li.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("任务工作区不存在")
+	}
+	uid, gid, err := xjAgentSandboxIDs()
+	if err != nil {
+		return err
+	}
+	if err := os.Chown(work, uid, gid); err != nil {
+		return err
+	}
+	_ = os.Chmod(work, 0o700)
+	return nil
+}
+
+// xjAgentRunCommand 在系统级沙箱里执行 Shell 命令（对标 Codex shell 工具）：
+// 低权限用户、禁网、只读系统、仅任务工作区可写。默认 45 秒超时，可通过 JSON 参数 timeout_sec 延长到 180 秒，
+// 或传 background=true 交给瞬态 systemd 服务后台运行，再用 task_output/task_stop 管理。
+func xjAgentRunCommand(ctx context.Context, taskId int, work string, step int, command string) (string, []xjAgentArtifact, error) {
+	args, raw := xjAgentWorkspaceArgs(command)
+	cmdText := xjAgentArgString(args, raw, "command")
+	background := xjAgentArgBool(args, false, "background")
+	timeoutSec := xjAgentArgInt(args, xjAgentStepTimeoutSeconds, 1, 180, "timeout_sec", "timeout")
+	bgTimeoutSec := xjAgentArgInt(args, 600, 30, 900, "timeout_sec", "timeout")
+	if timeoutSec <= 0 {
+		timeoutSec = xjAgentStepTimeoutSeconds
+	}
+	command = strings.TrimSpace(cmdText)
+	if command == "" {
+		return "", nil, fmt.Errorf("命令为空")
+	}
+	if len(command) > xjAgentMaxCommandChars {
+		return "", nil, fmt.Errorf("命令过长（最多 %d 字符）", xjAgentMaxCommandChars)
+	}
+	if strings.ContainsRune(command, 0) {
+		return "", nil, fmt.Errorf("命令包含非法字符")
+	}
+	if err := xjAgentPrepareSandboxWork(work); err != nil {
+		return "", nil, err
+	}
+	if background {
+		out, err := xjAgentStartBackgroundCommand(ctx, taskId, work, command, bgTimeoutSec)
+		return out, nil, err
+	}
+	cctx, cancel := context.WithTimeout(ctx, time.Duration(timeoutSec+5)*time.Second)
+	defer cancel()
+	props := []string{
+		"--wait", "--collect", "--pipe", "--quiet",
+		"--property=User=xjagent",
+		"--property=Group=xjagent",
+		"--property=PrivateNetwork=yes",
+		"--property=PrivateDevices=yes",
+		"--property=PrivateTmp=yes",
+		"--property=NoNewPrivileges=yes",
+		"--property=ProtectSystem=strict",
+		"--property=ProtectHome=yes",
+		"--property=ProtectKernelTunables=yes",
+		"--property=ProtectKernelModules=yes",
+		"--property=ProtectControlGroups=yes",
+		"--property=ProtectClock=yes",
+		"--property=RestrictSUIDSGID=yes",
+		"--property=RestrictRealtime=yes",
+		"--property=LockPersonality=yes",
+		"--property=RestrictNamespaces=yes",
+		"--property=CapabilityBoundingSet=",
+		"--property=ReadWritePaths=" + work,
+		"--property=WorkingDirectory=" + work,
+		"--property=MemoryMax=512M",
+		"--property=MemorySwapMax=0",
+		"--property=CPUQuota=100%",
+		"--property=TasksMax=64",
+		fmt.Sprintf("--property=RuntimeMaxSec=%ds", timeoutSec),
+		"--setenv=PATH=/usr/local/bin:/usr/bin:/bin",
+		"--setenv=LC_ALL=C.UTF-8",
+		"--setenv=LANG=C.UTF-8",
+		"--setenv=HOME=" + work,
+		"--setenv=TMPDIR=" + work,
+		"--setenv=BASH_ENV=/dev/null",
+		"/bin/bash", "-c", command,
+	}
+	cmd := exec.CommandContext(cctx, "systemd-run", props...)
+	cmd.Dir = work
+	buf := &xjLimitedBuffer{limit: xjAgentMaxOutputBytes}
+	cmd.Stdout = buf
+	cmd.Stderr = buf
+	runErr := cmd.Run()
+	out := strings.TrimSpace(buf.String())
+	if cctx.Err() == context.DeadlineExceeded {
+		out += fmt.Sprintf("\n[执行超时：%d 秒，进程已终止]", timeoutSec)
+	} else if runErr != nil {
+		var ee *exec.ExitError
+		if errors.As(runErr, &ee) {
+			out += fmt.Sprintf("\n[退出码：%d]", ee.ExitCode())
+		} else if out == "" {
+			out += "\n[执行失败：" + runErr.Error() + "]"
+		}
+	} else if out == "" {
+		out = "[命令执行成功，无输出]"
+	}
+	out = xjTruncate(out, 8000)
+	files, skipped := xjAgentReadWorkspaceFiles(work)
+	arts := make([]xjAgentArtifact, 0, len(files))
+	for _, f := range files {
+		a, err := xjAgentSaveArtifact(taskId, f.Name, f.Data)
+		if err != nil {
+			skipped = true
+			continue
+		}
+		a.Step = step
+		arts = append(arts, a)
+	}
+	if skipped {
+		out += "\n[部分产物因类型、数量或总大小超出限制未保存]"
+	}
+	if !utf8.ValidString(out) {
+		out = strings.ToValidUTF8(out, "")
+	}
+	return out, arts, nil
+}
+
+// ---------- 后台命令生命周期（对标 Codex 后台 Shell：run_command background + task_output/task_stop） ----------
+
+type xjAgentBgProc struct {
+	ID        string
+	TaskID    int
+	Unit      string
+	LogRel    string
+	StartedAt int64
+}
+
+var (
+	xjAgentBgMu      sync.Mutex
+	xjAgentBgProcs   = map[string]*xjAgentBgProc{}
+	xjAgentBgCounter int64
+)
+
+func xjAgentShellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'"
+}
+
+func xjAgentBgMapKey(taskId int, id string) string {
+	return strconv.Itoa(taskId) + "|" + strings.TrimSpace(id)
+}
+
+func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, command string, timeoutSec int) (string, error) {
+	// 后台任务最长运行 15 分钟，避免孤儿进程长期占用资源。
+	if timeoutSec < 30 {
+		timeoutSec = 30
+	}
+	if timeoutSec > 900 {
+		timeoutSec = 900
+	}
+	uid, gid, err := xjAgentSandboxIDs()
+	if err != nil {
+		return "", err
+	}
+	bgDir := filepath.Join(work, ".xj_bg")
+	if bi, e := os.Lstat(bgDir); e == nil {
+		if !bi.IsDir() || bi.Mode()&os.ModeSymlink != 0 {
+			return "", fmt.Errorf("后台任务目录异常")
+		}
+	} else if os.IsNotExist(e) {
+		if e := os.Mkdir(bgDir, 0o700); e != nil {
+			return "", fmt.Errorf("创建后台任务目录失败：%w", e)
+		}
+	} else {
+		return "", fmt.Errorf("检查后台任务目录失败：%w", e)
+	}
+	_ = os.Chown(bgDir, uid, gid)
+	_ = os.Chmod(bgDir, 0o700)
+
+	xjAgentBgMu.Lock()
+	xjAgentBgCounter++
+	id := strconv.FormatInt(xjAgentBgCounter, 10)
+	xjAgentBgMu.Unlock()
+	unit := fmt.Sprintf("xj-agent-bg-t%d-%s", taskId, id)
+	scriptPath := filepath.Join(bgDir, id+".sh")
+	logPath := filepath.Join(bgDir, id+".log")
+	script := "#!/bin/bash\nset -o pipefail\n" + command + "\n"
+	if err := os.WriteFile(scriptPath, []byte(script), 0o700); err != nil {
+		return "", fmt.Errorf("写入后台脚本失败：%w", err)
+	}
+	_ = os.Chown(scriptPath, uid, gid)
+	if err := os.Chmod(scriptPath, 0o700); err != nil {
+		return "", fmt.Errorf("设置后台脚本权限失败：%w", err)
+	}
+	props := []string{
+		"--collect", "--quiet", "--unit=" + unit,
+		"--property=User=xjagent",
+		"--property=Group=xjagent",
+		"--property=PrivateNetwork=yes",
+		"--property=PrivateDevices=yes",
+		"--property=PrivateTmp=yes",
+		"--property=NoNewPrivileges=yes",
+		"--property=ProtectSystem=strict",
+		"--property=ProtectHome=yes",
+		"--property=ProtectKernelTunables=yes",
+		"--property=ProtectKernelModules=yes",
+		"--property=ProtectControlGroups=yes",
+		"--property=ProtectClock=yes",
+		"--property=RestrictSUIDSGID=yes",
+		"--property=RestrictRealtime=yes",
+		"--property=LockPersonality=yes",
+		"--property=RestrictNamespaces=yes",
+		"--property=CapabilityBoundingSet=",
+		"--property=ReadWritePaths=" + work,
+		"--property=WorkingDirectory=" + work,
+		"--property=MemoryMax=512M",
+		"--property=MemorySwapMax=0",
+		"--property=CPUQuota=100%",
+		"--property=TasksMax=64",
+		fmt.Sprintf("--property=RuntimeMaxSec=%ds", timeoutSec),
+		"--setenv=PATH=/usr/local/bin:/usr/bin:/bin",
+		"--setenv=LC_ALL=C.UTF-8",
+		"--setenv=LANG=C.UTF-8",
+		"--setenv=HOME=" + work,
+		"--setenv=TMPDIR=" + work,
+		"--setenv=BASH_ENV=/dev/null",
+		"/bin/bash", "-c", "exec /bin/bash " + xjAgentShellQuote(scriptPath) + " > " + xjAgentShellQuote(logPath) + " 2>&1",
+	}
+	startCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(startCtx, "systemd-run", props...)
+	cmd.Dir = work
+	outBytes, runErr := cmd.CombinedOutput()
+	if runErr != nil {
+		return "", fmt.Errorf("启动后台任务失败：%v %s", runErr, xjTruncate(strings.TrimSpace(string(outBytes)), 300))
+	}
+	xjAgentBgMu.Lock()
+	xjAgentBgProcs[xjAgentBgMapKey(taskId, id)] = &xjAgentBgProc{
+		ID: id, TaskID: taskId, Unit: unit, LogRel: ".xj_bg/" + id + ".log", StartedAt: time.Now().Unix(),
+	}
+	xjAgentBgMu.Unlock()
+	return fmt.Sprintf("[后台任务已启动] bg_id=%s 状态=running，最长运行 %d 秒。输出会写入工作区 .xj_bg/%s.log。请不要立刻重复启动同一命令；稍候调用 task_output {\"bg_id\":\"%s\"} 查看输出与状态，必要时用 task_stop {\"bg_id\":\"%s\"} 终止。", id, timeoutSec, id, id, id), nil
+}
+
+func xjAgentBgLookup(taskId int, rawID string) (*xjAgentBgProc, error) {
+	id := strings.TrimSpace(rawID)
+	if id == "" || len(id) > 32 {
+		return nil, fmt.Errorf("需要有效的 bg_id（例如 3）")
+	}
+	xjAgentBgMu.Lock()
+	defer xjAgentBgMu.Unlock()
+	p := xjAgentBgProcs[xjAgentBgMapKey(taskId, id)]
+	if p == nil {
+		return nil, fmt.Errorf("未找到后台任务 bg_id=%s（可能属于其他任务或服务已重启）", id)
+	}
+	return p, nil
+}
+
+func xjAgentBgState(ctx context.Context, unit string) (string, string) {
+	cctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(cctx, "systemctl", "show", "-p", "ActiveState", "-p", "ExecMainStatus", "--", unit).CombinedOutput()
+	if err != nil {
+		return "unknown", strings.TrimSpace(string(out))
+	}
+	state := ""
+	exit := ""
+	for _, line := range strings.Split(string(out), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "ActiveState=") {
+			state = strings.TrimPrefix(line, "ActiveState=")
+		} else if strings.HasPrefix(line, "ExecMainStatus=") {
+			exit = strings.TrimPrefix(line, "ExecMainStatus=")
+		}
+	}
+	if state == "" {
+		state = "inactive"
+	}
+	return state, exit
+}
+
+func xjAgentBgTail(path string, maxChars int) string {
+	if maxChars <= 0 {
+		maxChars = 6000
+	}
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() {
+		return ""
+	}
+	const maxBytes = 64 * 1024
+	size := st.Size()
+	start := int64(0)
+	if size > maxBytes {
+		start = size - maxBytes
+	}
+	if _, err := f.Seek(start, io.SeekStart); err == nil {
+		// 读取逻辑在下方统一处理
+	}
+	buf := make([]byte, maxBytes)
+	n, _ := f.Read(buf)
+	text := strings.ToValidUTF8(string(buf[:n]), "")
+	runes := []rune(text)
+	if len(runes) > maxChars {
+		runes = runes[len(runes)-maxChars:]
+		text = "…" + string(runes)
+	}
+	return strings.TrimSpace(text)
+}
+
+func xjAgentTaskOutput(ctx context.Context, taskId int, work string, step int, inputStr string) (string, []xjAgentArtifact, error) {
+	args, raw := xjAgentWorkspaceArgs(inputStr)
+	id := xjAgentArgString(args, raw, "bg_id", "task_id", "id")
+	proc, err := xjAgentBgLookup(taskId, id)
+	if err != nil {
+		return "", nil, err
+	}
+	maxChars := xjAgentArgInt(args, 6000, 500, 16000, "max_chars")
+	state, exit := xjAgentBgState(ctx, proc.Unit)
+	logTail := xjAgentBgTail(filepath.Join(work, proc.LogRel), maxChars)
+	active := state == "active" || state == "activating" || state == "deactivating"
+	var b strings.Builder
+	fmt.Fprintf(&b, "[后台任务 bg_id=%s] 状态=%s", proc.ID, state)
+	if strings.TrimSpace(exit) != "" && exit != "0" && !active {
+		fmt.Fprintf(&b, "（退出码 %s）", exit)
+	}
+	fmt.Fprintf(&b, "，日志文件 %s\n", proc.LogRel)
+	if logTail != "" {
+		b.WriteString(logTail)
+	} else if active {
+		b.WriteString("（暂无输出，任务仍在运行；请稍后再次调用 task_output）")
+	} else {
+		b.WriteString("（无输出）")
+	}
+	var arts []xjAgentArtifact
+	if !active {
+		files, skipped := xjAgentReadWorkspaceFiles(work)
+		names := make([]string, 0, len(files))
+		for _, f := range files {
+			a, aerr := xjAgentSaveArtifact(taskId, f.Name, f.Data)
+			if aerr != nil {
+				skipped = true
+				continue
+			}
+			a.Step = step
+			arts = append(arts, a)
+			names = append(names, a.Name)
+		}
+		if len(names) > 0 {
+			b.WriteString("\n[已保存产物：" + strings.Join(names, "、") + "]")
+		}
+		if skipped {
+			b.WriteString("\n[部分产物因类型、数量或总大小超出限制未保存]")
+		}
+	}
+	return strings.TrimSpace(b.String()), arts, nil
+}
+
+func xjAgentTaskStop(taskId int, inputStr string) (string, error) {
+	args, raw := xjAgentWorkspaceArgs(inputStr)
+	id := xjAgentArgString(args, raw, "bg_id", "task_id", "id")
+	proc, err := xjAgentBgLookup(taskId, id)
+	if err != nil {
+		return "", err
+	}
+	cctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	if state, _ := xjAgentBgState(cctx, proc.Unit); state == "active" || state == "activating" || state == "deactivating" {
+		if out, serr := exec.CommandContext(cctx, "systemctl", "stop", "--", proc.Unit).CombinedOutput(); serr != nil {
+			return "", fmt.Errorf("停止后台任务失败：%v %s", serr, xjTruncate(strings.TrimSpace(string(out)), 200))
+		}
+	}
+	xjAgentBgMu.Lock()
+	delete(xjAgentBgProcs, xjAgentBgMapKey(taskId, proc.ID))
+	xjAgentBgMu.Unlock()
+	return fmt.Sprintf("[后台任务已停止] bg_id=%s（%s）", proc.ID, proc.Unit), nil
+}
+
+func xjAgentStopAllBgForTask(taskId int) {
+	xjAgentBgMu.Lock()
+	units := make([]string, 0, 4)
+	for key, p := range xjAgentBgProcs {
+		if p.TaskID == taskId {
+			units = append(units, p.Unit)
+			delete(xjAgentBgProcs, key)
+		}
+	}
+	xjAgentBgMu.Unlock()
+	for _, u := range units {
+		cctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+		_ = exec.CommandContext(cctx, "systemctl", "stop", "--", u).Run()
+		cancel()
+	}
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}

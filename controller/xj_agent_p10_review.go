@@ -1,0 +1,1206 @@
+package controller
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/gin-gonic/gin"
+)
+
+var xjAgentReviewBlockOns = []string{"never", "critical", "high", "medium", "any"}
+
+const xjAgentReviewMaxDiffBytes = 280000
+
+type xjAgentReviewFinding struct {
+	Severity string `json:"severity"`
+	Path     string `json:"path"`
+	Line     int    `json:"line"`
+	Title    string `json:"title"`
+	Body     string `json:"body"`
+	Rule     string `json:"rule,omitempty"`
+	Inline   bool   `json:"inline"`
+}
+
+type xjAgentReviewRules struct {
+	BlockOn      string   `json:"block_on"`
+	Rules        []string `json:"rules"`
+	Instructions string   `json:"instructions,omitempty"`
+	MaxFindings  int      `json:"max_findings"`
+}
+
+type xjAgentReviewDiffFile struct {
+	Path      string `json:"path"`
+	Additions int    `json:"additions"`
+	Deletions int    `json:"deletions"`
+}
+
+type xjAgentReviewDiffStats struct {
+	Files     []xjAgentReviewDiffFile `json:"files"`
+	Additions int                     `json:"additions"`
+	Deletions int                     `json:"deletions"`
+	Truncated bool                    `json:"truncated"`
+	DiffFile  string                  `json:"diff_file"`
+	DiffBytes int                     `json:"diff_bytes"`
+}
+
+type xjAgentReviewDiffInfo struct {
+	Stats      xjAgentReviewDiffStats
+	AddedLines map[string]map[int]bool
+}
+
+func xjAgentNormalizeReviewBlockOn(v string) (string, bool) {
+	v = strings.ToLower(strings.TrimSpace(v))
+	if v == "" {
+		return "high", true
+	}
+	switch v {
+	case "never", "critical", "high", "medium", "any":
+		return v, true
+	default:
+		return "", false
+	}
+}
+
+func xjAgentReviewSeverityRank(s string) int {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "critical":
+		return 4
+	case "high":
+		return 3
+	case "medium", "warning", "warn":
+		return 2
+	case "low", "info":
+		return 1
+	default:
+		return 0
+	}
+}
+
+func xjAgentReviewSeverityName(rank int) string {
+	switch rank {
+	case 4:
+		return "critical"
+	case 3:
+		return "high"
+	case 2:
+		return "medium"
+	case 1:
+		return "low"
+	default:
+		return "low"
+	}
+}
+
+func xjAgentReviewNormalizeSeverity(s string) string {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "critical", "blocker", "p0":
+		return "critical"
+	case "high", "error", "major", "p1":
+		return "high"
+	case "medium", "warning", "warn", "p2":
+		return "medium"
+	case "low", "info", "minor", "suggestion", "p3":
+		return "low"
+	default:
+		return "medium"
+	}
+}
+
+// xjAgentReviewBlockThreshold 返回触发阻断的最低级别；99 表示永不阻断。
+func xjAgentReviewBlockThreshold(blockOn string) int {
+	switch strings.ToLower(strings.TrimSpace(blockOn)) {
+	case "never":
+		return 99
+	case "critical":
+		return 4
+	case "high", "":
+		return 3
+	case "medium":
+		return 2
+	case "any":
+		return 1
+	default:
+		return 3
+	}
+}
+
+func xjAgentReviewVerdict(blockOn string, findings []xjAgentReviewFinding) string {
+	if len(findings) == 0 {
+		return "pass"
+	}
+	threshold := xjAgentReviewBlockThreshold(blockOn)
+	maxRank := 0
+	for _, f := range findings {
+		if r := xjAgentReviewSeverityRank(f.Severity); r > maxRank {
+			maxRank = r
+		}
+	}
+	if threshold < 99 && maxRank >= threshold {
+		return "block"
+	}
+	return "warn"
+}
+
+func xjAgentDefaultReviewRules(blockOn string) xjAgentReviewRules {
+	return xjAgentReviewRules{
+		BlockOn: blockOn,
+		Rules: []string{
+			"安全：检查密钥/令牌/密码硬编码、注入、越权访问、路径穿越、不安全反序列化",
+			"正确性：检查空指针、越界、并发竞争、错误处理遗漏、资源泄漏、边界条件",
+			"兼容性：检查是否破坏已有接口、数据结构迁移是否安全、默认行为是否被悄悄改变",
+			"可测试性：关键路径是否给出验证方式；逻辑复杂处是否缺少必要测试",
+			"性能：检查明显的 N+1 查询、无界循环、无界内存占用或重复计算",
+		},
+		MaxFindings: 12,
+	}
+}
+
+func xjAgentReviewSafeFilePath(root string, rel string) (string, bool) {
+	rel = strings.TrimSpace(filepath.Clean("/" + rel))
+	rel = strings.TrimPrefix(rel, "/")
+	if rel == "" || rel == "." || strings.Contains(rel, "\x00") {
+		return "", false
+	}
+	clean := filepath.Clean(rel)
+	if strings.HasPrefix(clean, "..") {
+		return "", false
+	}
+	full := filepath.Join(root, clean)
+	r, err := filepath.Rel(root, full)
+	if err != nil || r == ".." || strings.HasPrefix(r, ".."+string(os.PathSeparator)) {
+		return "", false
+	}
+	return full, true
+}
+
+// xjAgentReviewLoadRules 读取项目工作区内的 .xingji/review.json；不存在或损坏时退回默认规则。
+func xjAgentReviewLoadRules(project *model.XjAgentProject, h *model.XjAgentGitHook) (xjAgentReviewRules, string) {
+	blockOn := "high"
+	if h != nil {
+		if v, ok := xjAgentNormalizeReviewBlockOn(h.ReviewBlockOn); ok {
+			blockOn = v
+		}
+	}
+	rules := xjAgentDefaultReviewRules(blockOn)
+	if project == nil {
+		return rules, "default"
+	}
+	root, ok := xjAgentProjectWorkspacePath(project.Id, project.Workspace)
+	if !ok {
+		return rules, "default"
+	}
+	path, ok := xjAgentReviewSafeFilePath(root, ".xingji/review.json")
+	if !ok {
+		return rules, "default"
+	}
+	fi, err := os.Lstat(path)
+	if err != nil || fi.Mode()&os.ModeSymlink != 0 || fi.IsDir() || fi.Size() > 64*1024 {
+		return rules, "default"
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return rules, "default"
+	}
+	var fileRules struct {
+		BlockOn      string          `json:"block_on"`
+		Rules        json.RawMessage `json:"rules"`
+		Instructions string          `json:"instructions"`
+		MaxFindings  int             `json:"max_findings"`
+	}
+	if err := json.Unmarshal(raw, &fileRules); err != nil {
+		return rules, "default_invalid"
+	}
+	source := "repo"
+	if v, ok := xjAgentNormalizeReviewBlockOn(fileRules.BlockOn); ok && strings.TrimSpace(fileRules.BlockOn) != "" {
+		rules.BlockOn = v
+	}
+	if fileRules.BlockOn == "" {
+		// 保持仓库文件里 absence 的语义：沿用 hook 设置
+	}
+	if len(fileRules.Rules) > 0 {
+		var list []string
+		if err := json.Unmarshal(fileRules.Rules, &list); err == nil {
+			var cleaned []string
+			for _, item := range list {
+				item = xjAgentTruncateRunes(strings.TrimSpace(item), 240)
+				if item != "" {
+					cleaned = append(cleaned, item)
+				}
+				if len(cleaned) >= 20 {
+					break
+				}
+			}
+			if len(cleaned) > 0 {
+				rules.Rules = cleaned
+			}
+		}
+	}
+	if strings.TrimSpace(fileRules.Instructions) != "" {
+		rules.Instructions = xjAgentTruncateRunes(strings.TrimSpace(fileRules.Instructions), 1000)
+	}
+	if fileRules.MaxFindings > 0 {
+		if fileRules.MaxFindings > 30 {
+			fileRules.MaxFindings = 30
+		}
+		rules.MaxFindings = fileRules.MaxFindings
+	}
+	return rules, source
+}
+
+func xjAgentReviewProviderBase(h *model.XjAgentGitHook) string {
+	base := strings.TrimRight(strings.TrimSpace(h.APIBase), "/")
+	if base != "" {
+		return base
+	}
+	switch h.Provider {
+	case "github":
+		return "https://api.github.com"
+	case "gitlab":
+		return "https://gitlab.com"
+	default:
+		return ""
+	}
+}
+
+func xjAgentReviewFetchDiff(h *model.XjAgentGitHook, number int) (string, error) {
+	if h == nil || number <= 0 {
+		return "", errors.New("缺少 PR/MR 编号")
+	}
+	base := xjAgentReviewProviderBase(h)
+	repo := strings.Trim(strings.TrimSpace(h.Repo), "/")
+	if base == "" || repo == "" {
+		return "", errors.New("仓库或 API 地址为空")
+	}
+	client := &http.Client{Timeout: 30 * time.Second}
+	switch h.Provider {
+	case "github":
+		endpoint := fmt.Sprintf("%s/repos/%s/pulls/%d", base, repo, number)
+		req, err := http.NewRequest(http.MethodGet, endpoint, nil)
+		if err != nil {
+			return "", err
+		}
+		req.Header.Set("Accept", "application/vnd.github.v3.diff")
+		req.Header.Set("User-Agent", "xingji-agent-review")
+		if token := xjAgentGitHubOptionalBearer(h); token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			return "", err
+		}
+		defer resp.Body.Close()
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, xjAgentReviewMaxDiffBytes+1))
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			return "", fmt.Errorf("拉取 GitHub PR diff 失败：HTTP %d %s", resp.StatusCode, xjAgentTruncateRunes(strings.TrimSpace(string(raw)), 160))
+		}
+		if len(raw) == 0 {
+			return "", errors.New("远端返回的 PR diff 为空")
+		}
+		return string(raw), nil
+	case "gitlab":
+		endpoint := fmt.Sprintf("%s/api/v4/projects/%s/merge_requests/%d/changes", base, url.PathEscape(repo), number)
+		req, err := http.NewRequest(http.MethodGet, endpoint, nil)
+		if err != nil {
+			return "", err
+		}
+		req.Header.Set("User-Agent", "xingji-agent-review")
+		if strings.TrimSpace(h.AccessToken) != "" {
+			req.Header.Set("PRIVATE-TOKEN", h.AccessToken)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			return "", err
+		}
+		defer resp.Body.Close()
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, xjAgentReviewMaxDiffBytes*2+1))
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			return "", fmt.Errorf("拉取 GitLab MR diff 失败：HTTP %d %s", resp.StatusCode, xjAgentTruncateRunes(strings.TrimSpace(string(raw)), 160))
+		}
+		var payload struct {
+			Changes []struct {
+				OldPath string `json:"old_path"`
+				NewPath string `json:"new_path"`
+				Diff    string `json:"diff"`
+			} `json:"changes"`
+		}
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			return "", fmt.Errorf("解析 GitLab MR changes 失败：%v", err)
+		}
+		var b strings.Builder
+		for _, ch := range payload.Changes {
+			oldPath := strings.TrimSpace(ch.OldPath)
+			newPath := strings.TrimSpace(ch.NewPath)
+			if newPath == "" {
+				newPath = oldPath
+			}
+			if oldPath == "" {
+				oldPath = newPath
+			}
+			fmt.Fprintf(&b, "diff --git a/%s b/%s\n--- a/%s\n+++ b/%s\n", oldPath, newPath, oldPath, newPath)
+			b.WriteString(strings.TrimRight(ch.Diff, "\n"))
+			b.WriteString("\n")
+		}
+		if b.Len() == 0 {
+			return "", errors.New("远端返回的 MR changes 为空")
+		}
+		return b.String(), nil
+	default:
+		return "", fmt.Errorf("%s 暂不支持 PR/MR 自动审查（当前支持 GitHub、GitLab）", h.Provider)
+	}
+}
+
+var xjAgentReviewHunkRe = regexp.MustCompile(`^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@`)
+
+// xjAgentReviewParseDiff 解析统一 diff，记录每个文件新增了哪些行号，用来校验行级评论是否落在 diff 新增行上。
+func xjAgentReviewParseDiff(diff string) xjAgentReviewDiffInfo {
+	info := xjAgentReviewDiffInfo{AddedLines: map[string]map[int]bool{}}
+	info.Stats.DiffBytes = len(diff)
+	truncated := false
+	if len(diff) > xjAgentReviewMaxDiffBytes {
+		// 尽量按行截断，避免切坏 hunk 行
+		cut := xjAgentReviewMaxDiffBytes
+		if idx := strings.LastIndex(diff[:cut], "\n"); idx > cut/2 {
+			cut = idx + 1
+		}
+		diff = diff[:cut]
+		truncated = true
+	}
+	info.Stats.Truncated = truncated
+	files := map[string]*xjAgentReviewDiffFile{}
+	order := []string{}
+	current := ""
+	newLine := 0
+	for _, line := range strings.Split(diff, "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		switch {
+		case strings.HasPrefix(line, "+++ "):
+			path := strings.TrimSpace(strings.TrimPrefix(line, "+++ "))
+			path = strings.Trim(path, `"`)
+			if path == "/dev/null" {
+				current = ""
+				continue
+			}
+			path = strings.TrimPrefix(path, "b/")
+			current = path
+			if _, ok := files[current]; !ok {
+				files[current] = &xjAgentReviewDiffFile{Path: current}
+				order = append(order, current)
+			}
+			if info.AddedLines[current] == nil {
+				info.AddedLines[current] = map[int]bool{}
+			}
+			newLine = 0
+		case strings.HasPrefix(line, "--- ") || strings.HasPrefix(line, "diff --git "):
+			continue
+		case strings.HasPrefix(line, "@@ "):
+			m := xjAgentReviewHunkRe.FindStringSubmatch(line)
+			if len(m) == 2 {
+				newLine, _ = strconv.Atoi(m[1])
+			}
+		case current == "":
+			continue
+		case strings.HasPrefix(line, "+"):
+			if newLine <= 0 {
+				continue
+			}
+			info.AddedLines[current][newLine] = true
+			info.Stats.Additions++
+			if f := files[current]; f != nil {
+				f.Additions++
+			}
+			newLine++
+		case strings.HasPrefix(line, "-"):
+			info.Stats.Deletions++
+			if f := files[current]; f != nil {
+				f.Deletions++
+			}
+		case strings.HasPrefix(line, " "):
+			if newLine > 0 {
+				newLine++
+			}
+		case strings.HasPrefix(line, `\`):
+			continue
+		}
+	}
+	for _, p := range order {
+		info.Stats.Files = append(info.Stats.Files, *files[p])
+	}
+	return info
+}
+
+func xjAgentReviewWriteDiff(project *model.XjAgentProject, number int, diff string) (string, error) {
+	if project == nil {
+		return "", errors.New("项目为空")
+	}
+	root, ok := xjAgentProjectWorkspacePath(project.Id, project.Workspace)
+	if !ok {
+		return "", errors.New("项目工作区不可用")
+	}
+	dir := filepath.Join(root, ".xingji")
+	if fi, err := os.Lstat(dir); err == nil {
+		if fi.Mode()&os.ModeSymlink != 0 || !fi.IsDir() {
+			return "", errors.New(".xingji 目录状态异常")
+		}
+	} else if os.IsNotExist(err) {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return "", err
+		}
+	} else {
+		return "", err
+	}
+	rel := fmt.Sprintf(".xingji/review-pr-%d.diff", number)
+	full, ok := xjAgentReviewSafeFilePath(root, rel)
+	if !ok {
+		return "", errors.New("diff 文件路径不安全")
+	}
+	if fi, err := os.Lstat(full); err == nil && fi.Mode()&os.ModeSymlink != 0 {
+		return "", errors.New("diff 文件路径不能是符号链接")
+	}
+	if err := os.WriteFile(full, []byte(diff), 0o644); err != nil {
+		return "", err
+	}
+	return rel, nil
+}
+
+func xjAgentReviewShouldTriggerAction(action string) bool {
+	switch strings.ToLower(strings.TrimSpace(action)) {
+	case "opened", "open", "reopened", "reopen", "synchronize", "sync", "update":
+		return true
+	default:
+		return false
+	}
+}
+
+func xjAgentReviewBuildPrompt(h *model.XjAgentGitHook, review *model.XjAgentReview, rules xjAgentReviewRules, diffRel string, stats xjAgentReviewDiffStats) string {
+	var b strings.Builder
+	b.WriteString("你正在做 PR/MR 自动代码审查（只读，不要修改任何文件，不要执行写操作）。\n")
+	fmt.Fprintf(&b, "仓库：%s\n平台：%s\n编号：#%d\n", h.Repo, h.Provider, review.Number)
+	if review.Title != "" {
+		fmt.Fprintf(&b, "标题：%s\n", xjAgentTruncateRunes(review.Title, 160))
+	}
+	fmt.Fprintf(&b, "diff 文件：%s（已在项目工作区；请用 read_file 读取，必要时分段读取）。\n", diffRel)
+	fmt.Fprintf(&b, "diff 统计：%d 个文件，新增 %d 行，删除 %d 行%s。\n", len(stats.Files), stats.Additions, stats.Deletions, map[bool]string{true: "（diff 过大已截断，仅审查保留部分）", false: ""}[stats.Truncated])
+	b.WriteString("只审查 diff 中新增或修改的行，不要泛泛而谈，不要报告与本次改动无关的历史问题。\n")
+	b.WriteString("审查规则（按优先级）：\n")
+	for i, rule := range rules.Rules {
+		fmt.Fprintf(&b, "%d. %s\n", i+1, xjAgentTruncateRunes(rule, 180))
+	}
+	if strings.TrimSpace(h.Instructions) != "" {
+		fmt.Fprintf(&b, "项目附加要求：%s\n", xjAgentTruncateRunes(strings.TrimSpace(h.Instructions), 500))
+	}
+	if strings.TrimSpace(rules.Instructions) != "" {
+		fmt.Fprintf(&b, "仓库审查规则文件补充：%s\n", xjAgentTruncateRunes(strings.TrimSpace(rules.Instructions), 500))
+	}
+	fmt.Fprintf(&b, "最多输出 %d 条发现，按严重程度从高到低排序。\n", rules.MaxFindings)
+	b.WriteString("最终只输出一个 JSON 对象，不要 markdown 代码块、不要其它说明文字。格式：\n")
+	b.WriteString(`{"summary":"不超过300字的中文审查总结","findings":[{"severity":"critical|high|medium|low","path":"仓库相对路径（不带 a/ 或 b/ 前缀）","line":新增行号（整数）, "title":"问题标题","body":"问题说明与修复建议","rule":"命中的规则"}]}` + "\n")
+	b.WriteString("必须给出 diff 中真实存在的文件路径和新增行号；没有问题返回空数组。")
+	out := b.String()
+	if utf8.RuneCountInString(out) > 3950 {
+		out = string([]rune(out)[:3950]) + "…"
+	}
+	return out
+}
+
+func xjAgentReviewCreateFailed(project *model.XjAgentProject, h *model.XjAgentGitHook, actorId, gitEventId, number int, title, action, errMsg string) *model.XjAgentReview {
+	now := common.GetTimestamp()
+	r := &model.XjAgentReview{
+		UserId: actorId, ProjectId: h.ProjectId, HookId: h.Id, GitEventId: gitEventId,
+		TeamId: 0, Provider: h.Provider, Repo: h.Repo, Number: number,
+		Title: xjAgentTruncateRunes(title, 250), Action: action, Status: "failed",
+		Summary: xjAgentTruncateRunes(errMsg, 3000), BlockOn: "high",
+		RuleSource: "default", CreatedAt: now, UpdatedAt: now, FinishedAt: now,
+	}
+	if project != nil {
+		r.TeamId = project.TeamId
+	}
+	if h != nil {
+		if v, ok := xjAgentNormalizeReviewBlockOn(h.ReviewBlockOn); ok {
+			r.BlockOn = v
+		}
+	}
+	if err := model.CreateXjAgentReview(r); err == nil {
+		xjAgentTeamAudit(nil, r.TeamId, actorId, "review.failed", "review", r.Id, fmt.Sprintf("PR #%d 自动审查未能发起：%s", number, xjAgentTruncateRunes(errMsg, 300)))
+	}
+	return r
+}
+
+// xjAgentReviewLaunch 拉取 diff、落盘、创建只读审查任务并启动后台等待。同步返回审查记录与任务。
+func xjAgentReviewLaunch(actorId int, hook *model.XjAgentGitHook, number int, title, action string, gitEventId int, modelName, group string, maxCostQuotaCap int64) (*model.XjAgentReview, *model.XjAgentTask, error) {
+	if hook == nil || hook.Id <= 0 || number <= 0 {
+		return nil, nil, errors.New("缺少仓库自动化配置或 PR 编号")
+	}
+	project, role := model.GetXjAgentProjectAccess(hook.ProjectId, actorId)
+	if project == nil || role == "" {
+		return nil, nil, &xjAgentGitTaskSkipError{Reason: "绑定项目不存在或无权访问"}
+	}
+	if model.XjAgentTeamRoleRank(role) < 2 {
+		return nil, nil, &xjAgentGitTaskSkipError{Reason: "只读成员不能触发审查任务"}
+	}
+	if active, _ := model.FindActiveXjAgentReview(hook.Id, number); active != nil {
+		return active, nil, &xjAgentReviewActiveError{ReviewId: active.Id}
+	}
+	// 先拉取 diff，失败也留下可排查的失败记录。
+	diff, derr := xjAgentReviewFetchDiff(hook, number)
+	if derr != nil {
+		r := xjAgentReviewCreateFailed(project, hook, actorId, gitEventId, number, title, action, "拉取 PR diff 失败："+derr.Error())
+		return r, nil, derr
+	}
+	rules, ruleSource := xjAgentReviewLoadRules(project, hook)
+	diffRel, werr := xjAgentReviewWriteDiff(project, number, diff)
+	if werr != nil {
+		r := xjAgentReviewCreateFailed(project, hook, actorId, gitEventId, number, title, action, "写入 diff 文件失败："+werr.Error())
+		return r, nil, werr
+	}
+	diffInfo := xjAgentReviewParseDiff(diff)
+	diffInfo.Stats.DiffFile = diffRel
+	statsJson, _ := json.Marshal(diffInfo.Stats)
+	rulesJson, _ := json.Marshal(rules)
+	now := common.GetTimestamp()
+	review := &model.XjAgentReview{
+		UserId: actorId, TeamId: project.TeamId, ProjectId: project.Id, HookId: hook.Id,
+		GitEventId: gitEventId, Provider: hook.Provider, Repo: hook.Repo, Number: number,
+		Title: xjAgentTruncateRunes(title, 250), Action: action, Status: "queued",
+		BlockOn: rules.BlockOn, RulesJson: string(rulesJson), RuleSource: ruleSource,
+		DiffJson: string(statsJson), CreatedAt: now, UpdatedAt: now,
+	}
+	if err := model.CreateXjAgentReview(review); err != nil {
+		return nil, nil, fmt.Errorf("创建审查记录失败：%v", err)
+	}
+	mn, grp := strings.TrimSpace(modelName), strings.TrimSpace(group)
+	if mn == "" {
+		mn = hook.Model
+	}
+	if grp == "" {
+		grp = hook.Group
+	}
+	prompt := xjAgentReviewBuildPrompt(hook, review, rules, diffRel, diffInfo.Stats)
+	task, terr := xjAgentCreateAutomationTask(xjAgentAutoTaskSpec{
+		UserId: actorId, ProjectId: project.Id,
+		Title:  fmt.Sprintf("[PR审查] %s #%d", hook.Repo, number),
+		Prompt: prompt, Model: mn, Group: grp, PermissionMode: "plan", MaxCostQuotaCap: maxCostQuotaCap,
+		QueueWeight: xjAgentQueueWeightReview,
+	})
+	if terr != nil {
+		_ = model.UpdateXjAgentReviewFields(review.Id, map[string]any{
+			"status": "failed", "summary": xjAgentTruncateRunes("创建审查任务失败："+terr.Error(), 3000),
+			"updated_at": common.GetTimestamp(), "finished_at": common.GetTimestamp(),
+		})
+		review.Status = "failed"
+		review.Summary = "创建审查任务失败：" + terr.Error()
+		review.FinishedAt = common.GetTimestamp()
+		xjAgentTeamAudit(nil, review.TeamId, actorId, "review.failed", "review", review.Id, fmt.Sprintf("PR #%d 创建审查任务失败：%s", number, xjAgentTruncateRunes(terr.Error(), 300)))
+		return review, nil, terr
+	}
+	_ = model.UpdateXjAgentReviewFields(review.Id, map[string]any{"task_id": task.Id, "status": "queued", "updated_at": common.GetTimestamp()})
+	review.TaskId = task.Id
+	xjAgentTeamAudit(nil, review.TeamId, actorId, "review.create", "review", review.Id, fmt.Sprintf("PR #%d 启动自动审查（任务 #%d，阻断阈值 %s，规则来源 %s）", number, task.Id, rules.BlockOn, ruleSource))
+	go xjAgentReviewWatchTask(review.Id, task.Id)
+	return review, task, nil
+}
+
+type xjAgentReviewActiveError struct{ ReviewId int }
+
+func (e *xjAgentReviewActiveError) Error() string { return "该 PR 已有自动审查正在进行中" }
+
+func xjAgentReviewWatchTask(reviewId, taskId int) {
+	deadline := time.Now().Add(2 * time.Hour)
+	interval := 2 * time.Second
+	for time.Now().Before(deadline) {
+		task, err := model.GetXjAgentTaskById(taskId)
+		if err == nil && task != nil {
+			switch task.Status {
+			case "done", "failed", "stopped":
+				xjAgentReviewFinish(reviewId, task)
+				return
+			}
+		}
+		time.Sleep(interval)
+		if interval < 10*time.Second {
+			interval += time.Second
+		}
+	}
+	now := common.GetTimestamp()
+	r, _ := model.GetXjAgentReviewById(reviewId)
+	if r == nil || r.Status == "done" || r.Status == "failed" {
+		return
+	}
+	_ = model.UpdateXjAgentReviewFields(reviewId, map[string]any{
+		"status": "failed", "summary": "等待审查任务结束超时，未完成回评", "updated_at": now, "finished_at": now,
+	})
+}
+
+func xjAgentReviewExtractJSON(raw string) (summary string, findings []xjAgentReviewFinding, ok bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil, false
+	}
+	candidates := []string{}
+	if i := strings.Index(raw, "{"); i >= 0 {
+		if j := strings.LastIndex(raw, "}"); j > i {
+			candidates = append(candidates, raw[i:j+1])
+		}
+	}
+	// 处理 markdown 代码块中的 JSON
+	re := regexp.MustCompile("(?s)```(?:json)?\\s*(\\{.*?\\})\\s*```")
+	for _, m := range re.FindAllStringSubmatch(raw, -1) {
+		if len(m) == 2 {
+			candidates = append(candidates, m[1])
+		}
+	}
+	type payload struct {
+		Summary  string                 `json:"summary"`
+		Findings []xjAgentReviewFinding `json:"findings"`
+	}
+	for _, c := range candidates {
+		var p payload
+		dec := json.NewDecoder(strings.NewReader(c))
+		if err := dec.Decode(&p); err != nil {
+			continue
+		}
+		return strings.TrimSpace(p.Summary), p.Findings, true
+	}
+	return "", nil, false
+}
+
+func xjAgentReviewNormalizeFindingPath(p string) string {
+	p = strings.TrimSpace(strings.ReplaceAll(p, "\\", "/"))
+	for strings.HasPrefix(p, "./") {
+		p = strings.TrimPrefix(p, "./")
+	}
+	if strings.HasPrefix(p, "a/") || strings.HasPrefix(p, "b/") {
+		p = p[2:]
+	}
+	p = strings.TrimLeft(p, "/")
+	return p
+}
+
+func xjAgentReviewFinalizeFindings(diffInfo xjAgentReviewDiffInfo, raw []xjAgentReviewFinding, max int) []xjAgentReviewFinding {
+	if max <= 0 {
+		max = 12
+	}
+	if max > 30 {
+		max = 30
+	}
+	out := make([]xjAgentReviewFinding, 0, len(raw))
+	for _, f := range raw {
+		f.Severity = xjAgentReviewNormalizeSeverity(f.Severity)
+		f.Path = xjAgentReviewNormalizeFindingPath(f.Path)
+		f.Title = xjAgentTruncateRunes(strings.TrimSpace(f.Title), 160)
+		f.Body = xjAgentTruncateRunes(strings.TrimSpace(f.Body), 1200)
+		f.Rule = xjAgentTruncateRunes(strings.TrimSpace(f.Rule), 120)
+		if f.Title == "" && f.Body == "" {
+			continue
+		}
+		if f.Title == "" {
+			f.Title = "代码审查发现"
+		}
+		f.Inline = false
+		if f.Path != "" && f.Line > 0 {
+			if lines, ok := diffInfo.AddedLines[f.Path]; ok && lines[f.Line] {
+				f.Inline = true
+			}
+		}
+		out = append(out, f)
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		return xjAgentReviewSeverityRank(out[i].Severity) > xjAgentReviewSeverityRank(out[j].Severity)
+	})
+	if len(out) > max {
+		out = out[:max]
+	}
+	return out
+}
+
+func xjAgentReviewMarkdown(review *model.XjAgentReview, findings []xjAgentReviewFinding) string {
+	label := map[string]string{"pass": "PASS（通过）", "warn": "WARN（有建议）", "block": "BLOCK（阻断合并）"}[review.Verdict]
+	if label == "" {
+		label = review.Verdict
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "## 🤖 星际 Agent PR 审查结果\n\n")
+	fmt.Fprintf(&b, "**质量门禁：%s** ｜ 阻断阈值：`%s`\n\n", label, review.BlockOn)
+	if strings.TrimSpace(review.Summary) != "" {
+		b.WriteString(strings.TrimSpace(review.Summary))
+		b.WriteString("\n\n")
+	}
+	if len(findings) == 0 {
+		b.WriteString("本次 diff 未发现需要报告的问题。\n")
+	} else {
+		fmt.Fprintf(&b, "### 发现的问题（%d）\n\n", len(findings))
+		for i, f := range findings {
+			loc := ""
+			if f.Path != "" {
+				loc = f.Path
+				if f.Line > 0 {
+					loc = fmt.Sprintf("%s:%d", f.Path, f.Line)
+				}
+				loc = " `" + loc + "`"
+			}
+			fmt.Fprintf(&b, "%d. **[%s] %s**%s\n   %s\n", i+1, strings.ToUpper(f.Severity), f.Title, loc, strings.ReplaceAll(f.Body, "\n", "\n   "))
+		}
+	}
+	fmt.Fprintf(&b, "\n<!-- xingji-review:%d:%s -->\n", review.Id, review.Verdict)
+	return b.String()
+}
+
+func xjAgentReviewPostJSON(method, endpoint string, headers map[string]string, payload any) error {
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequest(method, endpoint, bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "xingji-agent-review")
+	for k, v := range headers {
+		if v != "" {
+			req.Header.Set(k, v)
+		}
+	}
+	resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("远端返回 HTTP %d：%s", resp.StatusCode, xjAgentTruncateRunes(strings.TrimSpace(string(body)), 200))
+	}
+	return nil
+}
+
+func xjAgentReviewPost(h *model.XjAgentGitHook, review *model.XjAgentReview, findings []xjAgentReviewFinding) error {
+	base := xjAgentReviewProviderBase(h)
+	repo := strings.Trim(strings.TrimSpace(h.Repo), "/")
+	if base == "" || repo == "" {
+		return errors.New("仓库或 API 地址为空")
+	}
+	body := xjAgentReviewMarkdown(review, findings)
+	switch h.Provider {
+	case "github":
+		comments := make([]map[string]any, 0, len(findings))
+		for _, f := range findings {
+			if !f.Inline || f.Path == "" || f.Line <= 0 {
+				continue
+			}
+			text := fmt.Sprintf("**[%s] %s**\n\n%s", strings.ToUpper(f.Severity), f.Title, f.Body)
+			if f.Rule != "" {
+				text += "\n\n规则：" + f.Rule
+			}
+			comments = append(comments, map[string]any{
+				"path": f.Path, "line": f.Line, "side": "RIGHT", "body": xjAgentTruncateRunes(text, 2500),
+			})
+		}
+		event := "COMMENT"
+		if review.Verdict == "block" {
+			event = "REQUEST_CHANGES"
+		}
+		payload := map[string]any{"body": xjAgentTruncateRunes(body, 60000), "event": event}
+		if len(comments) > 0 {
+			payload["comments"] = comments
+		}
+		token, err := xjAgentGitHubAuthToken(h)
+		if err != nil {
+			return err
+		}
+		endpoint := fmt.Sprintf("%s/repos/%s/pulls/%d/reviews", base, repo, review.Number)
+		headers := map[string]string{
+			"Authorization":        "Bearer " + token,
+			"Accept":               "application/vnd.github+json",
+			"X-GitHub-Api-Version": "2022-11-28",
+		}
+		return xjAgentReviewPostJSON(http.MethodPost, endpoint, headers, payload)
+	case "gitlab":
+		return xjAgentReviewPostGitLab(h, review, findings, body)
+	default:
+		return fmt.Errorf("%s 暂不支持自动发布审查结果", h.Provider)
+	}
+}
+
+func xjAgentReviewFinish(reviewId int, task *model.XjAgentTask) {
+	review, _ := model.GetXjAgentReviewById(reviewId)
+	if review == nil {
+		return
+	}
+	if task == nil {
+		task = &model.XjAgentTask{}
+	}
+	now := common.GetTimestamp()
+	h, _ := model.GetXjAgentGitHook(review.HookId)
+	project, _ := model.GetXjAgentProjectById(review.ProjectId)
+	diffInfo := xjAgentReviewDiffInfo{AddedLines: map[string]map[int]bool{}}
+	var storedStats xjAgentReviewDiffStats
+	if strings.TrimSpace(review.DiffJson) != "" && json.Unmarshal([]byte(review.DiffJson), &storedStats) == nil {
+		// 重新读 diff 文件以校验行号；文件被清理时退回空校验，发现仍会出现在汇总评论里。
+		if project != nil {
+			root, ok := xjAgentProjectWorkspacePath(project.Id, project.Workspace)
+			if ok && storedStats.DiffFile != "" {
+				if full, ok2 := xjAgentReviewSafeFilePath(root, storedStats.DiffFile); ok2 {
+					if raw, err := os.ReadFile(full); err == nil {
+						diffInfo = xjAgentReviewParseDiff(string(raw))
+					}
+				}
+			}
+		}
+	}
+	rules := xjAgentDefaultReviewRules(review.BlockOn)
+	if strings.TrimSpace(review.RulesJson) != "" {
+		_ = json.Unmarshal([]byte(review.RulesJson), &rules)
+	}
+	status := "done"
+	verdict := "warn"
+	summary := ""
+	findings := []xjAgentReviewFinding{}
+	parseOK := false
+	if task.Status == "done" {
+		s, rawFindings, ok := xjAgentReviewExtractJSON(task.Result)
+		parseOK = ok
+		if ok {
+			summary = xjAgentTruncateRunes(s, 2400)
+			findings = xjAgentReviewFinalizeFindings(diffInfo, rawFindings, rules.MaxFindings)
+			if summary == "" {
+				if len(findings) == 0 {
+					summary = "本次 diff 未发现需要报告的问题。"
+				} else {
+					summary = fmt.Sprintf("共发现 %d 个问题，请查看下方明细。", len(findings))
+				}
+			}
+			verdict = xjAgentReviewVerdict(review.BlockOn, findings)
+		} else {
+			summary = "审查任务已完成，但结果未能解析为结构化 JSON，以下为模型原始输出摘要：\n\n" + xjAgentTruncateRunes(strings.TrimSpace(task.Result), 1800)
+			verdict = "warn"
+			status = "done"
+		}
+	} else {
+		status = "failed"
+		verdict = ""
+		msg := strings.TrimSpace(task.Error)
+		if msg == "" {
+			msg = "任务状态：" + task.Status
+		}
+		summary = "审查任务未成功完成：" + xjAgentTruncateRunes(msg, 1800)
+	}
+	if !parseOK && status == "done" && len(findings) == 0 {
+		// 保持 verdict 为 warn，避免把解析失败误报成通过
+		verdict = "warn"
+	}
+	// 先把解析结论写入但保持 queued，待回评与门禁状态回写全部完成后，再一次性落 status=done，
+	// 避免轮询方（前端/CI/E2E）看到 done 时 posted/gate 字段尚未写入。
+	findingsJson, _ := json.Marshal(findings)
+	fields := map[string]any{
+		"verdict": verdict, "summary": summary,
+		"findings_json": string(findingsJson), "cost_quota": task.CostQuota,
+		"updated_at": now,
+	}
+	_ = model.UpdateXjAgentReviewFields(review.Id, fields)
+	review.Status, review.Verdict, review.Summary = status, verdict, summary
+	review.FindingsJson = string(findingsJson)
+	review.CostQuota = task.CostQuota
+	posted := false
+	postErr := ""
+	if status != "done" {
+		postErr = "审查任务未完成，未回评"
+	} else if h == nil || !h.Enabled {
+		postErr = "仓库自动化配置不可用，仅保存审查记录"
+	} else if !h.AutoComment {
+		postErr = "已关闭自动回评，仅保存审查记录"
+	} else if !xjAgentGitHubWriteReady(h) {
+		postErr = "未配置访问令牌或 GitHub App 凭据，无法回评；审查结果已保存"
+	} else if perr := xjAgentReviewPost(h, review, findings); perr != nil {
+		postErr = "回评失败：" + xjAgentTruncateRunes(perr.Error(), 400)
+	} else {
+		posted = true
+	}
+	gateState := ""
+	gatePosted := false
+	gateErr := ""
+	gateSha := ""
+	if status == "done" {
+		gateState = xjAgentReviewGateStateForVerdict(verdict)
+		if h == nil || !h.Enabled {
+			gateErr = "仓库自动化配置不可用，未回写提交状态"
+		} else if !xjAgentGitHubWriteReady(h) {
+			gateErr = "未配置访问令牌或 GitHub App 凭据，未回写提交状态"
+		} else {
+			if pr, gerr := xjAgentReviewPostGateStatus(h, review); gerr != nil {
+				gateErr = "提交状态回写失败：" + xjAgentTruncateRunes(gerr.Error(), 400)
+			} else {
+				gatePosted = true
+				if pr != nil {
+					gateSha = pr.HeadSHA
+				}
+			}
+		}
+	} else {
+		gateErr = "审查任务未完成，未回写提交状态"
+	}
+	finalNow := common.GetTimestamp()
+	updateDone := map[string]any{
+		"status": status, "finished_at": finalNow,
+		"posted": posted, "post_error": postErr,
+		"gate_context": xjAgentGateContext, "gate_state": gateState, "gate_sha": gateSha,
+		"gate_posted": gatePosted, "gate_error": gateErr,
+		"updated_at": finalNow,
+	}
+	_ = model.UpdateXjAgentReviewFields(review.Id, updateDone)
+	review.Posted, review.PostError = posted, postErr
+	review.GateContext, review.GateState, review.GateSha, review.GatePosted, review.GateError = xjAgentGateContext, gateState, gateSha, gatePosted, gateErr
+	if review.GitEventId > 0 {
+		evStatus := "review_done"
+		message := "自动审查完成：" + verdict + fmt.Sprintf("，共 %d 条发现", len(findings))
+		if verdict == "block" {
+			evStatus = "review_blocked"
+		}
+		if status != "done" {
+			evStatus = "review_failed"
+			message = "自动审查未成功完成"
+		}
+		if posted {
+			message += "；已回评到 PR/MR"
+		} else if postErr != "" {
+			message += "；" + postErr
+		}
+		_ = model.UpdateXjAgentGitEvent(review.GitEventId, map[string]any{
+			"status": evStatus, "message": xjAgentTruncateRunes(message, 800),
+			"comment_posted": posted, "comment_checked": true, "updated_at": common.GetTimestamp(),
+		})
+	}
+	detail := fmt.Sprintf("PR #%d 审查完成：%s，共 %d 条发现", review.Number, verdict, len(findings))
+	if status != "done" {
+		detail = fmt.Sprintf("PR #%d 审查任务未完成：%s", review.Number, xjAgentTruncateRunes(summary, 240))
+	}
+	xjAgentTeamAudit(nil, review.TeamId, review.UserId, "review.complete", "review", review.Id, detail)
+}
+
+func xjAgentReviewDTO(r *model.XjAgentReview) gin.H {
+	findings := []xjAgentReviewFinding{}
+	if strings.TrimSpace(r.FindingsJson) != "" {
+		_ = json.Unmarshal([]byte(r.FindingsJson), &findings)
+	}
+	counts := map[string]int{"critical": 0, "high": 0, "medium": 0, "low": 0}
+	for _, f := range findings {
+		sev := xjAgentReviewNormalizeSeverity(f.Severity)
+		counts[sev]++
+	}
+	var stats xjAgentReviewDiffStats
+	if strings.TrimSpace(r.DiffJson) != "" {
+		_ = json.Unmarshal([]byte(r.DiffJson), &stats)
+	}
+	h := gin.H{
+		"id": r.Id, "user_id": r.UserId, "team_id": r.TeamId, "project_id": r.ProjectId,
+		"hook_id": r.HookId, "git_event_id": r.GitEventId, "task_id": r.TaskId, "fix_task_id": r.FixTaskId,
+		"fix_branch": r.FixBranch, "fix_remote_ref": r.FixRemoteRef, "fix_remote_sha": r.FixRemoteSha,
+		"fix_commit": r.FixCommit, "fix_pushed": r.FixPushed, "fix_push_error": r.FixPushError,
+		"provider": r.Provider, "repo": r.Repo, "number": r.Number, "title": r.Title,
+		"action": r.Action, "status": r.Status, "verdict": r.Verdict, "block_on": r.BlockOn,
+		"summary": r.Summary, "findings": findings, "counts": counts,
+		"rule_source": r.RuleSource, "diff_stats": stats, "posted": r.Posted,
+		"post_error": r.PostError, "gate_context": r.GateContext, "gate_state": r.GateState,
+		"gate_sha": r.GateSha, "gate_posted": r.GatePosted, "gate_error": r.GateError,
+		"cost_quota": r.CostQuota,
+		"created_at": r.CreatedAt, "updated_at": r.UpdatedAt, "finished_at": r.FinishedAt,
+	}
+	if r.FixTaskId > 0 {
+		if ft, _ := model.GetXjAgentTaskById(r.FixTaskId); ft != nil {
+			h["fix_task_status"] = ft.Status
+			if h["fix_branch"] == "" {
+				h["fix_branch"] = ft.Branch
+			}
+		}
+	}
+	return h
+}
+
+func XjAgentListReviews(c *gin.Context) {
+	userId := c.GetInt("id")
+	projectId, _ := strconv.Atoi(c.Query("project_id"))
+	hookId, _ := strconv.Atoi(c.Query("hook_id"))
+	limit, _ := strconv.Atoi(c.Query("limit"))
+	list, err := model.ListXjAgentReviewsAccessible(userId, projectId, hookId, limit)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "读取审查记录失败"})
+		return
+	}
+	items := make([]gin.H, 0, len(list))
+	for _, r := range list {
+		items = append(items, xjAgentReviewDTO(r))
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": items})
+}
+
+func XjAgentGetReview(c *gin.Context) {
+	userId := c.GetInt("id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	r, _ := model.GetXjAgentReviewById(id)
+	if r == nil {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "审查记录不存在"})
+		return
+	}
+	if r.UserId != userId {
+		if p, role := model.GetXjAgentProjectAccess(r.ProjectId, userId); p == nil || role == "" {
+			c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "审查记录不存在"})
+			return
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjAgentReviewDTO(r)})
+}
+
+func XjAgentReviewManualTrigger(c *gin.Context) {
+	userId := c.GetInt("id")
+	var req struct {
+		HookId int `json:"hook_id"`
+		Number int `json:"number"`
+		Pull   int `json:"pull_number"`
+	}
+	if err := xjAgentBindJSONLimited(c, &req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": xjAgentBindErrorMessage(err)})
+		return
+	}
+	if req.Number <= 0 {
+		req.Number = req.Pull
+	}
+	if req.HookId <= 0 || req.Number <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "请填写 hook_id 和 PR/MR 编号"})
+		return
+	}
+	h, _ := model.GetXjAgentGitHook(req.HookId)
+	if h == nil {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "仓库自动化配置不存在"})
+		return
+	}
+	project, role := model.GetXjAgentProjectAccess(h.ProjectId, userId)
+	if project == nil || role == "" {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "仓库自动化配置不存在"})
+		return
+	}
+	if model.XjAgentTeamRoleRank(role) < 2 {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "只读成员不能触发审查任务"})
+		return
+	}
+	if !h.Enabled {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "仓库自动化配置已停用"})
+		return
+	}
+	review, task, err := xjAgentReviewLaunch(userId, h, req.Number, "", "manual", 0, "", "", 0)
+	if err != nil {
+		var active *xjAgentReviewActiveError
+		if errors.As(err, &active) {
+			c.JSON(http.StatusConflict, gin.H{"success": false, "message": err.Error(), "data": gin.H{"review_id": active.ReviewId}})
+			return
+		}
+		status := http.StatusBadRequest
+		var skip *xjAgentGitTaskSkipError
+		if !errors.As(err, &skip) {
+			status = http.StatusBadGateway
+		}
+		payload := gin.H{"success": false, "message": err.Error()}
+		if review != nil {
+			payload["data"] = xjAgentReviewDTO(review)
+		}
+		c.JSON(status, payload)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{"review": xjAgentReviewDTO(review), "task_id": task.Id}, "message": "已启动 PR/MR 自动审查"})
+}
+
+func XjAgentCICreateReview(c *gin.Context) {
+	userId := c.GetInt("id")
+	tokenId := c.GetInt("ci_token_id")
+	ciProject := c.GetInt("ci_project_id")
+	if userId == 0 || tokenId == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{"success": false, "message": "请使用 CI 令牌访问"})
+		return
+	}
+	var req struct {
+		HookId int `json:"hook_id"`
+		Number int `json:"number"`
+		Pull   int `json:"pull_number"`
+	}
+	if err := xjAgentBindJSONLimited(c, &req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": xjAgentBindErrorMessage(err)})
+		return
+	}
+	if req.Number <= 0 {
+		req.Number = req.Pull
+	}
+	if req.HookId <= 0 || req.Number <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "请填写 hook_id 和 PR/MR 编号"})
+		return
+	}
+	h, _ := model.GetXjAgentGitHook(req.HookId)
+	if h == nil || h.ProjectId != ciProject {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "该 CI 令牌仅能触发其绑定项目的审查配置"})
+		return
+	}
+	if !h.Enabled {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "仓库自动化配置已停用"})
+		return
+	}
+	capQuota := int64(c.GetInt64("ci_max_cost_quota"))
+	if capQuota <= 0 {
+		capQuota = int64(math.Ceil(xjAgentDefaultMaxCostCNY * xjAgentQuotaPerCNY))
+	}
+	review, task, err := xjAgentReviewLaunch(userId, h, req.Number, "", "ci", 0, c.GetString("ci_token_model"), c.GetString("ci_token_group"), capQuota)
+	if err != nil {
+		var active *xjAgentReviewActiveError
+		if errors.As(err, &active) {
+			c.JSON(http.StatusConflict, gin.H{"success": false, "message": err.Error(), "data": gin.H{"review_id": active.ReviewId}})
+			return
+		}
+		status := http.StatusBadRequest
+		var skip *xjAgentGitTaskSkipError
+		if !errors.As(err, &skip) {
+			status = http.StatusBadGateway
+		}
+		payload := gin.H{"success": false, "message": err.Error()}
+		if review != nil {
+			payload["data"] = xjAgentReviewDTO(review)
+		}
+		c.JSON(status, payload)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{"review": xjAgentReviewDTO(review), "task_id": task.Id}, "message": "已启动 PR/MR 自动审查"})
+}
+
+func XjAgentCIGetReview(c *gin.Context) {
+	ciProject := c.GetInt("ci_project_id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	r, _ := model.GetXjAgentReviewById(id)
+	if r == nil || r.ProjectId != ciProject {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "审查记录不存在"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjAgentReviewDTO(r)})
+}
+
+// xjAgentReviewResumePending 服务启动后恢复等待中的审查回评（避免进程重启丢失回评）。
+func xjAgentReviewResumePending() {
+	list, err := model.ListXjAgentReviewsByStatus([]string{"queued", "running"}, 50)
+	if err != nil {
+		return
+	}
+	for _, r := range list {
+		if r.TaskId > 0 {
+			go xjAgentReviewWatchTask(r.Id, r.TaskId)
+		}
+	}
+}

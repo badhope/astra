@@ -107,6 +107,10 @@ docs/                  Developer and product documentation
 web/public/logo.png    Astra mark used by the console
 ```
 
+## Repository history
+
+This repository previously hosted the Workbench desktop application and was migrated in place to Astra, keeping its stars, forks, issues and commit history. The `main` branch, README, issue templates and current release describe Astra only. Older commits, tags and release binaries remain available for historical continuity and are labelled as legacy Workbench releases; they are not part of the current product.
+
 ## License and attribution
 
 Astra is built on top of [New API](https://github.com/QuantumNous/new-api) and retains its GNU Affero General Public License v3.0 terms. See [LICENSE](./LICENSE) and [NOTICE](./NOTICE) for the full license and required attribution. The interface keeps the upstream attribution required by the NOTICE:

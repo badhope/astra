@@ -107,6 +107,10 @@ docs/                  开发与产品文档
 web/public/logo.png    控制台使用的 Astra 标识
 ```
 
+## 仓库沿革
+
+本仓库此前用于 Workbench 桌面应用，现已原地迁移为 Astra，并保留原有的 star、fork、issue 和提交历史。当前 `main` 分支、README、issue 模板和最新 release 均只描述 Astra。更早的提交、标签和 release 安装包仍保留用于历史追溯，并已标注为 Legacy Workbench，不再属于当前产品。
+
 ## 许可证与署名
 
 Astra 基于 [New API](https://github.com/QuantumNous/new-api) 构建，沿用其 GNU Affero General Public License v3.0 许可；完整条款与必备署名见 [LICENSE](./LICENSE) 和 [NOTICE](./NOTICE)。界面中保留 NOTICE 要求的署名：

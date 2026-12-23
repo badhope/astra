@@ -647,6 +647,8 @@ func xjAgentExecuteTool(env xjAgentToolEnv, action, inputStr string, tc *xjAgent
 			}
 			out += "\n[已保存产物：" + strings.Join(names, "、") + "]"
 		}
+	case "run_tests":
+		out, arts, err = xjAgentRunTestsTool(env.Ctx, env.TaskID, env.WorkspaceDir, env.Step, inputStr)
 	case "run_command":
 		out, arts, err = xjAgentRunCommand(env.Ctx, env.TaskID, env.WorkspaceDir, env.Step, inputStr)
 		if err == nil && len(arts) > 0 {

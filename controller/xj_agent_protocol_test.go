@@ -229,8 +229,8 @@ func TestXjAgentPermissionModes(t *testing.T) {
 	if got := len(xjAgentToolDefinitionsForMode("edit")); got != 28 {
 		t.Fatalf("edit tool definitions = %d, want 28", got)
 	}
-	if got := len(xjAgentToolDefinitionsForMode("build")); got != 36 {
-		t.Fatalf("build tool definitions = %d, want 36", got)
+	if got := len(xjAgentToolDefinitionsForMode("build")); got != 37 {
+		t.Fatalf("build tool definitions = %d, want 37", got)
 	}
 }
 

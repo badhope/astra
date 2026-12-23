@@ -62,7 +62,12 @@ func main() {
 	maxCost := flag.Float64("max-cost", 1, "单任务金额上限（元）")
 	timeoutSec := flag.Int("timeout", 600, "单个任务最长等待秒数")
 	outFile := flag.String("out", "", "评测结果 JSON 输出路径")
+	minPassRate := flag.Float64("min-pass-rate", 1, "CI 门禁最低通过率（0-1，默认 1 表示必须全部通过）")
 	flag.Parse()
+	if *minPassRate < 0 || *minPassRate > 1 {
+		fmt.Fprintln(os.Stderr, "错误：--min-pass-rate 必须在 0 到 1 之间")
+		os.Exit(2)
+	}
 	if strings.TrimSpace(*token) == "" {
 		fmt.Fprintln(os.Stderr, "错误：需要 --token 或环境变量 XJ_AGENT_TOKEN（登录令牌或 xjci_ 项目 CI 令牌）")
 		os.Exit(2)
@@ -160,9 +165,12 @@ func main() {
 		}
 		fmt.Printf("[%s] %s task=%d status=%s goal=%s steps=%d cost=%d duration=%dms %s\n", mark, res.Name, res.TaskID, res.Status, res.GoalStatus, res.Steps, res.CostQuota, res.DurationMs, res.Reason)
 	}
+	passRate := float64(passedCount) / float64(len(results))
+	gateOK := passRate >= *minPassRate
 	summary := map[string]any{
 		"total": len(results), "passed": passedCount, "failed": len(results) - passedCount,
-		"pass_rate":   float64(passedCount) / float64(len(results)),
+		"pass_rate":   passRate,
+		"ci_gate":     map[string]any{"min_pass_rate": *minPassRate, "ok": gateOK},
 		"duration_ms": time.Since(startAll).Milliseconds(), "results": results,
 		"generated_at": time.Now().UTC().Format(time.RFC3339),
 	}
@@ -173,8 +181,8 @@ func main() {
 			os.Exit(2)
 		}
 	}
-	fmt.Printf("\nSummary: %d/%d passed (%.1f%%), total %dms\n", passedCount, len(results), 100*float64(passedCount)/float64(len(results)), time.Since(startAll).Milliseconds())
-	if passedCount != len(results) {
+	fmt.Printf("\nSummary: %d/%d passed (%.1f%%), min_pass_rate=%.0f%%, gate=%s, total %dms\n", passedCount, len(results), 100*passRate, *minPassRate*100, map[bool]string{true: "PASS", false: "FAIL"}[gateOK], time.Since(startAll).Milliseconds())
+	if !gateOK {
 		os.Exit(1)
 	}
 }

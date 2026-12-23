@@ -1984,6 +1984,18 @@ var xjAgentToolRegistry = []xjAgentToolSpec{
 		},
 	},
 	{
+		Name:        "run_tests",
+		Description: "自动识别并运行项目测试：支持 go（go test -count=1 ./...）、npm（package.json 的 test 脚本）、pytest、unittest。在沙箱中执行，最长 180 秒；改动代码后优先用它做整仓验证，失败会返回完整输出。",
+		Permission:  "exec",
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"framework": map[string]any{"type": "string", "description": "可选 auto / go / npm / pytest / unittest，默认 auto 自动识别"},
+				"target":    map[string]any{"type": "string", "description": "可选测试目标，如 go 的 ./controller 或 ./...，pytest/unittest 的相对目录"},
+			},
+		},
+	},
+	{
 		Name:        "task_output",
 		Description: "查看 run_command(background=true) 后台任务的运行状态与输出（日志尾部）。用 bg_id 指定任务；可多次调用轮询，任务结束后会把工作区新增/更新文件保存为产物。",
 		Permission:  "read",
@@ -2801,6 +2813,7 @@ web_search / fetch_url / browser_open / browser_snapshot / browser_click / brows
 - list_files：path 可选（默认根目录）、depth 1-4、limit 1-300；先看目录结构再修改文件。
 - read_file：path 是工作区内相对路径，start_line 默认 1，max_lines 默认 120（最多 300）；返回带行号的内容。
 - blackboard_write / blackboard_read：任务级共享黑板，多步骤与并行子 Agent 协作时记录关键结论、已改文件、接口约定；写类子 Agent 完成前把结论写入黑板，主 Agent 汇总前先读黑板。
+- run_tests：改动完成后优先调用它运行项目测试（自动识别 Go/npm/pytest/unittest）；失败时根据输出修复并重跑，不要假设测试通过。
 - diagnostics：修改代码或配置后调用它做静态诊断（Go/JSON/Python/Shell/JS 语法检查），有错误先修复再继续；不要只凭肉眼声称代码可运行。
 - remember_project：如果本次任务发现跨任务可复用的测试命令、代码约定、架构要点或坑点，调用它写入项目长期记忆（单条最多 500 字，不写临时状态和密钥）。
 - repo_map：生成源码文件与关键符号（函数/类/类型及行号）地图，适合先看大型项目结构；支持 path、max_files、max_symbols。

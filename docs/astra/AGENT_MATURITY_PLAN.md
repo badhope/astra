@@ -21,7 +21,8 @@
   - 新增 `cmd/xj-agent-eval`：批量提交任务、轮询结果、计算通过率/步数/耗时/成本
   - 支持登录令牌与项目 CI 令牌、Goal 模式验收、产物与结果断言
   - 样例任务集：`docs/astra/evals/smoke.json`
-  - 后续补充真实仓库修复任务集与 CI 发布门禁
+  - CI 发布门禁：`xj-agent-eval --min-pass-rate` 阈值控制，输出 `ci_gate` 与退出码，可直接接入 CI
+  - 后续补充真实仓库修复任务集
 - [x] **非交互 CLI `exec`**
   - 新增 `xj-agent exec`：脚本/CI 非交互执行，默认 JSON 输出，支持 stdin、Goal 参数
   - 继续完善交互式 TUI、shell 补全与本地 diff 应用
@@ -41,6 +42,7 @@
 - [ ] LSP / 符号索引 / 仓库地图 / 项目长期记忆
   - [x] 仓库地图工具 `repo_map`：扫描源码/配置文件，提取 Go/Python/JS/TS/Rust/Ruby 函数、类、类型与行号
   - [x] 确定性静态诊断工具 `diagnostics`（LSP-lite）：Go parser / JSON / Python ast / Shell bash -n / JS node --check，后端无需安装语言服务器，修改后与 finish 前自动检查语法错误
+  - [x] 结构化测试工具 `run_tests`：自动识别 go / npm / pytest / unittest，在沙箱执行并返回完整失败输出；system 提示要求改动后优先运行测试
   - [x] 项目长期记忆：项目系统提示注入长期约定 + 最近完成任务摘要 + `remember_project` 工具追加可复用知识（去重、500 字上限、写权限校验）
 - [ ] VSCode 插件、飞书/企微/钉钉 Inbound Bot Channel、GitHub App
   - [x] 入站 Bot Channel：飞书 / 企微 / 钉钉 / 通用 Webhook，独立通道 token、可选验签（飞书 verification token、钉钉 HMAC 签名）、事件去重、绑定项目/模型/权限模式/Goal，消息自动创建 Agent 任务

@@ -575,6 +575,27 @@ func xjAgentPrepareSandboxWork(work string) error {
 	return nil
 }
 
+const xjAgentEgressProxyURL = "http://127.0.0.99:3128"
+
+// xjAgentSandboxNetworkProps 让任务沙箱只能访问本机出站白名单代理：
+// 原生网络被 IPAddressDeny=any 拦截，只放行 127.0.0.99:3128；代理仅允许白名单域名、80/443 与公网 IP。
+func xjAgentSandboxNetworkProps() []string {
+	return []string{
+		"--property=PrivateNetwork=no",
+		"--property=RestrictAddressFamilies=AF_INET AF_INET6",
+		"--property=IPAddressDeny=any",
+		"--property=IPAddressAllow=127.0.0.99/32",
+		"--setenv=HTTP_PROXY=" + xjAgentEgressProxyURL,
+		"--setenv=HTTPS_PROXY=" + xjAgentEgressProxyURL,
+		"--setenv=ALL_PROXY=" + xjAgentEgressProxyURL,
+		"--setenv=http_proxy=" + xjAgentEgressProxyURL,
+		"--setenv=https_proxy=" + xjAgentEgressProxyURL,
+		"--setenv=all_proxy=" + xjAgentEgressProxyURL,
+		"--setenv=NO_PROXY=",
+		"--setenv=no_proxy=",
+	}
+}
+
 // xjAgentRunCommand 在系统级沙箱里执行 Shell 命令（对标 Codex shell 工具）：
 // 低权限用户、禁网、只读系统、仅任务工作区可写。默认 45 秒超时，可通过 JSON 参数 timeout_sec 延长到 180 秒，
 // 或传 background=true 交给瞬态 systemd 服务后台运行，再用 task_output/task_stop 管理。
@@ -610,7 +631,6 @@ func xjAgentRunCommand(ctx context.Context, taskId int, work string, step int, c
 		"--wait", "--collect", "--pipe", "--quiet",
 		"--property=User=xjagent",
 		"--property=Group=xjagent",
-		"--property=PrivateNetwork=yes",
 		"--property=PrivateDevices=yes",
 		"--property=PrivateTmp=yes",
 		"--property=NoNewPrivileges=yes",
@@ -638,8 +658,9 @@ func xjAgentRunCommand(ctx context.Context, taskId int, work string, step int, c
 		"--setenv=HOME=" + work,
 		"--setenv=TMPDIR=" + work,
 		"--setenv=BASH_ENV=/dev/null",
-		"/bin/bash", "-c", command,
 	}
+	props = append(props, xjAgentSandboxNetworkProps()...)
+	props = append(props, "/bin/bash", "-c", command)
 	cmd := exec.CommandContext(cctx, "systemd-run", props...)
 	cmd.Dir = work
 	buf := &xjLimitedBuffer{limit: xjAgentMaxOutputBytes}
@@ -750,7 +771,6 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 		"--collect", "--quiet", "--unit=" + unit,
 		"--property=User=xjagent",
 		"--property=Group=xjagent",
-		"--property=PrivateNetwork=yes",
 		"--property=PrivateDevices=yes",
 		"--property=PrivateTmp=yes",
 		"--property=NoNewPrivileges=yes",
@@ -778,8 +798,9 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 		"--setenv=HOME=" + work,
 		"--setenv=TMPDIR=" + work,
 		"--setenv=BASH_ENV=/dev/null",
-		"/bin/bash", "-c", "exec /bin/bash " + xjAgentShellQuote(scriptPath) + " > " + xjAgentShellQuote(logPath) + " 2>&1",
 	}
+	props = append(props, xjAgentSandboxNetworkProps()...)
+	props = append(props, "/bin/bash", "-c", "exec /bin/bash "+xjAgentShellQuote(scriptPath)+" > "+xjAgentShellQuote(logPath)+" 2>&1")
 	startCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(startCtx, "systemd-run", props...)

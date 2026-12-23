@@ -12,7 +12,7 @@
 
 </div>
 
-> **使用声明** — 本仓库面向所有用户开放学习、研究与评估使用，严禁直接商用。如需商用，请提前联系 Astra 团队获取正式授权。
+> **开源许可** — Astra 基于 AGPL-3.0 开源，允许学习、自托管、二次开发与商业运营，但需遵守 AGPL-3.0 条款（修改后开源义务、保留上游署名等）。如需商业支持、定制开发或品牌授权，可联系维护者。
 
 本项目隶属于 Astra 品牌旗下仓库。Astra 把通常分散在两套系统里的能力放进了一个代码库：一边是 OpenAI 兼容的模型中转网关，另一边是 Codex 风格的 Agent 工作台。同一个账号既能管理模型接入、API 密钥、余额和调用记录，也能保存对话、执行多步 Agent 任务。
 
@@ -88,6 +88,27 @@ docker build -t astra .
 
 容器默认端口为 `3000`。对外提供访问前，建议放在带 TLS 的反向代理后面，并固定会话密钥。
 
+Docker Compose 一键启动（本地构建 Astra，并启动 PostgreSQL、Redis 和 Astra 本体）：
+
+```bash
+# 先在 docker-compose.yml 中修改默认密码
+docker compose up -d --build
+# 打开 http://localhost:3000
+```
+
+### Agent 沙箱出站网络
+
+Agent 的 Shell 与 Python 工具运行在 systemd 沙箱中。默认禁止直连外网（`IPAddressDeny=any`），唯一允许的出口是本机出站代理 `127.0.0.99:3128`。
+
+该代理只放行白名单域名（默认包含 GitHub、PyPI、npm、Go、crates.io、Debian/Ubuntu 镜像源），只允许 80/443 端口，并拒绝内网、回环、链路本地与云元数据地址。在 systemd 主机上安装：
+
+```bash
+sudo ./scripts/install-egress-proxy.sh
+curl --noproxy '*' http://127.0.0.99:3128/__health
+```
+
+可在 systemd 服务里用 `XJ_EGRESS_ALLOW=github.com,pypi.org` 自定义白名单（或 `systemctl edit astra-egress-proxy`）。详见 [docs/astra/SANDBOX_NETWORK.md](./docs/astra/SANDBOX_NETWORK.md)。
+
 ## 线上演示
 
 运行中的实例：[xingji.badhope.top](https://xingji.badhope.top)。当前界面以中文为主，本仓库默认提供英文 README，中文说明见 [README.zh-CN.md](./README.zh-CN.md)。
@@ -117,4 +138,4 @@ Astra 基于 [New API](https://github.com/QuantumNous/new-api) 构建，沿用�
 
 > Frontend design and development by New API contributors.
 
-Astra 的增量实现、品牌与文档仅开放用于学习与评估，任何商用或衍生商用需提前取得 Astra 团队书面授权。
+Astra 的增量实现、品牌与文档默认沿用同一 AGPL-3.0 许可（除非另有说明）。在遵守 AGPL-3.0 的前提下允许商业使用；如需商业支持、定制开发或品牌/Logo 单独授权，可另行联系维护者，不影响代码本身的开源许可。

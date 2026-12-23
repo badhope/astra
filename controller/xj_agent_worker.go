@@ -1562,7 +1562,6 @@ func xjAgentRunPython(ctx context.Context, taskId int, work string, step int, co
 		"--wait", "--collect", "--pipe", "--quiet",
 		"--property=User=xjagent",
 		"--property=Group=xjagent",
-		"--property=PrivateNetwork=yes",
 		"--property=PrivateDevices=yes",
 		"--property=PrivateTmp=yes",
 		"--property=NoNewPrivileges=yes",
@@ -1593,8 +1592,9 @@ func xjAgentRunPython(ctx context.Context, taskId int, work string, step int, co
 		"--setenv=OPENBLAS_NUM_THREADS=1",
 		"--setenv=OMP_NUM_THREADS=1",
 		"--setenv=MKL_NUM_THREADS=1",
-		"/usr/bin/python3", "-I", "main.py",
 	}
+	props = append(props, xjAgentSandboxNetworkProps()...)
+	props = append(props, "/usr/bin/python3", "-I", "main.py")
 	cmd := exec.CommandContext(cctx, "systemd-run", props...)
 	cmd.Dir = work
 	buf := &xjLimitedBuffer{limit: xjAgentMaxOutputBytes}

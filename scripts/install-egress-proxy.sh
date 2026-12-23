@@ -1,0 +1,52 @@
+#!/bin/bash
+# 安装 Astra Agent 沙箱出站白名单代理（systemd 服务）。
+set -euo pipefail
+if [ "$(id -u)" != "0" ]; then
+  echo "请使用 root 运行：sudo $0" >&2
+  exit 1
+fi
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+PATH="/usr/local/go/bin:$PATH"
+BIN_DIR="${ASTRA_EGRESS_BIN_DIR:-/opt/astra/bin}"
+UNIT=/etc/systemd/system/astra-egress-proxy.service
+mkdir -p build "$BIN_DIR"
+go build -trimpath -ldflags "-s -w" -o build/xj-egress-proxy ./cmd/xj-egress-proxy
+install -o root -g root -m 0755 build/xj-egress-proxy "$BIN_DIR/xj-egress-proxy"
+id -u xjegress >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin xjegress
+cat > "$UNIT" <<UNIT_EOF
+[Unit]
+Description=Astra Agent Egress Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xjegress
+Group=xjegress
+ExecStart=$BIN_DIR/xj-egress-proxy
+Environment=XJ_EGRESS_LISTEN=127.0.0.99:3128
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=256M
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target
+UNIT_EOF
+systemctl daemon-reload
+systemctl enable --now astra-egress-proxy
+sleep 1
+systemctl --no-pager --full status astra-egress-proxy | head -12 || true
+curl --noproxy '*' -fsS http://127.0.0.99:3128/__health
+echo
+echo "Astra egress proxy install done. Sandbox tasks can now reach allowlisted public domains only."

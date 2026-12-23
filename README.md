@@ -12,7 +12,7 @@
 
 </div>
 
-> **Usage notice** — Astra is published for learning, evaluation and research. Commercial use is not permitted without prior written authorization from the Astra team. For licensing, open an issue in this repository or contact the maintainers.
+> **License** — Astra is open source under AGPL-3.0. You may use, self-host, modify and commercially operate it under the AGPL-3.0 terms (including source disclosure and preserving upstream attribution). For commercial support, private feature development or brand licensing, contact the maintainers.
 
 Astra puts two pieces of infrastructure that usually live apart into one codebase: an OpenAI-compatible model gateway and a Codex-style Agent workspace. One account covers model access, API keys, balance, usage records and agent conversations. Operators can run the gateway as an API relay, keep it open for users, or close the relay channel later and switch to a subscription-only Agent service without rebuilding the Agent layer.
 
@@ -88,6 +88,29 @@ docker build -t astra .
 
 The default container port is `3000`. For a local production-like deployment, put Astra behind a reverse proxy with TLS and pin the session secret before exposing it.
 
+One-command Docker Compose deployment (builds Astra locally, starts PostgreSQL + Redis + Astra):
+
+```bash
+# Change the default passwords in docker-compose.yml first
+docker compose up -d --build
+# Open http://localhost:3000
+```
+
+### Agent sandbox network egress
+
+Agent shell and Python tools run inside a systemd sandbox. Direct network access is blocked (`IPAddressDeny=any`); the only allowed outlet is the local egress proxy at `127.0.0.99:3128`.
+
+The proxy enforces a domain allowlist (GitHub, PyPI, npm, Go, crates.io, Debian/Ubuntu mirrors by default), allows only ports 80/443 and rejects private, loopback, link-local and cloud metadata addresses. To install it on a systemd host:
+
+```bash
+sudo ./scripts/install-egress-proxy.sh
+curl --noproxy '*' http://127.0.0.99:3128/__health
+```
+
+Customize allowed domains with `XJ_EGRESS_ALLOW=github.com,pypi.org` in the systemd service (or `systemctl edit astra-egress-proxy`). See [docs/astra/SANDBOX_NETWORK.md](./docs/astra/SANDBOX_NETWORK.md) for details.
+
+`xj-agent eval`-style benchmark runs use `cmd/xj-agent-eval`; sample tasks live in `docs/astra/evals/smoke.json`.
+
 ## Live demo
 
 The running instance is available at [xingji.badhope.top](https://xingji.badhope.top). It is currently Chinese-first; this repository's English README is the default entry point for international readers.
@@ -117,4 +140,4 @@ Astra is built on top of [New API](https://github.com/QuantumNous/new-api) and r
 
 > Frontend design and development by New API contributors.
 
-Astra-specific additions, branding and documentation are provided for learning and evaluation. Commercial use of this repository or its derivative works requires prior written authorization from the Astra team.
+Astra-specific additions are distributed under the same GNU Affero General Public License v3.0 terms unless otherwise stated. Commercial use is permitted under AGPL-3.0; commercial support, custom development, or brand/logo licensing can be arranged separately with the maintainers without changing the code license.

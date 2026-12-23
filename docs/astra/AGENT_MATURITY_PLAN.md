@@ -10,11 +10,13 @@
   - 新增 `verify_goal` 工具：必须逐项提交检查结果与证据，未通过不得 `finish`
   - 追问/续跑后自动重置为待验收
   - 验收：无人工介入完成目标 → 实际验证 → 通过后结束；未通过继续修复
-- [ ] **沙箱出站网络策略**
-  - 目前 shell/Python 为 `PrivateNetwork=yes` 完全断网
-  - 增加本机出站代理（域名白名单、私网/元数据拦截、80/443）与依赖缓存
-  - 任务沙箱只允许访问代理端口，默认仍断网
-  - 验收：可访问 GitHub/PyPI/npm 白名单，无法访问内网与云元数据
+- [x] **沙箱出站网络策略**
+  - 新增独立 `cmd/xj-egress-proxy`：域名白名单、仅 80/443、公网 IP 校验，拒绝回环/内网/CGNAT/链路本地/云元数据
+  - 沙箱改为 `PrivateNetwork=no` + `RestrictAddressFamilies=AF_INET AF_INET6` + `IPAddressDeny=any` + 仅放行 `127.0.0.99:3128`
+  - 注入 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` 及小写变量；直连网络仍被阻断
+  - 提供 `scripts/install-egress-proxy.sh` 系统服务安装脚本与 `docs/astra/SANDBOX_NETWORK.md`
+  - 验收：沙箱经代理访问 GitHub 返回 200，经代理访问内网返回 403/失败，不设代理直连内网与外网均失败
+  - 后续可补充依赖缓存（pip/npm/go）与任务级白名单
 - [x] **Agent 基准测试框架**
   - 新增 `cmd/xj-agent-eval`：批量提交任务、轮询结果、计算通过率/步数/耗时/成本
   - 支持登录令牌与项目 CI 令牌、Goal 模式验收、产物与结果断言
@@ -23,9 +25,11 @@
 - [x] **非交互 CLI `exec`**
   - 新增 `xj-agent exec`：脚本/CI 非交互执行，默认 JSON 输出，支持 stdin、Goal 参数
   - 继续完善交互式 TUI、shell 补全与本地 diff 应用
-- [ ] **许可与安装体验**
-  - 明确 README 中 AGPL-3.0 与商业授权说明的冲突
-  - 补一键安装、Docker Compose、演示环境与升级回滚文档
+- [x] **许可与安装体验**
+  - 统一 README 中英文说明：AGPL-3.0 允许商业使用，保留上游署名与开源义务；商业支持/定制/品牌授权另行沟通
+  - `docker-compose.yml` 改为本地构建 Astra 镜像，`docker compose up -d --build` 一键启动
+  - 增加沙箱出站代理安装脚本与部署文档，完善系统依赖说明
+  - 后续补充离线安装包与演示环境模板
 
 ## P1：平台深度与生态
 

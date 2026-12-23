@@ -1,8 +1,9 @@
-# New-API Docker Compose Configuration
-# 
+# Astra Docker Compose Configuration
+#
 # Quick Start:
-#   1. docker-compose up -d
-#   2. Access at http://localhost:3000
+#   1. Change the default passwords below (IMPORTANT for production)
+#   2. docker compose up -d --build
+#   3. Access at http://localhost:3000
 #
 # Using MySQL instead of PostgreSQL:
 #   1. Comment out the postgres service and SQL_DSN line 15
@@ -16,8 +17,11 @@ version: '3.4' # For compatibility with older Docker versions
 
 services:
   new-api:
-    image: calciumion/new-api:latest
-    container_name: new-api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: astra:local
+    container_name: astra
     restart: always
     command: --log-dir /app/logs
     ports:

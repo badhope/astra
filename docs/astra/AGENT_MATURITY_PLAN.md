@@ -39,7 +39,7 @@
   - [ ] 多机调度与自动扩容（共享存储与 Worker 健康探测）
 - [ ] LSP / 符号索引 / 仓库地图 / 项目长期记忆
   - [x] 仓库地图工具 `repo_map`：扫描源码/配置文件，提取 Go/Python/JS/TS/Rust/Ruby 函数、类、类型与行号
-  - [ ] LSP 客户端与实时诊断
+  - [x] 确定性静态诊断工具 `diagnostics`（LSP-lite）：Go parser / JSON / Python ast / Shell bash -n / JS node --check，后端无需安装语言服务器，修改后与 finish 前自动检查语法错误
   - [x] 项目长期记忆：项目系统提示注入长期约定 + 最近完成任务摘要 + `remember_project` 工具追加可复用知识（去重、500 字上限、写权限校验）
 - [ ] VSCode 插件、飞书/企微/钉钉 Inbound Bot Channel、GitHub App
 - [ ] Skills / MCP / 工作流市场与连接器目录

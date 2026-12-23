@@ -31,7 +31,7 @@ func xjAgentGoalPrompt(task *model.XjAgentTask) string {
 	b.WriteString(xjTruncate(criteria, 4000))
 	b.WriteString("\n\n执行要求：\n")
 	b.WriteString("1. 不要只口头声称完成；必须实际调用工具检查、运行测试/构建/命令或读取文件/页面来验证。\n")
-	b.WriteString("2. 准备 finish 前必须调用 verify_goal，提交每一项验收检查的 passed 与 evidence（实际命令输出、文件路径或观察结果）。\n")
+	b.WriteString("2. 修改代码或配置后调用 diagnostics 检查语法/JSON 错误，结合测试实际验证；准备 finish 前必须调用 verify_goal，提交每一项验收检查的 passed 与 evidence（实际命令输出、文件路径或观察结果）。\n")
 	b.WriteString("3. 任一验收项未通过时 verify_goal 必须传 passed=false，并继续修复问题，修复后重新验证。\n")
 	b.WriteString("4. 只有 verify_goal 返回通过后，才能调用 finish 给出最终答复；最终答复中说明验证命令与结果。\n")
 	return b.String()

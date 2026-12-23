@@ -90,6 +90,7 @@ func xjAgentSubagentSystemPrompt(spec xjAgentSubagentRoleSpec, subMode string, i
 	b.WriteString("- 你不能派出新的子 Agent，也不能调用 update_plan；不要请求用户审批或与用户直接对话。\n")
 	b.WriteString("- 只能使用当前模式允许的工具；工具参数不确定时先查看文件或说明信息不足，不要编造。\n")
 	b.WriteString("- 完成后调用 finish，给主 Agent 一份简洁、可核验的结论：写清结论、依据（来源链接或文件路径），如果修改了文件，列出修改过的文件名。\n")
+	b.WriteString("- 多用任务级共享黑板：开始前用 blackboard_read（不传 key 列出全部）查看主 Agent 或其他子 Agent 的约定与结论；完成后用 blackboard_write 以简洁 key（如 role 或任务名）写入你的结论和改动文件清单，author 写你的角色名。\n")
 	switch subMode {
 	case xjAgentModePlan:
 		b.WriteString("\n当前为只读模式：可用 web_search、fetch_url、load_skill、read_skill_file、list_files、read_file、search_files、finish；不能写文件、不能运行代码或命令、不能修改任何数据。\n")

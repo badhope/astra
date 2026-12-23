@@ -541,6 +541,7 @@ func SetApiRouter(router *gin.Engine) {
 				xjAgent.GET("/tasks/:id", controller.XjAgentGetTask)
 				xjAgent.GET("/tasks/:id/stream", controller.XjAgentStreamTask)
 				xjAgent.GET("/tasks/:id/trace", controller.XjAgentTaskTrace)
+				xjAgent.GET("/tasks/:id/blackboard", controller.XjAgentTaskBlackboard)
 				xjAgent.POST("/tasks/:id/resume", middleware.CriticalRateLimit(), controller.XjAgentResumeTask)
 				xjAgent.POST("/tasks/:id/followup", middleware.CriticalRateLimit(), controller.XjAgentFollowupTask)
 				xjAgent.POST("/tasks/:id/stop", controller.XjAgentStopTask)

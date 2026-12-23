@@ -626,6 +626,10 @@ func xjAgentExecuteTool(env xjAgentToolEnv, action, inputStr string, tc *xjAgent
 		out, err = xjAgentRepoMapTool(env.WorkspaceDir, inputStr)
 	case "remember_project":
 		out, err = xjAgentRememberProjectTool(env.TaskID, env.UserID, inputStr)
+	case "blackboard_write":
+		out, err = xjAgentBlackboardWriteTool(env.TaskID, inputStr)
+	case "blackboard_read":
+		out, err = xjAgentBlackboardReadTool(env.TaskID, inputStr)
 	case "diagnostics":
 		out, err = xjAgentDiagnosticsTool(env.Ctx, env.WorkspaceDir, inputStr)
 	case "read_pdf":

@@ -385,6 +385,7 @@ func migrateDB() error {
 		&XjAgentSpec{},
 		&XjAgentInboundChannel{},
 		&XjAgentInboundEvent{},
+		&XjAgentBlackboardEntry{},
 		&XjAgentTeam{},
 		&XjAgentTeamMember{},
 		&XjAgentTeamAudit{},

@@ -56,6 +56,7 @@
 ## P2：超越点
 
 - [ ] 多 Agent 团队协作、共享黑板、并行 worktree 自动合并冲突
+  - [x] 任务级共享黑板：`blackboard_write` / `blackboard_read` 工具（key 幂等覆盖、任务隔离、子 Agent 提示词要求读写），`GET /api/xj/agent/tasks/:id/blackboard` 查看；写类子 Agent 隔离副本改动已支持自动合并回主工作区并检测冲突
 - [ ] 网关感知的自动模型路由、失败降级、成本优化
 - [ ] 原生桌面/移动端封装与推送通知
 - [ ] 企业 SSO、审计导出、成本中心、合规与多租户隔离认证

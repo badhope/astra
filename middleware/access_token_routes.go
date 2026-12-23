@@ -338,6 +338,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/xj/agent/tasks/:id":                           accessTokenSessionRule,
 	"GET /api/xj/agent/tasks/:id/stream":                    accessTokenSessionRule,
 	"GET /api/xj/agent/tasks/:id/trace":                     accessTokenSessionRule,
+	"GET /api/xj/agent/tasks/:id/blackboard":                accessTokenSessionRule,
 	"POST /api/xj/agent/tasks/:id/resume":                   accessTokenSessionRule,
 	"POST /api/xj/agent/tasks/:id/stop":                     accessTokenSessionRule,
 	"POST /api/xj/agent/tasks/:id/approval":                 accessTokenSessionRule,

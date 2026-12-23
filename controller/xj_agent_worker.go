@@ -1894,6 +1894,31 @@ var xjAgentToolRegistry = []xjAgentToolSpec{
 		},
 	},
 	{
+		Name:        "blackboard_write",
+		Description: "写入任务级共享黑板（key 幂等覆盖，单条最多 4000 字）。记录关键结论、已改文件清单、接口约定或待办，供主 Agent 后续步骤与并行子 Agent 读取；适合多 Agent 协作避免信息割裂。",
+		Permission:  "meta",
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"key":     map[string]any{"type": "string", "description": "条目键，如 plan / files / api-contract"},
+				"content": map[string]any{"type": "string", "description": "条目内容，简洁可执行"},
+				"author":  map[string]any{"type": "string", "description": "可选作者标识，如 researcher / coder"},
+			},
+			"required": []string{"key", "content"},
+		},
+	},
+	{
+		Name:        "blackboard_read",
+		Description: "读取任务级共享黑板。不传 key 时列出全部条目（按更新时间倒序），传 key 时精确读取该条。开始子任务或需要其他 Agent 结论时先读黑板。",
+		Permission:  "meta",
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"key": map[string]any{"type": "string", "description": "可选，精确读取某个条目"},
+			},
+		},
+	},
+	{
 		Name:        "diagnostics",
 		Description: "对当前工作区做静态诊断：Go 语法解析、JSON 校验、Python ast 语法检查、Shell bash -n、JS 在 node 可用时 node --check。修改代码后、finish 前调用它确认没有语法/JSON 错误。",
 		Permission:  "read",
@@ -2755,11 +2780,11 @@ func xjAgentCallModelRaw(ctx context.Context, tokenKey, modelName, group, mode s
 const xjAgentSystemPrompt = `你是「星际 Agent」，可以像 Codex 一样在隔离工作区内分多步自主完成用户的复杂任务。
 
 系统优先为你提供原生工具（Function Calling）：
-web_search / fetch_url / browser_open / browser_snapshot / browser_click / browser_fill / browser_scroll / browser_screenshot / browser_close / load_skill / read_skill_file / list_files / read_file / search_files / repo_map / remember_project / diagnostics / read_pdf / read_image / run_python / run_command / task_output / task_stop / write_file / apply_patch / update_plan / spawn_subagent / subagent_output / subagent_wait / subagent_stop / run_workflow / finish（如管理员配置了 MCP，还会出现 mcp__* 工具或 mcp_search_tools / mcp_call_tool / mcp_resource）。
+web_search / fetch_url / browser_open / browser_snapshot / browser_click / browser_fill / browser_scroll / browser_screenshot / browser_close / load_skill / read_skill_file / list_files / read_file / search_files / repo_map / remember_project / blackboard_write / blackboard_read / diagnostics / read_pdf / read_image / run_python / run_command / task_output / task_stop / write_file / apply_patch / update_plan / spawn_subagent / subagent_output / subagent_wait / subagent_stop / run_workflow / finish（如管理员配置了 MCP，还会出现 mcp__* 工具或 mcp_search_tools / mcp_call_tool / mcp_resource）。
 - 请直接调用工具；相互独立的只读工具（例如同时搜索两个关键词或读取两个文件）可以在一次回复里并行调用多个，系统会执行并返回全部结果；有依赖关系的步骤仍按顺序执行。
 - thought 用简短说明写在工具前的自然语言或 reasoning 中。
 - 如果当前模型或上游不支持原生工具，则每次只输出一个 JSON 对象，不要输出 Markdown 代码块以外的其他文字：
-{"thought":"这一步的思路（简短）","action":"web_search|fetch_url|browser_open|browser_snapshot|browser_click|browser_fill|browser_scroll|browser_screenshot|browser_close|load_skill|read_skill_file|list_files|read_file|search_files|repo_map|remember_project|diagnostics|read_pdf|read_image|run_python|run_command|task_output|task_stop|write_file|apply_patch|update_plan|spawn_subagent|subagent_output|subagent_wait|subagent_stop|run_workflow|finish","input":"..."}
+{"thought":"这一步的思路（简短）","action":"web_search|fetch_url|browser_open|browser_snapshot|browser_click|browser_fill|browser_scroll|browser_screenshot|browser_close|load_skill|read_skill_file|list_files|read_file|search_files|repo_map|remember_project|blackboard_write|blackboard_read|diagnostics|read_pdf|read_image|run_python|run_command|task_output|task_stop|write_file|apply_patch|update_plan|spawn_subagent|subagent_output|subagent_wait|subagent_stop|run_workflow|finish","input":"..."}
 
 规则：
 - web_search：query 是搜索关键词，返回标题/链接/摘要。
@@ -2775,6 +2800,7 @@ web_search / fetch_url / browser_open / browser_snapshot / browser_click / brows
   - 使用顺序：先 web_search 找到网址 → browser_open → 按快照里 ref 操作 → 每步看返回快照决定下一步 → 完成后 browser_close。不要凭空猜 ref；一次操作失败先 browser_snapshot 再试。
 - list_files：path 可选（默认根目录）、depth 1-4、limit 1-300；先看目录结构再修改文件。
 - read_file：path 是工作区内相对路径，start_line 默认 1，max_lines 默认 120（最多 300）；返回带行号的内容。
+- blackboard_write / blackboard_read：任务级共享黑板，多步骤与并行子 Agent 协作时记录关键结论、已改文件、接口约定；写类子 Agent 完成前把结论写入黑板，主 Agent 汇总前先读黑板。
 - diagnostics：修改代码或配置后调用它做静态诊断（Go/JSON/Python/Shell/JS 语法检查），有错误先修复再继续；不要只凭肉眼声称代码可运行。
 - remember_project：如果本次任务发现跨任务可复用的测试命令、代码约定、架构要点或坑点，调用它写入项目长期记忆（单条最多 500 字，不写临时状态和密钥）。
 - repo_map：生成源码文件与关键符号（函数/类/类型及行号）地图，适合先看大型项目结构；支持 path、max_files、max_symbols。
@@ -2826,9 +2852,9 @@ func xjAgentBuildSystemPrompt(userId int, workDir, mode string, projectId int) s
 	b.WriteString(xjAgentSystemPrompt)
 	switch mode {
 	case xjAgentModePlan:
-		b.WriteString("\n\n当前权限模式：plan（只读分析）。只允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、repo_map、remember_project、diagnostics、read_pdf、read_image、task_output、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、write_file、apply_patch、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止（subagent_output / subagent_wait 可查看已有子任务）。请基于检索与工作区只读查看结果调用 finish 给出分析答复，不要声称已运行代码或生成文件。")
+		b.WriteString("\n\n当前权限模式：plan（只读分析）。只允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、repo_map、remember_project、blackboard_write、blackboard_read、diagnostics、read_pdf、read_image、task_output、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、write_file、apply_patch、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止（subagent_output / subagent_wait 可查看已有子任务）。请基于检索与工作区只读查看结果调用 finish 给出分析答复，不要声称已运行代码或生成文件。")
 	case xjAgentModeEdit:
-		b.WriteString("\n\n当前权限模式：edit（文件编辑）。允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、repo_map、remember_project、diagnostics、read_pdf、task_output、write_file、apply_patch、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止。可用 write_file 或 apply_patch 输出报告或代码文件，但不要声称已运行代码。")
+		b.WriteString("\n\n当前权限模式：edit（文件编辑）。允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、repo_map、remember_project、blackboard_write、blackboard_read、diagnostics、read_pdf、task_output、write_file、apply_patch、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止。可用 write_file 或 apply_patch 输出报告或代码文件，但不要声称已运行代码。")
 	case xjAgentModeGuarded:
 		b.WriteString("\n\n当前权限模式：guarded（受控审批）。所有工具可用，但 write_file / apply_patch 与 run_python / run_command / spawn_subagent / run_workflow / MCP 等执行类工具每一步都会暂停，等待用户在任务面板点击批准或拒绝；被拒绝时你会收到工具错误，请换方案继续或说明无法完成。")
 	case xjAgentModeYolo:

@@ -52,6 +52,10 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "plugin" {
 		os.Exit(jsplugin.RunCLI(os.Args[2:], os.Stdout, os.Stderr))
 	}
+	workerOnly := len(os.Args) > 1 && os.Args[1] == "agent-worker"
+	if workerOnly {
+		os.Setenv("XJ_AGENT_WORKER_ONLY", "1")
+	}
 	startTime := time.Now()
 	kitutil.SetLogging(common.SysLog, func(message string) {
 		logger.LogError(nil, message)
@@ -70,6 +74,17 @@ func main() {
 	}
 	if common.DebugEnabled {
 		common.SysLog(common.LogText("running in debug mode"))
+	}
+	if workerOnly {
+		controller.StartXjAgentWorker()
+		common.SysLog("xj agent standalone worker started")
+		sigCh := make(chan os.Signal, 1)
+		signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+		<-sigCh
+		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+		defer cancel()
+		controller.StopXjAgentWorker(ctx)
+		return
 	}
 
 	kitutil.Debug.Store(common.DebugEnabled)
@@ -427,9 +442,15 @@ func InitResources() error {
 
 	service.StartAuthArtifactCleanup()
 
-	// 启动 Agent 队列 worker（DB 队列 + 租约恢复 + 并发限制）
-	controller.StartXjAgentWorker()
-	controller.StartXjFinanceWorker()
+	// 启动 Agent 队列 worker（DB 队列 + 租约恢复 + 并发限制）。
+	// 独立 Worker 模式（new-api agent-worker）只启动 Agent worker，不启动 API 内置 worker 与财务 worker；
+	// 多实例 API 部署时可设置 XJ_AGENT_WORKER_DISABLED=1，把 Agent 执行完全交给独立 Worker 服务。
+	if os.Getenv("XJ_AGENT_WORKER_ONLY") != "1" && os.Getenv("XJ_AGENT_WORKER_DISABLED") != "1" {
+		controller.StartXjAgentWorker()
+	}
+	if os.Getenv("XJ_AGENT_WORKER_ONLY") != "1" {
+		controller.StartXjFinanceWorker()
+	}
 
 	return nil
 }

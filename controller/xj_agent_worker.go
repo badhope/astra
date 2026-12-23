@@ -551,6 +551,9 @@ func StartXjAgentWorker() {
 		_ = os.MkdirAll(xjAgentSandboxRoot, 0o711)
 		_ = os.Chmod(xjAgentSandboxRoot, 0o711)
 		host, _ := os.Hostname()
+		if custom := strings.TrimSpace(os.Getenv("XJ_AGENT_WORKER_NAME")); custom != "" {
+			host = custom
+		}
 		xjAgentWorkerID = fmt.Sprintf("%s-%d-%d", host, os.Getpid(), time.Now().UnixNano()%1000000)
 		xjAgentInitExtensions()
 		xjAgentHeartbeatWorker(time.Now().Unix())
@@ -1865,6 +1868,19 @@ var xjAgentToolRegistry = []xjAgentToolSpec{
 		},
 	},
 	{
+		Name:        "repo_map",
+		Description: "生成当前任务工作区的仓库地图：列出源码/配置文件并提取关键符号（Go/Python/JS/TS/Rust/Ruby 等函数、类、类型及行号）。大仓库先调用它了解结构，再 read_file/search_files 精确阅读。",
+		Permission:  "read",
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"path":        map[string]any{"type": "string", "description": "工作区内的相对目录，默认根目录"},
+				"max_files":   map[string]any{"type": "integer", "description": "最多扫描文件数 1-1000，默认 300"},
+				"max_symbols": map[string]any{"type": "integer", "description": "最多返回符号数 1-500，默认 120"},
+			},
+		},
+	},
+	{
 		Name:        "read_pdf",
 		Description: "在工作区读取 PDF 文件文本（对标 read-pdf）：在无网络沙箱中用 pypdf 提取文本层，支持 start_page/end_page 分段与 max_chars 限制。扫描版 PDF 没有文本层时会提示。",
 		Permission:  "read",
@@ -2384,6 +2400,9 @@ func xjAgentNativeToolToCall(nc xjAgentNativeToolCall) (*xjAgentToolCall, error)
 	case "list_files":
 		b, _ := json.Marshal(args)
 		tc.Input = string(b)
+	case "repo_map":
+		b, _ := json.Marshal(args)
+		tc.Input = string(b)
 	case "read_file":
 		if strings.TrimSpace(xjAgentStringArg(args, "path", "file", "filename")) == "" {
 			return nil, fmt.Errorf("read_file 需要 path 参数")
@@ -2708,11 +2727,11 @@ func xjAgentCallModelRaw(ctx context.Context, tokenKey, modelName, group, mode s
 const xjAgentSystemPrompt = `你是「星际 Agent」，可以像 Codex 一样在隔离工作区内分多步自主完成用户的复杂任务。
 
 系统优先为你提供原生工具（Function Calling）：
-web_search / fetch_url / browser_open / browser_snapshot / browser_click / browser_fill / browser_scroll / browser_screenshot / browser_close / load_skill / read_skill_file / list_files / read_file / search_files / read_pdf / read_image / run_python / run_command / task_output / task_stop / write_file / apply_patch / update_plan / spawn_subagent / subagent_output / subagent_wait / subagent_stop / run_workflow / finish（如管理员配置了 MCP，还会出现 mcp__* 工具或 mcp_search_tools / mcp_call_tool / mcp_resource）。
+web_search / fetch_url / browser_open / browser_snapshot / browser_click / browser_fill / browser_scroll / browser_screenshot / browser_close / load_skill / read_skill_file / list_files / read_file / search_files / repo_map / read_pdf / read_image / run_python / run_command / task_output / task_stop / write_file / apply_patch / update_plan / spawn_subagent / subagent_output / subagent_wait / subagent_stop / run_workflow / finish（如管理员配置了 MCP，还会出现 mcp__* 工具或 mcp_search_tools / mcp_call_tool / mcp_resource）。
 - 请直接调用工具；相互独立的只读工具（例如同时搜索两个关键词或读取两个文件）可以在一次回复里并行调用多个，系统会执行并返回全部结果；有依赖关系的步骤仍按顺序执行。
 - thought 用简短说明写在工具前的自然语言或 reasoning 中。
 - 如果当前模型或上游不支持原生工具，则每次只输出一个 JSON 对象，不要输出 Markdown 代码块以外的其他文字：
-{"thought":"这一步的思路（简短）","action":"web_search|fetch_url|browser_open|browser_snapshot|browser_click|browser_fill|browser_scroll|browser_screenshot|browser_close|load_skill|read_skill_file|list_files|read_file|search_files|read_pdf|read_image|run_python|run_command|task_output|task_stop|write_file|apply_patch|update_plan|spawn_subagent|subagent_output|subagent_wait|subagent_stop|run_workflow|finish","input":"..."}
+{"thought":"这一步的思路（简短）","action":"web_search|fetch_url|browser_open|browser_snapshot|browser_click|browser_fill|browser_scroll|browser_screenshot|browser_close|load_skill|read_skill_file|list_files|read_file|search_files|repo_map|read_pdf|read_image|run_python|run_command|task_output|task_stop|write_file|apply_patch|update_plan|spawn_subagent|subagent_output|subagent_wait|subagent_stop|run_workflow|finish","input":"..."}
 
 规则：
 - web_search：query 是搜索关键词，返回标题/链接/摘要。
@@ -2728,6 +2747,7 @@ web_search / fetch_url / browser_open / browser_snapshot / browser_click / brows
   - 使用顺序：先 web_search 找到网址 → browser_open → 按快照里 ref 操作 → 每步看返回快照决定下一步 → 完成后 browser_close。不要凭空猜 ref；一次操作失败先 browser_snapshot 再试。
 - list_files：path 可选（默认根目录）、depth 1-4、limit 1-300；先看目录结构再修改文件。
 - read_file：path 是工作区内相对路径，start_line 默认 1，max_lines 默认 120（最多 300）；返回带行号的内容。
+- repo_map：生成源码文件与关键符号（函数/类/类型及行号）地图，适合先看大型项目结构；支持 path、max_files、max_symbols。
 - search_files：query 是正则表达式（也可直接写要找的文本），path/glob 可选，case_sensitive 默认 true；用于快速定位代码或文本。
 - read_pdf：{"path":"paper.pdf","start_page":1,"end_page":5,"max_chars":8000} 在工作区读取 PDF 文本层（start_page/end_page 可选，默认全部页最多 8000 字）。扫描版 PDF 可能没有文本层，此时会明确提示。
 - read_image：{"name":"assets/shot.png"} 或 {"name":"browser-default-3.png"} 读取工作区图片或任务产物（截图）并真正附上图片给视觉模型看；适合验收界面截图、检查文案/布局/颜色、分析图表或图片。
@@ -2776,9 +2796,9 @@ func xjAgentBuildSystemPrompt(userId int, workDir, mode string, projectId int) s
 	b.WriteString(xjAgentSystemPrompt)
 	switch mode {
 	case xjAgentModePlan:
-		b.WriteString("\n\n当前权限模式：plan（只读分析）。只允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、read_pdf、read_image、task_output、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、write_file、apply_patch、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止（subagent_output / subagent_wait 可查看已有子任务）。请基于检索与工作区只读查看结果调用 finish 给出分析答复，不要声称已运行代码或生成文件。")
+		b.WriteString("\n\n当前权限模式：plan（只读分析）。只允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、repo_map、read_pdf、read_image、task_output、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、write_file、apply_patch、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止（subagent_output / subagent_wait 可查看已有子任务）。请基于检索与工作区只读查看结果调用 finish 给出分析答复，不要声称已运行代码或生成文件。")
 	case xjAgentModeEdit:
-		b.WriteString("\n\n当前权限模式：edit（文件编辑）。允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、read_pdf、task_output、write_file、apply_patch、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止。可用 write_file 或 apply_patch 输出报告或代码文件，但不要声称已运行代码。")
+		b.WriteString("\n\n当前权限模式：edit（文件编辑）。允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、repo_map、read_pdf、task_output、write_file、apply_patch、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止。可用 write_file 或 apply_patch 输出报告或代码文件，但不要声称已运行代码。")
 	case xjAgentModeGuarded:
 		b.WriteString("\n\n当前权限模式：guarded（受控审批）。所有工具可用，但 write_file / apply_patch 与 run_python / run_command / spawn_subagent / run_workflow / MCP 等执行类工具每一步都会暂停，等待用户在任务面板点击批准或拒绝；被拒绝时你会收到工具错误，请换方案继续或说明无法完成。")
 	case xjAgentModeYolo:

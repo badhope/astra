@@ -111,6 +111,16 @@ Customize allowed domains with `XJ_EGRESS_ALLOW=github.com,pypi.org` in the syst
 
 `xj-agent eval`-style benchmark runs use `cmd/xj-agent-eval`; sample tasks live in `docs/astra/evals/smoke.json`.
 
+### Standalone Agent worker
+
+The API process runs an in-process Agent worker by default. For isolated scaling, run a standalone worker with the same binary:
+
+```bash
+NODE_TYPE=slave XJ_AGENT_WORKER_NAME=worker-a ./new-api agent-worker
+```
+
+The worker shares the database queue, registers itself in the worker table, and drains gracefully on SIGTERM. Set `XJ_AGENT_WORKER_DISABLED=1` on API instances when all execution should move to standalone workers. For multi-host workers, mount the same workspace/artifact volumes (`/var/lib/xj-agent-runs` and `/opt/xingji/agent_artifacts`) on every host.
+
 ## Live demo
 
 The running instance is available at [xingji.badhope.top](https://xingji.badhope.top). It is currently Chinese-first; this repository's English README is the default entry point for international readers.

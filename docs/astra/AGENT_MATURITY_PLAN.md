@@ -34,7 +34,13 @@
 ## P1：平台深度与生态
 
 - [ ] 独立 Worker 服务、容器级任务隔离、多机调度与自动扩容
+  - [x] 独立 Worker 进程：`new-api agent-worker`，共享 DB 队列、Worker 注册/心跳、SIGTERM 优雅下线，支持 `XJ_AGENT_WORKER_NAME`、`XJ_AGENT_WORKER_DISABLED`
+  - [ ] 容器级任务隔离（当前 systemd 沙箱）
+  - [ ] 多机调度与自动扩容（共享存储与 Worker 健康探测）
 - [ ] LSP / 符号索引 / 仓库地图 / 项目长期记忆
+  - [x] 仓库地图工具 `repo_map`：扫描源码/配置文件，提取 Go/Python/JS/TS/Rust/Ruby 函数、类、类型与行号
+  - [ ] LSP 客户端与实时诊断
+  - [ ] 项目长期记忆（跨任务复用仓库知识）
 - [ ] VSCode 插件、飞书/企微/钉钉 Inbound Bot Channel、GitHub App
 - [ ] Skills / MCP / 工作流市场与连接器目录
 - [ ] 需求/Spec → 任务 → 验收 → PR 全链路

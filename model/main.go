@@ -383,6 +383,8 @@ func migrateDB() error {
 		&XjAgentAlertState{},
 		&XjAgentProject{},
 		&XjAgentSpec{},
+		&XjAgentInboundChannel{},
+		&XjAgentInboundEvent{},
 		&XjAgentTeam{},
 		&XjAgentTeamMember{},
 		&XjAgentTeamAudit{},

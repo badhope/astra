@@ -1,9 +1,11 @@
-import { Check, FileText, Folder, GitBranch, Loader2, Pencil, Plus, Terminal, Trash2, Users, X } from 'lucide-react'
+import { Bot, Boxes, Check, FileText, Folder, GitBranch, Loader2, Pencil, Plus, Terminal, Trash2, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { agentJson } from './agent'
 import { AgentAutomationPanel } from './automation'
 import { AgentBranchesPanel } from './branches'
+import { AgentInboundPanel } from './inbound'
+import { AgentMarketplacePanel } from './marketplace'
 import { AgentSpecsPanel } from './specs'
 import { AgentTeamPanel } from './teams'
 
@@ -228,7 +230,7 @@ export type AgentProjectsState = ReturnType<typeof useAgentProjects>
 
 export function AgentProjectModal({ state, onClose }: { state: AgentProjectsState; onClose: () => void }) {
   const { items, teams, activeId, busy, loading, choose, create, remove, saveMemory, showToast } = state
-  const [tab, setTab] = useState<'projects' | 'specs' | 'automation' | 'branches' | 'teams'>('projects')
+  const [tab, setTab] = useState<'projects' | 'specs' | 'automation' | 'inbound' | 'market' | 'branches' | 'teams'>('projects')
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [repoUrl, setRepoUrl] = useState('')
@@ -278,6 +280,12 @@ export function AgentProjectModal({ state, onClose }: { state: AgentProjectsStat
           </button>
           <button type='button' onClick={() => setTab('automation')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'automation' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <Terminal className='h-3.5 w-3.5' /> 自动化与 CLI
+          </button>
+          <button type='button' onClick={() => setTab('inbound')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'inbound' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            <Bot className='h-3.5 w-3.5' /> 入站
+          </button>
+          <button type='button' onClick={() => setTab('market')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'market' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            <Boxes className='h-3.5 w-3.5' /> 市场
           </button>
           <button type='button' onClick={() => setTab('branches')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'branches' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <GitBranch className='h-3.5 w-3.5' /> 分支与合并
@@ -442,6 +450,16 @@ export function AgentProjectModal({ state, onClose }: { state: AgentProjectsStat
         {tab === 'automation' && (
           <div className='min-h-0 flex-1 overflow-y-auto px-4 py-3'>
             <AgentAutomationPanel projects={items} activeProjectId={activeId} showToast={showToast} />
+          </div>
+        )}
+        {tab === 'inbound' && (
+          <div className='min-h-0 flex-1 overflow-y-auto px-4 py-3'>
+            <AgentInboundPanel projects={items} activeProjectId={activeId} showToast={showToast} />
+          </div>
+        )}
+        {tab === 'market' && (
+          <div className='min-h-0 flex-1 overflow-y-auto px-4 py-3'>
+            <AgentMarketplacePanel showToast={showToast} />
           </div>
         )}
         {tab === 'branches' && (

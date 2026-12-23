@@ -35,14 +35,20 @@
 
 - [ ] 独立 Worker 服务、容器级任务隔离、多机调度与自动扩容
   - [x] 独立 Worker 进程：`new-api agent-worker`，共享 DB 队列、Worker 注册/心跳、SIGTERM 优雅下线，支持 `XJ_AGENT_WORKER_NAME`、`XJ_AGENT_WORKER_DISABLED`
+  - [x] 生产常驻独立 Worker：systemd `xingji-agent-worker` 与 API 内置 Worker 并存兜底；队列按 DB 原子领取，可横向增加 Worker（多机需共享 `/var/lib/xj-agent-runs` 与 `/opt/xingji/agent_artifacts`）
   - [ ] 容器级任务隔离（当前 systemd 沙箱）
-  - [ ] 多机调度与自动扩容（共享存储与 Worker 健康探测）
+  - [ ] 自动扩容（依赖云主机/容器编排平台）
 - [ ] LSP / 符号索引 / 仓库地图 / 项目长期记忆
   - [x] 仓库地图工具 `repo_map`：扫描源码/配置文件，提取 Go/Python/JS/TS/Rust/Ruby 函数、类、类型与行号
   - [x] 确定性静态诊断工具 `diagnostics`（LSP-lite）：Go parser / JSON / Python ast / Shell bash -n / JS node --check，后端无需安装语言服务器，修改后与 finish 前自动检查语法错误
   - [x] 项目长期记忆：项目系统提示注入长期约定 + 最近完成任务摘要 + `remember_project` 工具追加可复用知识（去重、500 字上限、写权限校验）
 - [ ] VSCode 插件、飞书/企微/钉钉 Inbound Bot Channel、GitHub App
-- [ ] Skills / MCP / 工作流市场与连接器目录
+  - [x] 入站 Bot Channel：飞书 / 企微 / 钉钉 / 通用 Webhook，独立通道 token、可选验签（飞书 verification token、钉钉 HMAC 签名）、事件去重、绑定项目/模型/权限模式/Goal，消息自动创建 Agent 任务
+  - [ ] VSCode 插件（用户明确暂缓）
+  - [ ] GitHub App 安装式集成（当前用 Git Webhook 覆盖 PR 审查）
+- [x] Skills / MCP / 工作流市场与连接器目录
+  - 新增 `/api/xj/agent/marketplace`：内置可安装技能（代码审查/测试生成/变更日志/安全审计）、工作流模板目录、连接器目录（GitHub/GitLab/Gitee/GitCode/飞书/企微/钉钉/MCP/浏览器/Git Hook）
+  - 项目面板新增「市场」页签，一键安装技能到个人技能库
 - [ ] 需求/Spec → 任务 → 验收 → PR 全链路
   - [x] 项目需求 Spec：`xj_agent_specs` 模型与管理 API（创建/更新/审批/删除），已审批 Spec 修改后自动回到草稿；任务支持 `spec_id` 关联并自动注入 Goal 与验收标准，任务数自动累计；项目面板新增 Spec 页签（草稿/审批/复制/删除）
   - [x] Spec 自动生成（从项目任务/对话提炼草稿）与关联任务执行记录展示（分支、提交链接）

@@ -2,6 +2,7 @@ package model
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strconv"
 	"strings"
@@ -73,6 +74,141 @@ func CreateXjAgentTask(t *XjAgentTask) error {
 // 任务可并行推进，超过上限时提示用户等待或先停止其中一个。
 const XjAgentMaxActiveTasksPerUser = 3
 
+// ErrXjAgentDailyTaskLimit 当日 Agent 任务次数配额已用完（按北京时间零点重置）。
+var ErrXjAgentDailyTaskLimit = errors.New("今日 Agent 任务配额已用完")
+
+func xjAgentEnvIntInRange(name string, def, min, max int) int {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return def
+	}
+	v, err := strconv.Atoi(raw)
+	if err != nil || v < min || v > max {
+		return def
+	}
+	return v
+}
+
+// XjAgentMaxRunningPerUser 全站默认的每用户同运行槽位数（策略 > 环境变量 > 1/2），会被每用户覆盖值进一步收敛。
+// waiting_approval 不占用运行槽位，但仍占用活跃任务名额。
+func XjAgentMaxRunningPerUser(priority int) int {
+	policy := GetXjAgentResourcePolicy()
+	active := XjAgentEffectiveMaxActivePerUser(policy)
+	limit := XjAgentEffectivePaidUserConcurrency(policy)
+	if priority == 0 {
+		limit = XjAgentEffectiveFreeUserConcurrency(policy)
+	}
+	if limit > active {
+		limit = active
+	}
+	if limit < 1 {
+		limit = 1
+	}
+	return limit
+}
+
+// XjAgentDailyTaskLimit 全站默认每用户每日新建任务上限：策略 > 免费 10 / 付费 30 / BYOK 30；0 表示不限制。
+func XjAgentDailyTaskLimit(group string, priority int) int {
+	policy := GetXjAgentResourcePolicy()
+	g := strings.ToLower(strings.TrimSpace(group))
+	switch {
+	case g == "provider":
+		return XjAgentEffectiveByokDailyTasks(policy)
+	case priority == 0 || g == "free":
+		return XjAgentEffectiveFreeDailyTasks(policy)
+	default:
+		return XjAgentEffectivePaidDailyTasks(policy)
+	}
+}
+
+func xjAgentDayStartCST(now int64) int64 {
+	loc := time.FixedZone("CST", 8*3600)
+	t := time.Unix(now, 0).In(loc)
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, loc).Unix()
+}
+
+func xjAgentDailyTaskCount(userId int, group string, priority int, now int64) int64 {
+	var n int64
+	q := DB.Model(&XjAgentTask{}).Where("user_id = ? AND created_at >= ?", userId, xjAgentDayStartCST(now))
+	g := strings.ToLower(strings.TrimSpace(group))
+	switch {
+	case g == "provider":
+		q = q.Where("`group` = ? AND priority = ?", "provider", 1)
+	case priority == 0 || g == "free":
+		q = q.Where("priority = ?", 0)
+	default:
+		q = q.Where("priority = ? AND `group` <> ?", 1, "provider")
+	}
+	q.Count(&n)
+	return n
+}
+
+func xjAgentDailyFollowupCount(userId int, group string, priority int, now int64) int64 {
+	var n int64
+	q := DB.Table("xj_agent_trace_events AS e").
+		Joins("JOIN xj_agent_tasks AS t ON t.id = e.task_id").
+		Where("t.user_id = ? AND e.kind = ? AND e.created_at >= ?", userId, "task_followup", xjAgentDayStartCST(now))
+	g := strings.ToLower(strings.TrimSpace(group))
+	switch {
+	case g == "provider":
+		q = q.Where("t.`group` = ? AND t.priority = ?", "provider", 1)
+	case priority == 0 || g == "free":
+		q = q.Where("t.priority = ?", 0)
+	default:
+		q = q.Where("t.priority = ? AND t.`group` <> ?", 1, "provider")
+	}
+	q.Count(&n)
+	return n
+}
+
+func xjAgentDailyQuotaError(t *XjAgentTask, limit int) error {
+	if limit <= 0 || t == nil {
+		return nil
+	}
+	label := "付费"
+	g := strings.ToLower(strings.TrimSpace(t.Group))
+	if g == "provider" {
+		label = "自带 Key "
+	} else if t.Priority == 0 || g == "free" {
+		label = "免费"
+	}
+	return fmt.Errorf("%w：%s任务每天最多 %d 个（北京时间零点重置），请明天再试或切换计费方式", ErrXjAgentDailyTaskLimit, label, limit)
+}
+
+// CheckXjAgentDailyTaskLimit 校验当日新建任务配额（在创建任务锁内调用）。
+func CheckXjAgentDailyTaskLimit(t *XjAgentTask) error {
+	if DB == nil || t == nil {
+		return nil
+	}
+	limit := XjAgentUserDailyTaskLimit(t.UserId, t.Group, t.Priority)
+	if limit <= 0 {
+		return nil
+	}
+	now := time.Now().Unix()
+	used := xjAgentDailyTaskCount(t.UserId, t.Group, t.Priority, now) + xjAgentDailyFollowupCount(t.UserId, t.Group, t.Priority, now)
+	if used >= int64(limit) {
+		return xjAgentDailyQuotaError(t, limit)
+	}
+	return nil
+}
+
+// CheckXjAgentDailyFollowupLimit 校验追加追问/续跑是否超出当日任务配额。
+func CheckXjAgentDailyFollowupLimit(t *XjAgentTask) error {
+	if DB == nil || t == nil {
+		return nil
+	}
+	limit := XjAgentUserDailyTaskLimit(t.UserId, t.Group, t.Priority)
+	if limit <= 0 {
+		return nil
+	}
+	now := time.Now().Unix()
+	used := xjAgentDailyTaskCount(t.UserId, t.Group, t.Priority, now) + xjAgentDailyFollowupCount(t.UserId, t.Group, t.Priority, now)
+	if used >= int64(limit) {
+		return xjAgentDailyQuotaError(t, limit)
+	}
+	return nil
+}
+
 // EnsureXjAgentActiveUniqueIndex 兼容历史迁移：旧版本用部分唯一索引限制每用户 1 个活跃任务，
 // 现在允许多任务并行，因此移除该唯一索引，仅保留非唯一的部分索引用于队列查询。
 func EnsureXjAgentActiveUniqueIndex() error {
@@ -88,10 +224,13 @@ var xjAgentActiveCreateMu sync.Mutex
 // 返回 false 表示该用户活跃任务数已达上限。
 func CreateXjAgentTaskWithActiveLimit(t *XjAgentTask, limit int) (bool, error) {
 	if limit <= 0 {
-		limit = XjAgentMaxActiveTasksPerUser
+		limit = XjAgentUserMaxActiveTasks(t.UserId)
 	}
 	xjAgentActiveCreateMu.Lock()
 	defer xjAgentActiveCreateMu.Unlock()
+	if err := CheckXjAgentDailyTaskLimit(t); err != nil {
+		return false, err
+	}
 	var n int64
 	if err := DB.Model(&XjAgentTask{}).
 		Where("user_id = ? AND status IN ?", t.UserId, []string{"queued", "running", "waiting_approval"}).
@@ -109,7 +248,7 @@ func CreateXjAgentTaskWithActiveLimit(t *XjAgentTask, limit int) (bool, error) {
 
 // CreateXjAgentTaskIfNoActive 保留兼容入口：按当前每用户活跃上限创建任务。
 func CreateXjAgentTaskIfNoActive(t *XjAgentTask) (bool, error) {
-	return CreateXjAgentTaskWithActiveLimit(t, XjAgentMaxActiveTasksPerUser)
+	return CreateXjAgentTaskWithActiveLimit(t, 0)
 }
 
 // UpdateXjAgentTaskIfStatusWithActiveLimit 在同一把锁内检查其他活跃任务数并更新任务状态，
@@ -117,7 +256,7 @@ func CreateXjAgentTaskIfNoActive(t *XjAgentTask) (bool, error) {
 // 返回 updated=false, limitHit=true 表示已达活跃上限。
 func UpdateXjAgentTaskIfStatusWithActiveLimit(id, userId int, statuses []string, fields map[string]any, limit int) (updated bool, limitHit bool, err error) {
 	if limit <= 0 {
-		limit = XjAgentMaxActiveTasksPerUser
+		limit = XjAgentUserMaxActiveTasks(userId)
 	}
 	xjAgentActiveCreateMu.Lock()
 	defer xjAgentActiveCreateMu.Unlock()
@@ -202,12 +341,33 @@ func ClaimNextXjAgentTask(priority int, workerId string, now, leaseUntil int64) 
 		var t XjAgentTask
 		// P14 公平调度：同计费优先级内，先让当前运行任务更少的用户出队（防单用户占满），
 		// 再按调度权重（交互 > 修复/CI > 审查/MCP > Webhook > 定时）和创建时间排序。
-		q := DB.Raw(`SELECT t.* FROM xj_agent_tasks t
-			WHERE t.status = ? AND t.priority = ?
-			AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) < ?
-			ORDER BY (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) ASC,
-				t.queue_weight DESC, t.created_at ASC, t.id ASC
-			LIMIT 1`, "queued", priority, XjAgentMaxActiveTasksPerUser).Scan(&t)
+		runningCap := XjAgentMaxRunningPerUser(priority)
+		activeCap := XjAgentEffectiveMaxActivePerUser(GetXjAgentResourcePolicy())
+		var q *gorm.DB
+		if DB.Migrator().HasTable(&XjAgentUserLimit{}) {
+			// 每用户覆盖优先；覆盖值为 0 时回退全站默认。运行列固定来自代码，不拼接外部输入。
+			runningCol := "paid_running"
+			if priority == 0 {
+				runningCol = "free_running"
+			}
+			q = DB.Raw(`SELECT t.* FROM xj_agent_tasks t
+				WHERE t.status = ? AND t.priority = ?
+				AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status = 'running') < COALESCE(NULLIF((SELECT `+runningCol+` FROM xj_agent_user_limits WHERE user_id = t.user_id), 0), ?)
+				AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) < COALESCE(NULLIF((SELECT max_active_tasks FROM xj_agent_user_limits WHERE user_id = t.user_id), 0), ?)
+				ORDER BY (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) ASC,
+					(SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status = 'running') ASC,
+					t.queue_weight DESC, t.created_at ASC, t.id ASC
+				LIMIT 1`, "queued", priority, runningCap, activeCap).Scan(&t)
+		} else {
+			q = DB.Raw(`SELECT t.* FROM xj_agent_tasks t
+				WHERE t.status = ? AND t.priority = ?
+				AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status = 'running') < ?
+				AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) < ?
+				ORDER BY (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) ASC,
+					(SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status = 'running') ASC,
+					t.queue_weight DESC, t.created_at ASC, t.id ASC
+				LIMIT 1`, "queued", priority, runningCap, activeCap).Scan(&t)
+		}
 		if q.Error != nil {
 			return nil, q.Error
 		}

@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { api } from '@/lib/api'
 
+import { AgentResourcesCard } from './agent-resources-card'
+
 function unwrap(res: any) {
   const body = res?.data ?? res
   return body?.data ?? body
@@ -249,6 +251,8 @@ export function AgentOpsTab() {
           hint={`后台每 ${fmtDuration(evalInterval)} 评估一次，同告警冷却期内不重复推送`}
         />
       </div>
+
+      <AgentResourcesCard />
 
       <Card className='p-4'>
         <div className='flex flex-wrap items-center justify-between gap-2'>

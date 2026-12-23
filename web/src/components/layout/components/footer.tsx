@@ -82,9 +82,11 @@ export function Footer(props: FooterProps) {
         title: '开发者',
         links: [
           { text: '接入中心', href: '/developer' },
+          { text: '客户端与工具接入', href: '/apps' },
           { text: 'API 密钥', href: '/developer/keys' },
           { text: 'API 文档', href: '/docs' },
           { text: 'API 调试台', href: '/developer/playground' },
+          { text: '在线工具台', href: '/tools' },
         ],
       },
       {

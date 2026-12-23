@@ -39,7 +39,7 @@ import { CopyButton } from '@/components/copy-button'
 import { StaticDataTable } from '@/components/data-table'
 import { sideDrawerContentClassName } from '@/components/drawer-layout'
 import { GroupBadge } from '@/components/group-badge'
-import { groupLabel } from '@/features/pricing/lib/group-meta'
+import { groupLabel, groupRatioText } from '@/features/pricing/lib/group-meta'
 import { copyText } from '@/features/keys/key-tools'
 import { PublicLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
@@ -1094,7 +1094,7 @@ function AutoGroupChain(props: { model: PricingModel; autoGroups: string[] }) {
       <span className='text-muted-foreground/40'>→</span>
       {autoChain.map((g, idx) => (
         <span key={g} className='flex items-center gap-1'>
-          <GroupBadge group={g} size='sm' />
+          <GroupBadge group={g} label={groupLabel(g)} size='sm' />
           {idx < autoChain.length - 1 && (
             <span className='text-muted-foreground/40'>→</span>
           )}
@@ -1386,9 +1386,9 @@ function ProviderGroupPricingSection(
             return (
               <div key={group} className='overflow-hidden rounded-lg border'>
                 <div className='bg-muted/20 flex items-center justify-between gap-3 border-b px-3 py-2'>
-                  <GroupBadge group={group} size='sm' />
+                  <GroupBadge group={group} label={groupLabel(group)} size='sm' />
                   <span className='text-muted-foreground font-mono text-xs'>
-                    {ratio}x
+                    分组倍率 {groupRatioText(group, ratio)}
                   </span>
                 </div>
                 <StaticDataTable

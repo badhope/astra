@@ -2,6 +2,7 @@ package controller
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"strconv"
@@ -142,6 +143,10 @@ func XjAgentFollowupTask(c *gin.Context) {
 			return
 		}
 	}
+	if err := model.CheckXjAgentDailyFollowupLimit(task); err != nil {
+		c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": err.Error()})
+		return
+	}
 	steps := xjAgentParseStepsJSON(task.StepsJson)
 	newMax := len(steps) + req.ExtraSteps
 	if newMax > 60 {
@@ -175,7 +180,8 @@ func XjAgentFollowupTask(c *gin.Context) {
 		"updated_at":            now,
 		"last_progress_at":      now,
 	}
-	ok, limitHit, err := model.UpdateXjAgentTaskIfStatusWithActiveLimitAny(id, userId, []string{"done", "failed", "stopped"}, fields, model.XjAgentMaxActiveTasksPerUser)
+	activeLimit := model.XjAgentUserMaxActiveTasks(userId)
+	ok, limitHit, err := model.UpdateXjAgentTaskIfStatusWithActiveLimitAny(id, userId, []string{"done", "failed", "stopped"}, fields, activeLimit)
 	if err != nil {
 		msg := strings.ToLower(err.Error())
 		if strings.Contains(msg, "unique constraint") {
@@ -186,7 +192,7 @@ func XjAgentFollowupTask(c *gin.Context) {
 		return
 	}
 	if limitHit {
-		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "已有 3 个 Agent 任务在排队或运行，请等其中一个结束或先停止一个再继续追问"})
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": fmt.Sprintf("已有 %d 个 Agent 任务在排队或运行，请等其中一个结束或先停止一个再继续追问", activeLimit)})
 		return
 	}
 	if !ok {

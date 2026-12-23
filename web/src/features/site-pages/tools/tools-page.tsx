@@ -164,10 +164,21 @@ export function ToolsPage() {
   return (
     <PublicLayout showMainContainer={false}>
       <PageTransition className='mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-[900px] flex-col gap-3 px-3 pt-20 pb-8 sm:px-6'>
-        <div className='space-y-1'>
-          <h1 className='text-xl font-semibold'>工具台</h1>
+        <div className='space-y-2'>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <h1 className='text-xl font-semibold'>在线工具台</h1>
+            <div className='flex flex-wrap items-center gap-2 text-xs'>
+              <a className='text-primary font-medium hover:underline' href='/apps'>
+                客户端与工具接入（50+）→
+              </a>
+              <a className='text-muted-foreground hover:text-foreground' href='/developer/keys'>
+                获取 API 密钥 →
+              </a>
+            </div>
+          </div>
           <p className='text-muted-foreground text-xs'>
             上传 docx / xlsx / pdf / txt，或给一个网址，读到的正文会随问题一起发给模型。文件只在服务端解析，不在本站落盘。
+            想在自己的 IDE、聊天客户端或自动化平台里用？进 <a className='underline underline-offset-2' href='/apps'>客户端与工具接入</a> 搜工具名。
           </p>
         </div>
 
@@ -222,7 +233,7 @@ export function ToolsPage() {
         <div className='min-h-0 flex-1 space-y-3 overflow-y-auto rounded-xl border p-3'>
           {messages.length === 0 ? (
             <div className='text-muted-foreground text-sm'>
-              你好，我是工具台。粘贴密钥连接后，可以上传文档或抓取网页，再让我阅读、总结或回答基于原文的问题。
+              你好，我是在线工具台。粘贴密钥连接后，可以上传文档或抓取网页，再让我阅读、总结或回答基于原文的问题。
             </div>
           ) : (
             messages.map((m, i) => (

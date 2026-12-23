@@ -202,6 +202,24 @@ func xjTaskDTO(t *model.XjAgentTask, withSteps bool) gin.H {
 	return h
 }
 
+// xjAgentAccessByok 解析前端显式选择的模型接入方式：
+// "site" 使用站内余额；"provider" 使用用户自己的中转与 API Key；留空保持旧客户端“存在配置即 BYOK”的兼容行为。
+func xjAgentAccessByok(accessMode string, provider *model.XjAgentProvider) (bool, string) {
+	switch strings.ToLower(strings.TrimSpace(accessMode)) {
+	case "":
+		return provider != nil, ""
+	case "site", "balance", "station":
+		return false, ""
+	case "provider", "byok", "key", "own":
+		if provider == nil {
+			return false, "还没有配置模型接入，请先填写接口地址和 API Key，或改用站内余额"
+		}
+		return true, ""
+	default:
+		return false, "接入方式无效，可选 site（站内余额）或 provider（自带密钥）"
+	}
+}
+
 // XjAgentPreview 执行前评估：预计步骤、费用、工具和余额，需用户确认后才创建任务。
 func XjAgentPreview(c *gin.Context) {
 	userId := c.GetInt("id")
@@ -210,9 +228,10 @@ func XjAgentPreview(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Prompt string `json:"prompt"`
-		Model  string `json:"model"`
-		Group  string `json:"group"`
+		Prompt     string `json:"prompt"`
+		Model      string `json:"model"`
+		Group      string `json:"group"`
+		AccessMode string `json:"access_mode"`
 	}
 	if err := xjAgentBindJSONLimited(c, &req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": xjAgentBindErrorMessage(err)})
@@ -226,8 +245,13 @@ func XjAgentPreview(c *gin.Context) {
 		return
 	}
 	provider, _ := model.GetXjAgentProvider(userId)
-	if provider != nil {
-		if req.Model == "" {
+	byok, modeMsg := xjAgentAccessByok(req.AccessMode, provider)
+	if modeMsg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": modeMsg})
+		return
+	}
+	if byok {
+		if req.Model == "" && provider != nil {
 			req.Model = strings.TrimSpace(provider.Model)
 		}
 		if req.Model == "" {
@@ -278,6 +302,7 @@ func XjAgentCreateTask(c *gin.Context) {
 		Prompt         string              `json:"prompt"`
 		Model          string              `json:"model"`
 		Group          string              `json:"group"`
+		AccessMode     string              `json:"access_mode"`
 		PermissionMode string              `json:"permission_mode"`
 		Title          string              `json:"title"`
 		Confirmed      bool                `json:"confirmed"`
@@ -306,9 +331,13 @@ func XjAgentCreateTask(c *gin.Context) {
 		return
 	}
 	provider, _ := model.GetXjAgentProvider(userId)
-	byok := provider != nil
+	byok, modeMsg := xjAgentAccessByok(req.AccessMode, provider)
+	if modeMsg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": modeMsg})
+		return
+	}
 	if byok {
-		if req.Model == "" {
+		if req.Model == "" && provider != nil {
 			req.Model = strings.TrimSpace(provider.Model)
 		}
 		if req.Model == "" {
@@ -454,13 +483,18 @@ func XjAgentCreateTask(c *gin.Context) {
 		}
 		xjAgentApplyBranchFields(task, setup)
 	}
-	created, err := model.CreateXjAgentTaskWithActiveLimit(task, model.XjAgentMaxActiveTasksPerUser)
+	activeLimit := model.XjAgentUserMaxActiveTasks(userId)
+	created, err := model.CreateXjAgentTaskWithActiveLimit(task, activeLimit)
 	if project != nil {
 		xjAgentProjectBranchOpsMu.Unlock()
 	}
 	if err != nil {
 		if project != nil {
 			xjAgentCleanupPreparedBranch(project, setup)
+		}
+		if errors.Is(err, model.ErrXjAgentDailyTaskLimit) {
+			c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": err.Error()})
+			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "任务创建失败：" + err.Error()})
 		return
@@ -469,7 +503,7 @@ func XjAgentCreateTask(c *gin.Context) {
 		if project != nil {
 			xjAgentCleanupPreparedBranch(project, setup)
 		}
-		c.JSON(http.StatusConflict, gin.H{"success": false, "message": fmt.Sprintf("最多同时保留 %d 个 Agent 任务在排队或运行，请等其中一个结束或先停止一个", model.XjAgentMaxActiveTasksPerUser)})
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": fmt.Sprintf("最多同时保留 %d 个 Agent 任务在排队或运行，请等其中一个结束或先停止一个", activeLimit)})
 		return
 	}
 	if project != nil {

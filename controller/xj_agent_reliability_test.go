@@ -6,8 +6,12 @@ import (
 )
 
 func TestXjAgentFreeDefaults(t *testing.T) {
-	if xjAgentFreeConcurrency != 3 {
-		t.Fatalf("free concurrency = %d, want 3", xjAgentFreeConcurrency)
+	total := xjAgentTotalConcurrencyLimit()
+	if got := xjAgentFreeConcurrencyLimit(); got < 1 || got > total {
+		t.Fatalf("free concurrency = %d, want 1..%d", got, total)
+	}
+	if got := xjAgentPaidConcurrencyLimit(); got < 1 || got > total {
+		t.Fatalf("paid concurrency = %d, want 1..%d", got, total)
 	}
 	if xjAgentFreeMaxSteps != 20 {
 		t.Fatalf("free max steps = %d, want 20", xjAgentFreeMaxSteps)

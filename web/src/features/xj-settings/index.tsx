@@ -25,8 +25,9 @@ import { useStatus } from '@/hooks/use-status'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { AccessCenterBody } from '@/features/xj-developer'
 import { AccountActionCard } from '@/features/security/components/account-action-card'
+import { AccessTokensCard } from '@/features/security/components/access-tokens-card'
+import { AgentQuotaCard } from './agent-quota-card'
 import { AccountBindings } from '@/features/security/components/account-bindings'
 import { LoginSessionsCard } from '@/features/security/components/login-sessions-card'
 import { PasskeyCard } from '@/features/security/components/passkey-card'
@@ -122,6 +123,7 @@ export function SettingsProfile() {
   return (
     <div className='space-y-4'>
       <ProfileHeader profile={profile} loading={loading} />
+      <AgentQuotaCard />
       <Card className='rounded-2xl gap-0 overflow-hidden py-0 shadow-sm'>
         <CardHeader className='border-b p-4 !pb-4'>
           <CardTitle className='text-base'>基本资料</CardTitle>
@@ -227,12 +229,12 @@ export function SettingsSecurity() {
         <PrivacyCard profile={profile} onUpdate={refreshProfile} />
       </section>
       <section className='space-y-2'>
-        <h2 className='px-1 text-sm font-semibold text-foreground'>全局访问令牌</h2>
+        <h2 className='px-1 text-sm font-semibold text-foreground'>全局访问令牌（仅用于管理 API）</h2>
         <Link to='/settings/access' className='x6-setting-link-row'>
           <span className='x6-ico'><ShieldCheck className='h-4 w-4' /></span>
           <span>
             <b>管理全局访问令牌</b>
-            <small>用于脚本或 CLI 调用本站管理 API，和模型调用的 API 密钥分开管理。</small>
+            <small>用于脚本或 CLI 调用本站管理接口（/api/...），不能调用模型或聊天；模型调用请用「API 密钥」。普通用户无需使用。</small>
           </span>
           <span className='x6-setting-link-go'>去设置 →</span>
         </Link>
@@ -406,10 +408,9 @@ export function SettingsPreferences() {
         </CardContent>
       </Card>
       <p className='text-muted-foreground text-xs'>
-        API 接入信息、全局访问令牌在
-        <Link to='/settings/access' className='text-primary mx-1 hover:underline'>设置 · 接入</Link>
-        管理；密钥分组、模型限制与 IP 限制在
-        <Link to='/developer/keys' className='text-primary mx-1 hover:underline'>API 密钥</Link>页管理。
+        模型 API 接入信息与 API 密钥在
+        <Link to='/developer/keys' className='text-primary mx-1 hover:underline'>API 密钥</Link>
+        页管理；管理接口用的全局访问令牌在「设置 → 安全 → 全局访问令牌」单独管理。
       </p>
     </div>
   )
@@ -417,5 +418,25 @@ export function SettingsPreferences() {
 
 
 export function SettingsAccess() {
-  return <AccessCenterBody embedded />
+  return (
+    <div className='xjv-settings-wrap'>
+      <div className='x6-page'>
+        <header className='x6-page-head'>
+          <div className='x6-page-head-main'>
+            <span className='x6-kicker'>仅用于管理 API</span>
+            <h1>全局访问令牌</h1>
+            <p>
+              用于脚本、CLI 或外部工具调用本站管理接口（<code>/api/...</code>，例如自动化管理密钥、查询账户信息等），权限按需勾选。
+              <b>它不是模型 API 密钥，不能用来调用模型或聊天</b>；调用模型请使用
+              <Link to='/developer/keys' className='text-primary mx-1 hover:underline'>API 密钥</Link>
+              普通用户无需创建。
+            </p>
+          </div>
+        </header>
+        <div className='x6-access-tokens'>
+          <AccessTokensCard />
+        </div>
+      </div>
+    </div>
+  )
 }

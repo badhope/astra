@@ -752,105 +752,6 @@
   color: var(--xjv-blue);
 }
 
-.x6-global-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 18px 20px;
-  border: 1px solid #1b1c20;
-  border-radius: 16px;
-  background: #1b1c20;
-  color: #fff;
-}
-.x6-global-main { min-width: 0; }
-.x6-global-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #b9c9f7;
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.07em;
-}
-.x6-global-tag i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #62d19b;
-  box-shadow: 0 0 0 3px rgba(98, 209, 155, 0.16);
-}
-.x6-global-card h2 {
-  margin: 6px 0 0;
-  color: #fff;
-  font-size: 19px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-}
-.x6-global-card p {
-  margin: 5px 0 0;
-  max-width: 580px;
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 12px;
-  line-height: 1.6;
-}
-.x6-global-key {
-  display: block;
-  max-width: 100%;
-  width: fit-content;
-  margin-top: 10px;
-  padding: 6px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.84);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.x6-global-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  flex: none;
-  max-width: 340px;
-}
-.x6-global-actions [data-slot='button'] {
-  height: 36px !important;
-  padding: 0 12px !important;
-  border-radius: 10px !important;
-  font-size: 12px !important;
-  box-shadow: none !important;
-}
-.x6-global-actions .x6-global-primary[data-slot='button'] {
-  border-color: #fff !important;
-  background: #fff !important;
-  color: #17181b !important;
-  font-weight: 600 !important;
-}
-.x6-global-actions .x6-global-primary[data-slot='button']:hover { background: #efefec !important; }
-.x6-global-actions [data-slot='button']:not(.x6-global-primary) {
-  border-color: rgba(255, 255, 255, 0.2) !important;
-  background: rgba(255, 255, 255, 0.07) !important;
-  color: #fff !important;
-}
-.x6-global-actions [data-slot='button']:not(.x6-global-primary):hover {
-  background: rgba(255, 255, 255, 0.14) !important;
-}
-
-@media (max-width: 1023px) {
-  .x6-global-card { flex-direction: column; align-items: stretch; gap: 14px; }
-  .x6-global-actions { max-width: none; justify-content: flex-start; }
-}
-@media (max-width: 767px) {
-  .x6-global-card { padding: 15px; border-radius: 14px; }
-  .x6-global-card h2 { font-size: 17px; }
-  .x6-global-actions [data-slot='button'] { flex: 1 1 auto; }
-}
-
 .x6-key-secret [data-slot='button'] {
   flex: none;
   height: 30px !important;
@@ -864,7 +765,6 @@
 }
 
 /* v6.2 key hero & row polish */
-.x6-global-actions { max-width: 420px; }
 .x6-key-thead,
 .x6-key-row {
   grid-template-columns: minmax(132px, 0.95fr) minmax(275px, 1.5fr) 66px 86px 106px 172px;
@@ -872,7 +772,6 @@
 .x6-key-actions > [data-slot='button']:first-child { padding: 0 8px !important; }
 @media (max-width: 1023px) {
   .x6-key-thead, .x6-key-row { grid-template-columns: none; }
-  .x6-global-actions { max-width: none; }
 }
 
 /* v6.3 mobile detail polish */
@@ -904,14 +803,14 @@
 }
 
 /* v6.3 mobile key row + neutral outline buttons + profile KPI icons */
-.x6-page [data-slot='button'][class*='border-primary']:not(.x6-global-primary),
+.x6-page [data-slot='button'][class*='border-primary'],
 .xjv-settings-wrap [data-slot='button'][class*='border-primary'] {
   border-color: var(--xjv-line) !important;
   background: var(--xjv-surface) !important;
   box-shadow: none !important;
   color: var(--xjv-ink) !important;
 }
-.x6-page [data-slot='button'][class*='border-primary']:not(.x6-global-primary):hover,
+.x6-page [data-slot='button'][class*='border-primary']:hover,
 .xjv-settings-wrap [data-slot='button'][class*='border-primary']:hover {
   border-color: #d5d2ca !important;
   background: var(--xjv-paper) !important;
@@ -3537,3 +3436,7 @@ a.xj-pill-tab { text-decoration: none; }
 @media (max-width: 767px) {
   .xjv-topbar .xjv-top-checkin { display: none; }
 }
+
+/* Wallet stats: never truncate balances with ellipsis on any viewport */
+.x6-wallet .wallet-stat-value { overflow: visible; text-overflow: clip; white-space: normal; word-break: break-all; }
+.x6-wallet .wallet-stat-label { overflow: visible; text-overflow: clip; white-space: normal; }

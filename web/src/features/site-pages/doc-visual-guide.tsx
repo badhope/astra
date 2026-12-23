@@ -61,10 +61,10 @@ const GUIDES: Record<GuideKind, GuideMeta> = {
         link: { label: '去首页看看', href: '/' },
       },
       {
-        title: '进入「接入中心」，创建全局密钥',
-        desc: '点左侧「接入中心」→「API 密钥」，点「一键创建全局密钥」。一把密钥覆盖全部模型，之后可随时单独限额或停用。',
+        title: '进入「接入中心」，创建全模型 API 密钥',
+        desc: '点左侧「接入中心」→「API 密钥」，点「新建密钥」，默认分组就是全模型分组，保存即可。一把密钥覆盖全部模型，之后可随时单独限额或停用。',
         img: keysImg,
-        alt: 'API 密钥页面：一键创建全局密钥，生成后展示复制密钥信息按钮',
+        alt: 'API 密钥页面：新建密钥，默认全模型分组，可在列表中复制密钥信息',
         link: { label: '打开 API 密钥', href: '/developer/keys' },
       },
       {
@@ -101,7 +101,7 @@ const GUIDES: Record<GuideKind, GuideMeta> = {
       desc: '入口页、API 密钥页、模型广场都单独适配了窄屏：进来先选「对话」还是「模型广场」，底部导航随时切换，密钥一键创建，不会横向溢出。',
       shots: [
         { img: mobileHomeImg, alt: '手机端入口页：选择进入对话或模型广场，下方速度榜、接入 API、钱包、文档', label: '首页入口' },
-        { img: mobileKeysImg, alt: '手机端 API 密钥页：全局密钥卡片、复制密钥信息与下一步去模型广场的提示', label: 'API 密钥' },
+        { img: mobileKeysImg, alt: '手机端 API 密钥页：全模型 API 密钥卡片、复制密钥信息与下一步去模型广场的提示', label: 'API 密钥' },
       ],
     },
   },
@@ -119,9 +119,9 @@ const GUIDES: Record<GuideKind, GuideMeta> = {
     steps: [
       {
         title: '先登录，再创建密钥',
-        desc: '未登录先注册/登录；进「接入中心」→「API 密钥」，点「一键创建全局密钥」。',
+        desc: '未登录先注册/登录；进「接入中心」→「API 密钥」，点「新建密钥」，默认全模型分组直接保存。',
         img: keysImg,
-        alt: 'API 密钥页：全局密钥与复制密钥信息按钮',
+        alt: 'API 密钥页：全模型 API 密钥与复制密钥信息按钮',
         link: { label: 'API 密钥', href: '/developer/keys' },
       },
       {

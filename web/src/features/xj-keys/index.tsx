@@ -56,7 +56,7 @@ import {
 import { ManualCopyDialog } from '@/features/keys/manual-copy-dialog'
 import type { ApiKey, ApiKeyFormData } from '@/features/keys/types'
 import { buildTierData } from '@/features/xj-chat/tiers'
-import { groupLabel } from '@/features/pricing/lib/group-meta'
+import { groupHint, groupLabel, groupOptionLabel } from '@/features/pricing/lib/group-meta'
 import { api } from '@/lib/api'
 import { formatQuota, parseQuotaFromDollars, quotaUnitsToDollars } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -135,7 +135,6 @@ export function XjApiKeysPage() {
   const [revealed, setRevealed] = useState<Record<number, string>>({})
   const [copyBusyId, setCopyBusyId] = useState<number | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
-  const [creatingGlobal, setCreatingGlobal] = useState(false)
   const [justCreated, setJustCreated] = useState('')
 
   const [formOpen, setFormOpen] = useState(false)
@@ -223,22 +222,6 @@ export function XjApiKeysPage() {
     const first = list.find((m) => !m.free) || list[0]
     return first?.model || ''
   }, [tierQuery.data])
-
-  const universalKey = useMemo(() => {
-    const isUniversal = (k: ApiKey) =>
-      (k.group || '') === 'universal-default' || (k.group || '').startsWith('universal-')
-    return (
-      keys.find(
-        (k) =>
-          k.status === API_KEY_STATUS.ENABLED &&
-          isUniversal(k) &&
-          !k.model_limits_enabled &&
-          !k.allow_ips
-      ) ||
-      keys.find((k) => k.status === API_KEY_STATUS.ENABLED && isUniversal(k)) ||
-      null
-    )
-  }, [keys])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -391,38 +374,6 @@ export function XjApiKeysPage() {
     )
   }
 
-  const handleCreateGlobal = async () => {
-    if (creatingGlobal) return
-    setCreatingGlobal(true)
-    try {
-      const payload: ApiKeyFormData = {
-        name: '全局密钥',
-        remain_quota: 0,
-        expired_time: -1,
-        unlimited_quota: true,
-        model_limits_enabled: false,
-        model_limits: '',
-        allow_ips: '',
-        allow_user_quota_query: true,
-        group: groups.includes('universal-default') ? 'universal-default' : defaultGroup || 'universal-default',
-        auto_groups: [],
-        cross_group_retry: false,
-      }
-      const res = await createApiKey(payload)
-      if (!res.success) {
-        toast.error(res.message || '创建全局密钥失败，请稍后重试')
-        return
-      }
-      setJustCreated('全局密钥')
-      toast.success('全局密钥已创建，下一步去模型广场挑一个模型')
-      await refresh()
-    } catch (e) {
-      toast.error((e as Error)?.message || '创建全局密钥失败，请稍后重试')
-    } finally {
-      setCreatingGlobal(false)
-    }
-  }
-
   const handleOpenCCSwitch = async () => {
     if (!configTarget) return
     const key = await ensureConfigKey(configTarget)
@@ -553,9 +504,9 @@ export function XjApiKeysPage() {
         <div className='x6-page x6-keys-page'>
           <header className='x6-page-head'>
             <div className='x6-page-head-main'>
-              <span className='x6-kicker'>API 密钥</span>
-              <h1>调用凭证</h1>
-              <p>每把密钥可以单独限额、限模型和限 IP。列表只显示掩码，点击复制时再取回完整密钥。</p>
+              <span className='x6-kicker'>模型 API 密钥</span>
+              <h1>模型 API 密钥</h1>
+              <p>这里的密钥都是模型 API 密钥，用于调用模型接口（OpenAI 兼容 <code>/v1/chat/completions</code>）；每把密钥可以单独限额、限模型和限 IP。</p>
             </div>
             <div className='x6-page-head-actions'>
               <Button type='button' className='x6-primary-btn' onClick={openCreate}>
@@ -564,57 +515,6 @@ export function XjApiKeysPage() {
               </Button>
             </div>
           </header>
-
-          <section className='x6-global-card' aria-label='全局密钥'>
-            <div className='x6-global-main'>
-              <span className='x6-global-tag'><i />全局密钥 · 全模型通用</span>
-              {universalKey ? (
-                <>
-                  <h2>{universalKey.name}</h2>
-                  <p>覆盖模型广场全部模型，一把密钥即可调用；默认不限额度、永不过期，直接复制接入信息即可开始。</p>
-                  <code className='x6-global-key'>sk-{universalKey.key}</code>
-                </>
-              ) : (
-                <>
-                  <h2>还没有全局密钥</h2>
-                  <p>创建一把覆盖全部模型的密钥，默认不限额度、永不过期；之后可随时在下方列表里单独限额或停用。</p>
-                </>
-              )}
-            </div>
-            <div className='x6-global-actions'>
-              {universalKey ? (
-                <>
-                  <Button
-                    type='button'
-                    className='x6-global-primary'
-                    disabled={copyBusyId === universalKey.id}
-                    onClick={() => void handleCopyKeyInfo(universalKey)}
-                  >
-                    {copyBusyId === universalKey.id ? <Loader2 className='h-4 w-4 animate-spin' /> : copiedInfoId === universalKey.id ? <Check className='h-4 w-4' /> : <Copy className='h-4 w-4' />}
-                    {copiedInfoId === universalKey.id ? '已复制' : '复制密钥信息'}
-                  </Button>
-                  <Button
-                    type='button'
-                    variant='outline'
-                    disabled={copyBusyId === universalKey.id}
-                    onClick={() => void handleCopyKey(universalKey)}
-                  >
-                    {copiedKeyId === universalKey.id ? <Check className='h-4 w-4' /> : <KeyRound className='h-4 w-4' />}
-                    {copiedKeyId === universalKey.id ? '已复制' : '只复制密钥'}
-                  </Button>
-                  <Button type='button' variant='outline' onClick={() => void openConfig(universalKey)}>
-                    <Settings2 className='h-4 w-4' />
-                    接入配置
-                  </Button>
-                </>
-              ) : (
-                <Button type='button' className='x6-global-primary' disabled={creatingGlobal} onClick={() => void handleCreateGlobal()}>
-                  {creatingGlobal ? <Loader2 className='h-4 w-4 animate-spin' /> : <Plus className='h-4 w-4' />}
-                  {creatingGlobal ? '创建中…' : '一键创建全局密钥'}
-                </Button>
-              )}
-            </div>
-          </section>
 
           {justCreated && (
             <section className='x6-next-step' aria-label='下一步'>
@@ -920,6 +820,11 @@ export function XjApiKeysPage() {
                 </Button>
               </div>
 
+              <p className='text-[11px] leading-relaxed text-muted-foreground'>
+                WorkBuddy、ZCode、Codex 怎么配？<a href='/apps' target='_blank' rel='noopener noreferrer' className='font-medium text-foreground underline underline-offset-2'>查看外部应用接入教程 →</a>
+                也可以在「导入 CC Switch」里选 WorkBuddy / ZCode / Claude Code / Codex / Gemini。
+              </p>
+
               <div className='overflow-hidden rounded-2xl border border-border'>
                 <div className='flex items-center justify-between border-b border-border bg-muted/30 px-3 py-2'>
                   <div className='x6-code-tabs'>
@@ -958,11 +863,11 @@ export function XjApiKeysPage() {
                 <Label htmlFor='xj-key-group'>调用分组</Label>
                 <select id='xj-key-group' value={form.group} onChange={(e) => setForm((f) => ({ ...f, group: e.target.value }))} className='h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary/50'>
                   {groupsQuery.isLoading && <option value={form.group}>加载分组中…</option>}
-                  {groups.map((g) => <option key={g} value={g}>{groupLabel(g)}</option>)}
+                  {groups.map((g) => <option key={g} value={g}>{groupOptionLabel(g)}</option>)}
                   {groups.length === 0 && !groupsQuery.isLoading && <option value={form.group}>{form.group ? groupLabel(form.group) : '默认分组'}</option>}
                 </select>
                 <p className='text-[11px] leading-relaxed text-muted-foreground'>
-                  {form.group === 'auto' ? '智能分组会按站点配置的顺序自动尝试可用线路；某个线路失败时自动切换。' : '不同分组覆盖的模型线路与价格不同，可在模型广场对比。'}
+                  {form.group === 'auto' ? '智能分组会按站点配置的顺序自动尝试可用线路；某个线路失败时自动切换。' : `${groupHint(form.group) ? `${groupHint(form.group)}。` : ''}分组倍率越低越便宜；不同分组覆盖的模型线路与价格不同，可在模型广场对比。`}
                 </p>
               </div>
               <div className='grid gap-2 rounded-2xl border border-border bg-muted/30 p-3.5'>

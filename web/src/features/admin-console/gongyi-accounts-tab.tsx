@@ -447,7 +447,11 @@ function AccountCard(props: { a: GongyiAccount }) {
           {a.note ? <div className='text-muted-foreground mt-0.5'>{a.note}</div> : null}
           <div className='text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px]'>
             <span>最近复核：{a.last_checked || '—'}</span>
-            {a.login_ok === false ? <span className='text-rose-600 dark:text-rose-400'>实时登录未通过</span> : null}
+            {a.login_ok === true ? (
+              <span className='text-emerald-600 dark:text-emerald-400'>实时登录通过</span>
+            ) : a.login_ok === false ? (
+              <span className='text-rose-600 dark:text-rose-400'>实时登录未通过</span>
+            ) : null}
             {a.channels.length > 0 ? (
               <span>
                 · 渠道 {a.channels.map((c) => `#${c.id} ${c.name}`).join(' / ')}
@@ -496,8 +500,10 @@ export function GongyiAccountsTab() {
       if (body?.success === false) {
         throw new Error(body?.message || '刷新失败')
       }
-      setView(unwrap(res))
-      toast.success('已实时复核 20 个站点并刷新余额')
+      const next = unwrap(res) as GongyiView | null
+      setView(next)
+      const sites = Number(next?.summary?.total_sites || next?.accounts?.length || 0)
+      toast.success(sites > 0 ? `已实时复核 ${sites} 个站点并刷新余额` : '已实时复核站点并刷新余额')
     } catch (e: any) {
       const msg = errMsg(e)
       setError(msg)
@@ -557,10 +563,11 @@ export function GongyiAccountsTab() {
         <div className='flex flex-wrap items-center gap-2'>
           <span className='text-muted-foreground text-[11px]'>
             快照 {view.generated_at}
+            {` · 实时登录 ${accounts.filter((a) => a.login_ok === true).length}/${accounts.length} 通过`}
             {summary.checkin_generated_at ? ` · 签到巡检 ${summary.checkin_generated_at}` : ''}
           </span>
           <Button variant='outline' size='sm' className='h-8 text-xs' onClick={() => void refresh()} disabled={refreshing}>
-            {refreshing ? '正在实时复核 20 个站点…' : '实时刷新余额'}
+            {refreshing ? '正在实时复核站点…' : '实时刷新余额'}
           </Button>
         </div>
       </div>
@@ -854,7 +861,7 @@ export function GongyiAccountsTab() {
       ) : null}
 
       <div className='text-muted-foreground text-[11px] leading-relaxed'>
-        数据来源：vault 账号登录信息（仅输出邮箱/用户名，绝不输出密码）、实时余额查询、签到巡检与网关渠道表。「实时刷新余额」会重新登录 20 个站点并读取余额，通常需要数秒；刷新失败时保留上次快照并在卡片上标注。
+        数据来源：vault 账号登录信息（仅输出邮箱/用户名，绝不输出密码）、实时余额查询、签到巡检与网关渠道表。「实时刷新余额」会重新登录所有纳管站点并读取余额，通常需要数秒；刷新失败时保留上次快照并在卡片上标注。
         {view.refreshed_live ? ' 当前快照来自最近一次实时复核。' : ''}
       </div>
     </div>

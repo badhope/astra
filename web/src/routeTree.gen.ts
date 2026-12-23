@@ -25,6 +25,7 @@ import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
+import { Route as AppsIndexRouteImport } from './routes/apps/index'
 import { Route as AupIndexRouteImport } from './routes/aup/index'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as GuideIndexRouteImport } from './routes/guide/index'
@@ -129,6 +130,11 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
 const AboutIndexRoute = AboutIndexRouteImport.update({
   id: '/about/',
   path: '/about/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppsIndexRoute = AppsIndexRouteImport.update({
+  id: '/apps/',
+  path: '/apps/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AupIndexRoute = AupIndexRouteImport.update({
@@ -295,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
+  '/apps/': typeof AppsIndexRoute
   '/aup/': typeof AupIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/guide/': typeof GuideIndexRoute
@@ -337,6 +344,7 @@ export interface FileRoutesByTo {
   '/503': typeof errors503Route
   '/oauth/$provider': typeof OauthProviderRoute
   '/about': typeof AboutIndexRoute
+  '/apps': typeof AppsIndexRoute
   '/aup': typeof AupIndexRoute
   '/docs': typeof DocsIndexRoute
   '/guide': typeof GuideIndexRoute
@@ -383,6 +391,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
+  '/apps/': typeof AppsIndexRoute
   '/aup/': typeof AupIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/guide/': typeof GuideIndexRoute
@@ -428,6 +437,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/oauth/$provider'
     | '/about/'
+    | '/apps/'
     | '/aup/'
     | '/docs/'
     | '/guide/'
@@ -470,6 +480,7 @@ export interface FileRouteTypes {
     | '/503'
     | '/oauth/$provider'
     | '/about'
+    | '/apps'
     | '/aup'
     | '/docs'
     | '/guide'
@@ -515,6 +526,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/oauth/$provider'
     | '/about/'
+    | '/apps/'
     | '/aup/'
     | '/docs/'
     | '/guide/'
@@ -554,6 +566,7 @@ export interface RootRouteChildren {
   errors503Route: typeof errors503Route
   OauthProviderRoute: typeof OauthProviderRoute
   AboutIndexRoute: typeof AboutIndexRoute
+  AppsIndexRoute: typeof AppsIndexRoute
   AupIndexRoute: typeof AupIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
   GuideIndexRoute: typeof GuideIndexRoute
@@ -680,6 +693,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about/'
       preLoaderRoute: typeof AboutIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apps/': {
+      id: '/apps/'
+      path: '/apps'
+      fullPath: '/apps/'
+      preLoaderRoute: typeof AppsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/aup/': {
@@ -958,6 +978,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors503Route: errors503Route,
   OauthProviderRoute: OauthProviderRoute,
   AboutIndexRoute: AboutIndexRoute,
+  AppsIndexRoute: AppsIndexRoute,
   AupIndexRoute: AupIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
   GuideIndexRoute: GuideIndexRoute,

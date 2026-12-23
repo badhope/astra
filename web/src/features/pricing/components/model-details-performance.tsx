@@ -41,6 +41,7 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
 import { fetchCacheProbe, resolveCacheHit } from '../lib/cache-probe'
+import { groupLabel } from '../lib/group-meta'
 import type { UptimeDayPoint } from '../lib/mock-stats'
 import type { PricingModel } from '../types'
 import { LatencyTrendChart, UptimeTrendChart } from './model-details-charts'
@@ -315,7 +316,7 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
               header: t('Group'),
               className: tableStyles.compactHeaderCell,
               cellClassName: tableStyles.compactCell,
-              cell: (perf) => <GroupBadge group={perf.group} size='sm' />,
+              cell: (perf) => <GroupBadge group={perf.group} label={groupLabel(perf.group)} size='sm' />,
             },
             {
               id: 'tps',

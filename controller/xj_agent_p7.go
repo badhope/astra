@@ -1155,16 +1155,20 @@ func xjAgentCreateGitTask(h *model.XjAgentGitHook, ev *xjAgentGitParsedEvent, pr
 		LastProgressAt: now,
 	}
 	xjAgentApplyBranchFields(task, setup)
-	created, err := model.CreateXjAgentTaskWithActiveLimit(task, model.XjAgentMaxActiveTasksPerUser)
+	activeLimit := model.XjAgentUserMaxActiveTasks(h.UserId)
+	created, err := model.CreateXjAgentTaskWithActiveLimit(task, activeLimit)
 	if err != nil {
 		xjAgentCleanupPreparedBranch(project, setup)
 		xjAgentProjectBranchOpsMu.Unlock()
+		if errors.Is(err, model.ErrXjAgentDailyTaskLimit) {
+			return nil, &xjAgentGitTaskSkipError{Reason: err.Error()}
+		}
 		return nil, err
 	}
 	if !created {
 		xjAgentCleanupPreparedBranch(project, setup)
 		xjAgentProjectBranchOpsMu.Unlock()
-		return nil, &xjAgentGitTaskSkipError{Reason: fmt.Sprintf("最多同时保留 %d 个进行中的 Agent 任务，跳过本次触发", model.XjAgentMaxActiveTasksPerUser)}
+		return nil, &xjAgentGitTaskSkipError{Reason: fmt.Sprintf("最多同时保留 %d 个进行中的 Agent 任务，跳过本次触发", activeLimit)}
 	}
 	xjAgentProjectBranchOpsMu.Unlock()
 	_ = model.UpdateXjAgentProject(project.Id, h.UserId, map[string]any{"last_task_at": now, "updated_at": now})

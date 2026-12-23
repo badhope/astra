@@ -469,8 +469,9 @@ func XjAgentCreateProject(c *gin.Context) {
 			personalCount++
 		}
 	}
-	if req.TeamId == 0 && personalCount >= xjAgentMaxProjectsPerUser {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": fmt.Sprintf("个人项目数量已达上限（%d 个），请先删除不用的项目", xjAgentMaxProjectsPerUser)})
+	maxProjects := model.XjAgentUserMaxProjects(userId)
+	if req.TeamId == 0 && personalCount >= maxProjects {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": fmt.Sprintf("个人项目数量已达上限（%d 个），请先删除不用的项目", maxProjects)})
 		return
 	}
 	if len(accessible) >= 50 {

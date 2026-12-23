@@ -95,6 +95,20 @@ export function formatQuota(quota: number): string {
 }
 
 /**
+ * Format quota as a full, non-abbreviated amount.
+ * Used for wallet balances where the complete number must stay visible.
+ */
+export function formatQuotaFull(quota: number): string {
+  return formatQuotaWithCurrency(quota, {
+    digitsLarge: 2,
+    digitsSmall: 4,
+    abbreviate: false,
+    compact: false,
+    locale: 'zh-CN',
+  })
+}
+
+/**
  * Parse quota from the current display input back to quota units.
  */
 export function parseQuotaFromDollars(amount: number): number {

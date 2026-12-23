@@ -38,12 +38,13 @@ import {
   getQuotaTypeLabels,
 } from '../constants'
 import { getModelQuotaType, parseTags } from '../lib/filters'
-import { groupLabel } from '../lib/group-meta'
+import { groupHint, groupOptionLabel } from '../lib/group-meta'
 import type { PricingModel, PricingVendor } from '../types'
 
 type FilterOption = {
   value: string
   label: string
+  title?: string
   count?: number
   suffix?: string
   icon?: ReactNode
@@ -93,7 +94,7 @@ function FilterChip(props: {
       onClick={props.onClick}
       aria-pressed={props.active}
       className='h-auto max-w-full gap-1.5 px-2 py-1 text-xs'
-      title={props.option.label}
+      title={props.option.title ?? props.option.label}
     >
       {props.option.icon && (
         <span className='shrink-0'>{props.option.icon}</span>
@@ -215,7 +216,8 @@ export const PricingSidebar = memo(function PricingSidebar(
     ...props.groups
       .map((group) => ({
         value: group,
-        label: groupLabel(group),
+        label: groupOptionLabel(group, props.groupRatios?.[group]),
+        title: groupHint(group) || groupOptionLabel(group, props.groupRatios?.[group]),
         count: props.models.filter((model) =>
           (model.enable_groups || []).includes(group)
         ).length,
@@ -307,7 +309,7 @@ export const PricingSidebar = memo(function PricingSidebar(
       <div className='space-y-1'>
         {props.costTypeFilter !== 'free' && (
           <FilterSection
-            title='线路分组（按覆盖模型选）'
+            title='线路分组（括号内为分组倍率，倍率越低越便宜）'
             value={props.groupFilter}
             options={groupOptions}
             onChange={props.onGroupChange}

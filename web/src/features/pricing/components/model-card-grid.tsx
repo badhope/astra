@@ -9,7 +9,7 @@ import { DEFAULT_PRICING_PAGE_SIZE, DEFAULT_TOKEN_UNIT } from '../constants'
 import { fetchCacheProbe } from '../lib/cache-probe'
 import { fetchTiers } from '../lib/tiers'
 import type { PricingModel, TokenUnit } from '../types'
-import { ModelGroupCard, type TierRow } from './model-group-card'
+import { ModelGroupCard, type ProbeRecord, type TierRow } from './model-group-card'
 
 function fallbackBase(name: string) {
   let x = name.trim()
@@ -134,10 +134,23 @@ export const ModelCardGrid = memo(function ModelCardGrid(
       const res = await fetch('/api/models/status', { cache: 'no-store' })
       if (!res.ok) return null
       return (await res.json()) as {
-        models?: Record<string, { ok?: boolean; ms?: number; ts?: number; at?: number }>
+        models?: Record<string, ProbeRecord & { at?: number }>
       } | null
     },
     staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+
+  const recordsQuery = useQuery({
+    queryKey: ['model-probe-records'],
+    queryFn: async () => {
+      const res = await fetch('/api/model-probe/records', { cache: 'no-store' })
+      if (!res.ok) return { records: {} as Record<string, ProbeRecord> }
+      const j = (await res.json()) as { records?: Record<string, ProbeRecord> }
+      return { records: j.records || {} }
+    },
+    staleTime: 15_000,
+    refetchInterval: 30_000,
     retry: false,
   })
 
@@ -181,6 +194,7 @@ export const ModelCardGrid = memo(function ModelCardGrid(
             showRechargePrice={props.showRechargePrice}
             selectedGroup={props.selectedGroup}
             probe={probeQuery.data?.models}
+            records={recordsQuery.data?.records}
             speed={speedQuery.data || undefined}
             cache={cacheQuery.data || undefined}
           />

@@ -505,14 +505,19 @@ func XjAgentQueueStats(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "读取队列概况失败"})
 		return
 	}
+	myLimits := model.GetXjAgentUserEffectiveLimits(userId)
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{
 		"active_total": stats.ActiveTotal, "queued": stats.Queued, "running": stats.Running,
 		"waiting_approval": stats.WaitingApproval, "active_users": stats.ActiveUsers,
 		"active_projects": stats.ActiveProjects, "running_workers": stats.RunningWorkers,
 		"stale_leases": stats.StaleLeases, "oldest_queued_at": stats.OldestQueuedAt,
 		"oldest_queued_seconds": stats.OldestQueuedSecs, "my_active_tasks": stats.MyActiveTasks,
-		"server_time": stats.ServerTime, "paid_concurrency": xjAgentPaidConcurrency,
-		"free_concurrency": xjAgentFreeConcurrency, "max_active_per_user": model.XjAgentMaxActiveTasksPerUser,
+		"server_time": stats.ServerTime, "paid_concurrency": xjAgentPaidConcurrencyLimit(),
+		"free_concurrency": xjAgentFreeConcurrencyLimit(), "total_concurrency": xjAgentTotalConcurrencyLimit(),
+		"max_active_per_user":   myLimits.MaxActiveTasks,
+		"paid_user_concurrency": myLimits.PaidRunning, "free_user_concurrency": myLimits.FreeRunning,
+		"free_daily_tasks": myLimits.FreeDailyTasks, "paid_daily_tasks": myLimits.PaidDailyTasks,
+		"byok_daily_tasks": myLimits.ByokDailyTasks, "worker_retention_seconds": xjAgentWorkerRetentionSeconds(),
 		"lease_seconds": xjAgentLeaseSeconds,
 		"workers_total": stats.WorkersTotal, "workers_online": stats.WorkersOnline,
 		"workers_stale": stats.WorkersStale, "worker_online_seconds": model.XjAgentWorkerOnlineSeconds,

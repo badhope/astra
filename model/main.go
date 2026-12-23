@@ -378,6 +378,7 @@ func migrateDB() error {
 		&UserAccessToken{},
 		&FreeModelDailyUsage{},
 		&XjAgentTask{},
+		&XjAgentUserLimit{},
 		&XjAgentWorker{},
 		&XjAgentAlertState{},
 		&XjAgentProject{},

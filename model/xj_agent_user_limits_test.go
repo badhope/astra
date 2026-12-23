@@ -1,0 +1,143 @@
+package model
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/QuantumNous/new-api/common"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+)
+
+func xjAgentResourceTestDB(t *testing.T) *gorm.DB {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open("file:"+t.Name()+"?mode=memory&cache=shared"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldDB := DB
+	DB = db
+	common.OptionMapRWMutex.Lock()
+	oldMap := common.OptionMap
+	common.OptionMap = map[string]string{}
+	common.OptionMapRWMutex.Unlock()
+	t.Cleanup(func() {
+		DB = oldDB
+		common.OptionMapRWMutex.Lock()
+		common.OptionMap = oldMap
+		common.OptionMapRWMutex.Unlock()
+	})
+	if err := db.AutoMigrate(&Option{}, &XjAgentTask{}, &XjAgentTraceEvent{}, &XjAgentUserLimit{}); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+func TestXjAgentResourcePolicyAndUserLimits(t *testing.T) {
+	xjAgentResourceTestDB(t)
+
+	policy := XjAgentResourcePolicy{
+		TotalConcurrency: 4, MaxActivePerUser: 4,
+		FreeUserConcurrency: 1, PaidUserConcurrency: 2,
+		FreeDailyTasks: 2, PaidDailyTasks: 5, ByokDailyTasks: 6,
+		MaxProjectsPerUser: 3,
+	}
+	if err := SaveXjAgentResourcePolicy(policy); err != nil {
+		t.Fatalf("save policy: %v", err)
+	}
+	got := GetXjAgentResourcePolicy()
+	if got.MaxActivePerUser != 4 || got.FreeDailyTasks != 2 || got.MaxProjectsPerUser != 3 {
+		t.Fatalf("unexpected stored policy: %+v", got)
+	}
+
+	if err := UpsertXjAgentUserLimit(&XjAgentUserLimit{
+		UserId: 201, Plan: "pro", MaxActiveTasks: 5, FreeRunning: 2, PaidRunning: 3,
+		FreeDailyTasks: 20, PaidDailyTasks: -1, ByokDailyTasks: 0, MaxProjects: 7, Note: "test",
+	}); err != nil {
+		t.Fatalf("save user limit: %v", err)
+	}
+
+	eff201 := GetXjAgentUserEffectiveLimits(201)
+	if eff201.Plan != "pro" || eff201.MaxActiveTasks != 5 || eff201.FreeRunning != 2 || eff201.PaidRunning != 3 {
+		t.Fatalf("unexpected effective limits for 201: %+v", eff201)
+	}
+	if eff201.FreeDailyTasks != 20 || eff201.PaidDailyTasks != 0 || eff201.ByokDailyTasks != 6 || eff201.MaxProjects != 7 {
+		t.Fatalf("unexpected daily/project limits for 201: %+v", eff201)
+	}
+
+	eff202 := GetXjAgentUserEffectiveLimits(202)
+	if eff202.Plan != "default" || eff202.MaxActiveTasks != 4 || eff202.FreeRunning != 1 || eff202.PaidRunning != 2 {
+		t.Fatalf("unexpected effective limits for 202: %+v", eff202)
+	}
+	if eff202.FreeDailyTasks != 2 || eff202.PaidDailyTasks != 5 || eff202.ByokDailyTasks != 6 || eff202.MaxProjects != 3 {
+		t.Fatalf("unexpected inherited limits for 202: %+v", eff202)
+	}
+
+	if err := DeleteXjAgentUserLimit(201); err != nil {
+		t.Fatal(err)
+	}
+	eff201 = GetXjAgentUserEffectiveLimits(201)
+	if eff201.Plan != "default" || eff201.MaxActiveTasks != 4 || eff201.FreeDailyTasks != 2 {
+		t.Fatalf("delete should restore global defaults: %+v", eff201)
+	}
+}
+
+func TestXjAgentUserLimitsEnforcedInCreateAndClaim(t *testing.T) {
+	xjAgentResourceTestDB(t)
+	if err := SaveXjAgentResourcePolicy(XjAgentResourcePolicy{
+		FreeDailyTasks: 2, MaxActivePerUser: 4, FreeUserConcurrency: 1,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().Unix()
+	mk := func(uid int, title string) *XjAgentTask {
+		return &XjAgentTask{
+			UserId: uid, Title: title, Prompt: "p", Model: "m", Group: "free",
+			PermissionMode: "plan", Status: "queued", StepsJson: "[]",
+			Priority: 0, Confirmed: true, CreatedAt: now, UpdatedAt: now, LastProgressAt: now,
+		}
+	}
+	// 用户 201 覆盖免费每日 20、活跃 2；不应被全局 2 个限制。
+	if err := UpsertXjAgentUserLimit(&XjAgentUserLimit{UserId: 201, Plan: "pro", MaxActiveTasks: 2, FreeRunning: 1, FreeDailyTasks: 20}); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := CreateXjAgentTaskWithActiveLimit(mk(201, "u201-a"), 0); err != nil || !ok {
+		t.Fatalf("u201 first create: ok=%v err=%v", ok, err)
+	}
+	if ok, err := CreateXjAgentTaskWithActiveLimit(mk(201, "u201-b"), 0); err != nil || !ok {
+		t.Fatalf("u201 second create: ok=%v err=%v", ok, err)
+	}
+	if ok, err := CreateXjAgentTaskWithActiveLimit(mk(201, "u201-c"), 0); err != nil || ok {
+		t.Fatalf("u201 third should hit active limit 2: ok=%v err=%v", ok, err)
+	}
+	// 全局默认免费每日 2 个：用户 202 继承默认。
+	if ok, err := CreateXjAgentTaskWithActiveLimit(mk(202, "a"), 0); err != nil || !ok {
+		t.Fatalf("create a: ok=%v err=%v", ok, err)
+	}
+	if ok, err := CreateXjAgentTaskWithActiveLimit(mk(202, "b"), 0); err != nil || !ok {
+		t.Fatalf("create b: ok=%v err=%v", ok, err)
+	}
+	if ok, err := CreateXjAgentTaskWithActiveLimit(mk(202, "c"), 0); ok || !errors.Is(err, ErrXjAgentDailyTaskLimit) {
+		t.Fatalf("third should hit daily limit: ok=%v err=%v", ok, err)
+	}
+
+	// 领取：201 免费并发被覆盖为 1，第一条 running 后第二条应继续留在队列。
+	first, err := ClaimNextXjAgentTask(0, "worker-test", now, now+60)
+	if err != nil || first == nil {
+		t.Fatalf("first claim: task=%v err=%v", first, err)
+	}
+	if first.UserId != 201 {
+		t.Fatalf("expected 201 task first by queue order, got user %d", first.UserId)
+	}
+	second, err := ClaimNextXjAgentTask(0, "worker-test", now, now+60)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second != nil && second.UserId == 201 {
+		t.Fatalf("201 free running limit 1 should block second claim, got task %d", second.Id)
+	}
+	if second == nil {
+		t.Fatalf("user 202 should still be claimable")
+	}
+}

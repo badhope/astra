@@ -709,11 +709,26 @@ func ensureEmailAvailableWithTx(tx *gorm.DB, email string, excludeUserID int) er
 	return nil
 }
 
+func defaultNewUserGroup() string {
+	common.OptionMapRWMutex.RLock()
+	g := strings.TrimSpace(common.OptionMap["DefaultUserGroup"])
+	common.OptionMapRWMutex.RUnlock()
+	if g == "" || g == "default" {
+		// This deployment has no channels in the legacy "default" group;
+		// new accounts must land in the public routing group.
+		return "universal-default"
+	}
+	return g
+}
+
 func (user *User) Insert(inviterId int) error {
 	if err := DB.Transaction(func(tx *gorm.DB) error {
 		return withNormalizedEmailLock(tx, user.Email, func(tx *gorm.DB) error {
 			if err := user.prepareForInsert(tx); err != nil {
 				return err
+			}
+			if user.Group == "" || user.Group == "default" {
+				user.Group = defaultNewUserGroup()
 			}
 			user.Quota = common.QuotaForNewUser
 			user.AffCode = common.GetRandomString(4)

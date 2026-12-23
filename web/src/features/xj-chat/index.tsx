@@ -77,6 +77,7 @@ import { getProviderConfig, providerReady, providerToTierData, selectProviderMod
 import { streamChat } from './stream'
 import { deleteRemoteConversation, fetchRemoteConversations, importRemoteConversations, saveRemoteConversation } from './sync'
 import { pickCompareDefaults, TIER_META, TIER_ORDER } from './tiers'
+import { groupLabel } from '@/features/pricing/lib/group-meta'
 import type { TierData, TierModel } from './tiers'
 import type { Attachment, Conversation, Reply, TierKey, Turn, Usage } from './types'
 
@@ -3160,7 +3161,7 @@ function ReplyMetaLine({ reply, info, hideModel = false }: { reply: Reply; info?
         <ChevronDown className='xjv-reply-chevron h-3 w-3' />
       </summary>
       <div className='xjv-reply-meta-detail'>
-        {reply.group && <span>线路分组：{reply.group}</span>}
+        {reply.group && <span>线路分组：{groupLabel(reply.group)}</span>}
         {metrics.firstTokenMs != null && <span>首字延迟：{fmtDuration(metrics.firstTokenMs)}</span>}
         {metrics.totalMs != null && <span>总耗时：{fmtDuration(metrics.totalMs)}</span>}
         {hasUsage && (

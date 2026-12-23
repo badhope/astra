@@ -36,8 +36,6 @@ const (
 	xjAgentQuotaPerCNY        = 68493.0
 	xjAgentDefaultMaxCostCNY  = 5.0
 	xjAgentMaxCostCNY         = 20.0
-	xjAgentPaidConcurrency    = 3
-	xjAgentFreeConcurrency    = 3
 	xjAgentFreeMaxSteps       = 20
 	xjAgentPaidMaxSteps       = 60
 	xjAgentFreeBlockSeconds   = int64(600)
@@ -646,8 +644,8 @@ func xjAgentDispatchLoop(stopCh <-chan struct{}, doneCh chan<- struct{}) {
 				xjAgentHeartbeatWorker(now)
 				lastHB = now
 			}
-			if now-lastPrune >= 3600 {
-				_ = model.PruneXjAgentWorkers(now - 7*86400)
+			if now-lastPrune >= 60 {
+				_ = model.PruneXjAgentWorkers(now - xjAgentWorkerRetentionSeconds())
 				lastPrune = now
 			}
 			if xjAgentDraining.Load() {
@@ -683,17 +681,20 @@ func xjAgentDispatchOnce() {
 	now = time.Now().Unix()
 	leaseUntil := now + xjAgentLeaseSeconds
 	paidRunning, _ := model.CountRunningXjAgentTasksByPriority(1)
-	if paidRunning < xjAgentPaidConcurrency {
+	freeRunning, _ := model.CountRunningXjAgentTasksByPriority(0)
+	totalRunning := paidRunning + freeRunning
+	totalLimit := int64(xjAgentTotalConcurrencyLimit())
+	paidLimit := int64(xjAgentPaidConcurrencyLimit())
+	freeLimit := int64(xjAgentFreeConcurrencyLimit())
+	if totalRunning < totalLimit && paidRunning < paidLimit {
 		if task, e := model.ClaimNextXjAgentTask(1, xjAgentWorkerID, now, leaseUntil); e == nil && task != nil {
 			taskId, userId := task.Id, task.UserId
 			xjAgentStartTrackedTask(func() { xjRunAgentTask(taskId, userId, xjAgentWorkerID) })
 			return
 		}
 	}
-	freeRunning, _ := model.CountRunningXjAgentTasksByPriority(0)
 	paidQueued, _ := model.CountQueuedXjAgentTasksByPriority(1)
-	totalRunning := paidRunning + freeRunning
-	if paidQueued == 0 && freeRunning < xjAgentFreeConcurrency && totalRunning < xjAgentPaidConcurrency {
+	if paidQueued == 0 && totalRunning < totalLimit && freeRunning < freeLimit {
 		if task, e := model.ClaimNextXjAgentTask(0, xjAgentWorkerID, now, leaseUntil); e == nil && task != nil {
 			taskId, userId := task.Id, task.UserId
 			xjAgentStartTrackedTask(func() { xjRunAgentTask(taskId, userId, xjAgentWorkerID) })

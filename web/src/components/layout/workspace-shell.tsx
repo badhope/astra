@@ -6,9 +6,11 @@ import {
   KeyRound,
   Layers,
   LogIn,
+  Plug,
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   User,
   Wallet,
   X,
@@ -17,6 +19,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import { cn } from '@/lib/utils'
+import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { loadActive, loadConversations, saveActive } from '@/features/xj-chat/storage'
@@ -36,8 +39,10 @@ export type WorkspaceNavKey =
   | 'models'
   | 'points'
   | 'api'
+  | 'apps'
   | 'wallet'
   | 'settings'
+  | 'admin'
   | 'doc'
 
 export const NAV_ITEMS: Array<{ key: WorkspaceNavKey; label: string; href: string; icon: typeof Layers }> = [
@@ -45,6 +50,7 @@ export const NAV_ITEMS: Array<{ key: WorkspaceNavKey; label: string; href: strin
   { key: 'models', label: '模型广场', href: '/models', icon: Layers },
   { key: 'points', label: '签到积分', href: '/points', icon: CalendarCheck },
   { key: 'api', label: '接入中心', href: '/developer', icon: KeyRound },
+  { key: 'apps', label: '客户端工具', href: '/apps', icon: Plug },
   { key: 'wallet', label: '钱包', href: '/wallet', icon: Wallet },
   { key: 'doc', label: '文档', href: '/guide', icon: BookOpen },
 ]
@@ -54,8 +60,9 @@ const PATH_META: Array<{ prefix: string; key: WorkspaceNavKey; title: string }> 
   { prefix: '/docs', key: 'doc', title: 'API 文档' },
   { prefix: '/guide', key: 'doc', title: '新手指南' },
   { prefix: '/limits', key: 'models', title: '免费模型' },
-  { prefix: '/tools', key: 'api', title: '工具箱' },
+  { prefix: '/tools', key: 'api', title: '在线工具台' },
   { prefix: '/developer', key: 'api', title: '接入中心' },
+  { prefix: '/apps', key: 'apps', title: '客户端与工具' },
   { prefix: '/wallet', key: 'wallet', title: '钱包' },
   { prefix: '/settings', key: 'settings', title: '设置' },
   { prefix: '/about', key: 'doc', title: '关于' },
@@ -63,7 +70,7 @@ const PATH_META: Array<{ prefix: string; key: WorkspaceNavKey; title: string }> 
   { prefix: '/status', key: 'doc', title: '服务状态' },
   { prefix: '/support', key: 'doc', title: '工单' },
   { prefix: '/points', key: 'points', title: '签到积分' },
-  { prefix: '/admin', key: 'settings', title: '管理' },
+  { prefix: '/admin', key: 'admin', title: '管理后台' },
 ]
 
 export function metaFromPath(pathname: string): { key: WorkspaceNavKey; title: string } {
@@ -196,6 +203,16 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
             </a>
           )
         })}
+        {user && Number(user.role) >= ROLE.ADMIN ? (
+          <a
+            href='/admin'
+            onClick={onNavigate}
+            className={cn('xjv-nav-item', active === 'admin' && 'on')}
+          >
+            <ShieldCheck className='h-4 w-4' />
+            管理后台
+          </a>
+        ) : null}
         {user ? (
           <a
             href='/settings/profile'

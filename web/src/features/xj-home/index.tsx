@@ -7,6 +7,7 @@ import {
   Layers,
   LogIn,
   MessageSquare,
+  Plug,
   Wallet,
 } from 'lucide-react'
 import { useMemo } from 'react'
@@ -68,6 +69,26 @@ export function XingjiHomePage() {
             </div>
           </Link>
         </section>
+
+        <Link to='/apps' className='xjh-apps'>
+          <span className='xjh-apps-icon'>
+            <Plug className='h-5 w-5' />
+          </span>
+          <div className='xjh-apps-body'>
+            <div className='xjh-apps-title'>
+              外部应用接入
+              <span className='xjh-apps-badge'>CC Switch 一键导入</span>
+            </div>
+            <p>WorkBuddy、ZCode、Codex、Claude Code——同一个地址和 Key，照着教程填就能用。</p>
+          </div>
+          <div className='xjh-apps-chips'>
+            <span>WorkBuddy</span>
+            <span>ZCode</span>
+            <span>Codex</span>
+            <span>CC Switch</span>
+          </div>
+          <ArrowRight className='xjh-apps-arrow' />
+        </Link>
 
         <section className='xjh-links'>
           <a href='/models?board=speed' className='xjh-link'>
@@ -133,6 +154,17 @@ const HOME_CSS = `
 .xjh-card-body p { margin: 0 0 14px; font-size: 12.5px; line-height: 1.7; color: #667085; }
 .xjh-card-cta { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: #111; }
 .xjh-card:hover .xjh-card-cta svg { transform: translateX(2px); transition: transform .18s ease; }
+.xjh-apps { display: flex; align-items: center; gap: 13px; margin-top: 16px; padding: 15px 17px; border: 1px solid var(--xjv-line, #e6e8ec); border-radius: 16px; background: #fff; text-decoration: none; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.xjh-apps:hover { border-color: #cfd4dc; box-shadow: 0 8px 22px rgba(16,24,40,.06); transform: translateY(-1px); }
+.xjh-apps-icon { flex: none; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f4f5f7; color: #111; }
+.xjh-apps-body { flex: 1; min-width: 0; }
+.xjh-apps-title { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 14px; font-weight: 650; color: #111; }
+.xjh-apps-badge { padding: 2px 7px; border-radius: 999px; background: #f4f5f7; color: #667085; font-size: 10.5px; font-weight: 600; }
+.xjh-apps-body p { margin: 3px 0 0; font-size: 12px; line-height: 1.6; color: #667085; }
+.xjh-apps-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.xjh-apps-chips span { padding: 3px 8px; border: 1px solid #e6e8ec; border-radius: 999px; background: #fafafa; color: #475467; font-size: 10.5px; }
+.xjh-apps-arrow { flex: none; color: #8a93a2; }
+.xjh-apps:hover .xjh-apps-arrow { transform: translateX(2px); transition: transform .18s ease; }
 .xjh-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
 .xjh-link { display: flex; align-items: center; gap: 10px; padding: 14px 14px; border: 1px solid var(--xjv-line, #e6e8ec); border-radius: 14px; background: #fff; text-decoration: none; color: #111; transition: background .16s ease, border-color .16s ease; }
 .xjh-link:hover { background: #fafafa; border-color: #d5d9e0; }
@@ -149,5 +181,8 @@ const HOME_CSS = `
   .xjh-cards { grid-template-columns: 1fr; gap: 12px; margin-top: 26px; }
   .xjh-links { grid-template-columns: 1fr 1fr; }
   .xjh-card { padding: 18px 16px; }
+  .xjh-apps { align-items: flex-start; padding: 14px; }
+  .xjh-apps-chips { display: none; }
+  .xjh-apps-arrow { margin-top: 2px; }
 }
 `

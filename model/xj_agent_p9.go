@@ -645,7 +645,7 @@ func UpdateXjAgentTaskIfActiveAny(id int, fields map[string]any) (bool, error) {
 
 func UpdateXjAgentTaskIfStatusWithActiveLimitAny(id, actingUserId int, statuses []string, fields map[string]any, limit int) (updated bool, limitHit bool, err error) {
 	if limit <= 0 {
-		limit = XjAgentMaxActiveTasksPerUser
+		limit = XjAgentUserMaxActiveTasks(actingUserId)
 	}
 	xjAgentActiveCreateMu.Lock()
 	defer xjAgentActiveCreateMu.Unlock()

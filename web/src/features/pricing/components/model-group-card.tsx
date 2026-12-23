@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { memo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { useAuthStore } from '@/stores/auth-store'
 import { cn } from '@/lib/utils'
 
 import { DEFAULT_TOKEN_UNIT } from '../constants'
@@ -17,6 +18,30 @@ export type TierRow = {
   pm: PricingModel
 }
 
+export type ProbeRecord = {
+  ok?: boolean
+  ms?: number
+  ts?: number
+  by?: string
+  error?: string
+  cached?: boolean
+}
+
+function formatAgo(ts?: number) {
+  if (!ts) return ''
+  const diff = Math.max(0, Math.floor(Date.now() / 1000) - ts)
+  if (diff < 60) return '刚刚'
+  if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`
+  if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`
+  return `${Math.floor(diff / 86400)} 天前`
+}
+
+function pickLatestProbe(a?: ProbeRecord, b?: ProbeRecord): ProbeRecord | undefined {
+  if (!a) return b
+  if (!b) return a
+  return (a.ts || 0) >= (b.ts || 0) ? a : b
+}
+
 export interface ModelGroupCardProps {
   title: string
   vendor?: string
@@ -27,7 +52,8 @@ export interface ModelGroupCardProps {
   tokenUnit?: TokenUnit
   showRechargePrice?: boolean
   selectedGroup?: string
-  probe?: Record<string, { ok?: boolean; ms?: number }>
+  probe?: Record<string, ProbeRecord>
+  records?: Record<string, ProbeRecord>
   speed?: Record<string, { tps?: number; samples?: number }>
   cache?: Record<string, CacheProbeEntry>
 }
@@ -38,7 +64,7 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
   const unitLabel = tokenUnit === 'K' ? '1K' : '1M'
   const initial = (props.title || '?').charAt(0).toUpperCase()
   const [probing, setProbing] = useState('')
-  const [results, setResults] = useState<Record<string, { ok?: boolean; ms?: number }>>({})
+  const [results, setResults] = useState<Record<string, ProbeRecord>>({})
   const [expanded, setExpanded] = useState(false)
   const visibleTiers = expanded ? props.tiers : props.tiers.slice(0, 2)
 
@@ -47,11 +73,29 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
     if (probing) return
     setProbing(name)
     try {
-      const res = await fetch(`/api/model-probe?model=${encodeURIComponent(name)}`, { cache: 'no-store' })
-      const data = await res.json()
-      setResults((prev) => ({ ...prev, [name]: { ok: Boolean(data.ok), ms: data.ms } }))
-      if (data.ok) toast.success(`${name} 实测可用 · ${(data.ms / 1000).toFixed(1)}s`)
-      else toast.error(`${name} 实测不可用：${data.error || '上游无响应'}`)
+      const token = useAuthStore.getState().auth.accessToken
+      const headers: Record<string, string> = {}
+      if (token) headers.Authorization = `Bearer ${token}`
+      const res = await fetch(`/api/model-probe?model=${encodeURIComponent(name)}`, { cache: 'no-store', headers })
+      const data = (await res.json()) as ProbeRecord
+      const rec: ProbeRecord = {
+        ok: Boolean(data.ok),
+        ms: data.ms,
+        ts: data.ts || Math.floor(Date.now() / 1000),
+        by: data.by || '游客',
+        error: data.error || '',
+        cached: Boolean(data.cached),
+      }
+      setResults((prev) => ({ ...prev, [name]: rec }))
+      const ago = formatAgo(rec.ts)
+      if (rec.cached) {
+        if (rec.ok) toast.info(`${name} 已有检测记录：${rec.by} ${ago}检测 · 可用`)
+        else toast.info(`${name} 已有检测记录：${rec.by} ${ago}检测 · 不通：${rec.error || '上游无响应'}`)
+      } else if (rec.ok) {
+        toast.success(`${name} 实测可用 · ${((rec.ms || 0) / 1000).toFixed(1)}s`)
+      } else {
+        toast.error(`${name} 实测不可用：${rec.error || '上游无响应'}`)
+      }
     } catch {
       toast.error('检测请求失败，请稍后再试')
     } finally {
@@ -82,7 +126,12 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
             props.usdExchangeRate ?? 1,
             props.selectedGroup
           )
-          const probe = results[name]
+          const monitor = props.probe?.[name]
+          const remote = props.records?.[name]
+          const probe = pickLatestProbe(
+            results[name],
+            pickLatestProbe(remote, monitor ? { ...monitor, by: monitor.by || '巡检' } : undefined)
+          )
           const spd = props.speed?.[name]
           const isFree = row.pm.model_ratio === 0 && row.pm.model_price === 0
           const tokenCostSummary = getTokenCostSummary(
@@ -130,11 +179,21 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
                     {spd?.tps ? <span>{spd.tps >= 100 ? Math.round(spd.tps) : Number(spd.tps).toFixed(1)} tok/s</span> : null}
                     {spd?.tps && cache ? <span className='xjv-dot' /> : null}
                     {cache ? <span className='cg'>缓存 {cache.pct}%</span> : null}
-                    {!spd?.tps && !cache ? <span>暂无实测</span> : null}
+                    {(spd?.tps || cache) && probe?.ts ? <span className='xjv-dot' /> : null}
+                    {probe?.ts ? (
+                      <span
+                        className='xjv-probe-meta'
+                        title={`${probe.by || '巡检'} 检测于 ${new Date(probe.ts * 1000).toLocaleString('zh-CN')}`}
+                      >
+                        {probe.by || '巡检'} · {formatAgo(probe.ts)}检测
+                      </span>
+                    ) : !spd?.tps && !cache ? (
+                      <span>暂无实测</span>
+                    ) : null}
                   </span>
                   {tokenCost && !isFree ? (
                     <span className='xjv-line-extra'>
-                      1亿典型 {formatCny(typical100M ?? tokenCost.mixed50_100M)}
+                      {groupLabel(tokenCost.group)} · 1亿典型 {formatCny(typical100M ?? tokenCost.mixed50_100M)}
                       {discountPct ? ` · 约官方 ${discountPct}` : ''}
                     </span>
                   ) : null}
@@ -156,7 +215,11 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
                   type='button'
                   onClick={(e) => void runProbe(name, e)}
                   className={cn('xjv-probe-btn', probe?.ok === true && 'is-ok', probe?.ok === false && 'is-bad')}
-                  title={groupPriceTitle || '检测这条线路'}
+                  title={
+                    probe?.ts
+                      ? `${probe.by || '巡检'} 检测于 ${new Date(probe.ts * 1000).toLocaleString('zh-CN')} · ${probe.ok ? '可用' : '不通'}${probe.error ? `：${probe.error}` : ''}`
+                      : groupPriceTitle || '点击检测这条线路'
+                  }
                 >
                   {probing === name ? '检测中' : probe?.ok === true ? '可用' : probe?.ok === false ? '不通' : '检测'}
                 </button>

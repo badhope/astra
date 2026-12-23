@@ -30,10 +30,24 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { getUserModels } from '@/lib/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
-const APP_CONFIGS = {
+type AppType = 'claude' | 'codex' | 'gemini' | 'workbuddy' | 'zcode'
+
+type AppConfig = {
+  label: string
+  defaultName: string
+  hint: string
+  endpointMode: 'root' | 'v1' | 'chat'
+  apiFormat: 'anthropic' | 'openai_responses' | 'gemini_native' | 'openai_chat'
+  modelFields: Array<{ key: string; labelKey: string; required: boolean }>
+}
+
+const APP_CONFIGS: Record<AppType, AppConfig> = {
   claude: {
-    label: 'Claude',
-    defaultName: 'My Claude',
+    label: 'Claude Code',
+    defaultName: '星际 · Claude',
+    hint: 'Anthropic Messages 协议，地址不带 /v1；Sonnet / Opus / Haiku 别名按需填写完整模型名',
+    endpointMode: 'root',
+    apiFormat: 'anthropic',
     modelFields: [
       { key: 'model', labelKey: 'Primary Model', required: true },
       { key: 'haikuModel', labelKey: 'Haiku Model', required: false },
@@ -43,17 +57,37 @@ const APP_CONFIGS = {
   },
   codex: {
     label: 'Codex',
-    defaultName: 'My Codex',
+    defaultName: '星际 · Codex',
+    hint: 'OpenAI Responses 协议，地址带 /v1；请选择支持 Responses 的模型（如 gpt-6.3-astra-A6）',
+    endpointMode: 'v1',
+    apiFormat: 'openai_responses',
     modelFields: [{ key: 'model', labelKey: 'Primary Model', required: true }],
   },
   gemini: {
-    label: 'Gemini',
-    defaultName: 'My Gemini',
+    label: 'Gemini CLI',
+    defaultName: '星际 · Gemini',
+    hint: 'Gemini 原生协议，地址不带 /v1',
+    endpointMode: 'root',
+    apiFormat: 'gemini_native',
     modelFields: [{ key: 'model', labelKey: 'Primary Model', required: true }],
   },
-} as const
-
-type AppType = keyof typeof APP_CONFIGS
+  workbuddy: {
+    label: 'WorkBuddy',
+    defaultName: '星际 · WorkBuddy',
+    hint: 'OpenAI Chat 协议，导入时会自动填完整 /v1/chat/completions；需要 CC Switch 4.0.38 及以上',
+    endpointMode: 'chat',
+    apiFormat: 'openai_chat',
+    modelFields: [{ key: 'model', labelKey: 'Primary Model', required: true }],
+  },
+  zcode: {
+    label: 'ZCode',
+    defaultName: '星际 · ZCode',
+    hint: 'OpenAI Chat 协议，地址带 /v1；需要 CC Switch 4.0.44 及以上',
+    endpointMode: 'v1',
+    apiFormat: 'openai_chat',
+    modelFields: [{ key: 'model', labelKey: 'Primary Model', required: true }],
+  },
+}
 
 function getServerAddress(): string {
   try {
@@ -74,13 +108,20 @@ function buildCCSwitchURL(
   models: Record<string, string>,
   apiKey: string
 ): string {
-  const serverAddress = getServerAddress()
-  const endpoint = app === 'codex' ? `${serverAddress}/v1` : serverAddress
+  const serverAddress = getServerAddress().replace(/\/+$/, '')
+  const config = APP_CONFIGS[app as AppType]
+  const endpoint =
+    config.endpointMode === 'chat'
+      ? `${serverAddress}/v1/chat/completions`
+      : config.endpointMode === 'v1'
+        ? `${serverAddress}/v1`
+        : serverAddress
   const params = new URLSearchParams()
   params.set('resource', 'provider')
   params.set('app', app)
   params.set('name', name)
   params.set('endpoint', endpoint)
+  params.set('apiFormat', config.apiFormat)
   params.set('apiKey', apiKey)
   for (const [k, v] of Object.entries(models)) {
     if (v) params.set(k, v)
@@ -143,7 +184,8 @@ export function CCSwitchDialog(props: Props) {
       ? props.tokenKey
       : `sk-${props.tokenKey}`
     const url = buildCCSwitchURL(app, name, models, key)
-    window.open(url, '_blank')
+    // 直接在当前窗口唤起 ccswitch://，不要用 window.open：部分浏览器会拦截弹窗。
+    window.location.href = url
     props.onOpenChange(false)
   }
 
@@ -170,7 +212,7 @@ export function CCSwitchDialog(props: Props) {
           <RadioGroup
             value={app}
             onValueChange={handleAppChange}
-            className='flex gap-4'
+            className='flex flex-wrap gap-x-4 gap-y-2'
           >
             {(
               Object.entries(APP_CONFIGS) as [
@@ -216,6 +258,18 @@ export function CCSwitchDialog(props: Props) {
             />
           </div>
         ))}
+
+        <p className='rounded-xl border border-border/70 bg-muted/30 px-3 py-2 text-[11.5px] leading-5 text-muted-foreground'>
+          {currentConfig.hint}。
+          <a
+            href='/apps'
+            target='_blank'
+            rel='noopener noreferrer'
+            className='ml-1 font-medium text-foreground underline underline-offset-2'
+          >
+            查看外部应用完整教程
+          </a>
+        </p>
       </div>
     </Dialog>
   )

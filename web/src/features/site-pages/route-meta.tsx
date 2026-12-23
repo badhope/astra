@@ -15,12 +15,16 @@ const MAP: Record<string, { title: string; desc: string }> = {
     desc: '全部模型的价格、分组与官方价对照：免费模型含每日免费额度，付费模型按实际用量从余额扣费。',
   },
   '/developer': {
-    title: '接入中心 · Base URL、密钥、代码示例与用量 | 星际',
-    desc: '星际 API 接入中心：Base URL、全局密钥、模型清单、cURL / Python / OpenAI SDK 示例、余额、用量日志与访问令牌一页管理。',
+    title: 'API 接入 · Base URL、API 密钥、代码示例与用量 | 星际',
+    desc: '星际 API 接入：Base URL、全模型 API 密钥（模型调用）、模型清单、cURL / Python / OpenAI SDK 示例、余额与用量日志。',
   },
   '/about': {
     title: '关于星际 · 分组与计费说明 | 星际',
     desc: '星际做的事：把各家 AI 模型收进一个密钥、统一计费、按分组路由；价格透明，按量扣费。',
+  },
+  '/apps': {
+    title: '客户端与接入工具 · 50+ 国内外客户端/IDE/API 工具 | 星际',
+    desc: '把 WorkBuddy、ZCode、Codex、Claude Code、Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 50+ 国内外工具接到星际：支持搜索筛选、协议、Base URL 与模型名说明。',
   },
   '/docs': {
     title: 'API 文档 · OpenAI 兼容接口接入 | 星际',

@@ -20,26 +20,64 @@ import { ChannelChainTab } from './channel-chain-tab'
 import { FinanceTab, RiskTab } from './finance-tabs'
 import { GongyiAccountsTab } from './gongyi-accounts-tab'
 import { TicketsTab } from './tickets-tab'
+import { UsersTab } from './users-tab'
 
 type AdminTab = 'overview' | 'finance' | 'gongyi' | 'risk' | 'channels' | 'chain' | 'users' | 'tickets' | 'cards' | 'models' | 'pricing' | 'agent' | 'agentops' | 'logs' | 'settings'
 
-const TABS: Array<{ id: AdminTab; label: string; hint: string; rootOnly?: boolean }> = [
-  { id: 'overview', label: '总览', hint: '经营与用量' },
-  { id: 'finance', label: '财务与护栏', hint: '利润 · 余额 · 调价', rootOnly: true },
-  { id: 'gongyi', label: '公益站账号', hint: '邮箱 · 余额 · 签到', rootOnly: true },
-  { id: 'risk', label: '风控', hint: '登录注册 · 封禁', rootOnly: true },
-  { id: 'channels', label: '渠道', hint: '上游状态' },
-  { id: 'chain', label: '渠道链路', hint: '余额 · 模型 · 映射' },
-  { id: 'users', label: '用户', hint: '余额与状态' },
-  { id: 'tickets', label: '工单', hint: '客服与反馈' },
-  { id: 'cards', label: '卡密', hint: '生成与核销' },
-  { id: 'models', label: '模型', hint: '在售清单' },
-  { id: 'pricing', label: '价格与倍率', hint: '改价 · 预览 · 回滚', rootOnly: true },
-  { id: 'agent', label: 'Agent 集成', hint: 'MCP · 授权 · 通知', rootOnly: true },
-  { id: 'agentops', label: 'Agent 调度', hint: 'Worker · 队列 · 告警' },
-  { id: 'logs', label: '日志', hint: '调用与审计' },
-  { id: 'settings', label: '设置', hint: '站点基础', rootOnly: true },
+type AdminTabDef = { id: AdminTab; label: string; hint: string; rootOnly?: boolean }
+
+const TAB_GROUPS: Array<{ id: string; label: string; desc: string; tabs: AdminTabDef[] }> = [
+  {
+    id: 'overview',
+    label: '总览',
+    desc: '先看全局使用情况',
+    tabs: [{ id: 'overview', label: '使用总览', hint: '使用总量 · 用户行为 · 趋势' }],
+  },
+  {
+    id: 'users',
+    label: '用户与运营',
+    desc: '找人、查行为、处理反馈',
+    tabs: [
+      { id: 'users', label: '用户管理', hint: '账号 · 余额 · 资源配额' },
+      { id: 'logs', label: '调用与审计', hint: '请求记录 · 操作留痕' },
+      { id: 'tickets', label: '工单', hint: '客服与反馈' },
+      { id: 'cards', label: '卡密', hint: '生成与核销' },
+    ],
+  },
+  {
+    id: 'models',
+    label: '模型与渠道',
+    desc: '供给、路由与定价',
+    tabs: [
+      { id: 'models', label: '模型', hint: '在售清单' },
+      { id: 'channels', label: '渠道', hint: '上游状态' },
+      { id: 'chain', label: '渠道链路', hint: '余额 · 模型 · 映射' },
+      { id: 'pricing', label: '价格与倍率', hint: '改价 · 预览 · 回滚', rootOnly: true },
+    ],
+  },
+  {
+    id: 'finance',
+    label: '财务与风控',
+    desc: '仅超级管理员可见',
+    tabs: [
+      { id: 'finance', label: '财务与护栏', hint: '利润 · 余额 · 调价', rootOnly: true },
+      { id: 'risk', label: '风控', hint: '登录注册 · 封禁', rootOnly: true },
+      { id: 'gongyi', label: '公益站账号', hint: '邮箱 · 余额 · 签到', rootOnly: true },
+    ],
+  },
+  {
+    id: 'system',
+    label: '系统与 Agent',
+    desc: '自动化与站点配置',
+    tabs: [
+      { id: 'agentops', label: 'Agent 调度', hint: 'Worker · 队列 · 告警' },
+      { id: 'agent', label: 'Agent 集成', hint: 'MCP · 授权 · 通知', rootOnly: true },
+      { id: 'settings', label: '站点设置', hint: '站点基础', rootOnly: true },
+    ],
+  },
 ]
+
+const TABS: AdminTabDef[] = TAB_GROUPS.flatMap((g) => g.tabs)
 
 function fmtTime(sec?: number) {
   if (!sec) return '—'
@@ -134,11 +172,12 @@ const EMPTY_CHANNEL_FORM: ChannelForm = {
 // ---------------------------------------------------------------------------
 // Overview
 // ---------------------------------------------------------------------------
-function OverviewTab() {
+function OverviewTab({ onOpenTab }: { onOpenTab?: (tab: AdminTab) => void }) {
   const [days, setDays] = useState(7)
   const [data, setData] = useState<any>(null)
   const [channels, setChannels] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [behaviorQuery, setBehaviorQuery] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -175,28 +214,55 @@ function OverviewTab() {
     Number(data?.topup_users) > 0
       ? Math.round((Number(data?.retained_users) / Number(data?.topup_users)) * 100)
       : 0
+  const users: any[] = Array.isArray(data?.users) ? data.users : []
+  const models: any[] = Array.isArray(data?.models) ? data.models : []
+  const matrix: any[] = Array.isArray(data?.matrix) ? data.matrix : []
+  const totalRequests = Math.max(1, Number(data?.requests) || 0)
+  const filteredMatrix = useMemo(() => {
+    const q = behaviorQuery.trim().toLowerCase()
+    if (!q) return matrix
+    return matrix.filter(
+      (m) =>
+        String(m.username || '').toLowerCase().includes(q) ||
+        String(m.model || '').toLowerCase().includes(q)
+    )
+  }, [matrix, behaviorQuery])
 
   return (
     <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <div className='text-muted-foreground text-sm'>
-          经营数据默认剔除管理员与内部自测账号；金额按站内额度换算。
+      <div className='flex flex-wrap items-start justify-between gap-3 rounded-xl border bg-muted/30 p-3.5'>
+        <div>
+          <div className='text-base font-semibold'>使用总览</div>
+          <div className='text-muted-foreground mt-1 text-xs leading-relaxed'>
+            这里看用户使用总量、调用行为和趋势；统计默认剔除管理员与内部自测账号，金额按站内额度换算。
+          </div>
+          <div className='text-muted-foreground mt-1 text-[11px]'>
+            重点看：用户消费排行（用了多少、最近是否活跃）→ 用户 × 模型行为（谁在用什么模型）→ 每日趋势（增长还是回落）。
+          </div>
         </div>
-        <div className='flex gap-1 rounded-lg border p-1'>
-          {[7, 30, 90].map((d) => (
-            <button
-              key={d}
-              type='button'
-              onClick={() => setDays(d)}
-              className={`rounded-md px-3 py-1 text-xs font-medium ${
-                days === d
-                  ? 'bg-foreground text-background'
-                  : 'text-muted-foreground hover:bg-muted'
-              }`}
-            >
-              近 {d} 天
-            </button>
-          ))}
+        <div className='flex flex-wrap items-center gap-2'>
+          <Button type='button' variant='outline' size='sm' onClick={() => onOpenTab?.('users')}>
+            打开用户管理
+          </Button>
+          <Button type='button' variant='outline' size='sm' onClick={() => onOpenTab?.('logs')}>
+            查看调用记录
+          </Button>
+          <div className='flex gap-1 rounded-lg border bg-background p-1'>
+            {[7, 30, 90].map((d) => (
+              <button
+                key={d}
+                type='button'
+                onClick={() => setDays(d)}
+                className={`rounded-md px-3 py-1 text-xs font-medium ${
+                  days === d
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-muted'
+                }`}
+              >
+                近 {d} 天
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -225,6 +291,33 @@ function OverviewTab() {
               value={formatQuota(Number(data?.topup_quota ?? 0))}
               sub={`${data?.topup_users ?? 0} 人 · ${data?.topup_count ?? 0} 笔兑换`}
             />
+          </div>
+
+          <div className='grid grid-cols-2 gap-2 rounded-xl border bg-muted/20 p-3 text-xs sm:grid-cols-3 lg:grid-cols-6'>
+            <div>
+              <div className='text-muted-foreground'>活跃用户（近 {days} 天）</div>
+              <div className='mt-0.5 font-mono text-base font-semibold'>{data?.active_users ?? 0}</div>
+            </div>
+            <div>
+              <div className='text-muted-foreground'>累计调用（近 {days} 天）</div>
+              <div className='mt-0.5 font-mono text-base font-semibold'>{Number(data?.requests ?? 0).toLocaleString()}</div>
+            </div>
+            <div>
+              <div className='text-muted-foreground'>累计消耗（近 {days} 天）</div>
+              <div className='mt-0.5 font-mono text-base font-semibold'>{formatQuota(Number(data?.quota ?? 0))}</div>
+            </div>
+            <div>
+              <div className='text-muted-foreground'>充值人数</div>
+              <div className='mt-0.5 font-mono text-base font-semibold'>{data?.topup_users ?? 0}</div>
+            </div>
+            <div>
+              <div className='text-muted-foreground'>充值金额</div>
+              <div className='mt-0.5 font-mono text-base font-semibold'>{formatQuota(Number(data?.topup_quota ?? 0))}</div>
+            </div>
+            <div>
+              <div className='text-muted-foreground'>充值后留存</div>
+              <div className='mt-0.5 font-mono text-base font-semibold'>{convRate}%</div>
+            </div>
           </div>
 
           <div className='grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]'>
@@ -386,6 +479,78 @@ function OverviewTab() {
               </div>
             </Card>
           </div>
+          <Card className='gap-0 overflow-hidden py-0'>
+            <div className='flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3'>
+              <div>
+                <div className='text-sm font-semibold'>用户 × 模型使用行为</div>
+                <div className='text-muted-foreground mt-0.5 text-xs'>
+                  看清每个用户在调用哪些模型、用了多少次、消耗多少；支持按用户名或模型名筛选。
+                </div>
+              </div>
+              <Input
+                value={behaviorQuery}
+                onChange={(e) => setBehaviorQuery(e.target.value)}
+                placeholder='筛选用户或模型…'
+                className='h-8 w-full text-xs sm:w-56'
+              />
+            </div>
+            <div className='max-h-[420px] overflow-auto'>
+              <table className='w-full text-sm'>
+                <thead className='text-muted-foreground bg-muted/30 sticky top-0 text-left text-xs'>
+                  <tr>
+                    <th className='px-4 py-2 font-medium'>用户</th>
+                    <th className='px-3 py-2 font-medium'>模型</th>
+                    <th className='px-3 py-2 text-right font-medium'>调用次数</th>
+                    <th className='px-3 py-2 text-right font-medium'>消耗</th>
+                    <th className='px-4 py-2 font-medium'>调用占比</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredMatrix.slice(0, 80).map((m: any, i: number) => {
+                    const share = Math.min(100, (Number(m.requests || 0) / totalRequests) * 100)
+                    return (
+                      <tr key={`${m.user_id}-${m.model}-${i}`} className='border-t'>
+                        <td className='max-w-[160px] truncate px-4 py-2 text-xs font-medium' title={m.username || `#${m.user_id}`}>
+                          {m.username || `#${m.user_id}`}
+                        </td>
+                        <td className='max-w-[260px] truncate px-3 py-2 font-mono text-xs' title={m.model}>
+                          {m.model || '—'}
+                        </td>
+                        <td className='px-3 py-2 text-right font-mono text-xs tabular-nums'>
+                          {Number(m.requests || 0).toLocaleString()}
+                        </td>
+                        <td className='px-3 py-2 text-right font-mono text-xs tabular-nums'>
+                          {formatQuota(Number(m.quota) || 0)}
+                        </td>
+                        <td className='px-4 py-2'>
+                          <div className='flex items-center gap-2'>
+                            <div className='bg-muted h-1.5 w-20 overflow-hidden rounded-full sm:w-28'>
+                              <div className='bg-primary h-full rounded-full' style={{ width: `${Math.max(2, share)}%` }} />
+                            </div>
+                            <span className='text-muted-foreground w-10 text-right font-mono text-[11px] tabular-nums'>
+                              {share.toFixed(1)}%
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                  {filteredMatrix.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className='text-muted-foreground py-10 text-center text-sm'>
+                        {matrix.length === 0 ? '这段时间还没有用户调用行为数据' : '没有匹配的用户或模型'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {filteredMatrix.length > 80 && (
+              <div className='text-muted-foreground border-t px-4 py-2 text-[11px]'>
+                仅展示前 80 条，共 {filteredMatrix.length} 条；可按用户名/模型筛选，或到「调用与审计」查看完整请求记录。
+              </div>
+            )}
+          </Card>
         </>
       )}
     </div>
@@ -792,346 +957,6 @@ function ChannelsTab() {
               </Button>
               <Button size='sm' disabled={savingChannel} onClick={saveChannel}>
                 {savingChannel ? '保存中…' : '保存渠道'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Users
-// ---------------------------------------------------------------------------
-function UsersTab() {
-  const [items, setItems] = useState<any[]>([])
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [keyword, setKeyword] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [busyId, setBusyId] = useState<number | null>(null)
-  const [quotaTarget, setQuotaTarget] = useState<any | null>(null)
-  const [quotaMode, setQuotaMode] = useState<'add' | 'subtract' | 'override'>('add')
-  const [quotaAmount, setQuotaAmount] = useState('')
-  const [savingQuota, setSavingQuota] = useState(false)
-  const pageSize = 30
-
-  const load = useCallback(
-    async (p = page, kw = keyword) => {
-      setLoading(true)
-      try {
-        const res = await api.get('/api/user/search', {
-          params: { keyword: kw.trim(), p, page_size: pageSize },
-        })
-        const data = unwrap(res)
-        setItems(Array.isArray(data?.items) ? data.items : [])
-        setTotal(Number(data?.total) || 0)
-      } catch (e) {
-        toast.error('加载用户失败：' + errMsg(e))
-      } finally {
-        setLoading(false)
-      }
-    },
-    [page, keyword]
-  )
-
-  useEffect(() => {
-    load(page, keyword)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page])
-
-  const search = () => {
-    setPage(1)
-    load(1, keyword)
-  }
-
-  const toggleUser = async (u: any) => {
-    const disabling = Number(u.status) === 1
-    if (
-      !window.confirm(
-        `${disabling ? '禁用' : '启用'}用户「${u.username}」？${disabling ? '禁用后该用户无法登录和调用。' : ''}`
-      )
-    )
-      return
-    setBusyId(u.id)
-    try {
-      const res = await api.post('/api/user/manage', {
-        id: u.id,
-        action: disabling ? 'disable' : 'enable',
-      })
-      const body = bodyOf(res)
-      if (body?.success === false) throw new Error(body.message || '操作失败')
-      toast.success(disabling ? '已禁用' : '已启用')
-      await load(page, keyword)
-    } catch (e) {
-      toast.error(errMsg(e))
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  const submitQuota = async () => {
-    if (!quotaTarget) return
-    const amount = Number(quotaAmount)
-    if (!Number.isFinite(amount) || amount < 0 || (quotaMode !== 'override' && amount <= 0) || (quotaMode === 'override' && amount < 0)) {
-      toast.error('请输入正确的金额')
-      return
-    }
-    const value = parseQuotaFromDollars(amount)
-    if (quotaMode !== 'override' && value <= 0) {
-      toast.error('金额太小，换算后额度为 0')
-      return
-    }
-    setSavingQuota(true)
-    try {
-      const res = await api.post('/api/user/manage', {
-        id: quotaTarget.id,
-        action: 'add_quota',
-        mode: quotaMode,
-        value: Math.abs(value),
-      })
-      const body = bodyOf(res)
-      if (body?.success === false) throw new Error(body.message || '调整失败')
-      toast.success(
-        `已${quotaMode === 'add' ? '增加' : quotaMode === 'subtract' ? '扣除' : '设置'} ${quotaTarget.username} 的额度`
-      )
-      setQuotaTarget(null)
-      setQuotaAmount('')
-      setQuotaMode('add')
-      await load(page, keyword)
-    } catch (e) {
-      toast.error(errMsg(e))
-    } finally {
-      setSavingQuota(false)
-    }
-  }
-
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const previewQuota =
-    quotaMode === 'override'
-      ? parseQuotaFromDollars(Number(quotaAmount) || 0)
-      : parseQuotaFromDollars(Number(quotaAmount) || 0)
-
-  return (
-    <div className='space-y-3'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <div className='flex w-full gap-2 sm:max-w-md'>
-          <Input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && search()}
-            placeholder='搜索用户名 / 邮箱 / ID…'
-            className='h-9'
-          />
-          <Button size='sm' className='h-9' onClick={search}>
-            搜索
-          </Button>
-        </div>
-        <div className='flex items-center gap-2'>
-          <Button variant='outline' size='sm' onClick={() => load(page, keyword)} disabled={loading}>
-            刷新
-          </Button>
-
-        </div>
-      </div>
-
-      <Card className='gap-0 overflow-hidden py-0'>
-        <div className='overflow-auto'>
-          <table className='w-full text-sm'>
-            <thead className='text-muted-foreground bg-muted/30 text-left text-xs'>
-              <tr>
-                <th className='px-3 py-2.5 font-medium'>用户</th>
-                <th className='px-3 py-2.5 font-medium'>分组</th>
-                <th className='px-3 py-2.5 text-right font-medium'>余额</th>
-                <th className='px-3 py-2.5 text-right font-medium'>累计消费</th>
-                <th className='px-3 py-2.5 text-right font-medium'>请求数</th>
-                <th className='px-3 py-2.5 font-medium'>状态</th>
-                <th className='px-3 py-2.5 text-right font-medium'>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && (
-                <tr>
-                  <td colSpan={7} className='text-muted-foreground py-10 text-center text-sm'>
-                    加载中…
-                  </td>
-                </tr>
-              )}
-              {!loading &&
-                items.map((u) => {
-                  const enabled = Number(u.status) === 1
-                  const roleLabel =
-                    Number(u.role) >= 100
-                      ? '超级管理员'
-                      : Number(u.role) >= 10
-                        ? '管理员'
-                        : ''
-                  return (
-                    <tr key={u.id} className='border-t align-top'>
-                      <td className='px-3 py-2.5'>
-                        <div className='flex flex-wrap items-center gap-1.5'>
-                          <span className='text-xs font-medium'>{u.username}</span>
-                          {roleLabel ? (
-                            <span className='bg-primary/10 text-primary rounded px-1.5 py-0.5 text-[10px]'>
-                              {roleLabel}
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className='text-muted-foreground mt-0.5 text-[11px]'>
-                          #{u.id} · {u.email || u.display_name || '未填邮箱'}
-                        </div>
-                      </td>
-                      <td className='text-muted-foreground px-3 py-2.5 text-xs'>
-                        {u.group || '—'}
-                      </td>
-                      <td className='px-3 py-2.5 text-right font-mono text-xs'>
-                        {formatQuota(Number(u.quota) || 0)}
-                      </td>
-                      <td className='px-3 py-2.5 text-right font-mono text-xs'>
-                        {formatQuota(Number(u.used_quota) || 0)}
-                      </td>
-                      <td className='px-3 py-2.5 text-right font-mono text-xs'>
-                        {Number(u.request_count || 0).toLocaleString()}
-                      </td>
-                      <td className='px-3 py-2.5'>
-                        <StatusPill ok={enabled} okText='正常' badText='禁用' />
-                      </td>
-                      <td className='px-3 py-2.5'>
-                        <div className='flex flex-wrap justify-end gap-1.5'>
-                          <Button
-                            variant='outline'
-                            size='sm'
-                            className='h-7 px-2 text-xs'
-                            onClick={() => {
-                              setQuotaTarget(u)
-                              setQuotaMode('add')
-                              setQuotaAmount('')
-                            }}
-                          >
-                            调额
-                          </Button>
-                          {Number(u.role) < ROLE.ADMIN ? (
-                            <Button
-                              variant='outline'
-                              size='sm'
-                              className='h-7 px-2 text-xs'
-                              disabled={busyId === u.id}
-                              onClick={() => toggleUser(u)}
-                            >
-                              {enabled ? '禁用' : '启用'}
-                            </Button>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              {!loading && items.length === 0 && (
-                <tr>
-                  <td colSpan={7} className='text-muted-foreground py-10 text-center text-sm'>
-                    没有匹配的用户
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      <div className='flex items-center justify-between text-xs'>
-        <span className='text-muted-foreground'>
-          共 {total} 个用户 · 第 {page}/{totalPages} 页
-        </span>
-        <div className='flex gap-2'>
-          <Button
-            variant='outline'
-            size='sm'
-            className='h-8'
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            上一页
-          </Button>
-          <Button
-            variant='outline'
-            size='sm'
-            className='h-8'
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-          >
-            下一页
-          </Button>
-        </div>
-      </div>
-
-      {quotaTarget && (
-        <div
-          className='fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4'
-          onClick={() => !savingQuota && setQuotaTarget(null)}
-        >
-          <div
-            className='bg-background w-full max-w-md rounded-xl border p-5 shadow-lg'
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className='text-base font-semibold'>
-              调整额度 · {quotaTarget.username}
-            </div>
-            <div className='text-muted-foreground mt-1 text-xs'>
-              当前余额 {formatQuota(Number(quotaTarget.quota) || 0)}；金额按站内额度换算。
-            </div>
-            <div className='mt-4 space-y-3'>
-              <div className='grid grid-cols-3 gap-2'>
-                {(
-                  [
-                    ['add', '增加'],
-                    ['subtract', '扣除'],
-                    ['override', '设为'],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type='button'
-                    onClick={() => setQuotaMode(mode)}
-                    className={`rounded-md border px-3 py-2 text-sm ${
-                      quotaMode === mode
-                        ? 'bg-foreground text-background border-foreground'
-                        : 'hover:bg-muted'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div>
-                <label className='text-muted-foreground mb-1.5 block text-xs'>
-                  {quotaMode === 'override' ? '设为余额（元）' : '调整金额（元）'}
-                </label>
-                <Input
-                  type='number'
-                  min={0}
-                  step='0.01'
-                  value={quotaAmount}
-                  onChange={(e) => setQuotaAmount(e.target.value)}
-                  placeholder='例如 20'
-                  className='h-9'
-                />
-                <div className='text-muted-foreground mt-1 text-xs'>
-                  换算后约 {formatQuota(previewQuota)} 额度
-                </div>
-              </div>
-            </div>
-            <div className='mt-5 flex justify-end gap-2'>
-              <Button
-                variant='outline'
-                size='sm'
-                disabled={savingQuota}
-                onClick={() => setQuotaTarget(null)}
-              >
-                取消
-              </Button>
-              <Button size='sm' disabled={savingQuota} onClick={submitQuota}>
-                {savingQuota ? '保存中…' : '确认调整'}
               </Button>
             </div>
           </div>
@@ -2927,7 +2752,7 @@ export function AdminConsole() {
         <SectionPageLayout.Title>管理后台</SectionPageLayout.Title>
         <SectionPageLayout.Content>
           <div className='text-muted-foreground py-20 text-center text-sm'>
-            当前账号没有管理后台权限。
+            当前账号没有管理后台权限。管理后台仅对管理员和超级管理员开放。
           </div>
         </SectionPageLayout.Content>
       </SectionPageLayout>
@@ -2935,59 +2760,116 @@ export function AdminConsole() {
   }
 
   const isRoot = Number(user.role) >= ROLE.SUPER_ADMIN
+  const roleLabel = isRoot ? '超级管理员' : '管理员'
   const visibleTabs = TABS.filter((t) => !t.rootOnly || isRoot)
+  const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : 'overview'
+  const visibleGroups = TAB_GROUPS.map((g) => ({
+    ...g,
+    tabs: g.tabs.filter((t) => !t.rootOnly || isRoot),
+  })).filter((g) => g.tabs.length > 0)
 
   return (
     <SectionPageLayout>
       <SectionPageLayout.Title>管理后台</SectionPageLayout.Title>
       <SectionPageLayout.Content>
         <div className='mx-auto flex w-full max-w-[1400px] flex-col gap-4'>
-          <div className='flex flex-wrap items-center justify-between gap-3'>
+          <div className='flex flex-wrap items-start justify-between gap-3'>
             <div>
               <div className='text-lg font-semibold'>星际运营台</div>
               <div className='text-muted-foreground mt-0.5 text-xs'>
-                日常运营只看这一页：经营、财务、风控、渠道、用户、卡密、模型、Agent 集成与调度、日志与设置。
+                日常运营入口已按用途归类：先看使用总览，再进用户与运营、模型与渠道、财务与风控、系统与 Agent。
               </div>
+            </div>
+            <div className='flex flex-wrap items-center gap-2'>
+              <span className='rounded-full border px-2.5 py-1 text-[11px] font-medium'>
+                当前身份：{roleLabel}
+              </span>
+              <Button type='button' variant='outline' size='sm' onClick={() => changeTab('overview')}>
+                使用总览
+              </Button>
+              <Button type='button' variant='outline' size='sm' onClick={() => changeTab('users')}>
+                用户管理
+              </Button>
             </div>
           </div>
 
-          <div className='flex flex-wrap gap-1.5 rounded-xl border p-1.5'>
-            {visibleTabs.map((t) => (
-              <button
-                key={t.id}
-                type='button'
-                onClick={() => changeTab(t.id)}
-                className={`flex min-w-[96px] flex-1 flex-col items-start rounded-lg px-3 py-2 text-left transition-colors sm:flex-none ${
-                  tab === t.id
-                    ? 'bg-foreground text-background'
-                    : 'hover:bg-muted text-muted-foreground'
-                }`}
+          <div className='rounded-xl border bg-muted/30 p-3.5 text-xs leading-relaxed'>
+            <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
+              <span className='font-semibold text-foreground'>操作引导</span>
+              <span className='text-muted-foreground'>
+                1. 看总量与使用行为 →「使用总览」
+              </span>
+              <span className='text-muted-foreground'>
+                2. 找人调额/设 Agent 资源/禁用 →「用户管理」
+              </span>
+              <span className='text-muted-foreground'>
+                3. 排查单次请求 →「调用与审计」
+              </span>
+            </div>
+            <div className='mt-1.5 text-muted-foreground'>
+              <span className='font-medium text-foreground'>权限边界：</span>
+              {isRoot
+                ? '你是超级管理员，可使用全部页面，包括财务、风控、公益站账号、价格与倍率、Agent 集成和站点设置。'
+                : '你是管理员，可查看使用总览、用户管理、调用与审计、工单、卡密、模型、渠道、渠道链路和 Agent 调度；财务与风控、公益站账号、价格与倍率、Agent 集成、站点设置仅超级管理员可见和操作。普通用户看不到本入口。'}
+              同级或更高级账号不能互相调额、禁用或改配额。
+            </div>
+          </div>
+
+          <div className='flex flex-col gap-2 rounded-xl border p-2.5'>
+            {visibleGroups.map((group) => (
+              <div
+                key={group.id}
+                className='flex flex-col gap-1.5 border-b pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-start'
               >
-                <span className='text-sm font-medium'>{t.label}</span>
-                <span
-                  className={`text-[10px] ${tab === t.id ? 'opacity-70' : 'opacity-70'}`}
-                >
-                  {t.hint}
-                </span>
-              </button>
+                <div className='flex shrink-0 items-baseline gap-1.5 px-1 pt-1.5 sm:w-32 sm:flex-col sm:gap-0'>
+                  <span className='text-[11px] font-semibold tracking-wider text-foreground'>
+                    {group.label}
+                  </span>
+                  <span className='text-[10px] text-muted-foreground'>{group.desc}</span>
+                </div>
+                <div className='flex flex-wrap gap-1.5'>
+                  {group.tabs.map((t) => (
+                    <button
+                      key={t.id}
+                      type='button'
+                      onClick={() => changeTab(t.id)}
+                      className={`flex min-w-[112px] flex-col items-start rounded-lg px-3 py-2 text-left transition-colors ${
+                        activeTab === t.id
+                          ? 'bg-foreground text-background'
+                          : 'hover:bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      <span className='flex items-center gap-1.5 text-sm font-medium'>
+                        {t.label}
+                        {t.rootOnly ? (
+                          <span className='rounded bg-amber-500/15 px-1 py-0.5 text-[9px] font-normal text-amber-700'>
+                            仅超管
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className='text-[10px] opacity-70'>{t.hint}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
 
-          {tab === 'overview' && <OverviewTab />}
-          {tab === 'finance' && <FinanceTab />}
-          {tab === 'gongyi' && <GongyiAccountsTab />}
-          {tab === 'risk' && <RiskTab />}
-          {tab === 'channels' && <ChannelsTab />}
-          {tab === 'chain' && <ChannelChainTab />}
-          {tab === 'users' && <UsersTab />}
-          {tab === 'tickets' && <TicketsTab />}
-          {tab === 'cards' && <CardsTab />}
-          {tab === 'models' && <ModelsTab />}
-          {tab === 'pricing' && <PricingTab />}
-          {tab === 'agent' && <AgentIntegrationsTab />}
-          {tab === 'agentops' && <AgentOpsTab />}
-          {tab === 'logs' && <LogsTab />}
-          {tab === 'settings' && <SettingsTab canEdit={isRoot} />}
+          {activeTab === 'overview' && <OverviewTab onOpenTab={changeTab} />}
+          {activeTab === 'finance' && isRoot && <FinanceTab />}
+          {activeTab === 'gongyi' && isRoot && <GongyiAccountsTab />}
+          {activeTab === 'risk' && isRoot && <RiskTab />}
+          {activeTab === 'channels' && <ChannelsTab />}
+          {activeTab === 'chain' && <ChannelChainTab />}
+          {activeTab === 'users' && <UsersTab />}
+          {activeTab === 'tickets' && <TicketsTab />}
+          {activeTab === 'cards' && <CardsTab />}
+          {activeTab === 'models' && <ModelsTab />}
+          {activeTab === 'pricing' && isRoot && <PricingTab />}
+          {activeTab === 'agent' && isRoot && <AgentIntegrationsTab />}
+          {activeTab === 'agentops' && <AgentOpsTab />}
+          {activeTab === 'logs' && <LogsTab />}
+          {activeTab === 'settings' && isRoot && <SettingsTab canEdit={isRoot} />}
         </div>
       </SectionPageLayout.Content>
     </SectionPageLayout>

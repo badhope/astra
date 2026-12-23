@@ -426,6 +426,15 @@ func SetApiRouter(router *gin.Engine) {
 				agentAdmin.POST("/notify-channels", controller.XjAgentAdminSaveNotifyChannel)
 				agentAdmin.DELETE("/notify-channels/:id", controller.XjAgentAdminDeleteNotifyChannel)
 				agentAdmin.POST("/notify-channels/test", controller.XjAgentAdminTestNotifyChannel)
+				agentAdmin.GET("/resources", controller.XjAgentAdminGetResources)
+				agentAdmin.PUT("/resources", controller.XjAgentAdminSaveResources)
+			}
+			agentUserAdmin := xjRoute.Group("/admin/agent/user-limits")
+			agentUserAdmin.Use(middleware.AdminAuth())
+			{
+				agentUserAdmin.GET("", controller.XjAgentAdminListUserResources)
+				agentUserAdmin.PUT("/:id", controller.XjAgentAdminSaveUserResources)
+				agentUserAdmin.DELETE("/:id", controller.XjAgentAdminDeleteUserResources)
 			}
 			xjRoute.GET("/agent/mcp/oauth/callback", middleware.CriticalRateLimit(), controller.XjAgentMCPOAuthCallback)
 			xjRoute.GET("/agent/cli/download", controller.XjAgentCLIDownload)
@@ -529,6 +538,7 @@ func SetApiRouter(router *gin.Engine) {
 				xjAgent.POST("/reviews/:id/fix/push", middleware.CriticalRateLimit(), controller.XjAgentReviewFixPush)
 				xjAgent.GET("/queue/stats", controller.XjAgentQueueStats)
 				xjAgent.GET("/queue/workers", controller.XjAgentAdminQueueWorkers)
+				xjAgent.GET("/quota", controller.XjAgentUserQuota)
 				xjAgent.POST("/queue/alerts/evaluate", controller.XjAgentAdminEvaluateQueueAlerts)
 				xjAgent.POST("/tasks/:id/approval", controller.XjAgentApproval)
 				xjAgent.POST("/tasks/:id/answer", controller.XjAgentAnswerQuestion)

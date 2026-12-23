@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { User, Wallet, LogOut, Settings, ShieldCheck } from 'lucide-react'
+import { CircleHelp, Plug, User, Wallet, LogOut, Settings, Shield, ShieldCheck } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -46,6 +46,7 @@ export function ProfileDropdown() {
   const [open, setOpen] = useDialogState()
   const user = useAuthStore((state) => state.auth.user)
   const { displayName, roleLabel } = useUserDisplay(user)
+  const isAdmin = Number(user?.role || 0) >= ROLE.ADMIN
   const isSuperAdmin = user?.role === ROLE.SUPER_ADMIN
   const isWalletVisible = useIsSidebarModuleVisible('/wallet')
   const isSecurityVisible = useIsSidebarModuleVisible('/security')
@@ -108,6 +109,16 @@ export function ProfileDropdown() {
             {t('Profile')}
           </DropdownMenuItem>
 
+          <DropdownMenuItem onClick={() => navigate({ to: '/apps' })}>
+            <Plug className='size-4' />
+            客户端与工具
+          </DropdownMenuItem>
+
+          <DropdownMenuItem onClick={() => navigate({ to: '/help' })}>
+            <CircleHelp className='size-4' />
+            帮助中心
+          </DropdownMenuItem>
+
           {isSecurityVisible && (
             <DropdownMenuItem onClick={() => navigate({ to: '/settings/security' })}>
               <ShieldCheck className='size-4' />
@@ -122,12 +133,19 @@ export function ProfileDropdown() {
             </DropdownMenuItem>
           )}
 
+          {isAdmin && (
+            <DropdownMenuItem onClick={() => navigate({ to: '/admin' })}>
+              <Shield className='size-4' />
+              管理后台
+            </DropdownMenuItem>
+          )}
+
           {isSuperAdmin && (
             <DropdownMenuItem
               onClick={() => navigate({ to: '/admin', search: { tab: 'settings' } as never })}
             >
               <Settings className='size-4' />
-              {t('System Settings')}
+              系统设置
             </DropdownMenuItem>
           )}
 

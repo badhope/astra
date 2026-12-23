@@ -47,7 +47,7 @@ func XjAdminGongyiAccounts(c *gin.Context) {
 
 // XjAdminGongyiAccountsRefresh re-authenticates every station and rebuilds the
 // sanitized snapshot. It is root-only and intentionally synchronous: the UI
-// shows a progress state while the 20 stations are checked in parallel.
+// shows a progress state while all managed stations are checked in parallel.
 func XjAdminGongyiAccountsRefresh(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 45*time.Second)
 	defer cancel()

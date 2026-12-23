@@ -106,6 +106,7 @@ func xjTaskDTO(t *model.XjAgentTask, withSteps bool) gin.H {
 		"model":               t.Model,
 		"group":               t.Group,
 		"project_id":          t.ProjectId,
+		"spec_id":             t.SpecId,
 		"branch":              t.Branch,
 		"base_branch":         t.BaseBranch,
 		"merge_status":        t.MergeStatus,
@@ -347,6 +348,7 @@ func XjAgentCreateTask(c *gin.Context) {
 		GoalMode       bool                `json:"goal_mode"`
 		Goal           string              `json:"goal"`
 		Acceptance     string              `json:"acceptance_criteria"`
+		SpecId         int                 `json:"spec_id"`
 		Attachments    []xjAgentAttachment `json:"attachments"`
 	}
 	if err := xjAgentBindJSONLimited(c, &req); err != nil {
@@ -476,6 +478,48 @@ func XjAgentCreateTask(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "未绑定项目时不能指定分支"})
 		return
 	}
+	var linkedSpec *model.XjAgentSpec
+	if req.SpecId < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Spec 参数无效"})
+		return
+	}
+	if req.SpecId > 0 {
+		if project == nil {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "关联 Spec 前必须先选择项目"})
+			return
+		}
+		sp, serr := model.GetXjAgentSpec(req.SpecId)
+		if serr != nil || sp == nil || sp.ProjectId != project.Id {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Spec 不存在或不属于当前项目"})
+			return
+		}
+		if sp.Status != "approved" {
+			c.JSON(http.StatusConflict, gin.H{"success": false, "message": "Spec 尚未审批通过，请先在项目面板审批后再执行"})
+			return
+		}
+		linkedSpec = sp
+		if strings.TrimSpace(req.Goal) == "" {
+			req.Goal = "实现需求《" + sp.Title + "》"
+			if strings.TrimSpace(sp.Requirements) != "" {
+				req.Goal += "：" + strings.TrimSpace(sp.Requirements)
+			}
+		}
+		if strings.TrimSpace(sp.Acceptance) != "" {
+			if strings.TrimSpace(req.Acceptance) == "" {
+				req.Acceptance = strings.TrimSpace(sp.Acceptance)
+			} else {
+				req.Acceptance = strings.TrimSpace(sp.Acceptance) + "\n" + strings.TrimSpace(req.Acceptance)
+			}
+		}
+		goalMode = true
+		req.GoalMode = true
+		if utf8.RuneCountInString(req.Goal) > 4000 {
+			req.Goal = string([]rune(req.Goal)[:3999]) + "…"
+		}
+		if utf8.RuneCountInString(req.Acceptance) > 4000 {
+			req.Acceptance = string([]rune(req.Acceptance)[:3999]) + "…"
+		}
+	}
 	title := strings.TrimSpace(req.Title)
 	if title == "" {
 		title = req.Prompt
@@ -504,6 +548,7 @@ func XjAgentCreateTask(c *gin.Context) {
 		Group:              req.Group,
 		RouteJson:          xjAgentRouteJSON(route),
 		ProjectId:          req.ProjectId,
+		SpecId:             req.SpecId,
 		PermissionMode:     permissionMode,
 		Status:             "queued",
 		StepsJson:          "[]",
@@ -562,6 +607,9 @@ func XjAgentCreateTask(c *gin.Context) {
 		}
 		c.JSON(http.StatusConflict, gin.H{"success": false, "message": fmt.Sprintf("最多同时保留 %d 个 Agent 任务在排队或运行，请等其中一个结束或先停止一个", activeLimit)})
 		return
+	}
+	if linkedSpec != nil {
+		model.IncrementXjAgentSpecTaskCount(linkedSpec.Id)
 	}
 	if project != nil {
 		_ = model.UpdateXjAgentProjectById(project.Id, map[string]any{"last_task_at": now, "updated_at": now})

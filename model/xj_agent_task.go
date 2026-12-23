@@ -49,6 +49,7 @@ type XjAgentTask struct {
 	ResumeCount         int    `gorm:"default:0" json:"resume_count"`
 	TokenId             int    `gorm:"default:0" json:"-"`
 	ProjectId           int    `gorm:"index;default:0" json:"project_id"`       // 关联持久化项目工作区；0 表示一次性任务工作区
+	SpecId              int    `gorm:"index;default:0" json:"spec_id"`         // 关联需求 Spec；0 表示未关联
 	Branch              string `gorm:"size:120;index;default:''" json:"branch"` // 任务实际使用的分支；空表示历史任务按项目默认分支归属
 	BaseBranch          string `gorm:"size:120;default:''" json:"base_branch"`
 	Worktree            string `gorm:"size:120;default:''" json:"-"`           // branch 任务的独立工作树目录名（位于 .worktrees/<项目工作区>/ 下）

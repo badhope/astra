@@ -44,6 +44,8 @@
 - [ ] VSCode 插件、飞书/企微/钉钉 Inbound Bot Channel、GitHub App
 - [ ] Skills / MCP / 工作流市场与连接器目录
 - [ ] 需求/Spec → 任务 → 验收 → PR 全链路
+  - [x] 项目需求 Spec：`xj_agent_specs` 模型与管理 API（创建/更新/审批/删除），已审批 Spec 修改后自动回到草稿；任务支持 `spec_id` 关联并自动注入 Goal 与验收标准，任务数自动累计；项目面板新增 Spec 页签（草稿/审批/复制/删除）
+  - [ ] Spec 自动生成（从对话提炼）与 PR 关联展示
 
 ## P2：超越点
 

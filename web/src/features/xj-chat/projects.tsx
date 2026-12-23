@@ -1,9 +1,10 @@
-import { Check, Folder, GitBranch, Loader2, Pencil, Plus, Terminal, Trash2, Users, X } from 'lucide-react'
+import { Check, FileText, Folder, GitBranch, Loader2, Pencil, Plus, Terminal, Trash2, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { agentJson } from './agent'
 import { AgentAutomationPanel } from './automation'
 import { AgentBranchesPanel } from './branches'
+import { AgentSpecsPanel } from './specs'
 import { AgentTeamPanel } from './teams'
 
 export interface AgentProject {
@@ -227,7 +228,7 @@ export type AgentProjectsState = ReturnType<typeof useAgentProjects>
 
 export function AgentProjectModal({ state, onClose }: { state: AgentProjectsState; onClose: () => void }) {
   const { items, teams, activeId, busy, loading, choose, create, remove, saveMemory, showToast } = state
-  const [tab, setTab] = useState<'projects' | 'automation' | 'branches' | 'teams'>('projects')
+  const [tab, setTab] = useState<'projects' | 'specs' | 'automation' | 'branches' | 'teams'>('projects')
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [repoUrl, setRepoUrl] = useState('')
@@ -271,6 +272,9 @@ export function AgentProjectModal({ state, onClose }: { state: AgentProjectsStat
         <div className='flex shrink-0 items-center gap-1 border-b border-border/70 px-4'>
           <button type='button' onClick={() => setTab('projects')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'projects' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <Folder className='h-3.5 w-3.5' /> 项目工作区
+          </button>
+          <button type='button' onClick={() => setTab('specs')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'specs' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            <FileText className='h-3.5 w-3.5' /> Spec
           </button>
           <button type='button' onClick={() => setTab('automation')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'automation' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <Terminal className='h-3.5 w-3.5' /> 自动化与 CLI
@@ -430,6 +434,11 @@ export function AgentProjectModal({ state, onClose }: { state: AgentProjectsStat
             </div>
           )}
         </div>
+        {tab === 'specs' && (
+          <div className='min-h-0 flex-1 overflow-y-auto px-4 py-3'>
+            <AgentSpecsPanel projects={items} activeProjectId={activeId} showToast={showToast} />
+          </div>
+        )}
         {tab === 'automation' && (
           <div className='min-h-0 flex-1 overflow-y-auto px-4 py-3'>
             <AgentAutomationPanel projects={items} activeProjectId={activeId} showToast={showToast} />

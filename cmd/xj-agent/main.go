@@ -22,7 +22,7 @@ import (
 
 const (
 	cliVersion       = "1.1.0"
-	defaultServerURL = "https://xingji.badhope.top"
+	defaultServerURL = "https://astra.badhope.top"
 )
 
 type cliConfig struct {
@@ -175,7 +175,7 @@ func tasksBasePath(cfg cliConfig) string {
 func cmdLogin(args []string) error {
 	fs := flag.NewFlagSet("login", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
-	base := fs.String("base", "", "服务地址，例如 https://xingji.badhope.top")
+	base := fs.String("base", "", "服务地址，例如 https://astra.badhope.top")
 	username := fs.String("username", "", "用户名")
 	password := fs.String("password", "", "密码（建议交互输入或使用环境变量）")
 	if err := fs.Parse(args); err != nil {
@@ -357,7 +357,7 @@ func handlePendingInline(cfg cliConfig, t *cliTask, handled map[string]bool) {
 	if isCIToken(cfg) {
 		if !handled[key] {
 			handled[key] = true
-			fmt.Fprintf(os.Stderr, "任务 #%d 正在等待审批/回答；CI 令牌不支持交互式审批，请前往星际 Agent 网页端处理任务 #%d。\n", t.ID, t.ID)
+			fmt.Fprintf(os.Stderr, "任务 #%d 正在等待审批/回答；CI 令牌不支持交互式审批，请前往Astra Agent 网页端处理任务 #%d。\n", t.ID, t.ID)
 		}
 		return
 	}
@@ -766,7 +766,7 @@ func cmdStop(args []string) error {
 
 func cmdApprove(args []string) error {
 	if isCIToken(loadConfig()) {
-		return errors.New("CI 令牌不支持交互式审批，请在星际 Agent 网页端处理该任务")
+		return errors.New("CI 令牌不支持交互式审批，请在Astra Agent 网页端处理该任务")
 	}
 	decision := "approve"
 	remember := false
@@ -814,7 +814,7 @@ func cmdApprove(args []string) error {
 
 func cmdAnswer(args []string) error {
 	if isCIToken(loadConfig()) {
-		return errors.New("CI 令牌不支持交互式回答，请在星际 Agent 网页端处理该任务")
+		return errors.New("CI 令牌不支持交互式回答，请在Astra Agent 网页端处理该任务")
 	}
 	if len(args) < 2 {
 		return errors.New("用法：xj-agent answer <任务ID> <回答内容>")
@@ -980,11 +980,11 @@ func cmdCI(args []string) error {
 	switch strings.ToLower(strings.TrimSpace(*platform)) {
 	case "github", "gh", "github-actions":
 		var b strings.Builder
-		b.WriteString("name: 星际 Agent\n\non:\n  workflow_dispatch:\n    inputs:\n      prompt:\n        description: 任务描述\n        required: true\n        default: " + jsonYAML(promptVal) + "\n")
+		b.WriteString("name: Astra Agent\n\non:\n  workflow_dispatch:\n    inputs:\n      prompt:\n        description: 任务描述\n        required: true\n        default: " + jsonYAML(promptVal) + "\n")
 		if scheduleVal != "" {
 			b.WriteString("  schedule:\n    - cron: " + jsonYAML(scheduleVal) + "\n")
 		}
-		b.WriteString("permissions:\n  contents: read\n\njobs:\n  xingji-agent:\n    runs-on: ubuntu-latest\n    steps:\n      - name: 运行星际 Agent 任务\n        env:\n          XJ_AGENT_BASE: ${{ secrets.XINGJI_BASE_URL || " + jsonYAML(base) + " }}\n          XJ_AGENT_TOKEN: ${{ secrets.XINGJI_CI_TOKEN }}\n          XINGJI_PROMPT: ${{ inputs.prompt || '" + ghDefaultSingle + "' }}\n        run: |\n          set -euo pipefail\n          curl -fsSL \"$XJ_AGENT_BASE/api/xj/agent/cli/download\" -o /tmp/xj-agent\n          chmod +x /tmp/xj-agent\n          /tmp/xj-agent run --mode " + modeVal + " --json \"$XINGJI_PROMPT\"\n")
+		b.WriteString("permissions:\n  contents: read\n\njobs:\n  xingji-agent:\n    runs-on: ubuntu-latest\n    steps:\n      - name: 运行Astra Agent 任务\n        env:\n          XJ_AGENT_BASE: ${{ secrets.XINGJI_BASE_URL || " + jsonYAML(base) + " }}\n          XJ_AGENT_TOKEN: ${{ secrets.XINGJI_CI_TOKEN }}\n          XINGJI_PROMPT: ${{ inputs.prompt || '" + ghDefaultSingle + "' }}\n        run: |\n          set -euo pipefail\n          curl -fsSL \"$XJ_AGENT_BASE/api/xj/agent/cli/download\" -o /tmp/xj-agent\n          chmod +x /tmp/xj-agent\n          /tmp/xj-agent run --mode " + modeVal + " --json \"$XINGJI_PROMPT\"\n")
 		target := filepath.Join(root, ".github", "workflows", "xingji-agent.yml")
 		backup, err := writeWithBackup(target, b.String())
 		if err != nil {
@@ -995,7 +995,7 @@ func cmdCI(args []string) error {
 			fmt.Printf("已备份原文件：%s\n", backup)
 		}
 		fmt.Println("下一步：在 GitHub 仓库 Settings → Secrets and variables → Actions 添加 Secret：")
-		fmt.Println("  XINGJI_CI_TOKEN = <星际 Agent 的 CI 令牌>")
+		fmt.Println("  XINGJI_CI_TOKEN = <Astra Agent 的 CI 令牌>")
 		fmt.Printf("  XINGJI_BASE_URL = %s（可选）\n", base)
 		return nil
 	case "gitlab", "gl", "gitlab-ci":
@@ -1033,7 +1033,7 @@ func cmdCI(args []string) error {
 			return err
 		}
 		fmt.Println("下一步：在 GitLab 项目 Settings → CI/CD → Variables 添加变量：")
-		fmt.Println("  XINGJI_CI_TOKEN = <星际 Agent 的 CI 令牌>（勾选 Masked）")
+		fmt.Println("  XINGJI_CI_TOKEN = <Astra Agent 的 CI 令牌>（勾选 Masked）")
 		fmt.Printf("  XINGJI_BASE_URL = %s（可选）\n", base)
 		if scheduleVal != "" {
 			fmt.Printf("然后在 CI/CD → Schedules 新建定时流水线，cron 参考：%s\n", scheduleVal)
@@ -1082,45 +1082,45 @@ func cmdIdeInit(args []string) error {
 	}
 	newTasks := []map[string]any{
 		{
-			"label": "星际 Agent：解释当前文件", "type": "shell", "command": "xj-agent",
+			"label": "Astra Agent：解释当前文件", "type": "shell", "command": "xj-agent",
 			"args":           baseArgs("请解释当前文件的结构、关键逻辑和潜在风险。", ""),
 			"problemMatcher": []any{}, "presentation": map[string]any{"reveal": "always", "panel": "dedicated", "clear": false},
 		},
 		{
-			"label": "星际 Agent：审查当前文件", "type": "shell", "command": "xj-agent",
+			"label": "Astra Agent：审查当前文件", "type": "shell", "command": "xj-agent",
 			"args":           append([]string{"--mode", "plan"}, baseArgs("请审查当前文件，找出 Bug、边界条件或安全问题，并给出具体修改建议。", "${file}")...),
 			"problemMatcher": []any{}, "presentation": map[string]any{"reveal": "always", "panel": "dedicated", "clear": false},
 		},
 		{
-			"label": "星际 Agent：修复当前文件", "type": "shell", "command": "xj-agent",
+			"label": "Astra Agent：修复当前文件", "type": "shell", "command": "xj-agent",
 			"args":           baseArgs("请检查并修复当前文件中的问题，完成后说明修改内容和验证方式。", "${file}"),
 			"problemMatcher": []any{}, "presentation": map[string]any{"reveal": "always", "panel": "dedicated", "clear": false},
 		},
 		{
-			"label": "星际 Agent：自定义任务", "type": "shell", "command": "xj-agent",
+			"label": "Astra Agent：自定义任务", "type": "shell", "command": "xj-agent",
 			"args":           append([]string{"--mode", strings.TrimSpace(*mode)}, baseArgs("${input:xjAgentPrompt}", "")...),
 			"problemMatcher": []any{}, "presentation": map[string]any{"reveal": "always", "panel": "dedicated", "clear": false},
 		},
 	}
 	// 注意：上面 review/fix 的模式参数要放在 run 子命令之后、其余参数之前。
 	for i, t := range newTasks {
-		if strings.HasPrefix(t["label"].(string), "星际 Agent：审查") {
+		if strings.HasPrefix(t["label"].(string), "Astra Agent：审查") {
 			t["args"] = append([]string{"run", "--mode", "plan"}, stripRunPrefix(baseArgs("请审查当前文件，找出 Bug、边界条件或安全问题，并给出具体修改建议。", "${file}"))...)
 		}
-		if strings.HasPrefix(t["label"].(string), "星际 Agent：解释") {
+		if strings.HasPrefix(t["label"].(string), "Astra Agent：解释") {
 			t["args"] = append([]string{"run", "--mode", "plan"}, stripRunPrefix(baseArgs("请解释当前文件的结构、关键逻辑和潜在风险。", ""))...)
 		}
-		if strings.HasPrefix(t["label"].(string), "星际 Agent：修复") {
+		if strings.HasPrefix(t["label"].(string), "Astra Agent：修复") {
 			t["args"] = append([]string{"run", "--mode", "build"}, stripRunPrefix(baseArgs("请检查并修复当前文件中的问题，完成后说明修改内容和验证方式。", "${file}"))...)
 		}
-		if strings.HasPrefix(t["label"].(string), "星际 Agent：自定义") {
+		if strings.HasPrefix(t["label"].(string), "Astra Agent：自定义") {
 			t["args"] = append([]string{"run", "--mode", strings.TrimSpace(*mode)}, stripRunPrefix(baseArgs("${input:xjAgentPrompt}", ""))...)
 		}
 		newTasks[i] = t
 	}
 	tasksPath := filepath.Join(vscodeDir, "tasks.json")
 	doc := map[string]any{"version": "2.0.0", "tasks": []any{}, "inputs": []any{
-		map[string]any{"id": "xjAgentPrompt", "type": "promptString", "description": "告诉星际 Agent 要做什么", "default": ""},
+		map[string]any{"id": "xjAgentPrompt", "type": "promptString", "description": "告诉Astra Agent 要做什么", "default": ""},
 	}}
 	if raw, err := os.ReadFile(tasksPath); err == nil && len(raw) > 0 {
 		_ = os.WriteFile(tasksPath+".bak-xj-agent", raw, 0o644)
@@ -1130,7 +1130,7 @@ func cmdIdeInit(args []string) error {
 				kept := make([]any, 0, len(cur))
 				for _, item := range cur {
 					if m, ok := item.(map[string]any); ok {
-						if label, _ := m["label"].(string); strings.HasPrefix(label, "星际 Agent：") {
+						if label, _ := m["label"].(string); strings.HasPrefix(label, "Astra Agent：") {
 							continue
 						}
 					}
@@ -1163,15 +1163,15 @@ func cmdIdeInit(args []string) error {
 		return fmt.Errorf("写入 %s 失败：%w", tasksPath, err)
 	}
 	notePath := filepath.Join(vscodeDir, "xj-agent.md")
-	note := "# 星际 Agent IDE 集成\n\n" +
-		"已生成 `.vscode/tasks.json`。在 VS Code 中按 `Cmd/Ctrl+Shift+P` → `Tasks: Run Task` → 选择「星际 Agent：…」即可运行。\n\n" +
+	note := "# Astra Agent IDE 集成\n\n" +
+		"已生成 `.vscode/tasks.json`。在 VS Code 中按 `Cmd/Ctrl+Shift+P` → `Tasks: Run Task` → 选择「Astra Agent：…」即可运行。\n\n" +
 		"- 首次使用先在终端运行 `xj-agent login --base " + defaultServerURL + "`。\n" +
 		"- 当前任务默认参数：项目 " + strconv.Itoa(*projectId) + "，模型 `" + firstNonEmpty(strings.TrimSpace(*modelName), "服务端默认") + "`，分组 `" + firstNonEmpty(strings.TrimSpace(*group), "服务端默认") + "`。\n" +
-		"- 需要修改时，重新运行 `xj-agent ide init --project <ID> --model <模型> --group <分组>`，只会替换「星际 Agent：」开头的任务，不改动其他任务。\n"
+		"- 需要修改时，重新运行 `xj-agent ide init --project <ID> --model <模型> --group <分组>`，只会替换「Astra Agent：」开头的任务，不改动其他任务。\n"
 	if _, err := os.Stat(notePath); os.IsNotExist(err) {
 		_ = os.WriteFile(notePath, []byte(note), 0o644)
 	}
-	fmt.Printf("已写入 %s（%d 个星际 Agent 任务）。\n", tasksPath, len(newTasks))
+	fmt.Printf("已写入 %s（%d 个Astra Agent 任务）。\n", tasksPath, len(newTasks))
 	if _, err := os.Stat(tasksPath + ".bak-xj-agent"); err == nil {
 		fmt.Printf("原 tasks.json 已备份为 %s\n", tasksPath+".bak-xj-agent")
 	}
@@ -1186,7 +1186,7 @@ func stripRunPrefix(args []string) []string {
 }
 
 func printHelp() {
-	fmt.Print(`星际 Agent 命令行工具（xj-agent ` + cliVersion + `）
+	fmt.Print(`Astra Agent 命令行工具（xj-agent ` + cliVersion + `）
 
 用法：
   xj-agent login [--base URL] [--username 用户]          登录并保存访问令牌

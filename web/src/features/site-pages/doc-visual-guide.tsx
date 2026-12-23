@@ -57,7 +57,7 @@ const GUIDES: Record<GuideKind, GuideMeta> = {
         title: '首页先认准两个入口',
         desc: '首页就两条路：聊天点「对话」，在里面填自己的中转地址和 Key；要用本站的模型和余额调 API，就继续走下面几步。',
         img: homeImg,
-        alt: '星际首页：对话与模型广场两个入口',
+        alt: 'Astra首页：对话与模型广场两个入口',
         link: { label: '去首页看看', href: '/' },
       },
       {
@@ -109,7 +109,7 @@ const GUIDES: Record<GuideKind, GuideMeta> = {
     kicker: '接入前先看图 · 4 步跑通',
     title: 'API 怎么接？只看这 4 步',
     intro: '先把密钥和地址拿到手，再去调试台跑通一次，最后把同样的参数填进你的客户端或代码里。',
-    note: 'OpenAI 兼容 Base URL 固定是 https://xingji.badhope.top/v1；鉴权用 Bearer 密钥。模型名从模型广场完整复制即可。',
+    note: 'OpenAI 兼容 Base URL 固定是 https://astra.badhope.top/v1；鉴权用 Bearer 密钥。模型名从模型广场完整复制即可。',
     cols: 4,
     quickLinks: [
       { label: '打开接入中心', href: '/developer' },

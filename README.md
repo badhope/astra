@@ -123,7 +123,7 @@ The worker shares the database queue, registers itself in the worker table, and 
 
 ## Live demo
 
-The running instance is available at [xingji.badhope.top](https://xingji.badhope.top). It is currently Chinese-first; this repository's English README is the default entry point for international readers.
+The running instance is available at [astra.badhope.top](https://astra.badhope.top). It is currently Chinese-first; this repository's English README is the default entry point for international readers.
 
 ## Repository map
 

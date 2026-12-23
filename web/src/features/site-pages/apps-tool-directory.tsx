@@ -1,7 +1,7 @@
 import { Check, Copy, ExternalLink, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-const BASE_V1 = 'https://xingji.badhope.top/v1'
+const BASE_V1 = 'https://astra.badhope.top/v1'
 
 type ToolCategory = 'all' | 'desktop' | 'coding' | 'api' | 'automation' | 'platform'
 type ToolRegion = 'all' | 'cn' | 'intl'
@@ -432,7 +432,7 @@ const TOOLS: ToolItem[] = [
     category: 'automation',
     region: 'intl',
     protocol: 'OpenAI 兼容',
-    note: 'ChatOpenAI(base_url="https://xingji.badhope.top/v1", api_key=..., model=...)。',
+    note: 'ChatOpenAI(base_url="https://astra.badhope.top/v1", api_key=..., model=...)。',
     url: 'https://www.langchain.com/',
     showBase: true,
   },
@@ -683,7 +683,7 @@ export function AppsToolDirectory() {
           <b>通用规则：先分清协议，再填地址</b>
           <p>
             OpenAI Chat Completions / Responses 填 <code>{BASE_V1}</code>；Anthropic Messages 填
-            <code> https://xingji.badhope.top</code>，不要带 <code>/v1</code>。不确定客户端要求哪个地址，先看
+            <code> https://astra.badhope.top</code>，不要带 <code>/v1</code>。不确定客户端要求哪个地址，先看
             <a href='#protocols'> 协议与 Base URL 速查</a>。
           </p>
         </div>

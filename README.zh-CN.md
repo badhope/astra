@@ -121,7 +121,7 @@ NODE_TYPE=slave XJ_AGENT_WORKER_NAME=worker-a ./new-api agent-worker
 
 ## 线上演示
 
-运行中的实例：[xingji.badhope.top](https://xingji.badhope.top)。当前界面以中文为主，本仓库默认提供英文 README，中文说明见 [README.zh-CN.md](./README.zh-CN.md)。
+运行中的实例：[astra.badhope.top](https://astra.badhope.top)。当前界面以中文为主，本仓库默认提供英文 README，中文说明见 [README.zh-CN.md](./README.zh-CN.md)。
 
 ## 仓库结构
 

@@ -1865,7 +1865,7 @@ export function XingjiChatPage() {
       <div className='xjv-side-brand'>
         <a href='/' className='xjv-brand-link'>
           <XingjiMark className='h-[21px] w-[21px]' />
-          <span>星际</span>
+          <span>Astra</span>
         </a>
         <button
           type='button'

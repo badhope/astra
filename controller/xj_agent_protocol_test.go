@@ -32,7 +32,7 @@ func TestXjAgentToolDefinitionsCoverAllTools(t *testing.T) {
 func TestXjAgentParseModelResponse(t *testing.T) {
 	raw := []byte(`{
 		"choices":[{"message":{"content":null,"reasoning_content":"先搜索",
-		"tool_calls":[{"id":"call_1","type":"function","function":{"name":"web_search","arguments":"{\"query\":\"星际\"}"}}]}}],
+		"tool_calls":[{"id":"call_1","type":"function","function":{"name":"web_search","arguments":"{\"query\":\"Astra\"}"}}]}}],
 		"usage":{"prompt_tokens":120,"completion_tokens":30,"prompt_tokens_details":{"cached_tokens":64}}
 	}`)
 	resp, err := xjAgentParseModelResponse(raw)

@@ -63,7 +63,7 @@ func xjAgentSendEmailChannel(ctx context.Context, receiverList, subject, text st
 	}
 	subject = xjAgentTruncateRunes(strings.TrimSpace(subject), 120)
 	if subject == "" {
-		subject = "星际 Agent 通知"
+		subject = "Astra Agent 通知"
 	}
 	done := make(chan error, 1)
 	go func() {

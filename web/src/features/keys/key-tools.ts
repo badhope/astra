@@ -1,7 +1,7 @@
 import { fetchTokenKey } from './api'
 
-export const API_BASE_URL = 'https://xingji.badhope.top/v1'
-export const API_ORIGIN = 'https://xingji.badhope.top'
+export const API_BASE_URL = 'https://astra.badhope.top/v1'
+export const API_ORIGIN = 'https://astra.badhope.top'
 
 const revealedKeys = new Map<number, string>()
 

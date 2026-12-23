@@ -52,7 +52,7 @@ type apiTask struct {
 }
 
 func main() {
-	base := flag.String("base", envOr("XJ_AGENT_BASE", "https://xingji.badhope.top"), "Astra 服务地址")
+	base := flag.String("base", envOr("XJ_AGENT_BASE", "https://astra.badhope.top"), "Astra 服务地址")
 	token := flag.String("token", envOr("XJ_AGENT_TOKEN", ""), "登录令牌或项目 CI 令牌")
 	tasksFile := flag.String("tasks", "docs/astra/evals/smoke.json", "评测任务 JSON 文件")
 	modelName := flag.String("model", "", "模型名称（CI 令牌可留空）")

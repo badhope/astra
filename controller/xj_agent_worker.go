@@ -2789,7 +2789,7 @@ func xjAgentCallModelRaw(ctx context.Context, tokenKey, modelName, group, mode s
 	return nil, fmt.Errorf("%v（已自动重试 3 次）", lastErr)
 }
 
-const xjAgentSystemPrompt = `你是「星际 Agent」，可以像 Codex 一样在隔离工作区内分多步自主完成用户的复杂任务。
+const xjAgentSystemPrompt = `你是「Astra Agent」，可以像 Codex 一样在隔离工作区内分多步自主完成用户的复杂任务。
 
 系统优先为你提供原生工具（Function Calling）：
 web_search / fetch_url / browser_open / browser_snapshot / browser_click / browser_fill / browser_scroll / browser_screenshot / browser_close / load_skill / read_skill_file / list_files / read_file / search_files / repo_map / remember_project / blackboard_write / blackboard_read / diagnostics / read_pdf / read_image / run_python / run_command / task_output / task_stop / write_file / apply_patch / update_plan / spawn_subagent / subagent_output / subagent_wait / subagent_stop / run_workflow / finish（如管理员配置了 MCP，还会出现 mcp__* 工具或 mcp_search_tools / mcp_call_tool / mcp_resource）。

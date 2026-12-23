@@ -1225,7 +1225,7 @@ func xjAgentMCPOAuthStart(ctx context.Context, serverName string) (string, strin
 	if redirectURI == "" {
 		base := strings.TrimSpace(os.Getenv("XJ_PUBLIC_BASE_URL"))
 		if base == "" {
-			base = "https://xingji.badhope.top"
+			base = "https://astra.badhope.top"
 		}
 		redirectURI = strings.TrimRight(base, "/") + "/api/xj/agent/mcp/oauth/callback"
 	}

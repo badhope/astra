@@ -1817,8 +1817,8 @@ export function ModelDetails() {
     const meta = document.querySelector('meta[name="description"]')
     const prevDesc = meta?.getAttribute('content') || ''
     if (model) {
-      const title = `${model.model_name} · 价格与可用性 | 星际`
-      const desc = `${model.model_name} 在星际的实时价格、免费/付费分组、线路可用性与 1亿 token 输入/输出/50-50 估算。兼容 OpenAI 接口，按量计费。`
+      const title = `${model.model_name} · 价格与可用性 | Astra`
+      const desc = `${model.model_name} 在Astra的实时价格、免费/付费分组、线路可用性与 1亿 token 输入/输出/50-50 估算。兼容 OpenAI 接口，按量计费。`
       document.title = title
       meta?.setAttribute('content', desc)
       const setMeta = (kind: 'name' | 'property', key: string, value: string) => {
@@ -1830,7 +1830,7 @@ export function ModelDetails() {
         }
         el.setAttribute('content', value)
       }
-      const url = `https://xingji.badhope.top/models/${encodeURIComponent(model.model_name)}`
+      const url = `https://astra.badhope.top/models/${encodeURIComponent(model.model_name)}`
       setMeta('property', 'og:title', title)
       setMeta('property', 'og:description', desc)
       setMeta('property', 'og:url', url)

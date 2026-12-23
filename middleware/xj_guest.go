@@ -11,7 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 )
 
-// 星际对话页（v0.0.126）：/pg/chat/completions 支持游客。
+// Astra对话页（v0.0.126）：/pg/chat/completions 支持游客。
 // 游客统一映射到 DB 里的 xj_guest 账号（id=122），只能在 GuestGuard 放行的免费模型上使用。
 const (
 	xjGuestUserID     = 122

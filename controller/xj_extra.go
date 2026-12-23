@@ -87,7 +87,7 @@ func XjCreateShare(c *gin.Context) {
 	}
 	title := strings.TrimSpace(req.Title)
 	if title == "" {
-		title = "星际对话分享"
+		title = "Astra对话分享"
 	}
 	if utf8.RuneCountInString(title) > 80 {
 		title = string([]rune(title)[:80])

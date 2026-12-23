@@ -75,7 +75,7 @@ const PATH_META: Array<{ prefix: string; key: WorkspaceNavKey; title: string }> 
 
 export function metaFromPath(pathname: string): { key: WorkspaceNavKey; title: string } {
   const hit = PATH_META.find((m) => pathname === m.prefix || pathname.startsWith(`${m.prefix}/`))
-  return hit ? { key: hit.key, title: hit.title } : { key: 'chat', title: '星际' }
+  return hit ? { key: hit.key, title: hit.title } : { key: 'chat', title: 'Astra' }
 }
 
 function useBalanceCNY() {
@@ -139,7 +139,7 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
       <div className='xjv-side-brand'>
         <a href='/' className='xjv-brand-link' onClick={onNavigate}>
           <XingjiMark className='h-[21px] w-[21px]' />
-          <span>星际</span>
+          <span>Astra</span>
         </a>
         {closeButton ? (
           <button type='button' onClick={onClose} className='xjv-icon-btn md:hidden' aria-label='关闭侧栏'>
@@ -335,7 +335,7 @@ export function WorkspaceShell({
                 </div>
                 <a className='xjv-topbar-brand-mobile' href='/' aria-label='回到首页'>
                   <XingjiMark className='h-[19px] w-[19px]' />
-                  <span>星际</span>
+                  <span>Astra</span>
                 </a>
                 {!hideWallet && (
                   <div className='xjv-topbar-actions'>

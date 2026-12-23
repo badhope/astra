@@ -18,7 +18,7 @@ import { PageTransition } from '@/components/page-transition'
 
 import { AppsToolDirectory, TOOL_DIRECTORY_CSS } from './apps-tool-directory'
 
-const API_ORIGIN = 'https://xingji.badhope.top'
+const API_ORIGIN = 'https://astra.badhope.top'
 const BASE_V1 = `${API_ORIGIN}/v1`
 const CHAT_URL = `${BASE_V1}/chat/completions`
 
@@ -26,8 +26,8 @@ const CODEX_CONFIG = `model = "gpt-6.3-astra-A6"
 model_provider = "xingji"
 
 [model_providers.xingji]
-name = "星际"
-base_url = "https://xingji.badhope.top/v1"
+name = "Astra"
+base_url = "https://astra.badhope.top/v1"
 env_key = "XINGJI_API_KEY"
 wire_api = "responses"
 requires_openai_auth = false`
@@ -40,7 +40,7 @@ codex`
 const CODEX_ENV_WIN = `$env:XINGJI_API_KEY = "sk-你的密钥"
 setx XINGJI_API_KEY "sk-你的密钥"   # 写入用户环境变量，重开终端生效`
 
-const CLAUDE_ENV = `export ANTHROPIC_BASE_URL="https://xingji.badhope.top"
+const CLAUDE_ENV = `export ANTHROPIC_BASE_URL="https://astra.badhope.top"
 export ANTHROPIC_AUTH_TOKEN="sk-你的密钥"
 export ANTHROPIC_MODEL="claude-sonnet-5-5-CO"
 export ANTHROPIC_DEFAULT_SONNET_MODEL="claude-sonnet-5-5-CO"
@@ -158,7 +158,7 @@ export function AppsPage() {
               </div>
               <h1>客户端与接入工具</h1>
               <p className='xjapps-sub'>
-                把 WorkBuddy、ZCode、Codex、Claude Code，以及 Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 50+ 主流国内外工具接到星际。应用共用同一个 API Key 和余额，模型名和协议别填错即可；目录可直接搜索、按类别筛选。
+                把 WorkBuddy、ZCode、Codex、Claude Code，以及 Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 50+ 主流国内外工具接到Astra。应用共用同一个 API Key 和余额，模型名和协议别填错即可；目录可直接搜索、按类别筛选。
               </p>
             </div>
             <Link to='/' className='xjapps-back'>
@@ -304,7 +304,7 @@ export function AppsPage() {
                     </span>
                   </li>
                   <li>
-                    <b>名称填「星际」。</b>
+                    <b>名称填「Astra」。</b>
                     <span>按要用的模型选择对应协议和 Base URL（见下方两套方案）。</span>
                   </li>
                   <li>

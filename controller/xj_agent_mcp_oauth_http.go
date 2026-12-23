@@ -84,5 +84,5 @@ func XjAgentMCPOAuthCallback(c *gin.Context) {
 		render(false, "OAuth 授权失败", err.Error())
 		return
 	}
-	render(true, "OAuth 授权完成", "MCP 服务的访问令牌已安全保存，现在可以返回星际继续使用。此页面可关闭。")
+	render(true, "OAuth 授权完成", "MCP 服务的访问令牌已安全保存，现在可以返回Astra继续使用。此页面可关闭。")
 }

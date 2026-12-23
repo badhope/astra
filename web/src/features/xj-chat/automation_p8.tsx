@@ -425,7 +425,7 @@ export function AgentP8AutomationSections({
           <span className='flex h-7 w-7 items-center justify-center rounded-lg bg-muted'><Rocket className='h-3.5 w-3.5' /></span>
           <div className='min-w-0 flex-1'>
             <div className='text-[12.5px] font-semibold'>CI / CD 与远程 MCP</div>
-            <div className='text-[10.5px] text-muted-foreground'>用项目级 CI 令牌从 GitHub Actions、GitLab CI 或 MCP 客户端调用星际 Agent；令牌绑定项目、模型与金额上限</div>
+            <div className='text-[10.5px] text-muted-foreground'>用项目级 CI 令牌从 GitHub Actions、GitLab CI 或 MCP 客户端调用Astra Agent；令牌绑定项目、模型与金额上限</div>
           </div>
           <button type='button' onClick={() => void refreshTokens()} className='rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground' aria-label='刷新 CI 令牌'>
             {loadingTokens ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <RefreshCw className='h-3.5 w-3.5' />}
@@ -519,7 +519,7 @@ export function AgentP8AutomationSections({
         )}
 
         {tokens.length === 0 ? (
-          <div className='rounded-lg border border-dashed border-border px-3 py-3 text-center text-[11.5px] text-muted-foreground'>还没有 CI / MCP 令牌。创建一个令牌即可在 GitHub Actions、GitLab CI 或 MCP 客户端调用星际 Agent。</div>
+          <div className='rounded-lg border border-dashed border-border px-3 py-3 text-center text-[11.5px] text-muted-foreground'>还没有 CI / MCP 令牌。创建一个令牌即可在 GitHub Actions、GitLab CI 或 MCP 客户端调用Astra Agent。</div>
         ) : (
           <div className='space-y-2'>
             {tokens.map((t) => (

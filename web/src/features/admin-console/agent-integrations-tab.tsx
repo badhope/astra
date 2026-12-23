@@ -592,7 +592,7 @@ export function AgentIntegrationsTab() {
                           ['authorization_url', 'Authorization URL', 'https://auth.example.com/authorize'],
                           ['token_url', 'Token URL', 'https://auth.example.com/token'],
                           ['discovery_url', 'Discovery URL（可选）', 'https://auth.example.com/.well-known/oauth-authorization-server'],
-                          ['redirect_uri', 'Redirect URI（可选）', 'https://xingji.badhope.top/api/xj/agent/mcp/oauth/callback'],
+                          ['redirect_uri', 'Redirect URI（可选）', 'https://astra.badhope.top/api/xj/agent/mcp/oauth/callback'],
                           ['client_id', 'Client ID', 'client_id'],
                           ['client_secret', 'Client Secret', '留空或 •••••• 保留'],
                           ['scope', 'Scope', '例如 tools.read'],

@@ -25,7 +25,7 @@ export function XingjiHomePage() {
   const { user, balance } = useAccount()
 
   return (
-    <WorkspaceShell active='home' compactSidebar title='星际'>
+    <WorkspaceShell active='home' compactSidebar title='Astra'>
       <div className='xjh-wrap'>
         <style>{HOME_CSS}</style>
 
@@ -33,7 +33,7 @@ export function XingjiHomePage() {
           <div className='xjh-mark'>
             <XingjiMark className='h-6 w-6' />
           </div>
-          <p className='xjh-eyebrow'>星际 · 一个账号，对话与 API 共用</p>
+          <p className='xjh-eyebrow'>Astra · 一个账号，对话与 API 共用</p>
           <h1>从对话开始，或先去挑模型</h1>
           <p className='xjh-sub'>
             两条路各走各的：对话用自己的中转 Key 直接聊；模型广场先看清价格、缓存和实测速度。

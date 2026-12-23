@@ -293,7 +293,7 @@ func XjAgentPreview(c *gin.Context) {
 		est := &xjAgentEstimateData{
 			Free: false, Byok: true, EstSteps: 8, MaxSteps: xjAgentPaidMaxSteps,
 			Tools:      xjAgentModeAllowedToolNames(xjAgentModeBuild),
-			Note:       "使用你自行配置的中转接口和 API Key 执行；实际费用由该中转站按 tokens 结算，与星际站内余额无关。",
+			Note:       "使用你自行配置的中转接口和 API Key 执行；实际费用由该中转站按 tokens 结算，与Astra站内余额无关。",
 			BalanceCNY: 0, EnoughBalance: true,
 		}
 		c.JSON(http.StatusOK, gin.H{"success": true, "data": est})

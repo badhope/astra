@@ -2472,7 +2472,7 @@ const SETTING_FIELDS: Array<{
   rows?: number
 }> = [
   { key: 'SystemName', label: '站点名称' },
-  { key: 'ServerAddress', label: '站点地址', hint: '例如 https://xingji.badhope.top' },
+  { key: 'ServerAddress', label: '站点地址', hint: '例如 https://astra.badhope.top' },
   { key: 'TopUpLink', label: '购买卡密链接', hint: '第三方发卡平台商品页地址' },
   { key: 'Logo', label: 'Logo 地址' },
   { key: 'Footer', label: '页脚文案（支持 HTML）', multiline: true, rows: 3 },
@@ -2676,7 +2676,7 @@ function SettingsTab(props: { canEdit: boolean }) {
         <div className='border-b px-4 py-3'>
           <div className='text-sm font-semibold'>在线支付（易支付兼容网关）</div>
           <div className='text-muted-foreground mt-0.5 text-xs'>
-            配置完成后钱包页会自动出现「在线充值」，支持支付宝 / 微信等通道；不配置时继续使用卡密充值。回调地址为 <span className='font-mono'>https://xingji.badhope.top/api/user/epay/notify</span>。
+            配置完成后钱包页会自动出现「在线充值」，支持支付宝 / 微信等通道；不配置时继续使用卡密充值。回调地址为 <span className='font-mono'>https://astra.badhope.top/api/user/epay/notify</span>。
           </div>
         </div>
         <div className='grid gap-4 p-4 sm:p-5'>
@@ -2773,7 +2773,7 @@ export function AdminConsole() {
         <div className='mx-auto flex w-full max-w-[1400px] flex-col gap-4'>
           <div className='flex flex-wrap items-start justify-between gap-3'>
             <div>
-              <div className='text-lg font-semibold'>星际运营台</div>
+              <div className='text-lg font-semibold'>Astra运营台</div>
               <div className='text-muted-foreground mt-0.5 text-xs'>
                 日常运营入口已按用途归类：先看使用总览，再进用户与运营、模型与渠道、财务与风控、系统与 Agent。
               </div>

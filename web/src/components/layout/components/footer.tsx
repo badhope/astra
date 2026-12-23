@@ -63,7 +63,7 @@ export function Footer(props: FooterProps) {
   const { systemName, logo: systemLogo } = useSystemConfig()
 
   const displayLogo = systemLogo || props.logo || '/logo.png'
-  const displayName = systemName || props.name || '星际'
+  const displayName = systemName || props.name || 'Astra'
   const currentYear = new Date().getFullYear()
 
   const fallbackColumns = useMemo<FooterColumnProps[]>(
@@ -139,7 +139,7 @@ export function Footer(props: FooterProps) {
                   {displayName}
                 </span>
                 <span className='mt-1 text-[10px] font-medium tracking-[0.18em] text-muted-foreground/70 uppercase'>
-                  Xingji AI Cloud
+                  Astra
                 </span>
               </span>
             </Link>

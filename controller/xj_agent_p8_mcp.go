@@ -142,7 +142,7 @@ func xjAgentMCPToolDefsFor(id *xjAgentMCPIdentity) []gin.H {
 	all := []gin.H{
 		{
 			"name":        "xj_run_task",
-			"description": "在星际 Agent 的项目工作区里创建一个编程任务并等待结果。默认等待最多 45 秒，超时会返回 task_id，可再用 xj_get_task 轮询。如果使用 CI 令牌，创建任务时绑定项目、模型、权限模式和金额上限均以令牌设置为准。",
+			"description": "在Astra Agent 的项目工作区里创建一个编程任务并等待结果。默认等待最多 45 秒，超时会返回 task_id，可再用 xj_get_task 轮询。如果使用 CI 令牌，创建任务时绑定项目、模型、权限模式和金额上限均以令牌设置为准。",
 			"inputSchema": gin.H{
 				"type": "object",
 				"properties": gin.H{
@@ -161,7 +161,7 @@ func xjAgentMCPToolDefsFor(id *xjAgentMCPIdentity) []gin.H {
 		},
 		{
 			"name":        "xj_get_task",
-			"description": "查询星际 Agent 任务的状态、结果与最近步骤。",
+			"description": "查询Astra Agent 任务的状态、结果与最近步骤。",
 			"inputSchema": gin.H{
 				"type":       "object",
 				"properties": gin.H{"task_id": gin.H{"type": "integer", "description": "任务 ID"}},
@@ -170,7 +170,7 @@ func xjAgentMCPToolDefsFor(id *xjAgentMCPIdentity) []gin.H {
 		},
 		{
 			"name":        "xj_list_tasks",
-			"description": "列出当前用户（CI 令牌则为绑定项目）最近的星际 Agent 任务。",
+			"description": "列出当前用户（CI 令牌则为绑定项目）最近的Astra Agent 任务。",
 			"inputSchema": gin.H{
 				"type":       "object",
 				"properties": gin.H{"limit": gin.H{"type": "integer", "description": "返回数量，默认 10，最大 30"}},
@@ -183,7 +183,7 @@ func xjAgentMCPToolDefsFor(id *xjAgentMCPIdentity) []gin.H {
 		},
 		{
 			"name":        "xj_stop_task",
-			"description": "停止一个正在排队或运行的星际 Agent 任务。",
+			"description": "停止一个正在排队或运行的Astra Agent 任务。",
 			"inputSchema": gin.H{
 				"type":       "object",
 				"properties": gin.H{"task_id": gin.H{"type": "integer", "description": "任务 ID"}},
@@ -285,7 +285,7 @@ func xjAgentMCPTaskSummary(t *model.XjAgentTask, withSteps bool) gin.H {
 		}
 	}
 	if t.Status == "waiting_approval" {
-		h["note"] = "任务正在等待用户在星际 Agent 网页端审批或回答问题，请前往网页处理。"
+		h["note"] = "任务正在等待用户在Astra Agent 网页端审批或回答问题，请前往网页处理。"
 	}
 	if withSteps {
 		steps := []xjAgentStep{}
@@ -592,7 +592,7 @@ func xjAgentMCPHandleOne(id *xjAgentMCPIdentity, raw []byte) (*xjAgentMCPRespons
 			"protocolVersion": protocol,
 			"capabilities":    gin.H{"tools": gin.H{"listChanged": false}},
 			"serverInfo":      gin.H{"name": "xingji-agent", "version": common.Version},
-			"instructions":    "星际 Agent 远程 MCP：可创建编程任务（xj_run_task）、查询任务（xj_get_task）、列任务/项目、停止任务。任务运行在星际 Agent 服务器端的工作区；默认等待 45 秒，超时可轮询 xj_get_task。",
+			"instructions":    "Astra Agent 远程 MCP：可创建编程任务（xj_run_task）、查询任务（xj_get_task）、列任务/项目、停止任务。任务运行在Astra Agent 服务器端的工作区；默认等待 45 秒，超时可轮询 xj_get_task。",
 		}
 	case "ping":
 		resp.Result = gin.H{}

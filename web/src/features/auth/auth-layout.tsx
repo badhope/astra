@@ -16,7 +16,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               <Sparkles className='size-5' />
             </span>
             <span>
-              <span className='block text-lg font-semibold tracking-tight'>星际</span>
+              <span className='block text-lg font-semibold tracking-tight'>Astra</span>
               <span className='mt-0.5 block text-xs text-muted-foreground'>一个账号，对话与 API 都用它</span>
             </span>
           </div>

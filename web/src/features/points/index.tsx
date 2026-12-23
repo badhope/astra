@@ -196,9 +196,9 @@ export function PointsCenter() {
         <div className='xjp-hero-copy'>
           <div className='xjp-kicker'>
             <Sparkles />
-            {displayName ? `${displayName}的签到中心` : '星际 · 每日签到'}
+            {displayName ? `${displayName}的签到中心` : 'Astra · 每日签到'}
           </div>
-          <h1>每天来星际，把额度攒起来</h1>
+          <h1>每天来Astra，把额度攒起来</h1>
           <p>
             每天签到领 <b>+{reward} 积分</b>。免费额度用完后，可继续给免费模型加量，越常来越够用。
           </p>

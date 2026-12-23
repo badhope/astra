@@ -470,7 +470,7 @@ func xjAgentNotifyApprovalWebhook(taskId, userId int, task *model.XjAgentTask, p
 	}
 	base := strings.TrimRight(strings.TrimSpace(os.Getenv("XJ_PUBLIC_BASE_URL")), "/")
 	if base == "" {
-		base = "https://xingji.badhope.top"
+		base = "https://astra.badhope.top"
 	}
 	link := base + "/agent"
 	payload := map[string]any{

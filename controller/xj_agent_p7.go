@@ -72,7 +72,7 @@ func xjAgentPublicBaseURL(c *gin.Context) string {
 		host = c.Request.Host
 	}
 	if host == "" {
-		host = "xingji.badhope.top"
+		host = "astra.badhope.top"
 	}
 	return scheme + "://" + host
 }
@@ -1405,7 +1405,7 @@ func xjAgentGitWriteback(eventId int, task *model.XjAgentTask) {
 }
 
 func xjAgentGitCommentText(ev *model.XjAgentGitEvent, task *model.XjAgentTask) string {
-	head := fmt.Sprintf("🤖 **星际 Agent** 已完成任务 #%d（状态：%s）\n\n", task.Id, task.Status)
+	head := fmt.Sprintf("🤖 **Astra Agent** 已完成任务 #%d（状态：%s）\n\n", task.Id, task.Status)
 	if task.Status == "done" {
 		text := strings.TrimSpace(task.Result)
 		if text == "" {
@@ -1683,7 +1683,7 @@ func XjAgentTestWebhook(c *gin.Context) {
 		return
 	}
 	payload, _ := json.Marshal(gin.H{
-		"event": "webhook.test", "task_id": 0, "message": "这是一条来自星际 Agent 的测试回调",
+		"event": "webhook.test", "task_id": 0, "message": "这是一条来自Astra Agent 的测试回调",
 		"created_at": common.GetTimestamp(),
 	})
 	status, code, body, serr := xjAgentSendWebhook(w, "webhook.test", 0, payload)

@@ -1,6 +1,6 @@
 {
-  "name": "星际 · 多模型对话与对比",
-  "short_name": "星际",
+  "name": "Astra · 多模型对话与对比",
+  "short_name": "Astra",
   "description": "打开就能聊 Claude、GPT、DeepSeek 等全部模型，支持多模型对比、联网搜索和 Agent 后台任务。",
   "start_url": "/",
   "scope": "/",

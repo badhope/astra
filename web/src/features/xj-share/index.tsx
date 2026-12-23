@@ -50,14 +50,14 @@ export function SharedConversation({ slug }: { slug: string }) {
       <header className='sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-zinc-100 bg-white/95 px-4 backdrop-blur'>
         <a href='/' className='flex items-center gap-2 text-sm font-semibold text-zinc-900'>
           <Sparkles className='h-4 w-4' />
-          星际
+          Astra
         </a>
         <span className='rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] text-zinc-500'>只读分享</span>
         <a
           href='/'
           className='ml-auto rounded-lg bg-zinc-900 px-3 py-1.5 text-xs text-white hover:bg-zinc-800'
         >
-          去星际聊聊 →
+          去Astra聊聊 →
         </a>
       </header>
       <main className='mx-auto w-full max-w-3xl flex-1 px-4 py-6'>
@@ -123,7 +123,7 @@ export function SharedConversation({ slug }: { slug: string }) {
               </div>
             )}
             <div className='mt-10 border-t border-zinc-100 pt-4 text-center text-[11px] text-zinc-400'>
-              由星际用户分享 · 只读链接，不包含登录信息
+              由Astra用户分享 · 只读链接，不包含登录信息
             </div>
           </>
         )}

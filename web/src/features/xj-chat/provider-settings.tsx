@@ -103,7 +103,7 @@ export function ProviderSettingsModal({
 
         <div className='flex-1 space-y-4 overflow-y-auto px-5 py-4'>
           <p className='rounded-xl bg-muted/50 px-3 py-2.5 text-[12px] leading-relaxed text-muted-foreground'>
-            聊天和 Agent 只会调用你填写的接口与密钥，费用由对应中转站按实际用量结算，不占用星际站内余额；密钥加密保存在你的账号下。
+            聊天和 Agent 只会调用你填写的接口与密钥，费用由对应中转站按实际用量结算，不占用Astra站内余额；密钥加密保存在你的账号下。
           </p>
 
           <label className='block'>

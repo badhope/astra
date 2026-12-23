@@ -734,7 +734,7 @@ func xjAgentReviewMarkdown(review *model.XjAgentReview, findings []xjAgentReview
 		label = review.Verdict
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "## 🤖 星际 Agent PR 审查结果\n\n")
+	fmt.Fprintf(&b, "## 🤖 Astra Agent PR 审查结果\n\n")
 	fmt.Fprintf(&b, "**质量门禁：%s** ｜ 阻断阈值：`%s`\n\n", label, review.BlockOn)
 	if strings.TrimSpace(review.Summary) != "" {
 		b.WriteString(strings.TrimSpace(review.Summary))

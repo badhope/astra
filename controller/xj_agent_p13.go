@@ -306,7 +306,7 @@ func xjAgentP13PostFixComment(h *model.XjAgentGitHook, review *model.XjAgentRevi
 	if len(short) > 12 {
 		short = short[:12]
 	}
-	body := fmt.Sprintf("### 星际 Agent 修复分支已推送\n\n- 原审查记录：#%d\n- 修复分支：`%s`\n- 已推送提交：`%s` → `%s`\n\n请查看最新提交并重新触发审查/合并；如需调整可在审查面板再次创建修复任务。", review.Id, branch, short, review.FixRemoteRef)
+	body := fmt.Sprintf("### Astra Agent 修复分支已推送\n\n- 原审查记录：#%d\n- 修复分支：`%s`\n- 已推送提交：`%s` → `%s`\n\n请查看最新提交并重新触发审查/合并；如需调整可在审查面板再次创建修复任务。", review.Id, branch, short, review.FixRemoteRef)
 	switch h.Provider {
 	case "github":
 		endpoint := fmt.Sprintf("%s/repos/%s/issues/%d/comments", base, repo, review.Number)

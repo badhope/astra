@@ -581,7 +581,7 @@ func XjAgentAdminTestNotifyChannel(c *gin.Context) {
 	}
 	base := strings.TrimRight(strings.TrimSpace(os.Getenv("XJ_PUBLIC_BASE_URL")), "/")
 	if base == "" {
-		base = "https://xingji.badhope.top"
+		base = "https://astra.badhope.top"
 	}
 	link := base + "/agent"
 	task := &model.XjAgentTask{Id: 0, Title: "通知通道连通性测试", Model: "-", Group: "-"}

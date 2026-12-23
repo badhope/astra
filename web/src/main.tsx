@@ -118,7 +118,7 @@ if (!rootElement.innerHTML) {
 }
 
 
-// 星际对话站：注册 PWA Service Worker（静态资源缓存，接口不缓存）
+// Astra对话站：注册 PWA Service Worker（静态资源缓存，接口不缓存）
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {

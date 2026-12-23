@@ -28,7 +28,7 @@ import { buildTierData } from '@/features/xj-chat/tiers'
 import type { TierData } from '@/features/xj-chat/tiers'
 import { cn } from '@/lib/utils'
 
-const BASE_URL = 'https://xingji.badhope.top/v1'
+const BASE_URL = 'https://astra.badhope.top/v1'
 const PRESETS = [
   { label: '自我介绍', prompt: '你好，请用三句话介绍一下你自己。' },
   { label: '改写句子', prompt: '请把下面这句话改得更简洁自然：我们目前正在计划对系统进行一个全面的性能优化，以便能够进一步提升用户的整体使用体验。' },

@@ -130,7 +130,7 @@ func TestXjAgentMCPOAuthAuthorizationCodeAndRefresh(t *testing.T) {
 				_, _ = w.Write([]byte(`{"error":"invalid_grant","error_description":"pkce mismatch"}`))
 				return
 			}
-			if r.Form.Get("redirect_uri") != "https://xingji.badhope.top/api/xj/agent/mcp/oauth/callback" {
+			if r.Form.Get("redirect_uri") != "https://astra.badhope.top/api/xj/agent/mcp/oauth/callback" {
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
@@ -157,7 +157,7 @@ func TestXjAgentMCPOAuthAuthorizationCodeAndRefresh(t *testing.T) {
 			AuthorizationURL: ts.URL + "/authorize",
 			TokenURL:         ts.URL + "/token",
 			ClientID:         "cid", ClientSecret: "csecret", Scope: "mcp:read",
-			RedirectURI: "https://xingji.badhope.top/api/xj/agent/mcp/oauth/callback",
+			RedirectURI: "https://astra.badhope.top/api/xj/agent/mcp/oauth/callback",
 		},
 	}
 	xjAgentExtMu.Lock()

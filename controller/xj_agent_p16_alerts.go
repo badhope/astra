@@ -150,9 +150,9 @@ func xjAgentEvaluateQueueAlerts(now int64) {
 
 func xjAgentQueueAlertNotifyText(it xjAgentAlertItem, resolved bool, stats *model.XjAgentQueueStats, now int64, link string) string {
 	var b strings.Builder
-	title := "🚨 星际 Agent 队列告警"
+	title := "🚨 Astra Agent 队列告警"
 	if resolved {
-		title = "✅ 星际 Agent 队列告警已恢复"
+		title = "✅ Astra Agent 队列告警已恢复"
 	}
 	b.WriteString("**" + title + "**\n")
 	b.WriteString("告警标识：" + it.Key + "（" + it.Severity + "）\n")
@@ -298,12 +298,12 @@ func xjAgentSendQueueAlertNotifications(it xjAgentAlertItem, resolved bool, stat
 	}
 	base := strings.TrimRight(strings.TrimSpace(os.Getenv("XJ_PUBLIC_BASE_URL")), "/")
 	if base == "" {
-		base = "https://xingji.badhope.top"
+		base = "https://astra.badhope.top"
 	}
 	link := base + "/admin?tab=agentops"
-	title := "🚨 星际 Agent 队列告警"
+	title := "🚨 Astra Agent 队列告警"
 	if resolved {
-		title = "✅ 星际 Agent 队列告警已恢复"
+		title = "✅ Astra Agent 队列告警已恢复"
 	}
 	text := xjAgentQueueAlertNotifyText(it, resolved, stats, now, link)
 	payload := xjAgentQueueAlertPayload(it, resolved, stats, now, link, title, text)

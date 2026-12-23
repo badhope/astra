@@ -40,7 +40,7 @@ export function AboutPage() {
   return (
     <SiteDocPage
       pageKey='about'
-      title='关于星际'
+      title='关于Astra'
       subtitle='一句话版本：一个密钥，调 {{model_total}} 个模型，模型广场明码标价，按量计费。'
       nodes={docPages.about}
     />
@@ -137,7 +137,7 @@ export function HelpPage() {
 
 export function TermsPage() {
   return (
-    <SiteDocPage pageKey='terms' title='服务条款' subtitle='适用于 xingji.badhope.top' nodes={docPages.terms} />
+    <SiteDocPage pageKey='terms' title='服务条款' subtitle='适用于 astra.badhope.top' nodes={docPages.terms} />
   )
 }
 

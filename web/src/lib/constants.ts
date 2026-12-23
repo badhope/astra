@@ -21,7 +21,7 @@ For commercial licensing, please contact support@quantumnous.com
  */
 
 // System Configuration Defaults
-export const DEFAULT_SYSTEM_NAME = '星际'
+export const DEFAULT_SYSTEM_NAME = 'Astra'
 export const DEFAULT_LOGO = '/logo.png'
 
 // LocalStorage Keys

@@ -213,7 +213,7 @@ func timeSleep10ms() {
 
 func TestXjAgentP16AlertNotifyBuilders(t *testing.T) {
 	payload := map[string]any{"type": "agent_queue_alert", "alert_key": "workers_stale"}
-	title := "🚨 星际 Agent 队列告警"
+	title := "🚨 Astra Agent 队列告警"
 	text := "**告警详情**\nmessage"
 	cases := []struct {
 		typ  string
@@ -226,7 +226,7 @@ func TestXjAgentP16AlertNotifyBuilders(t *testing.T) {
 		{"webhook", `"agent_queue_alert"`},
 	}
 	for _, tc := range cases {
-		raw, _, err := xjAgentBuildQueueAlertNotifyRequest(xjAgentNotifyChannel{Type: tc.typ, URL: "https://example.test/hook"}, title, text, payload, false, "https://xingji.badhope.top/admin?tab=agentops")
+		raw, _, err := xjAgentBuildQueueAlertNotifyRequest(xjAgentNotifyChannel{Type: tc.typ, URL: "https://example.test/hook"}, title, text, payload, false, "https://astra.badhope.top/admin?tab=agentops")
 		if err != nil {
 			t.Fatalf("%s build err: %v", tc.typ, err)
 		}
@@ -235,7 +235,7 @@ func TestXjAgentP16AlertNotifyBuilders(t *testing.T) {
 		}
 	}
 	// 恢复通知：飞书卡片使用绿色模板
-	raw, _, err := xjAgentBuildQueueAlertNotifyRequest(xjAgentNotifyChannel{Type: "feishu", URL: "https://example.test/hook"}, "✅ 恢复", text, payload, true, "https://xingji.badhope.top/admin?tab=agentops")
+	raw, _, err := xjAgentBuildQueueAlertNotifyRequest(xjAgentNotifyChannel{Type: "feishu", URL: "https://example.test/hook"}, "✅ 恢复", text, payload, true, "https://astra.badhope.top/admin?tab=agentops")
 	if err != nil || !strings.Contains(string(raw), `"template":"green"`) {
 		t.Fatalf("resolved feishu card unexpected: err=%v raw=%s", err, string(raw))
 	}

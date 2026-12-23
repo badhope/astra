@@ -44,7 +44,7 @@ type AppConfig = {
 const APP_CONFIGS: Record<AppType, AppConfig> = {
   claude: {
     label: 'Claude Code',
-    defaultName: '星际 · Claude',
+    defaultName: 'Astra · Claude',
     hint: 'Anthropic Messages 协议，地址不带 /v1；Sonnet / Opus / Haiku 别名按需填写完整模型名',
     endpointMode: 'root',
     apiFormat: 'anthropic',
@@ -57,7 +57,7 @@ const APP_CONFIGS: Record<AppType, AppConfig> = {
   },
   codex: {
     label: 'Codex',
-    defaultName: '星际 · Codex',
+    defaultName: 'Astra · Codex',
     hint: 'OpenAI Responses 协议，地址带 /v1；请选择支持 Responses 的模型（如 gpt-6.3-astra-A6）',
     endpointMode: 'v1',
     apiFormat: 'openai_responses',
@@ -65,7 +65,7 @@ const APP_CONFIGS: Record<AppType, AppConfig> = {
   },
   gemini: {
     label: 'Gemini CLI',
-    defaultName: '星际 · Gemini',
+    defaultName: 'Astra · Gemini',
     hint: 'Gemini 原生协议，地址不带 /v1',
     endpointMode: 'root',
     apiFormat: 'gemini_native',
@@ -73,7 +73,7 @@ const APP_CONFIGS: Record<AppType, AppConfig> = {
   },
   workbuddy: {
     label: 'WorkBuddy',
-    defaultName: '星际 · WorkBuddy',
+    defaultName: 'Astra · WorkBuddy',
     hint: 'OpenAI Chat 协议，导入时会自动填完整 /v1/chat/completions；需要 CC Switch 4.0.38 及以上',
     endpointMode: 'chat',
     apiFormat: 'openai_chat',
@@ -81,7 +81,7 @@ const APP_CONFIGS: Record<AppType, AppConfig> = {
   },
   zcode: {
     label: 'ZCode',
-    defaultName: '星际 · ZCode',
+    defaultName: 'Astra · ZCode',
     hint: 'OpenAI Chat 协议，地址带 /v1；需要 CC Switch 4.0.44 及以上',
     endpointMode: 'v1',
     apiFormat: 'openai_chat',

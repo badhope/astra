@@ -3,46 +3,46 @@
 import { useRouterState } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
-const ORIGIN = 'https://xingji.badhope.top'
-const DEFAULT_TITLE = '星际 · 多模型对话与对比，也能调用全部模型 API'
+const ORIGIN = 'https://astra.badhope.top'
+const DEFAULT_TITLE = 'Astra · 多模型对话与对比，也能调用全部模型 API'
 const DEFAULT_DESC =
-  '星际：打开就能和 Claude、GPT、Grok、DeepSeek、GLM、Kimi 等模型聊天，省钱/均衡/最强三档任选，还能多模型同屏对比；同一个账号也能拿密钥调用全部模型 API。'
+  'Astra：打开就能和 Claude、GPT、Grok、DeepSeek、GLM、Kimi 等模型聊天，省钱/均衡/最强三档任选，还能多模型同屏对比；同一个账号也能拿密钥调用全部模型 API。'
 
 const MAP: Record<string, { title: string; desc: string }> = {
   '/': { title: DEFAULT_TITLE, desc: DEFAULT_DESC },
   '/models': {
-    title: '模型广场 · 全部模型价格与分组对比 | 星际',
+    title: '模型广场 · 全部模型价格与分组对比 | Astra',
     desc: '全部模型的价格、分组与官方价对照：免费模型含每日免费额度，付费模型按实际用量从余额扣费。',
   },
   '/developer': {
-    title: 'API 接入 · Base URL、API 密钥、代码示例与用量 | 星际',
-    desc: '星际 API 接入：Base URL、全模型 API 密钥（模型调用）、模型清单、cURL / Python / OpenAI SDK 示例、余额与用量日志。',
+    title: 'API 接入 · Base URL、API 密钥、代码示例与用量 | Astra',
+    desc: 'Astra API 接入：Base URL、全模型 API 密钥（模型调用）、模型清单、cURL / Python / OpenAI SDK 示例、余额与用量日志。',
   },
   '/about': {
-    title: '关于星际 · 分组与计费说明 | 星际',
-    desc: '星际做的事：把各家 AI 模型收进一个密钥、统一计费、按分组路由；价格透明，按量扣费。',
+    title: '关于Astra · 分组与计费说明 | Astra',
+    desc: 'Astra做的事：把各家 AI 模型收进一个密钥、统一计费、按分组路由；价格透明，按量扣费。',
   },
   '/apps': {
-    title: '客户端与接入工具 · 50+ 国内外客户端/IDE/API 工具 | 星际',
-    desc: '把 WorkBuddy、ZCode、Codex、Claude Code、Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 50+ 国内外工具接到星际：支持搜索筛选、协议、Base URL 与模型名说明。',
+    title: '客户端与接入工具 · 50+ 国内外客户端/IDE/API 工具 | Astra',
+    desc: '把 WorkBuddy、ZCode、Codex、Claude Code、Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 50+ 国内外工具接到Astra：支持搜索筛选、协议、Base URL 与模型名说明。',
   },
   '/docs': {
-    title: 'API 文档 · OpenAI 兼容接口接入 | 星际',
+    title: 'API 文档 · OpenAI 兼容接口接入 | Astra',
     desc: 'Base URL、鉴权、OpenAI/Claude/Gemini 兼容、流式输出、推理模型、错误码与免费额度，一页查完。',
   },
   '/guide': {
-    title: '新手指南 · 从注册到第一个模型，每个页面都讲清 | 星际',
+    title: '新手指南 · 从注册到第一个模型，每个页面都讲清 | Astra',
     desc: '先认路再看免费模型、分组、后缀、计费与对话首页；不会写代码也能照着跑通第一个请求。',
   },
   '/help': {
-    title: '帮助中心 · 购买/兑换/找回/退款/报错 | 星际',
+    title: '帮助中心 · 购买/兑换/找回/退款/报错 | Astra',
     desc: '卡密怎么买、付款后卡密丢了怎么办、兑换失败、退款规则、限流与常见报错，一页说清。',
   },
-  '/terms': { title: '服务条款 | 星际', desc: '星际服务说明、账号使用资格、使用规范、计费充值与退款、免责与条款变更。' },
-  '/privacy': { title: '隐私政策 | 星际', desc: '我们收集哪些信息、用于什么、保存多久、如何删除，以及第三方模型平台的数据处理边界。' },
-  '/aup': { title: '可接受使用政策 | 星际', desc: '禁止用途清单：违法内容、色情暴力、侵权、欺诈、攻击探测等，违规处理方式。' },
-  '/tools': { title: '在线工具台 · 文档解析/网页抓取/对话 | 星际', desc: '不用装软件：上传文档提取正文、抓网页正文、直接用密钥开对话；解析在服务端完成，文件不落盘。' },
-  '/wallet': { title: '钱包 · 余额、购买卡密与兑换 | 星际', desc: '查看余额、从第三方发卡平台购买卡密、兑换卡密、找回卡密与查看用量记录。' },
+  '/terms': { title: '服务条款 | Astra', desc: 'Astra服务说明、账号使用资格、使用规范、计费充值与退款、免责与条款变更。' },
+  '/privacy': { title: '隐私政策 | Astra', desc: '我们收集哪些信息、用于什么、保存多久、如何删除，以及第三方模型平台的数据处理边界。' },
+  '/aup': { title: '可接受使用政策 | Astra', desc: '禁止用途清单：违法内容、色情暴力、侵权、欺诈、攻击探测等，违规处理方式。' },
+  '/tools': { title: '在线工具台 · 文档解析/网页抓取/对话 | Astra', desc: '不用装软件：上传文档提取正文、抓网页正文、直接用密钥开对话；解析在服务端完成，文件不落盘。' },
+  '/wallet': { title: '钱包 · 余额、购买卡密与兑换 | Astra', desc: '查看余额、从第三方发卡平台购买卡密、兑换卡密、找回卡密与查看用量记录。' },
 }
 
 const OG_IMAGE = ORIGIN + '/brand/share.png'

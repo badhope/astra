@@ -493,10 +493,6 @@ func XjAgentResumeTask(c *gin.Context) {
 			return
 		}
 	}
-	if err := model.CheckXjAgentDailyFollowupLimit(task); err != nil {
-		c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": err.Error()})
-		return
-	}
 	steps := xjAgentParseStepsJSON(task.StepsJson)
 	maxStepsCap := xjAgentPaidMaxSteps
 	if task.Group == "free" {
@@ -534,7 +530,24 @@ func XjAgentResumeTask(c *gin.Context) {
 		"updated_at":            now,
 		"last_progress_at":      now,
 	}
-	ok, err := model.UpdateXjAgentTaskIfStatusAny(id, []string{"failed", "stopped"}, fields)
+	activeLimit := model.XjAgentUserMaxActiveTasks(task.UserId)
+	tracePayload, _ := json.Marshal(map[string]any{
+		"extra_steps":  req.ExtraSteps,
+		"max_steps":    newMax,
+		"resume_count": task.ResumeCount + 1,
+		"at":           now,
+	})
+	ok, limitHit, dailyLimitHit, err := model.RequeueXjAgentTaskWithLimits(model.XjAgentRequeueOptions{
+		TaskId:                    id,
+		OwnerUserId:               task.UserId,
+		Statuses:                  []string{"failed", "stopped"},
+		Fields:                    fields,
+		ActiveLimit:               activeLimit,
+		EnforceDailyFollowupLimit: true,
+		TraceKind:                 "task_resumed",
+		TracePayloadJson:          string(tracePayload),
+		TraceNow:                  now,
+	})
 	if err != nil {
 		msg := strings.ToLower(err.Error())
 		if strings.Contains(msg, "unique constraint") {
@@ -542,6 +555,14 @@ func XjAgentResumeTask(c *gin.Context) {
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "续跑失败，请稍后重试"})
+		return
+	}
+	if dailyLimitHit {
+		c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": "今日续跑/追问次数已达上限，请明天再试或新建任务"})
+		return
+	}
+	if limitHit {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": fmt.Sprintf("已有 %d 个 Agent 任务在排队或运行，请等其中一个结束或先停止一个再续跑", activeLimit)})
 		return
 	}
 	if !ok {
@@ -555,6 +576,5 @@ func XjAgentResumeTask(c *gin.Context) {
 	}
 	xjAgentEventPublish(id)
 	xjAgentAuditTaskAction(c, task, "task.resume", "断点续跑任务")
-	xjTraceEvent(id, "task_resumed", map[string]any{"extra_steps": req.ExtraSteps, "max_steps": newMax, "resume_count": task.ResumeCount + 1}, 0)
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjTaskDTO(fresh, true)})
 }

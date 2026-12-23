@@ -643,26 +643,8 @@ func UpdateXjAgentTaskIfActiveAny(id int, fields map[string]any) (bool, error) {
 	return UpdateXjAgentTaskIfStatusAny(id, []string{"queued", "running", "waiting_approval"}, fields)
 }
 
-func UpdateXjAgentTaskIfStatusWithActiveLimitAny(id, actingUserId int, statuses []string, fields map[string]any, limit int) (updated bool, limitHit bool, err error) {
-	if limit <= 0 {
-		limit = XjAgentUserMaxActiveTasks(actingUserId)
-	}
-	xjAgentActiveCreateMu.Lock()
-	defer xjAgentActiveCreateMu.Unlock()
-	var n int64
-	if err := DB.Model(&XjAgentTask{}).
-		Where("user_id = ? AND id <> ? AND status IN ?", actingUserId, id, []string{"queued", "running", "waiting_approval"}).
-		Count(&n).Error; err != nil {
-		return false, false, err
-	}
-	if n >= int64(limit) {
-		return false, true, nil
-	}
-	ok, err := UpdateXjAgentTaskIfStatusAny(id, statuses, fields)
-	if err != nil {
-		return false, false, err
-	}
-	return ok, false, nil
+func UpdateXjAgentTaskIfStatusWithActiveLimitAny(id, ownerUserId int, statuses []string, fields map[string]any, limit int) (updated bool, limitHit bool, err error) {
+	return updateXjAgentTaskIfStatusWithActiveLimitDB(id, ownerUserId, statuses, fields, limit, true)
 }
 
 func ListXjAgentScheduleRunsAccessible(userId, scheduleId, limit int) ([]*XjAgentScheduleRun, error) {

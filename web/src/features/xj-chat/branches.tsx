@@ -5,22 +5,28 @@ import { agentJson } from './agent'
 import type { AgentProject } from './projects'
 
 type QueueStats = {
-  running: number
-  queued: number
-  waiting_approval: number
-  active_total: number
-  active_users: number
-  active_projects: number
-  running_workers: number
-  stale_leases: number
-  oldest_queued_seconds: number
+  scope?: 'self' | 'global'
+  running?: number
+  queued?: number
+  waiting_approval?: number
+  active_total?: number
+  active_users?: number
+  active_projects?: number
+  running_workers?: number
+  stale_leases?: number
+  oldest_queued_seconds?: number
   my_active_tasks: number
+  my_queued?: number
+  my_running?: number
+  my_waiting_approval?: number
   workers_total?: number
   workers_online?: number
   workers_stale?: number
   alerts?: string[]
-  paid_concurrency: number
-  free_concurrency: number
+  paid_concurrency?: number
+  free_concurrency?: number
+  paid_user_concurrency?: number
+  free_user_concurrency?: number
   max_active_per_user: number
 }
 
@@ -320,17 +326,28 @@ export function AgentBranchesPanel({ projects, activeProjectId, showToast }: {
 
       {queueStats && (
         <div className='flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground'>
-          <span className='inline-flex items-center gap-1 font-medium text-foreground'><Activity className='h-3.5 w-3.5' />任务队列</span>
-          <span>运行中 <b className='text-foreground'>{queueStats.running}</b></span>
-          <span>排队 <b className={queueStats.queued > 0 ? 'text-amber-700' : 'text-foreground'}>{queueStats.queued}</b></span>
-          <span>等待确认 <b className='text-foreground'>{queueStats.waiting_approval}</b></span>
-          <span>活跃 Worker <b className={((queueStats.workers_online ?? 0) > 0 ? 'text-foreground' : 'text-red-700')}>{queueStats.workers_online ?? queueStats.running_workers}</b>{queueStats.workers_stale ? <span className='ml-1 text-red-600'>（失联 {queueStats.workers_stale}）</span> : null}</span>
-          <span>活跃用户 {queueStats.active_users} · 活跃项目 {queueStats.active_projects}</span>
+          <span className='inline-flex items-center gap-1 font-medium text-foreground'><Activity className='h-3.5 w-3.5' />{queueStats.scope === 'global' ? '任务队列' : '我的任务队列'}</span>
+          {queueStats.scope === 'global' ? (
+            <>
+              <span>全局运行中 <b className='text-foreground'>{queueStats.running ?? 0}</b></span>
+              <span>排队 <b className={(queueStats.queued ?? 0) > 0 ? 'text-amber-700' : 'text-foreground'}>{queueStats.queued ?? 0}</b></span>
+              <span>等待确认 <b className='text-foreground'>{queueStats.waiting_approval ?? 0}</b></span>
+              <span>活跃 Worker <b className={((queueStats.workers_online ?? 0) > 0 ? 'text-foreground' : 'text-red-700')}>{queueStats.workers_online ?? queueStats.running_workers ?? 0}</b>{queueStats.workers_stale ? <span className='ml-1 text-red-600'>（失联 {queueStats.workers_stale}）</span> : null}</span>
+              <span>活跃用户 {queueStats.active_users ?? 0} · 活跃项目 {queueStats.active_projects ?? 0}</span>
+              {(queueStats.oldest_queued_seconds ?? 0) > 0 && <span>最早排队 {queueStats.oldest_queued_seconds} 秒</span>}
+              {(queueStats.stale_leases ?? 0) > 0 && <span className='rounded bg-red-500/10 px-1.5 py-0.5 text-red-700'>过期租约 {queueStats.stale_leases}</span>}
+              <span className='ml-auto'>全局并发上限：付费 {queueStats.paid_concurrency} / 免费 {queueStats.free_concurrency}</span>
+            </>
+          ) : (
+            <>
+              <span>运行中 <b className='text-foreground'>{queueStats.my_running ?? 0}</b></span>
+              <span>排队 <b className={(queueStats.my_queued ?? 0) > 0 ? 'text-amber-700' : 'text-foreground'}>{queueStats.my_queued ?? 0}</b></span>
+              <span>等待确认 <b className='text-foreground'>{queueStats.my_waiting_approval ?? 0}</b></span>
+              <span className='ml-auto'>我的并发上限：付费 {queueStats.paid_user_concurrency ?? '-'} / 免费 {queueStats.free_user_concurrency ?? '-'}</span>
+            </>
+          )}
           <span>我进行中 {queueStats.my_active_tasks}/{queueStats.max_active_per_user}</span>
-          {queueStats.oldest_queued_seconds > 0 && <span>最早排队 {queueStats.oldest_queued_seconds} 秒</span>}
-          {queueStats.stale_leases > 0 && <span className='rounded bg-red-500/10 px-1.5 py-0.5 text-red-700'>过期租约 {queueStats.stale_leases}</span>}
-          <span className='ml-auto'>并发上限：付费 {queueStats.paid_concurrency} / 免费 {queueStats.free_concurrency}</span>
-          {(queueStats.alerts || []).length > 0 && (
+          {queueStats.scope === 'global' && (queueStats.alerts || []).length > 0 && (
             <div className='flex w-full flex-wrap gap-1.5 border-t border-border/50 pt-1.5'>
               {(queueStats.alerts || []).map((a, i) => (
                 <span key={i} className='rounded bg-red-500/10 px-1.5 py-0.5 text-[10.5px] text-red-700'>{a}</span>

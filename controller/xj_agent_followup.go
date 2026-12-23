@@ -143,10 +143,6 @@ func XjAgentFollowupTask(c *gin.Context) {
 			return
 		}
 	}
-	if err := model.CheckXjAgentDailyFollowupLimit(task); err != nil {
-		c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": err.Error()})
-		return
-	}
 	steps := xjAgentParseStepsJSON(task.StepsJson)
 	maxStepsCap := xjAgentPaidMaxSteps
 	if task.Group == "free" {
@@ -191,8 +187,25 @@ func XjAgentFollowupTask(c *gin.Context) {
 		"updated_at":            now,
 		"last_progress_at":      now,
 	}
-	activeLimit := model.XjAgentUserMaxActiveTasks(userId)
-	ok, limitHit, err := model.UpdateXjAgentTaskIfStatusWithActiveLimitAny(id, userId, []string{"done", "failed", "stopped"}, fields, activeLimit)
+	activeLimit := model.XjAgentUserMaxActiveTasks(task.UserId)
+	tracePayload, _ := json.Marshal(map[string]any{
+		"prompt":      req.Prompt,
+		"extra_steps": req.ExtraSteps,
+		"max_steps":   newMax,
+		"mode":        mode,
+		"at":          now,
+	})
+	ok, limitHit, dailyLimitHit, err := model.RequeueXjAgentTaskWithLimits(model.XjAgentRequeueOptions{
+		TaskId:                    id,
+		OwnerUserId:               task.UserId,
+		Statuses:                  []string{"done", "failed", "stopped"},
+		Fields:                    fields,
+		ActiveLimit:               activeLimit,
+		EnforceDailyFollowupLimit: true,
+		TraceKind:                 "task_followup",
+		TracePayloadJson:          string(tracePayload),
+		TraceNow:                  now,
+	})
 	if err != nil {
 		msg := strings.ToLower(err.Error())
 		if strings.Contains(msg, "unique constraint") {
@@ -200,6 +213,10 @@ func XjAgentFollowupTask(c *gin.Context) {
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "提交追加要求失败，请稍后重试"})
+		return
+	}
+	if dailyLimitHit {
+		c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": "今日续跑/追问次数已达上限，请明天再试或新建任务"})
 		return
 	}
 	if limitHit {
@@ -218,11 +235,5 @@ func XjAgentFollowupTask(c *gin.Context) {
 	}
 	xjAgentEventPublish(id)
 	xjAgentAuditTaskAction(c, task, "task.followup", "继续追问："+xjAgentTruncateRunes(req.Prompt, 200))
-	xjTraceEvent(id, "task_followup", map[string]any{
-		"prompt":      req.Prompt,
-		"extra_steps": req.ExtraSteps,
-		"max_steps":   newMax,
-		"mode":        mode,
-	}, 0)
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjTaskDTO(fresh, true)})
 }

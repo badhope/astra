@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -60,9 +61,19 @@ func xjAgentBrowserAction(ctx context.Context, taskId int, action, inputStr stri
 	payload := map[string]any{"action": action, "task_id": taskId, "session": session}
 	switch action {
 	case "open":
-		u := xjAgentArgString(args, raw, "url", "href")
+		u := strings.TrimSpace(xjAgentArgString(args, raw, "url", "href"))
 		if u == "" {
 			return "", nil, fmt.Errorf("browser_open 需要 url 参数")
+		}
+		if !strings.HasPrefix(u, "http://") && !strings.HasPrefix(u, "https://") {
+			u = "https://" + u
+		}
+		parsed, perr := url.Parse(u)
+		if perr != nil {
+			return "", nil, fmt.Errorf("网址无效，只支持 http/https")
+		}
+		if verr := xjValidateFetchURL(ctx, parsed); verr != nil {
+			return "", nil, verr
 		}
 		payload["url"] = u
 	case "snapshot":

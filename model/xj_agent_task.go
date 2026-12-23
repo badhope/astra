@@ -127,9 +127,12 @@ func xjAgentDayStartCST(now int64) int64 {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, loc).Unix()
 }
 
-func xjAgentDailyTaskCount(userId int, group string, priority int, now int64) int64 {
+func xjAgentDailyTaskCountWithDB(db *gorm.DB, userId int, group string, priority int, now int64) int64 {
+	if db == nil {
+		return 0
+	}
 	var n int64
-	q := DB.Model(&XjAgentTask{}).Where("user_id = ? AND created_at >= ?", userId, xjAgentDayStartCST(now))
+	q := db.Model(&XjAgentTask{}).Where("user_id = ? AND created_at >= ?", userId, xjAgentDayStartCST(now))
 	g := strings.ToLower(strings.TrimSpace(group))
 	switch {
 	case g == "provider":
@@ -143,9 +146,16 @@ func xjAgentDailyTaskCount(userId int, group string, priority int, now int64) in
 	return n
 }
 
-func xjAgentDailyFollowupCount(userId int, group string, priority int, now int64) int64 {
+func xjAgentDailyTaskCount(userId int, group string, priority int, now int64) int64 {
+	return xjAgentDailyTaskCountWithDB(DB, userId, group, priority, now)
+}
+
+func xjAgentDailyFollowupCountWithDB(db *gorm.DB, userId int, group string, priority int, now int64) int64 {
+	if db == nil {
+		return 0
+	}
 	var n int64
-	q := DB.Table("xj_agent_trace_events AS e").
+	q := db.Table("xj_agent_trace_events AS e").
 		Joins("JOIN xj_agent_tasks AS t ON t.id = e.task_id").
 		Where("t.user_id = ? AND e.kind IN ? AND e.created_at >= ?", userId, []string{"task_followup", "task_resumed"}, xjAgentDayStartCST(now))
 	g := strings.ToLower(strings.TrimSpace(group))
@@ -159,6 +169,10 @@ func xjAgentDailyFollowupCount(userId int, group string, priority int, now int64
 	}
 	q.Count(&n)
 	return n
+}
+
+func xjAgentDailyFollowupCount(userId int, group string, priority int, now int64) int64 {
+	return xjAgentDailyFollowupCountWithDB(DB, userId, group, priority, now)
 }
 
 func xjAgentDailyQuotaError(t *XjAgentTask, limit int) error {
@@ -175,9 +189,9 @@ func xjAgentDailyQuotaError(t *XjAgentTask, limit int) error {
 	return fmt.Errorf("%w：%s任务每天最多 %d 个（北京时间零点重置），请明天再试或切换计费方式", ErrXjAgentDailyTaskLimit, label, limit)
 }
 
-// CheckXjAgentDailyTaskLimit 校验当日新建任务配额（在创建任务锁内调用）。
-func CheckXjAgentDailyTaskLimit(t *XjAgentTask) error {
-	if DB == nil || t == nil {
+// CheckXjAgentDailyTaskLimitTx 在数据库事务内校验当日新建任务配额。
+func CheckXjAgentDailyTaskLimitTx(tx *gorm.DB, t *XjAgentTask) error {
+	if tx == nil || t == nil {
 		return nil
 	}
 	limit := XjAgentUserDailyTaskLimit(t.UserId, t.Group, t.Priority)
@@ -185,7 +199,32 @@ func CheckXjAgentDailyTaskLimit(t *XjAgentTask) error {
 		return nil
 	}
 	now := time.Now().Unix()
-	used := xjAgentDailyTaskCount(t.UserId, t.Group, t.Priority, now) + xjAgentDailyFollowupCount(t.UserId, t.Group, t.Priority, now)
+	used := xjAgentDailyTaskCountWithDB(tx, t.UserId, t.Group, t.Priority, now) + xjAgentDailyFollowupCountWithDB(tx, t.UserId, t.Group, t.Priority, now)
+	if used >= int64(limit) {
+		return xjAgentDailyQuotaError(t, limit)
+	}
+	return nil
+}
+
+// CheckXjAgentDailyTaskLimit 校验当日新建任务配额（在创建任务锁内调用）。
+func CheckXjAgentDailyTaskLimit(t *XjAgentTask) error {
+	if DB == nil || t == nil {
+		return nil
+	}
+	return CheckXjAgentDailyTaskLimitTx(DB, t)
+}
+
+// CheckXjAgentDailyFollowupLimitTx 在数据库事务内校验追加追问/续跑是否超出当日任务配额。
+func CheckXjAgentDailyFollowupLimitTx(tx *gorm.DB, t *XjAgentTask) error {
+	if tx == nil || t == nil {
+		return nil
+	}
+	limit := XjAgentUserDailyTaskLimit(t.UserId, t.Group, t.Priority)
+	if limit <= 0 {
+		return nil
+	}
+	now := time.Now().Unix()
+	used := xjAgentDailyTaskCountWithDB(tx, t.UserId, t.Group, t.Priority, now) + xjAgentDailyFollowupCountWithDB(tx, t.UserId, t.Group, t.Priority, now)
 	if used >= int64(limit) {
 		return xjAgentDailyQuotaError(t, limit)
 	}
@@ -197,16 +236,7 @@ func CheckXjAgentDailyFollowupLimit(t *XjAgentTask) error {
 	if DB == nil || t == nil {
 		return nil
 	}
-	limit := XjAgentUserDailyTaskLimit(t.UserId, t.Group, t.Priority)
-	if limit <= 0 {
-		return nil
-	}
-	now := time.Now().Unix()
-	used := xjAgentDailyTaskCount(t.UserId, t.Group, t.Priority, now) + xjAgentDailyFollowupCount(t.UserId, t.Group, t.Priority, now)
-	if used >= int64(limit) {
-		return xjAgentDailyQuotaError(t, limit)
-	}
-	return nil
+	return CheckXjAgentDailyFollowupLimitTx(DB, t)
 }
 
 // EnsureXjAgentActiveUniqueIndex 兼容历史迁移：旧版本用部分唯一索引限制每用户 1 个活跃任务，
@@ -220,30 +250,69 @@ func EnsureXjAgentActiveUniqueIndex() error {
 
 var xjAgentActiveCreateMu sync.Mutex
 
-// CreateXjAgentTaskWithActiveLimit 在进程内串行检查活跃任务上限并创建任务；
-// 返回 false 表示该用户活跃任务数已达上限。
+// xjAgentLockUserRowTx takes a write lock on the user row inside tx. The no-op
+// UPDATE acquires SQLite's write lock and MySQL/PostgreSQL's row lock, so task
+// creation and requeue quota checks stay atomic across multiple server instances.
+func xjAgentLockUserRowTx(tx *gorm.DB, userId int) error {
+	if tx == nil || userId <= 0 {
+		return errors.New("用户信息无效")
+	}
+	if !tx.Migrator().HasTable("users") {
+		// 仅用于未迁移 users 表的单元测试库；生产库始终存在 users 表并由行锁串行化。
+		return nil
+	}
+	res := tx.Exec("UPDATE users SET id = id WHERE id = ?", userId)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		// MySQL 默认只统计真正变更的行，无变化 UPDATE 会返回 0；回查用户是否存在。
+		var cnt int64
+		if err := tx.Table("users").Where("id = ?", userId).Count(&cnt).Error; err != nil {
+			return err
+		}
+		if cnt == 0 {
+			return errors.New("任务所属用户不存在")
+		}
+	}
+	return nil
+}
+
+// CreateXjAgentTaskWithActiveLimit 在数据库事务内锁定用户行，串行检查每日配额与
+// 活跃任务上限并创建任务，跨进程/多实例下也不会超发。返回 false 表示该用户活跃任务数已达上限。
 func CreateXjAgentTaskWithActiveLimit(t *XjAgentTask, limit int) (bool, error) {
+	if t == nil {
+		return false, errors.New("任务信息无效")
+	}
 	if limit <= 0 {
 		limit = XjAgentUserMaxActiveTasks(t.UserId)
 	}
 	xjAgentActiveCreateMu.Lock()
 	defer xjAgentActiveCreateMu.Unlock()
-	if err := CheckXjAgentDailyTaskLimit(t); err != nil {
-		return false, err
-	}
-	var n int64
-	if err := DB.Model(&XjAgentTask{}).
-		Where("user_id = ? AND status IN ?", t.UserId, []string{"queued", "running", "waiting_approval"}).
-		Count(&n).Error; err != nil {
-		return false, err
-	}
-	if n >= int64(limit) {
-		return false, nil
-	}
-	if err := DB.Create(t).Error; err != nil {
-		return false, err
-	}
-	return true, nil
+	created := false
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		if err := xjAgentLockUserRowTx(tx, t.UserId); err != nil {
+			return err
+		}
+		if err := CheckXjAgentDailyTaskLimitTx(tx, t); err != nil {
+			return err
+		}
+		var n int64
+		if err := tx.Model(&XjAgentTask{}).
+			Where("user_id = ? AND status IN ?", t.UserId, []string{"queued", "running", "waiting_approval"}).
+			Count(&n).Error; err != nil {
+			return err
+		}
+		if n >= int64(limit) {
+			return nil
+		}
+		if err := tx.Create(t).Error; err != nil {
+			return err
+		}
+		created = true
+		return nil
+	})
+	return created, err
 }
 
 // CreateXjAgentTaskIfNoActive 保留兼容入口：按当前每用户活跃上限创建任务。
@@ -251,29 +320,135 @@ func CreateXjAgentTaskIfNoActive(t *XjAgentTask) (bool, error) {
 	return CreateXjAgentTaskWithActiveLimit(t, 0)
 }
 
-// UpdateXjAgentTaskIfStatusWithActiveLimit 在同一把锁内检查其他活跃任务数并更新任务状态，
+// UpdateXjAgentTaskIfStatusWithActiveLimit 在数据库事务内检查其他活跃任务数并更新任务状态，
 // 避免同一用户并发提交多个 followup 绕过每用户活跃任务上限。
 // 返回 updated=false, limitHit=true 表示已达活跃上限。
 func UpdateXjAgentTaskIfStatusWithActiveLimit(id, userId int, statuses []string, fields map[string]any, limit int) (updated bool, limitHit bool, err error) {
+	return updateXjAgentTaskIfStatusWithActiveLimitDB(id, userId, statuses, fields, limit, false)
+}
+
+func updateXjAgentTaskIfStatusWithActiveLimitDB(id, userId int, statuses []string, fields map[string]any, limit int, anyOwner bool) (updated bool, limitHit bool, err error) {
 	if limit <= 0 {
 		limit = XjAgentUserMaxActiveTasks(userId)
 	}
 	xjAgentActiveCreateMu.Lock()
 	defer xjAgentActiveCreateMu.Unlock()
-	var n int64
-	if err := DB.Model(&XjAgentTask{}).
-		Where("user_id = ? AND id <> ? AND status IN ?", userId, id, []string{"queued", "running", "waiting_approval"}).
-		Count(&n).Error; err != nil {
-		return false, false, err
+	err = DB.Transaction(func(tx *gorm.DB) error {
+		if err := xjAgentLockUserRowTx(tx, userId); err != nil {
+			return err
+		}
+		var n int64
+		if err := tx.Model(&XjAgentTask{}).
+			Where("user_id = ? AND id <> ? AND status IN ?", userId, id, []string{"queued", "running", "waiting_approval"}).
+			Count(&n).Error; err != nil {
+			return err
+		}
+		if n >= int64(limit) {
+			limitHit = true
+			return nil
+		}
+		q := tx.Model(&XjAgentTask{}).Where("id = ? AND status IN ?", id, statuses)
+		if !anyOwner {
+			q = q.Where("user_id = ?", userId)
+		}
+		res := q.Updates(fields)
+		if res.Error != nil {
+			return res.Error
+		}
+		updated = res.RowsAffected == 1
+		return nil
+	})
+	return updated, limitHit, err
+}
+
+// XjAgentRequeueOptions 描述把已结束任务重新入队的原子操作参数。
+type XjAgentRequeueOptions struct {
+	TaskId                    int
+	OwnerUserId               int
+	Statuses                  []string
+	Fields                    map[string]any
+	ActiveLimit               int
+	EnforceDailyFollowupLimit bool
+	TraceKind                 string
+	TracePayloadJson          string
+	TraceNow                  int64
+	TraceDurationMs           int64
+}
+
+// RequeueXjAgentTaskWithLimits 在数据库事务内锁定任务所属用户行，依次校验任务状态、
+// 每日追问/续跑配额与活跃任务上限，更新任务状态并写入本次续跑轨迹事件。
+// 跨实例并发下同一用户的追问/续跑也会串行，不会突破每日额度或重复入队。
+func RequeueXjAgentTaskWithLimits(opts XjAgentRequeueOptions) (updated bool, activeLimitHit bool, dailyLimitHit bool, err error) {
+	if DB == nil || opts.TaskId <= 0 || opts.OwnerUserId <= 0 {
+		return false, false, false, errors.New("任务信息无效")
 	}
-	if n >= int64(limit) {
-		return false, true, nil
+	if opts.ActiveLimit <= 0 {
+		opts.ActiveLimit = XjAgentUserMaxActiveTasks(opts.OwnerUserId)
 	}
-	ok, err := UpdateXjAgentTaskIfStatus(id, userId, statuses, fields)
-	if err != nil {
-		return false, false, err
-	}
-	return ok, false, nil
+	xjAgentActiveCreateMu.Lock()
+	defer xjAgentActiveCreateMu.Unlock()
+	err = DB.Transaction(func(tx *gorm.DB) error {
+		if err := xjAgentLockUserRowTx(tx, opts.OwnerUserId); err != nil {
+			return err
+		}
+		var task XjAgentTask
+		if err := tx.Where("id = ? AND status IN ?", opts.TaskId, opts.Statuses).First(&task).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil
+			}
+			return err
+		}
+		if task.UserId != opts.OwnerUserId {
+			return nil
+		}
+		if opts.EnforceDailyFollowupLimit {
+			if err := CheckXjAgentDailyFollowupLimitTx(tx, &task); err != nil {
+				if errors.Is(err, ErrXjAgentDailyTaskLimit) {
+					dailyLimitHit = true
+					return nil
+				}
+				return err
+			}
+		}
+		var n int64
+		if err := tx.Model(&XjAgentTask{}).
+			Where("user_id = ? AND id <> ? AND status IN ?", opts.OwnerUserId, opts.TaskId, []string{"queued", "running", "waiting_approval"}).
+			Count(&n).Error; err != nil {
+			return err
+		}
+		if n >= int64(opts.ActiveLimit) {
+			activeLimitHit = true
+			return nil
+		}
+		res := tx.Model(&XjAgentTask{}).
+			Where("id = ? AND user_id = ? AND status IN ?", opts.TaskId, opts.OwnerUserId, opts.Statuses).
+			Updates(opts.Fields)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected != 1 {
+			return nil
+		}
+		if opts.TraceKind != "" {
+			now := opts.TraceNow
+			if now == 0 {
+				now = time.Now().Unix()
+			}
+			payload := opts.TracePayloadJson
+			if payload == "" {
+				payload = "{}"
+			}
+			if err := tx.Create(&XjAgentTraceEvent{
+				TaskId: opts.TaskId, Kind: opts.TraceKind, PayloadJson: payload,
+				DurationMs: opts.TraceDurationMs, CreatedAt: now,
+			}).Error; err != nil {
+				return err
+			}
+		}
+		updated = true
+		return nil
+	})
+	return updated, activeLimitHit, dailyLimitHit, err
 }
 
 // CountOtherActiveXjAgentTasks 统计用户除指定任务外的活跃任务数（继续追问重新入队前检查上限）。

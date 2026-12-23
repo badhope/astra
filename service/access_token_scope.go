@@ -65,6 +65,10 @@ var accessTokenStaticResources = []AccessTokenResource{
 	{Resource: "usage", LabelKey: "Usage", group: AccessTokenGroupPersonal, minRole: common.RoleCommonUser, Actions: []authz.ActionDefinition{
 		accessTokenView("View your usage logs, statistics, tasks, and audit logs."),
 	}},
+	{Resource: "agent", LabelKey: "Agent", group: AccessTokenGroupPersonal, minRole: common.RoleCommonUser, Actions: []authz.ActionDefinition{
+		accessTokenView("View Agent projects, tasks, steps, and artifacts."),
+		accessTokenEdit("Create, continue, and stop Agent tasks. Required for MCP tools that run or stop tasks."),
+	}},
 	{Resource: "wallet", LabelKey: "Wallet", group: AccessTokenGroupPersonal, minRole: common.RoleCommonUser, Actions: []authz.ActionDefinition{
 		accessTokenView("View balance, top-up records, subscriptions, and referral information."),
 		accessTokenEdit("Top up, pay for subscriptions, check in, and transfer referral rewards."),

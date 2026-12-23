@@ -15,6 +15,9 @@ type XjAgentQueueStats struct {
 	OldestQueuedAt   int64 `json:"oldest_queued_at"`
 	OldestQueuedSecs int64 `json:"oldest_queued_seconds"`
 	MyActiveTasks    int64 `json:"my_active_tasks"`
+	MyQueued         int64 `json:"my_queued"`
+	MyRunning        int64 `json:"my_running"`
+	MyWaiting        int64 `json:"my_waiting_approval"`
 	WorkersTotal     int64 `json:"workers_total"`
 	WorkersOnline    int64 `json:"workers_online"`
 	WorkersStale     int64 `json:"workers_stale"`
@@ -44,6 +47,9 @@ func GetXjAgentQueueStats(userId int) (*XjAgentQueueStats, error) {
 	}
 	if userId > 0 {
 		DB.Model(&XjAgentTask{}).Where("user_id = ? AND status IN ?", userId, activeStatuses).Count(&out.MyActiveTasks)
+		DB.Model(&XjAgentTask{}).Where("user_id = ? AND status = ?", userId, "queued").Count(&out.MyQueued)
+		DB.Model(&XjAgentTask{}).Where("user_id = ? AND status = ?", userId, "running").Count(&out.MyRunning)
+		DB.Model(&XjAgentTask{}).Where("user_id = ? AND status = ?", userId, "waiting_approval").Count(&out.MyWaiting)
 	}
 	DB.Model(&XjAgentWorker{}).Count(&out.WorkersTotal)
 	DB.Model(&XjAgentWorker{}).Where("last_heartbeat_at >= ?", now-XjAgentWorkerOnlineSeconds).Count(&out.WorkersOnline)

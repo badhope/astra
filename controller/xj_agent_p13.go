@@ -497,21 +497,41 @@ func XjAgentReviewFixPush(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": data, "message": msg})
 }
 
-// XjAgentQueueStats 返回任务队列、并发与 Worker 概况（全局聚合 + 当前用户活跃任务数）。
+// XjAgentQueueStats 返回当前用户自己的任务队列概况；管理员额外返回全局队列与 Worker 聚合诊断。
 func XjAgentQueueStats(c *gin.Context) {
 	userId := c.GetInt("id")
+	role := c.GetInt("role")
 	stats, err := model.GetXjAgentQueueStats(userId)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "读取队列概况失败"})
 		return
 	}
 	myLimits := model.GetXjAgentUserEffectiveLimits(userId)
+	if role < common.RoleAdminUser {
+		c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{
+			"scope":                 "self",
+			"my_active_tasks":       stats.MyActiveTasks,
+			"my_queued":             stats.MyQueued,
+			"my_running":            stats.MyRunning,
+			"my_waiting_approval":   stats.MyWaiting,
+			"server_time":           stats.ServerTime,
+			"max_active_per_user":   myLimits.MaxActiveTasks,
+			"paid_user_concurrency": myLimits.PaidRunning,
+			"free_user_concurrency": myLimits.FreeRunning,
+			"free_daily_tasks":      myLimits.FreeDailyTasks,
+			"paid_daily_tasks":      myLimits.PaidDailyTasks,
+			"byok_daily_tasks":      myLimits.ByokDailyTasks,
+		}})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{
+		"scope":        "global",
 		"active_total": stats.ActiveTotal, "queued": stats.Queued, "running": stats.Running,
 		"waiting_approval": stats.WaitingApproval, "active_users": stats.ActiveUsers,
 		"active_projects": stats.ActiveProjects, "running_workers": stats.RunningWorkers,
 		"stale_leases": stats.StaleLeases, "oldest_queued_at": stats.OldestQueuedAt,
 		"oldest_queued_seconds": stats.OldestQueuedSecs, "my_active_tasks": stats.MyActiveTasks,
+		"my_queued": stats.MyQueued, "my_running": stats.MyRunning, "my_waiting_approval": stats.MyWaiting,
 		"server_time": stats.ServerTime, "paid_concurrency": xjAgentPaidConcurrencyLimit(),
 		"free_concurrency": xjAgentFreeConcurrencyLimit(), "total_concurrency": xjAgentTotalConcurrencyLimit(),
 		"max_active_per_user":   myLimits.MaxActiveTasks,

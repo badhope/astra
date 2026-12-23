@@ -24,6 +24,14 @@ func xjLimitsTestDB(t *testing.T) *gorm.DB {
 	if err := db.AutoMigrate(&model.XjAgentTask{}, &model.XjAgentTraceEvent{}); err != nil {
 		t.Fatal(err)
 	}
+	if err := db.Exec("CREATE TABLE IF NOT EXISTS users (id integer primary key)").Error; err != nil {
+		t.Fatal(err)
+	}
+	for uid := 1; uid <= 300; uid++ {
+		if err := db.Exec("INSERT OR IGNORE INTO users (id) VALUES (?)", uid).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
 	return db
 }
 

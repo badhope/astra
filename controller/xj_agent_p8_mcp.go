@@ -21,10 +21,44 @@ type xjAgentMCPIdentity struct {
 	UserId       int
 	ProjectId    int
 	CI           bool
+	Credential   string // ci / session / pat
+	Scopes       []string
 	Model        string
 	Group        string
 	Mode         string
 	MaxCostQuota int64
+}
+
+// xjAgentMCPToolScope 返回 MCP 工具所需的最小个人访问令牌权限。
+// CI 令牌和登录会话令牌由项目绑定/会话本身授权；带权限的个人访问令牌必须显式勾选对应 Agent 权限。
+func xjAgentMCPToolScope(name string) string {
+	switch name {
+	case "xj_get_task", "xj_list_tasks", "xj_list_projects":
+		return "agent:read"
+	case "xj_run_task", "xj_stop_task":
+		return "agent:write"
+	default:
+		return ""
+	}
+}
+
+func (id *xjAgentMCPIdentity) xjMCPAllowsTool(name string) bool {
+	if id == nil {
+		return false
+	}
+	if id.CI || id.Credential == "session" {
+		return xjAgentMCPToolScope(name) != ""
+	}
+	required := xjAgentMCPToolScope(name)
+	if required == "" {
+		return false
+	}
+	for _, scope := range id.Scopes {
+		if scope == required {
+			return true
+		}
+	}
+	return false
 }
 
 func xjAgentMCPAuth(c *gin.Context) (*xjAgentMCPIdentity, string) {
@@ -42,7 +76,7 @@ func xjAgentMCPAuth(c *gin.Context) (*xjAgentMCPIdentity, string) {
 			model.TouchXjAgentCIToken(row.Id, now)
 		}
 		return &xjAgentMCPIdentity{
-			UserId: user.Id, ProjectId: row.ProjectId, CI: true,
+			UserId: user.Id, ProjectId: row.ProjectId, CI: true, Credential: "ci",
 			Model: row.Model, Group: row.Group, Mode: row.PermissionMode, MaxCostQuota: row.MaxCostQuota,
 		}, ""
 	}
@@ -55,13 +89,29 @@ func xjAgentMCPAuth(c *gin.Context) (*xjAgentMCPIdentity, string) {
 		if verr != nil || user == nil {
 			return nil, "登录会话无效或已过期，请重新登录"
 		}
-		return &xjAgentMCPIdentity{UserId: user.Id}, ""
+		return &xjAgentMCPIdentity{UserId: user.Id, Credential: "session"}, ""
 	}
-	// 兼容旧版个人访问令牌（仅作为身份校验；远程 MCP 推荐使用 CI 令牌或登录令牌）。
-	if u, lerr := model.ValidateAccessToken(raw); lerr == nil && u != nil && u.Status == 1 {
-		return &xjAgentMCPIdentity{UserId: u.Id}, ""
+	// 新版带权限的个人访问令牌（nap_ 开头）：按勾选的 Agent 查看/执行权限逐工具校验。
+	if strings.HasPrefix(raw, model.AccessTokenPrefix) {
+		now := common.GetTimestamp()
+		token, terr := model.FindUserAccessTokenByHash(model.AccessTokenFingerprint(raw))
+		if terr != nil || token == nil {
+			return nil, "个人访问令牌无效或已过期"
+		}
+		if token.Expired(now) {
+			return nil, "个人访问令牌已过期，请重新创建"
+		}
+		user, uerr := model.GetUserById(token.UserId, true)
+		if uerr != nil || user == nil || user.Status != 1 {
+			return nil, "令牌所属账号不存在或已被停用"
+		}
+		if now-token.LastUsedAt >= 60 {
+			_ = model.TouchUserAccessToken(token.Id, c.ClientIP(), now)
+		}
+		return &xjAgentMCPIdentity{UserId: user.Id, Credential: "pat", Scopes: token.GetScopes()}, ""
 	}
-	return nil, "令牌无效：请使用 CI 令牌（xjci_ 开头）或星际 Agent 登录令牌"
+	// 旧版个人访问令牌没有可选权限范围，不再允许用于 MCP；请改用带 Agent 权限的新版个人访问令牌或项目 CI 令牌。
+	return nil, "令牌无效：请使用 CI 令牌（xjci_ 开头）、带 Agent 权限的个人访问令牌或登录令牌；旧版个人访问令牌已停用"
 }
 
 type xjAgentMCPRequest struct {
@@ -84,8 +134,12 @@ type xjAgentMCPResponse struct {
 }
 
 func xjAgentMCPToolDefs() []gin.H {
+	return xjAgentMCPToolDefsFor(nil)
+}
+
+func xjAgentMCPToolDefsFor(id *xjAgentMCPIdentity) []gin.H {
 	modeEnum := []string{"plan", "edit", "build", "guarded", "yolo"}
-	return []gin.H{
+	all := []gin.H{
 		{
 			"name":        "xj_run_task",
 			"description": "在星际 Agent 的项目工作区里创建一个编程任务并等待结果。默认等待最多 45 秒，超时会返回 task_id，可再用 xj_get_task 轮询。如果使用 CI 令牌，创建任务时绑定项目、模型、权限模式和金额上限均以令牌设置为准。",
@@ -137,6 +191,17 @@ func xjAgentMCPToolDefs() []gin.H {
 			},
 		},
 	}
+	if id == nil {
+		return all
+	}
+	out := make([]gin.H, 0, len(all))
+	for _, tool := range all {
+		name, _ := tool["name"].(string)
+		if id.xjMCPAllowsTool(name) {
+			out = append(out, tool)
+		}
+	}
+	return out
 }
 
 func xjAgentMCPArgString(args map[string]any, key string) string {
@@ -536,7 +601,7 @@ func xjAgentMCPHandleOne(id *xjAgentMCPIdentity, raw []byte) (*xjAgentMCPRespons
 	case "resources/list":
 		resp.Result = gin.H{"resources": []any{}}
 	case "tools/list":
-		resp.Result = gin.H{"tools": xjAgentMCPToolDefs()}
+		resp.Result = gin.H{"tools": xjAgentMCPToolDefsFor(id)}
 	case "tools/call":
 		var params struct {
 			Name      string          `json:"name"`
@@ -549,6 +614,10 @@ func xjAgentMCPHandleOne(id *xjAgentMCPIdentity, raw []byte) (*xjAgentMCPRespons
 		args := map[string]any{}
 		if len(params.Arguments) > 0 {
 			_ = json.Unmarshal(params.Arguments, &args)
+		}
+		if !id.xjMCPAllowsTool(params.Name) {
+			resp.Error = &xjAgentMCPError{Code: -32003, Message: "当前令牌没有该 MCP 工具的权限：" + params.Name + "（请检查个人访问令牌的 Agent 查看/执行权限或使用项目 CI 令牌）"}
+			break
 		}
 		result, rpcErr := xjAgentRemoteMCPCallTool(id, params.Name, args)
 		if rpcErr != nil {

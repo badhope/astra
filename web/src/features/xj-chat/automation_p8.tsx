@@ -444,7 +444,7 @@ export function AgentP8AutomationSections({
             <code className='min-w-0 flex-1 break-all rounded bg-background px-1.5 py-1 font-mono text-[10.5px]'>{mcpUrl}</code>
             <SmallCopy text={mcpUrl} onDone={showToast} />
           </div>
-          <div className='mt-1 text-[10.5px] text-muted-foreground'>Codex、Claude 等支持 MCP 的客户端可直接接入；工具：xj_run_task、xj_get_task、xj_list_tasks、xj_list_projects、xj_stop_task。认证头使用下方创建的 CI 令牌（或登录令牌）。</div>
+          <div className='mt-1 text-[10.5px] text-muted-foreground'>Codex、Claude 等支持 MCP 的客户端可直接接入；工具：xj_run_task、xj_get_task、xj_list_tasks、xj_list_projects、xj_stop_task。认证优先使用下方创建的 CI 令牌（任务权限模式可选），也可使用带「Agent」查看/执行权限的个人访问令牌（<a href='/settings/security' className='underline underline-offset-2'>设置 → 安全 → 访问令牌</a> 中勾选）或当前登录会话。旧版个人访问令牌不再支持 MCP。</div>
           {showMcp && (
             <div className='mt-2 space-y-1.5'>
               <div className='text-[10.5px] text-muted-foreground'>通用 MCP 客户端配置（JSON）：</div>
@@ -499,7 +499,7 @@ export function AgentP8AutomationSections({
                 <input value={ciGroup} onChange={(e) => setCiGroup(e.target.value)} placeholder='服务端默认' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
               </div>
               <div>
-                <label className='mb-1 block text-[10.5px] text-muted-foreground'>权限模式</label>
+                <label className='mb-1 block text-[10.5px] text-muted-foreground'>任务权限模式（可选）</label>
                 <select value={ciMode} onChange={(e) => setCiMode(e.target.value)} className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground'>
                   {MODE_OPTIONS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
                 </select>
@@ -617,7 +617,7 @@ export function AgentP8AutomationSections({
                   <input value={schGroup} onChange={(e) => setSchGroup(e.target.value)} placeholder='服务端默认' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
                 </div>
                 <div>
-                  <label className='mb-1 block text-[10.5px] text-muted-foreground'>权限模式</label>
+                  <label className='mb-1 block text-[10.5px] text-muted-foreground'>任务权限模式（可选）</label>
                   <select value={schMode} onChange={(e) => setSchMode(e.target.value)} className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground'>
                     {MODE_OPTIONS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
                   </select>

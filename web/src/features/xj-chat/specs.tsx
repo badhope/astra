@@ -1,4 +1,4 @@
-import { CheckCircle2, ClipboardCopy, FileText, Loader2, Plus, Trash2 } from 'lucide-react'
+import { CheckCircle2, ChevronDown, ChevronUp, ClipboardCopy, FileText, GitCommit, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { agentJson } from './agent'
@@ -15,6 +15,7 @@ interface AgentSpec {
   status: 'draft' | 'approved' | 'archived'
   task_count: number
   approved_at: number
+  source_task_id: number
   created_at: number
   updated_at: number
 }
@@ -42,6 +43,11 @@ export function AgentSpecsPanel({ projects, activeProjectId, showToast }: {
   const [problem, setProblem] = useState('')
   const [requirements, setRequirements] = useState('')
   const [acceptance, setAcceptance] = useState('')
+  const [fromTaskOpen, setFromTaskOpen] = useState(false)
+  const [projectTasks, setProjectTasks] = useState<{ id: number; title: string; status: string }[]>([])
+  const [fromTaskId, setFromTaskId] = useState(0)
+  const [expandedId, setExpandedId] = useState(0)
+  const [linkedTasks, setLinkedTasks] = useState<Record<number, { id: number; title: string; status: string; branch: string; merge_status: string; merge_commit: string; commit_url: string; branch_url: string; created_at: number }[]>>({})
 
   useEffect(() => {
     if (activeProjectId) setProjectId(activeProjectId)
@@ -61,6 +67,36 @@ export function AgentSpecsPanel({ projects, activeProjectId, showToast }: {
   }, [projectId, showToast])
 
   useEffect(() => { void load() }, [load])
+
+  const openFromTask = async () => {
+    if (!projectId) return
+    setFromTaskOpen((v) => !v)
+    const r = await agentJson<{ tasks?: { id: number; title: string; status: string }[] }>(`/api/xj/agent/projects/${projectId}/tasks`)
+    if (r.ok && r.data?.tasks) setProjectTasks(r.data.tasks)
+    else if (!r.ok) showToast(r.message || '读取任务失败')
+  }
+
+  const submitFromTask = async () => {
+    if (!projectId || !fromTaskId || busy) return
+    setBusy(true)
+    const r = await agentJson<AgentSpec>(`/api/xj/agent/projects/${projectId}/specs/from-task`, {
+      method: 'POST',
+      body: JSON.stringify({ task_id: fromTaskId }),
+    })
+    setBusy(false)
+    if (!r.ok) { showToast(r.message || '提炼 Spec 失败'); return }
+    setFromTaskOpen(false); setFromTaskId(0)
+    showToast('已从任务提炼 Spec 草稿，可继续编辑审批')
+    void load()
+  }
+
+  const toggleTasks = async (id: number) => {
+    if (expandedId === id) { setExpandedId(0); return }
+    setExpandedId(id)
+    if (linkedTasks[id]) return
+    const r = await agentJson<{ id: number; title: string; status: string; branch: string; merge_status: string; merge_commit: string; commit_url: string; branch_url: string; created_at: number }[]>(`/api/xj/agent/specs/${id}/tasks`)
+    if (r.ok && Array.isArray(r.data)) setLinkedTasks((prev) => ({ ...prev, [id]: r.data! }))
+  }
 
   const submit = async () => {
     if (!projectId || !title.trim() || busy) return
@@ -108,11 +144,32 @@ export function AgentSpecsPanel({ projects, activeProjectId, showToast }: {
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
         {projectId > 0 && canWrite && (
-          <button type='button' onClick={() => setCreating((v) => !v)} className='inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[12px] hover:bg-muted/50'>
-            <Plus className='h-3.5 w-3.5' /> 新建 Spec
-          </button>
+          <>
+            <button type='button' onClick={() => void openFromTask()} className='inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[12px] hover:bg-muted/50'>
+              <ClipboardCopy className='h-3.5 w-3.5' /> 从任务提炼
+            </button>
+            <button type='button' onClick={() => setCreating((v) => !v)} className='inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[12px] hover:bg-muted/50'>
+              <Plus className='h-3.5 w-3.5' /> 新建
+            </button>
+          </>
         )}
       </div>
+
+      {fromTaskOpen && (
+        <div className='space-y-2 rounded-xl border border-border/80 bg-muted/20 p-3'>
+          <div className='text-[11.5px] text-muted-foreground'>选择一个本项目任务，自动把任务描述 / Goal / 验收标准提炼成 Spec 草稿。</div>
+          <select value={fromTaskId} onChange={(e) => setFromTaskId(Number(e.target.value))} className='w-full rounded-lg border border-border bg-background px-2.5 py-2 text-[12px] outline-none'>
+            <option value={0}>选择任务</option>
+            {projectTasks.map((t) => <option key={t.id} value={t.id}>#{t.id} {t.title}（{t.status}）</option>)}
+          </select>
+          <div className='flex justify-end gap-2'>
+            <button type='button' onClick={() => setFromTaskOpen(false)} className='rounded-lg border border-border px-3 py-1.5 text-[12px]'>取消</button>
+            <button type='button' disabled={!fromTaskId || busy} onClick={() => void submitFromTask()} className='inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3.5 py-1.5 text-[12px] font-medium text-background disabled:opacity-40'>
+              {busy ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <FileText className='h-3.5 w-3.5' />} 提炼为草稿
+            </button>
+          </div>
+        </div>
+      )}
 
       {creating && (
         <div className='space-y-2 rounded-xl border border-border/80 bg-muted/20 p-3'>
@@ -163,6 +220,29 @@ export function AgentSpecsPanel({ projects, activeProjectId, showToast }: {
           </div>
           {s.requirements && <div className='mt-2 line-clamp-3 whitespace-pre-wrap text-[11.5px] text-muted-foreground'>{s.requirements}</div>}
           {s.acceptance && <div className='mt-1.5 rounded-lg bg-muted/30 px-2 py-1.5 text-[11px] text-muted-foreground'><span className='font-medium text-foreground/80'>验收：</span>{s.acceptance}</div>}
+          {s.source_task_id > 0 && <div className='mt-1.5 text-[10.5px] text-muted-foreground'>来源任务 #{s.source_task_id}</div>}
+          {s.task_count > 0 && (
+            <button type='button' onClick={() => void toggleTasks(s.id)} className='mt-2 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground'>
+              {expandedId === s.id ? <ChevronUp className='h-3.5 w-3.5' /> : <ChevronDown className='h-3.5 w-3.5' />} 关联任务 {s.task_count}
+            </button>
+          )}
+          {expandedId === s.id && (
+            <div className='mt-2 space-y-1.5 border-t border-border/60 pt-2'>
+              {(linkedTasks[s.id] || []).map((t) => (
+                <div key={t.id} className='flex items-center justify-between gap-2 text-[11px]'>
+                  <div className='min-w-0'>
+                    <div className='truncate font-medium'>#{t.id} {t.title}</div>
+                    <div className='text-muted-foreground'>{t.status}{t.branch ? ` · ${t.branch}` : ''}{t.merge_commit ? ` · ${t.merge_commit.slice(0, 7)}` : ''}</div>
+                  </div>
+                  <div className='flex shrink-0 items-center gap-1.5'>
+                    {t.branch_url && <a href={t.branch_url} target='_blank' rel='noreferrer' className='rounded border border-border px-1.5 py-0.5 hover:bg-muted/50'>分支</a>}
+                    {t.commit_url && <a href={t.commit_url} target='_blank' rel='noreferrer' className='inline-flex items-center gap-0.5 rounded border border-border px-1.5 py-0.5 hover:bg-muted/50'><GitCommit className='h-3 w-3' />提交</a>}
+                  </div>
+                </div>
+              ))}
+              {linkedTasks[s.id] && linkedTasks[s.id].length === 0 && <div className='text-[11px] text-muted-foreground'>暂无关联任务</div>}
+            </div>
+          )}
         </div>
       ))}
     </div>

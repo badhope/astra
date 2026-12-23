@@ -482,6 +482,8 @@ func SetApiRouter(router *gin.Engine) {
 				xjAgent.GET("/projects/:id/branches", controller.XjAgentProjectBranches)
 				xjAgent.GET("/projects/:id/specs", controller.XjAgentListSpecs)
 				xjAgent.POST("/projects/:id/specs", middleware.CriticalRateLimit(), controller.XjAgentCreateSpec)
+				xjAgent.POST("/projects/:id/specs/from-task", middleware.CriticalRateLimit(), controller.XjAgentCreateSpecFromTask)
+				xjAgent.GET("/specs/:id/tasks", controller.XjAgentSpecTasks)
 				xjAgent.PUT("/specs/:id", middleware.CriticalRateLimit(), controller.XjAgentUpdateSpec)
 				xjAgent.POST("/specs/:id/approve", middleware.CriticalRateLimit(), controller.XjAgentApproveSpec)
 				xjAgent.DELETE("/specs/:id", middleware.CriticalRateLimit(), controller.XjAgentDeleteSpec)

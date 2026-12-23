@@ -63,3 +63,23 @@ func TestXjAgentSpecValidationAndModel(t *testing.T) {
 		t.Fatal("oversized requirements must fail")
 	}
 }
+
+func TestXjAgentSpecDraftAndLinks(t *testing.T) {
+	task := &model.XjAgentTask{Title: " 登录支持 OAuth ", Prompt: "现在只有密码登录，请支持 OAuth", Goal: "接入 GitHub OAuth 并保留密码登录", AcceptanceCriteria: "1. 单测通过\n2. 登录页有入口", GoalStatus: "passed"}
+	title, problem, reqs, acc := xjAgentSpecDraftFromTask(task)
+	if title != "登录支持 OAuth" || problem == "" || reqs != "接入 GitHub OAuth 并保留密码登录" || acc != "1. 单测通过\n2. 登录页有入口" {
+		t.Fatalf("unexpected draft: %q %q %q %q", title, problem, reqs, acc)
+	}
+	if _, _, _, a := xjAgentSpecDraftFromTask(&model.XjAgentTask{Title: "修复空指针", Prompt: "崩溃"}); !strings.Contains(a, "diagnostics") {
+		t.Fatalf("expected fallback acceptance, got %q", a)
+	}
+	if got := xjAgentSpecRepoWebBase("https://github.com/acme/demo.git"); got != "https://github.com/acme/demo" {
+		t.Fatalf("repo web base = %q", got)
+	}
+	if got := xjAgentSpecRepoWebBase("https://evil.com/a/b"); got != "" {
+		t.Fatalf("unsupported repo host should be empty: %q", got)
+	}
+	if got := xjAgentSpecClip(strings.Repeat("长", 10), 5); got != "长长长长…" {
+		t.Fatalf("clip = %q", got)
+	}
+}

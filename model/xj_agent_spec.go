@@ -13,6 +13,7 @@ type XjAgentSpec struct {
 	Requirements string `gorm:"type:text" json:"requirements"`
 	Acceptance   string `gorm:"type:text" json:"acceptance"`
 	Status       string `gorm:"size:20;index;default:'draft'" json:"status"` // draft / approved / archived
+	SourceTaskId int    `gorm:"index;default:0" json:"source_task_id"`       // 从任务提炼时的来源任务
 	TaskCount    int    `gorm:"default:0" json:"task_count"`
 	ApprovedAt   int64  `gorm:"default:0" json:"approved_at"`
 	CreatedAt    int64  `json:"created_at"`
@@ -61,4 +62,13 @@ func IncrementXjAgentSpecTaskCount(id int) {
 		return
 	}
 	_ = DB.Model(&XjAgentSpec{}).Where("id = ?", id).UpdateColumn("task_count", gorm.Expr("task_count + 1")).Error
+}
+
+func ListXjAgentTasksBySpec(specId, projectId, limit int) ([]*XjAgentTask, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	var items []*XjAgentTask
+	err := DB.Where("spec_id = ? AND project_id = ?", specId, projectId).Order("id DESC").Limit(limit).Find(&items).Error
+	return items, err
 }

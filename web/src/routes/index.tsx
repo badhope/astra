@@ -25,7 +25,8 @@ import { XingjiHomePage } from '@/features/xj-home'
 const rootSearchSchema = z.object({
   // 前置入口：不带 view 时是入口页，?view=chat 进入对话
   view: z.enum(['chat']).optional().catch(undefined),
-  new: z.string().optional(),
+  // 链接 /?view=chat&new=1 中的 1 会被查询串解析成 number，这里兼容字符串和数字
+  new: z.preprocess((v) => (typeof v === 'number' ? String(v) : v), z.string().optional()).catch(undefined),
   model: z.string().optional(),
 })
 

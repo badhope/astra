@@ -76,13 +76,23 @@ import { ProviderSettingsModal } from './provider-settings'
 import { getProviderConfig, providerReady, providerToTierData, selectProviderModel, type ProviderConfig } from './provider'
 import { streamChat } from './stream'
 import { deleteRemoteConversation, fetchRemoteConversations, importRemoteConversations, saveRemoteConversation } from './sync'
-import { pickCompareDefaults, TIER_META, TIER_ORDER } from './tiers'
+import { buildTierData, pickCompareDefaults, TIER_META, TIER_ORDER } from './tiers'
 import { groupLabel } from '@/features/pricing/lib/group-meta'
 import type { TierData, TierModel } from './tiers'
 import type { Attachment, Conversation, Reply, TierKey, Turn, Usage } from './types'
 
 const QUOTA_PER_UNIT = 500000
 const USD_RATE = 7.3
+
+type AgentAccessMode = 'site' | 'provider'
+
+function readAccessMode(scopeKey: string): AgentAccessMode {
+  try {
+    return window.localStorage.getItem(`xj_agent_access_mode_${scopeKey}`) === 'provider' ? 'provider' : 'site'
+  } catch {
+    return 'site'
+  }
+}
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
@@ -358,7 +368,8 @@ export function XingjiChatPage() {
   const isLoggedIn = Boolean(user && accessToken)
   const scope = isLoggedIn && user ? `u${user.id}` : 'guest'
 
-  const [tierData, setTierData] = useState<TierData | null>(null)
+  const [siteTierData, setSiteTierData] = useState<TierData | null>(null)
+  const [accessMode, setAccessModeState] = useState<AgentAccessMode>(() => readAccessMode(scope))
   const [provider, setProvider] = useState<ProviderConfig | null>(null)
   const [providerOpen, setProviderOpen] = useState(false)
   const [dataError, setDataError] = useState('')
@@ -394,6 +405,25 @@ export function XingjiChatPage() {
   const toastTimer = useRef<number | null>(null)
   const scopeRef = useRef(scope)
   scopeRef.current = scope
+  useEffect(() => {
+    setAccessModeState(readAccessMode(scope))
+  }, [scope])
+  const providerTierData = useMemo(() => providerToTierData(provider), [provider])
+  const tierData = useMemo<TierData | null>(
+    () => (accessMode === 'site' ? siteTierData : providerTierData),
+    [accessMode, siteTierData, providerTierData]
+  )
+  const selectAccessMode = useCallback(
+    (mode: AgentAccessMode) => {
+      setAccessModeState(mode)
+      try {
+        window.localStorage.setItem(`xj_agent_access_mode_${scope}`, mode)
+      } catch {
+        // ignore storage failures
+      }
+    },
+    [scope]
+  )
   const syncedRef = useRef<Map<string, string>>(new Map())
   const modelParamAppliedRef = useRef(false)
 
@@ -411,6 +441,7 @@ export function XingjiChatPage() {
     title: string
     model: string
     group: string
+    accessMode: AgentAccessMode
     projectId: number
     preview: AgentPreview
     userText: string
@@ -479,25 +510,23 @@ export function XingjiChatPage() {
     setDataError('')
     if (!isLoggedIn) {
       setProvider(null)
-      setTierData(null)
+      setSiteTierData(null)
       return
     }
-    getProviderConfig()
-      .then((r) => {
-        if (!r.ok || !r.data) {
-          setDataError(r.message || '读取模型接入失败')
-          setProvider(null)
-          setTierData(null)
-          return
-        }
-        setProvider(r.data)
-        setTierData(providerToTierData(r.data))
+    void buildTierData()
+      .then((sd) => {
+        setSiteTierData(sd)
       })
       .catch((e: unknown) => {
-        setDataError((e as Error)?.message || '加载失败')
-        setProvider(null)
-        setTierData(null)
+        setSiteTierData(null)
+        setDataError((e as Error)?.message || '加载站内模型失败')
       })
+    void getProviderConfig()
+      .then((r) => {
+        if (r.ok && r.data) setProvider(r.data)
+        else setProvider(null)
+      })
+      .catch(() => setProvider(null))
   }, [isLoggedIn])
 
   useEffect(() => {
@@ -505,6 +534,8 @@ export function XingjiChatPage() {
   }, [loadTiers])
 
   const hasProvider = providerReady(provider)
+  const hasSiteModels = Boolean(siteTierData && siteTierData.all.length > 0)
+  const accessReady = accessMode === 'site' ? hasSiteModels : hasProvider
 
   useEffect(() => {
     let alive = true
@@ -763,11 +794,11 @@ export function XingjiChatPage() {
       const picked = tierData.byName[active.preferredModel]
       if (picked) return picked
     }
-    const saved = provider?.model ? tierData.byName[provider.model] : null
+    const saved = accessMode === 'provider' && provider?.model ? tierData.byName[provider.model] : null
     if (saved) return saved
     const list = orderedCandidates(tierData, active, false)
     return list[0] || null
-  }, [tierData, active, provider?.model])
+  }, [tierData, active, provider?.model, accessMode])
 
   const historyChars = useMemo(() => {
     if (!active) return 0
@@ -796,13 +827,13 @@ export function XingjiChatPage() {
 
   const balanceCNY = isLoggedIn ? quotaToCNY(user?.quota) : null
   const balanceWarning = useMemo(() => {
-    if (!isLoggedIn || balanceCNY == null || provider) return ''
+    if (!isLoggedIn || balanceCNY == null || accessMode !== 'site') return ''
     if (predictedModel && !predictedModel.free && estimatedCost > balanceCNY) {
       return `本次预计 ${fmtCost(estimatedCost)}，余额只剩 ¥${balanceCNY.toFixed(2)}`
     }
     if (balanceCNY <= 0.01) return `余额 ¥${balanceCNY.toFixed(2)}，付费模型暂时不可用`
     return ''
-  }, [isLoggedIn, balanceCNY, predictedModel, estimatedCost, provider])
+  }, [isLoggedIn, balanceCNY, predictedModel, estimatedCost, accessMode])
 
   const patchConv = useCallback(
     (id: string, patch: Partial<Conversation> | ((c: Conversation) => Conversation)) => {
@@ -909,7 +940,8 @@ export function XingjiChatPage() {
   useEffect(() => {
     if (typeof window === 'undefined') return
     const params = new URLSearchParams(window.location.search)
-    if (params.get('new') === '1') {
+    const rawNew = params.get('new')
+    if (rawNew === 'yes' || rawNew === '1' || rawNew === '"1"' || rawNew === 'true') {
       newChat()
       params.delete('new')
       params.set('view', 'chat')
@@ -1015,6 +1047,7 @@ export function XingjiChatPage() {
               },
               {
                 isLoggedIn,
+                endpoint: info.group === 'provider' ? '/api/xj/agent/provider/chat' : undefined,
                 onContent: (chunk) => {
                   acc += chunk
                 },
@@ -1314,9 +1347,10 @@ export function XingjiChatPage() {
         if (Math.abs(temperature - 0.7) > 1e-6) payload.temperature = temperature
         if (m.group && m.group !== 'provider') payload.group = m.group
 
+        const isProviderReply = m.group === 'provider'
         const handle = streamChat(payload, {
           isLoggedIn: true,
-          endpoint: '/api/xj/agent/provider/chat',
+          ...(isProviderReply ? { endpoint: '/api/xj/agent/provider/chat' } : {}),
           onContent: (s) => {
             content += s
             schedule()
@@ -1417,12 +1451,16 @@ export function XingjiChatPage() {
       return
     }
     if (!isLoggedIn) {
-      showToast('请先登录，再填写自己的模型接入')
+      showToast('请先登录后使用')
       return
     }
-    if (!provider || !providerReady(provider) || !tierData) {
+    if (accessMode === 'provider' && !providerReady(provider)) {
       setProviderOpen(true)
       showToast('请先填写中转接口地址和 API Key，识别模型后再对话')
+      return
+    }
+    if (!tierData || !accessReady) {
+      showToast(accessMode === 'site' ? dataError || '站内模型列表加载中，请稍候' : '模型列表加载中，请稍候')
       return
     }
     const conv = active
@@ -1435,7 +1473,8 @@ export function XingjiChatPage() {
       if (!text && pendingAtts.length === 0) return
       const singleConv: Conversation = { ...conv, mode: 'single' }
       const ordered = orderedCandidates(tierData, singleConv, false)
-      const chosen = (conv.preferredModel ? tierData.byName[conv.preferredModel] : null) || (provider.model ? tierData.byName[provider.model] : null) || ordered[0] || predictedModel
+      const savedDefault = accessMode === 'provider' && provider?.model ? tierData.byName[provider.model] : null
+      const chosen = (conv.preferredModel ? tierData.byName[conv.preferredModel] : null) || savedDefault || ordered[0] || predictedModel
       if (!chosen) {
         showToast('当前没有可用模型，请稍后再试')
         return
@@ -1450,7 +1489,7 @@ export function XingjiChatPage() {
       }
       const title = deriveAgentTitle(text || pendingAtts[0]?.name || 'Agent 任务')
       setAgentPreviewing(true)
-      void previewAgentTask(taskPrompt, chosen.model, chosen.group)
+      void previewAgentTask(taskPrompt, chosen.model, chosen.group, accessMode)
         .then((r) => {
           setAgentPreviewing(false)
           if (!r.ok || !r.preview) {
@@ -1464,6 +1503,7 @@ export function XingjiChatPage() {
             title,
             model: chosen.model,
             group: chosen.group,
+            accessMode,
             projectId: agentProjects.activeId,
             preview: r.preview,
             userText: text || pendingAtts[0]?.name || '',
@@ -1527,7 +1567,8 @@ export function XingjiChatPage() {
         return
       }
     } else {
-      const picked = (conv.preferredModel ? tierData.byName[conv.preferredModel] : null) || (provider.model ? tierData.byName[provider.model] : null)
+      const savedDefault = accessMode === 'provider' && provider?.model ? tierData.byName[provider.model] : null
+      const picked = (conv.preferredModel ? tierData.byName[conv.preferredModel] : null) || savedDefault
       if (picked) {
         // 用户明确选了模型就只用这个，失败直接报错，不再偷偷切到别的模型
         candidates = [picked]
@@ -1615,14 +1656,14 @@ export function XingjiChatPage() {
     } else {
       launch(turn)
     }
-  }, [active, agentPreviewing, agentProjects.activeId, atts, input, isLoggedIn, memory, predictedModel, previewAgentTask, promptTemplates, runReply, runSystemCommand, showToast, streamingCount, tierData])
+  }, [accessMode, accessReady, active, agentPreviewing, agentProjects.activeId, atts, dataError, input, isLoggedIn, memory, predictedModel, previewAgentTask, promptTemplates, runReply, runSystemCommand, showToast, streamingCount, tierData])
 
   const confirmAgentTask = useCallback(
-    async (_maxCost: number, permissionMode = 'guarded') => {
+    async (maxCost: number, permissionMode = 'guarded') => {
       if (!agentPending || agentSubmitting) return
       const pending = agentPending
       setAgentSubmitting(true)
-      const r = await startAgentTask(pending.prompt, pending.model, 'provider', pending.title, 0, permissionMode, pending.attachments, pending.projectId)
+      const r = await startAgentTask(pending.prompt, pending.model, pending.group, pending.title, maxCost, permissionMode, pending.attachments, pending.projectId, pending.accessMode)
       setAgentSubmitting(false)
       if (!r.ok || !r.task) {
         showToast(r.message || '任务创建失败')
@@ -2025,27 +2066,46 @@ export function XingjiChatPage() {
     </div>
   )
 
-  const providerGateNode = active && !hasProvider ? (
-    <div className='w-full'>
-      <div className='mx-auto flex max-w-2xl flex-col items-center gap-3 rounded-2xl border border-border/80 bg-card px-4 py-4 text-center shadow-[0_8px_28px_rgba(15,23,42,0.05)] sm:flex-row sm:text-left'>
-        <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground'><KeyRound className='h-4.5 w-4.5' /></span>
-        <div className='min-w-0 flex-1'>
-          <div className='text-[13.5px] font-semibold text-foreground'>{isLoggedIn ? '接入你自己的模型' : '登录后接入你自己的模型'}</div>
-          <div className='mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground'>{isLoggedIn ? '填写中转接口地址与 API Key，识别可用模型后即可开始；聊天与 Agent 独立计费，不占用站内余额。' : '登录后填写中转接口地址与 API Key，系统会识别可用模型供你选择。'}</div>
-          {!isLoggedIn && (
-            <a href='/models' className='mt-1 inline-block text-[11.5px] text-muted-foreground underline underline-offset-2 hover:text-foreground'>或先逛逛模型广场，看清价格与缓存 →</a>
-          )}
+  const providerGateNode = active ? (
+    !isLoggedIn ? (
+      <div className='w-full'>
+        <div className='mx-auto flex max-w-2xl flex-col items-center gap-3 rounded-2xl border border-border/80 bg-card px-5 py-6 text-center shadow-[0_8px_28px_rgba(15,23,42,0.05)]'>
+          <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-foreground'><LogIn className='h-5 w-5' /></span>
+          <div className='min-w-0'>
+            <div className='text-[14px] font-semibold text-foreground'>登录后使用 Agent</div>
+            <div className='mt-1 text-[12px] leading-relaxed text-muted-foreground'>登录后可使用站内余额调用模型，也可以切换到自己的 API Key；未登录暂不可发送消息或创建任务。</div>
+          </div>
+          <Link to='/sign-in' className='inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-[12.5px] font-medium text-background hover:opacity-90'><LogIn className='h-3.5 w-3.5' />去登录</Link>
         </div>
-        {isLoggedIn ? (
-          <button type='button' onClick={() => setProviderOpen(true)} className='inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-3.5 py-2 text-[12.5px] font-medium text-background hover:opacity-90'><KeyRound className='h-3.5 w-3.5' />配置模型接入</button>
+      </div>
+    ) : accessMode === 'provider' && !hasProvider ? (
+      <div className='w-full'>
+        <div className='mx-auto flex max-w-2xl flex-col items-center gap-3 rounded-2xl border border-border/80 bg-card px-4 py-4 text-center shadow-[0_8px_28px_rgba(15,23,42,0.05)] sm:flex-row sm:text-left'>
+          <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground'><KeyRound className='h-4.5 w-4.5' /></span>
+          <div className='min-w-0 flex-1'>
+            <div className='text-[13.5px] font-semibold text-foreground'>接入你自己的模型</div>
+            <div className='mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground'>填写中转接口地址与 API Key，识别可用模型后即可开始；费用由对应中转站结算，不占用站内余额。也可以切换到「站内余额」直接使用本站模型。</div>
+          </div>
+          <div className='flex shrink-0 flex-col items-center gap-2 sm:items-end'>
+            <ModelAccessSwitch mode={accessMode} onChange={selectAccessMode} />
+            <button type='button' onClick={() => setProviderOpen(true)} className='inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-3.5 py-2 text-[12.5px] font-medium text-background hover:opacity-90'><KeyRound className='h-3.5 w-3.5' />配置模型接入</button>
+          </div>
+        </div>
+      </div>
+    ) : accessMode === 'site' && !hasSiteModels ? (
+      <div className='w-full py-5 text-center'>
+        {dataError ? (
+          <button type='button' onClick={loadTiers} className='text-xs text-red-500 underline'>加载站内模型失败，点击重试</button>
+        ) : siteTierData ? (
+          <button type='button' onClick={loadTiers} className='text-xs text-muted-foreground underline'>站内暂无可用模型，点击刷新</button>
         ) : (
-          <Link to='/sign-in' className='inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-3.5 py-2 text-[12.5px] font-medium text-background hover:opacity-90'><LogIn className='h-3.5 w-3.5' />去登录</Link>
+          <LoadingState inline size='sm' message='站内模型加载中…' />
         )}
       </div>
-    </div>
+    ) : null
   ) : null
 
-  const composerNode = tierData && active && hasProvider ? (
+  const composerNode = isLoggedIn && active && accessReady && tierData ? (
     <div className='w-full'>
       {agentProjects.active && (
         <div className='mb-2 flex items-center gap-2 rounded-xl border border-border/70 bg-muted/35 px-3 py-2 text-[11.5px]'>
@@ -2103,6 +2163,14 @@ export function XingjiChatPage() {
       )}
 
       <div className='xjv-composer'>
+        {isLoggedIn && (
+          <div className='mb-2 flex flex-wrap items-center gap-2'>
+            <ModelAccessSwitch mode={accessMode} onChange={selectAccessMode} />
+            <span className='text-[11px] text-muted-foreground'>
+              {accessMode === 'site' ? '使用站内余额，按量计费' : '使用你配置的 API Key，不扣站内余额'}
+            </span>
+          </div>
+        )}
         {slashMenuOpen && (
           <div className='xjv-slash-menu' role='listbox' aria-label='斜杠指令'>
             <div className='xjv-slash-head'>
@@ -2253,21 +2321,30 @@ export function XingjiChatPage() {
               e.target.value = ''
             }}
           />
-          <ProviderModelPicker
-            provider={provider}
-            current={predictedModel?.model || provider?.model || ''}
+          <ModelPicker
+            models={tierData ? tierData.all.map((m) => m.model) : []}
+            current={predictedModel?.model || ''}
             onPick={(name) => {
-              void selectProviderModel(name).then((r) => {
-                if (!r.ok || !r.data) {
-                  showToast(r.message || '切换模型失败')
-                  return
-                }
-                setProvider(r.data)
-                setTierData(providerToTierData(r.data))
-                if (active) patchConv(active.id, { preferredModel: r.data.model, tier: 'balanced', scenario: undefined })
-              })
+              if (accessMode === 'provider') {
+                void selectProviderModel(name).then((r) => {
+                  if (!r.ok || !r.data) {
+                    showToast(r.message || '切换模型失败')
+                    return
+                  }
+                  setProvider(r.data)
+                  if (active) patchConv(active.id, { preferredModel: r.data.model, tier: 'balanced', scenario: undefined })
+                })
+                return
+              }
+              if (!active) return
+              const info = tierData?.byName[name]
+              patchConv(active.id, { preferredModel: name, tier: info?.tier || active.tier, scenario: undefined })
             }}
-            onOpen={() => setProviderOpen(true)}
+            footerLabel={accessMode === 'provider' ? '管理接入与重新识别模型' : '查看模型广场与价格'}
+            onOpen={() => {
+              if (accessMode === 'provider') setProviderOpen(true)
+              else window.location.href = '/models'
+            }}
           />
           <span className='xjv-grow' />
           <ToggleChip
@@ -2352,7 +2429,7 @@ export function XingjiChatPage() {
         </div>
       </div>
 
-      {!provider && isLoggedIn && predictedModel && !predictedModel.free && inputChars > 0 && (
+      {accessMode === 'site' && isLoggedIn && predictedModel && !predictedModel.free && inputChars > 0 && (
         <div className='xjv-composer-estimate'>
           <span>预计本次 <b>{fmtCost(estimatedCost)}</b></span>
           <span>· 余额 <b>¥{balanceCNY?.toFixed(2)}</b></span>
@@ -2361,15 +2438,7 @@ export function XingjiChatPage() {
       )}
 
     </div>
-  ) : (
-    <div className='py-5 text-center'>
-      {dataError ? (
-        <button type='button' onClick={loadTiers} className='text-xs text-red-500 underline'>加载模型接入失败，点击重试</button>
-      ) : (
-        <LoadingState inline size='sm' message='模型列表加载中…' />
-      )}
-    </div>
-  )
+  ) : null
 
   return (
     <WorkspaceShell
@@ -2402,16 +2471,22 @@ export function XingjiChatPage() {
                   <XingjiMark className='h-[26px] w-[26px]' />
                 </div>
                 <h1>{site?.welcomeTitle || '有什么可以帮你？'}</h1>
-                <p>使用你自己填写的中转接口与 API Key。直接问，或从下面选一个开始；文件、代码和生成类任务会自动交给 Agent 完成。</p>
-                {isLoggedIn && hasProvider && (
+                <p>{isLoggedIn ? '可使用站内余额，也可以切换到自己的 API Key。直接问，或从下面选一个开始；文件、代码和生成类任务会自动交给 Agent 完成。' : '登录后即可使用 Agent：支持站内余额与自带 API Key 两种方式。'}</p>
+                {isLoggedIn && predictedModel && (
                   <div className='xjv-onboard' aria-label='模型接入'>
-                    <span className='xjv-onboard-link' title={provider?.model || ''}>
+                    <span className='xjv-onboard-link' title={predictedModel.model}>
                       <Check className='h-3.5 w-3.5' aria-hidden='true' />
-                      当前模型 {provider?.model}
+                      {accessMode === 'site' ? '站内余额' : '自带密钥'} · {predictedModel.model}
                     </span>
-                    <button type='button' onClick={() => setProviderOpen(true)} className='xjv-onboard-link'>
-                      管理
-                    </button>
+                    {accessMode === 'provider' ? (
+                      <button type='button' onClick={() => setProviderOpen(true)} className='xjv-onboard-link'>
+                        管理
+                      </button>
+                    ) : (
+                      <a href='/wallet' className='xjv-onboard-link'>
+                        余额 ¥{balanceCNY?.toFixed(2) ?? '--'}
+                      </a>
+                    )}
                   </div>
                 )}
               </div>
@@ -2419,11 +2494,11 @@ export function XingjiChatPage() {
               <div className='xjv-welcome-composer'>{providerGateNode || composerNode}</div>
               {dataError && (
                 <button type='button' onClick={loadTiers} className='mx-auto mt-3 block text-xs text-red-500 underline'>
-                  加载模型接入失败，点击重试
+                  加载站内模型失败，点击重试
                 </button>
               )}
 
-              {active && (
+              {active && isLoggedIn && (
                 <div className='xjv-suggest'>
                   <div className='xjv-suggest-label'>试试这样开始</div>
                   <div className='xjv-suggest-grid'>
@@ -2522,9 +2597,7 @@ export function XingjiChatPage() {
         onToast={showToast}
         onSaved={(cfg) => {
           setProvider(cfg)
-          const nextTier = providerToTierData(cfg)
-          setTierData(nextTier)
-          if (cfg.model && active) {
+          if (accessMode === 'provider' && cfg.model && active) {
             patchConv(active.id, { preferredModel: cfg.model, tier: 'balanced', scenario: undefined })
           }
         }}
@@ -2836,20 +2909,56 @@ function ToggleChip({
   )
 }
 
-function ProviderModelPicker({
-  provider,
+function ModelAccessSwitch({
+  mode,
+  onChange,
+}: {
+  mode: AgentAccessMode
+  onChange: (mode: AgentAccessMode) => void
+}) {
+  return (
+    <div className='inline-flex shrink-0 items-center rounded-xl border border-border/80 bg-muted/35 p-0.5' role='group' aria-label='模型调用方式'>
+      <button
+        type='button'
+        onClick={() => onChange('site')}
+        className={cn(
+          'inline-flex items-center gap-1 rounded-[10px] px-2.5 py-1 text-[11.5px] font-medium transition-colors',
+          mode === 'site' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+        )}
+        title='使用站内余额调用本站模型'
+      >
+        <Wallet className='h-3.5 w-3.5' />站内余额
+      </button>
+      <button
+        type='button'
+        onClick={() => onChange('provider')}
+        className={cn(
+          'inline-flex items-center gap-1 rounded-[10px] px-2.5 py-1 text-[11.5px] font-medium transition-colors',
+          mode === 'provider' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+        )}
+        title='使用自己配置的中转地址与 API Key'
+      >
+        <KeyRound className='h-3.5 w-3.5' />自带密钥
+      </button>
+    </div>
+  )
+}
+
+function ModelPicker({
+  models,
   current,
   onPick,
   onOpen,
+  footerLabel,
 }: {
-  provider: ProviderConfig | null
+  models: string[]
   current: string
   onPick: (name: string) => void
   onOpen: () => void
+  footerLabel?: string
 }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
-  const models = provider?.models || []
   const filtered = q.trim() ? models.filter((m) => m.toLowerCase().includes(q.trim().toLowerCase())) : models
   useEffect(() => {
     if (!open) setQ('')
@@ -2913,7 +3022,7 @@ function ProviderModelPicker({
                 }}
                 className='flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12px] text-muted-foreground hover:bg-muted/50 hover:text-foreground'
               >
-                <KeyRound className='h-3.5 w-3.5' />管理接入与重新识别模型
+                {footerLabel?.includes('管理') ? <KeyRound className='h-3.5 w-3.5' /> : <Layers className='h-3.5 w-3.5' />}{footerLabel || '管理模型接入'}
               </button>
             </div>
           </div>

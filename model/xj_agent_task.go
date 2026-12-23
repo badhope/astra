@@ -147,7 +147,7 @@ func xjAgentDailyFollowupCount(userId int, group string, priority int, now int64
 	var n int64
 	q := DB.Table("xj_agent_trace_events AS e").
 		Joins("JOIN xj_agent_tasks AS t ON t.id = e.task_id").
-		Where("t.user_id = ? AND e.kind = ? AND e.created_at >= ?", userId, "task_followup", xjAgentDayStartCST(now))
+		Where("t.user_id = ? AND e.kind IN ? AND e.created_at >= ?", userId, []string{"task_followup", "task_resumed"}, xjAgentDayStartCST(now))
 	g := strings.ToLower(strings.TrimSpace(group))
 	switch {
 	case g == "provider":

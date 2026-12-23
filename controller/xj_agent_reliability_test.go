@@ -1,9 +1,42 @@
 package controller
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
+
+func withTestPricing(t *testing.T, body string, status int) {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if status > 0 {
+			w.WriteHeader(status)
+		}
+		if body != "" {
+			_, _ = fmt.Fprint(w, body)
+		}
+	}))
+	oldBase := xjAgentHTTPBaseOverride
+	xjAgentHTTPBaseOverride = srv.URL
+	xjAgentPricingMu.Lock()
+	oldCache := xjAgentPricingCache
+	oldCached := xjAgentPricingCached
+	xjAgentPricingCache = nil
+	xjAgentPricingCached = time.Time{}
+	xjAgentPricingMu.Unlock()
+	t.Cleanup(func() {
+		srv.Close()
+		xjAgentHTTPBaseOverride = oldBase
+		xjAgentPricingMu.Lock()
+		xjAgentPricingCache = oldCache
+		xjAgentPricingCached = oldCached
+		xjAgentPricingMu.Unlock()
+	})
+}
 
 func TestXjAgentFreeDefaults(t *testing.T) {
 	total := xjAgentTotalConcurrencyLimit()
@@ -16,12 +49,41 @@ func TestXjAgentFreeDefaults(t *testing.T) {
 	if xjAgentFreeMaxSteps != 20 {
 		t.Fatalf("free max steps = %d, want 20", xjAgentFreeMaxSteps)
 	}
+	withTestPricing(t, `{"data":[{"model_name":"any","model_ratio":0,"completion_ratio":1,"quota_type":0,"enable_groups":["free"]}],"group_ratio":{"free":0,"universal-default":0.145}}`, http.StatusOK)
 	est, err := xjAgentEstimateInfo("帮我分析一下这份数据", "any", "free")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !est.Free || est.MaxSteps != 20 {
 		t.Fatalf("free estimate = %+v, want free max_steps 20", est)
+	}
+}
+
+func TestXjAgentEstimateEnforcesGroupModelBoundary(t *testing.T) {
+	withTestPricing(t, `{"data":[{"model_name":"free-ok","model_ratio":0,"completion_ratio":1,"quota_type":0,"enable_groups":["free"]},{"model_name":"paid-only","model_ratio":2,"completion_ratio":1,"quota_type":0,"enable_groups":["universal-default"]}],"group_ratio":{"free":0,"universal-default":0.145}}`, http.StatusOK)
+
+	if _, err := xjAgentEstimateInfo("写一个脚本", "paid-only", "free"); err == nil || !strings.Contains(err.Error(), "分组") {
+		t.Fatalf("paid model in free group must be rejected, err=%v", err)
+	}
+	if _, err := xjAgentEstimateInfo("写一个脚本", "missing-model", "free"); err == nil || !strings.Contains(err.Error(), "不存在") {
+		t.Fatalf("missing model must be rejected, err=%v", err)
+	}
+	if _, err := xjAgentEstimateInfo("写一个脚本", "free-ok", "universal-default"); err == nil || !strings.Contains(err.Error(), "分组") {
+		t.Fatalf("free-only model in paid group must be rejected, err=%v", err)
+	}
+	paid, err := xjAgentEstimateInfo("写一个脚本", "paid-only", "universal-default")
+	if err != nil || paid.Free || paid.EstCostCNY <= 0 {
+		t.Fatalf("paid model estimate wrong: est=%+v err=%v", paid, err)
+	}
+}
+
+func TestXjAgentEstimateFailsClosedWhenPricingUnavailable(t *testing.T) {
+	withTestPricing(t, "", http.StatusBadGateway)
+	if _, err := xjAgentEstimateInfo("写一个脚本", "any", "free"); err == nil {
+		t.Fatal("free estimate must fail closed when pricing service is unavailable")
+	}
+	if _, err := xjAgentEstimateInfo("写一个脚本", "any", "universal-default"); err == nil {
+		t.Fatal("paid estimate must fail closed when pricing service is unavailable")
 	}
 }
 

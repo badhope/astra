@@ -47,7 +47,7 @@ export function XingjiHomePage() {
             </span>
             <div className='xjh-card-body'>
               <h2>对话</h2>
-              <p>填入中转地址与 API Key 后开聊。写代码、读文件、跑 Agent 任务都在这一个输入框里。</p>
+              <p>登录后可用站内余额，也可以接入自己的 API Key。写代码、读文件、跑 Agent 任务都在这一个输入框里。</p>
               <span className='xjh-card-cta'>
                 进入对话
                 <ArrowRight className='h-3.5 w-3.5' />

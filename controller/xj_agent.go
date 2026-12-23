@@ -15,6 +15,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
 )
 
@@ -220,6 +221,19 @@ func xjAgentAccessByok(accessMode string, provider *model.XjAgentProvider) (bool
 	}
 }
 
+// xjAgentValidateUserGroup 校验当前用户所在分组是否允许选择目标分组，
+// 避免客户端绕过令牌创建接口直接要求服务端创建高权限/内部组令牌。
+func xjAgentValidateUserGroup(userId int, group string) error {
+	userGroup, err := model.GetUserGroup(userId, false)
+	if err != nil {
+		return fmt.Errorf("无法确认账号分组，请稍后重试")
+	}
+	if !service.IsUserSelectableGroup(userGroup, group) {
+		return fmt.Errorf("当前账号无权使用该分组，请重新选择")
+	}
+	return nil
+}
+
 // XjAgentPreview 执行前评估：预计步骤、费用、工具和余额，需用户确认后才创建任务。
 func XjAgentPreview(c *gin.Context) {
 	userId := c.GetInt("id")
@@ -269,6 +283,10 @@ func XjAgentPreview(c *gin.Context) {
 	}
 	if req.Model == "" || req.Group == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "请先选择执行任务的模型"})
+		return
+	}
+	if err := xjAgentValidateUserGroup(userId, req.Group); err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": err.Error()})
 		return
 	}
 	est, err := xjAgentEstimateInfo(req.Prompt, req.Model, req.Group)
@@ -347,6 +365,9 @@ func XjAgentCreateTask(c *gin.Context) {
 		req.Group = "provider"
 	} else if req.Model == "" || req.Group == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "请先选择执行任务的模型"})
+		return
+	} else if err := xjAgentValidateUserGroup(userId, req.Group); err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": err.Error()})
 		return
 	}
 	permissionMode, modeOK := xjAgentNormalizePermissionMode(req.PermissionMode)

@@ -487,22 +487,37 @@ func XjAgentResumeTask(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"success": false, "message": "任务已达到单任务金额上限，无法继续续跑；请新建任务并调高上限"})
 			return
 		}
-		q, _ := model.GetUserQuota(userId, true)
+		q, _ := model.GetUserQuota(task.UserId, true)
 		if q <= 0 {
 			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "余额不足，请先充值后再续跑"})
 			return
 		}
 	}
+	if err := model.CheckXjAgentDailyFollowupLimit(task); err != nil {
+		c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": err.Error()})
+		return
+	}
 	steps := xjAgentParseStepsJSON(task.StepsJson)
+	maxStepsCap := xjAgentPaidMaxSteps
+	if task.Group == "free" {
+		maxStepsCap = xjAgentFreeMaxSteps
+	}
 	newMax := len(steps) + req.ExtraSteps
-	if newMax > 60 {
-		newMax = 60
+	if newMax > maxStepsCap {
+		newMax = maxStepsCap
 	}
 	if task.MaxSteps > newMax {
 		newMax = task.MaxSteps
 	}
+	if newMax > maxStepsCap {
+		newMax = maxStepsCap
+	}
+	if newMax <= len(steps) {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "该任务已达到步数上限，请新建任务"})
+		return
+	}
 	now := common.GetTimestamp()
-	quotaBefore, _ := model.GetUserQuota(userId, true)
+	quotaBefore, _ := model.GetUserQuota(task.UserId, true)
 	fields := map[string]any{
 		"status":                "queued",
 		"error":                 "",

@@ -214,8 +214,6 @@ function OverviewTab({ onOpenTab }: { onOpenTab?: (tab: AdminTab) => void }) {
     Number(data?.topup_users) > 0
       ? Math.round((Number(data?.retained_users) / Number(data?.topup_users)) * 100)
       : 0
-  const users: any[] = Array.isArray(data?.users) ? data.users : []
-  const models: any[] = Array.isArray(data?.models) ? data.models : []
   const matrix: any[] = Array.isArray(data?.matrix) ? data.matrix : []
   const totalRequests = Math.max(1, Number(data?.requests) || 0)
   const filteredMatrix = useMemo(() => {

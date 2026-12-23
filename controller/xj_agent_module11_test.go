@@ -308,3 +308,66 @@ func TestXjAgentArtifactsTraceAndResumeHTTP(t *testing.T) {
 		t.Fatalf("plan json: %v %v", plan, err)
 	}
 }
+
+func TestXjAgentResumeCapsFreeStepsAndCountsDailyQuota(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	tmp := t.TempDir()
+	db, err := gorm.Open(sqlite.Open(filepath.Join(tmp, "m11_resume.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldDB := model.DB
+	model.DB = db
+	defer func() { model.DB = oldDB }()
+	if err := db.AutoMigrate(&model.XjAgentTask{}, &model.XjAgentTraceEvent{}, &model.XjAgentTaskEvent{}); err != nil {
+		t.Fatal(err)
+	}
+	taskId := 890000 + int(time.Now().UnixNano()%50000)
+	wsName := "task-" + fmt.Sprintf("%d", taskId) + "-fedcba9876543210"
+	wsDir := filepath.Join(xjAgentSandboxRoot, wsName)
+	t.Cleanup(func() { _ = os.RemoveAll(wsDir) })
+	if err := os.MkdirAll(wsDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	steps18 := "[" + strings.Repeat("{}", 1) + strings.Repeat(",{}", 17) + "]"
+	task := &model.XjAgentTask{
+		Id: taskId, UserId: 78, Title: "续跑步数测试", Prompt: "test", Model: "free-m", Group: "free",
+		PermissionMode: "build", Status: "failed", MaxSteps: 18, Workspace: wsName,
+		StepsJson: steps18, CreatedAt: 100, UpdatedAt: 110, FinishedAt: 110,
+	}
+	if err := db.Create(task).Error; err != nil {
+		t.Fatal(err)
+	}
+	withUser := func(fn func(*gin.Context)) func(*gin.Context) {
+		return func(c *gin.Context) { c.Set("id", 78); fn(c) }
+	}
+	params := gin.Params{{Key: "id", Value: fmt.Sprintf("%d", taskId)}}
+	// 免费任务续跑最多只能到 20 步，不能通过 resume 扩到 60 步。
+	code, out := xjPerformJSON(t, http.MethodPost, "/resume", map[string]any{"extra_steps": 30}, withUser(XjAgentResumeTask), params)
+	if code != 200 || out["success"] != true {
+		t.Fatalf("free resume code=%d out=%v", code, out)
+	}
+	var fresh model.XjAgentTask
+	if err := db.First(&fresh, taskId).Error; err != nil {
+		t.Fatal(err)
+	}
+	if fresh.MaxSteps != 20 || fresh.ResumeCount != 1 {
+		t.Fatalf("free resume should cap max_steps at 20, got max=%d resume=%d", fresh.MaxSteps, fresh.ResumeCount)
+	}
+
+	// 已经到 20 步后不能继续续跑。
+	steps20 := "[" + strings.Repeat("{}", 1) + strings.Repeat(",{}", 19) + "]"
+	_ = db.Model(&model.XjAgentTask{}).Where("id = ?", taskId).Updates(map[string]any{"status": "failed", "steps_json": steps20, "max_steps": 20}).Error
+	code, _ = xjPerformJSON(t, http.MethodPost, "/resume", map[string]any{"extra_steps": 10}, withUser(XjAgentResumeTask), params)
+	if code != http.StatusConflict {
+		t.Fatalf("resume at cap should be 409, got %d", code)
+	}
+
+	// 续跑也计入当日配额。
+	_ = db.Model(&model.XjAgentTask{}).Where("id = ?", taskId).Updates(map[string]any{"status": "failed", "steps_json": steps18, "max_steps": 18}).Error
+	t.Setenv("XJ_AGENT_FREE_DAILY_TASKS", "1")
+	code, out = xjPerformJSON(t, http.MethodPost, "/resume", map[string]any{"extra_steps": 5}, withUser(XjAgentResumeTask), params)
+	if code != http.StatusTooManyRequests {
+		t.Fatalf("resume over daily quota should be 429, got code=%d out=%v", code, out)
+	}
+}

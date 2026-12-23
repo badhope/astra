@@ -165,7 +165,13 @@ func xjAgentFetchPricing() (*xjAgentPricingResp, error) {
 	if xjAgentPricingCache != nil && time.Since(xjAgentPricingCached) < 5*time.Minute {
 		return xjAgentPricingCache, nil
 	}
-	urls := []string{"http://127.0.0.1:3013/api/pricing", xjAgentHTTPBase() + "/api/pricing"}
+	// 优先读取当前线上实例的实时定价，避免 3013 旧代理快照把可用分组误判为不可用
+	urls := []string{}
+	if xjAgentHTTPBaseOverride != "" {
+		urls = []string{strings.TrimRight(xjAgentHTTPBaseOverride, "/") + "/api/pricing"}
+	} else {
+		urls = []string{xjAgentHTTPBase() + "/api/pricing", "http://127.0.0.1:3013/api/pricing"}
+	}
 	client := &http.Client{Timeout: 3 * time.Second}
 	var lastErr error
 	for _, u := range urls {
@@ -369,49 +375,65 @@ func xjAgentEstimateInfo(prompt, modelName, group string) (*xjAgentEstimateData,
 		Tools:      xjAgentModeAllowedToolNames(xjAgentModeBuild),
 		Note:       "预估基于常见输入输出长度，实际按 tokens 结算；单任务金额上限会强制拦截超额消耗。",
 	}
-	if isFree {
-		est.EstCostCNY = 0
-		return est, nil
-	}
-	estPerStep := 0.05
+	// 定价服务必须可达，且模型必须真实存在于所选分组（免费组必须显式包含该模型），
+	// 不能信任客户端自报 group="free" 来跳过校验。
 	pricing, err := xjAgentFetchPricing()
-	if err == nil && pricing != nil {
-		found := false
-		for _, it := range pricing.Data {
-			if it.ModelName != modelName {
-				continue
-			}
-			found = true
-			allowed := len(it.EnableGroups) == 0
+	if err != nil || pricing == nil {
+		return nil, fmt.Errorf("定价服务暂时不可用，请稍后重试")
+	}
+	var item *xjAgentPricingItem
+	foundModel := false
+	for i := range pricing.Data {
+		it := &pricing.Data[i]
+		if it.ModelName != modelName {
+			continue
+		}
+		foundModel = true
+		allowed := false
+		if len(it.EnableGroups) == 0 {
+			// 未声明分组限制的模型可用于付费组；免费组必须显式配置，避免误放付费模型。
+			allowed = !isFree
+		} else {
 			for _, g := range it.EnableGroups {
 				if g == group {
 					allowed = true
 					break
 				}
 			}
-			if !allowed {
-				return nil, fmt.Errorf("当前分组不可用该模型，请重新选择模型或分组")
-			}
-			gr := pricing.GroupRatio[group]
-			if gr == 0 {
-				gr = 1
-			}
-			if it.QuotaType == 1 || it.ModelPrice > 0 {
-				estPerStep = it.ModelPrice * gr * 7.3
-			} else {
-				inputCNY := it.ModelRatio * 2 * gr * 7.3
-				comp := it.CompletionRatio
-				if comp <= 0 {
-					comp = 1
-				}
-				// 平均每步按 3800 输入 tokens + 900 输出 tokens 粗估
-				estPerStep = (3800.0/1e6)*inputCNY + (900.0/1e6)*inputCNY*comp
-			}
+		}
+		if allowed {
+			item = it
 			break
 		}
-		if !found {
-			return nil, fmt.Errorf("模型不存在或未上架，请重新选择")
+	}
+	if item == nil {
+		if foundModel {
+			return nil, fmt.Errorf("当前分组不可用该模型，请重新选择模型或分组")
 		}
+		return nil, fmt.Errorf("模型不存在或未上架，请重新选择")
+	}
+	if isFree {
+		if gr, ok := pricing.GroupRatio[group]; !ok || gr != 0 {
+			return nil, fmt.Errorf("免费分组定价配置异常，请稍后重试或切换付费分组")
+		}
+		est.EstCostCNY = 0
+		return est, nil
+	}
+	estPerStep := 0.05
+	gr := pricing.GroupRatio[group]
+	if gr == 0 {
+		gr = 1
+	}
+	if item.QuotaType == 1 || item.ModelPrice > 0 {
+		estPerStep = item.ModelPrice * gr * 7.3
+	} else {
+		inputCNY := item.ModelRatio * 2 * gr * 7.3
+		comp := item.CompletionRatio
+		if comp <= 0 {
+			comp = 1
+		}
+		// 平均每步按 3800 输入 tokens + 900 输出 tokens 粗估
+		estPerStep = (3800.0/1e6)*inputCNY + (900.0/1e6)*inputCNY*comp
 	}
 	if estPerStep <= 0 {
 		estPerStep = 0.05
@@ -461,9 +483,11 @@ func xjAgentCreateTaskTokenWithRemain(task *model.XjAgentTask, remainQuota int) 
 	if remainQuota < 0 {
 		remainQuota = 0
 	}
-	unlimited := task.Group == "free"
-	if unlimited {
-		remainQuota = 0
+	unlimited := false
+	if task.Group == "free" {
+		// 免费组倍率为 0，正常消耗为 0；保留 1 个配额单位并关闭无限额度，
+		// 万一分组/计费配置异常，令牌会 fail-closed 而不是无限白嫖。
+		remainQuota = 1
 	}
 	tok := &model.Token{
 		UserId:              task.UserId,

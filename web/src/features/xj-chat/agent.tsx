@@ -596,11 +596,12 @@ function agentAttachmentPayload(attachments?: Attachment[]): Array<Record<string
 export async function previewAgentTask(
   prompt: string,
   model: string,
-  group: string
+  group: string,
+  accessMode?: 'site' | 'provider'
 ): Promise<{ ok: boolean; preview?: AgentPreview; message?: string }> {
   const r = await agentJson<AgentPreview>('/api/xj/agent/preview', {
     method: 'POST',
-    body: JSON.stringify({ prompt, model, group }),
+    body: JSON.stringify({ prompt, model, group, ...(accessMode ? { access_mode: accessMode } : {}) }),
   })
   if (!r.ok || !r.data) return { ok: false, message: r.message || '任务评估失败' }
   return { ok: true, preview: r.data }
@@ -706,7 +707,8 @@ export async function startAgentTask(
   maxCost?: number,
   permissionMode = 'build',
   attachments?: Attachment[],
-  projectId?: number
+  projectId?: number,
+  accessMode?: 'site' | 'provider'
 ): Promise<{ ok: boolean; task?: AgentTask; message?: string; status?: number }> {
   const r = await agentJson<AgentTask>('/api/xj/agent/tasks', {
     method: 'POST',
@@ -720,6 +722,7 @@ export async function startAgentTask(
       permission_mode: permissionMode,
       attachments: agentAttachmentPayload(attachments),
       project_id: projectId || 0,
+      ...(accessMode ? { access_mode: accessMode } : {}),
     }),
   })
   if (!r.ok || !r.data) return { ok: false, message: r.message || '任务创建失败', status: r.status }

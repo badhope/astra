@@ -150,7 +150,7 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
 
       {!compact && (
         <>
-          <a href='/?view=chat&new=1' className='xjv-newchat' onClick={onNavigate}>
+          <a href='/?view=chat&new=yes' className='xjv-newchat' onClick={onNavigate}>
             <Plus className='h-4 w-4' />
             新对话
           </a>

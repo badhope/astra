@@ -137,7 +137,7 @@ func XjAgentFollowupTask(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"success": false, "message": "任务已达到单任务金额上限，无法继续；请新建任务并调高上限"})
 			return
 		}
-		q, _ := model.GetUserQuota(userId, true)
+		q, _ := model.GetUserQuota(task.UserId, true)
 		if q <= 0 {
 			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "余额不足，请先充值后再继续"})
 			return
@@ -148,15 +148,26 @@ func XjAgentFollowupTask(c *gin.Context) {
 		return
 	}
 	steps := xjAgentParseStepsJSON(task.StepsJson)
+	maxStepsCap := xjAgentPaidMaxSteps
+	if task.Group == "free" {
+		maxStepsCap = xjAgentFreeMaxSteps
+	}
 	newMax := len(steps) + req.ExtraSteps
-	if newMax > 60 {
-		newMax = 60
+	if newMax > maxStepsCap {
+		newMax = maxStepsCap
 	}
 	if task.MaxSteps > newMax {
 		newMax = task.MaxSteps
 	}
+	if newMax > maxStepsCap {
+		newMax = maxStepsCap
+	}
+	if newMax <= len(steps) {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "该任务已达到步数上限，请新建任务"})
+		return
+	}
 	now := common.GetTimestamp()
-	quotaBefore, _ := model.GetUserQuota(userId, true)
+	quotaBefore, _ := model.GetUserQuota(task.UserId, true)
 	newPrompt := strings.TrimRight(task.Prompt, " \n\t") + xjAgentFollowupMarker + req.Prompt
 	allAttachments := append(xjAgentTaskAttachments(task), attachments...)
 	attachmentsRaw, _ := json.Marshal(allAttachments)

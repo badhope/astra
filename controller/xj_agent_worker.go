@@ -2092,6 +2092,31 @@ var xjAgentToolRegistry = []xjAgentToolSpec{
 		},
 	},
 	{
+		Name:        "verify_goal",
+		Description: "Goal 目标模式下提交验收结果。必须先实际执行验证（测试/构建/命令/文件或页面检查），逐项给出 criterion、passed 和 evidence；任一项未通过时 passed 必须为 false。只有本工具返回通过后才能调用 finish。",
+		Permission:  "finish",
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"passed":  map[string]any{"type": "boolean", "description": "是否全部验收项通过；任一项未通过时必须为 false"},
+				"summary": map[string]any{"type": "string", "description": "验收总结，说明运行了什么验证以及结果"},
+				"checks": map[string]any{
+					"type": "array",
+					"items": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"criterion": map[string]any{"type": "string", "description": "验收标准/检查项"},
+							"passed":    map[string]any{"type": "boolean", "description": "该项是否通过"},
+							"evidence":  map[string]any{"type": "string", "description": "实际验证证据（命令输出、文件路径、页面观察结果），不能为空"},
+						},
+						"required": []string{"criterion", "passed", "evidence"},
+					},
+				},
+			},
+			"required": []string{"passed", "summary", "checks"},
+		},
+	},
+	{
 		Name:        "finish",
 		Description: "任务完成时调用，给用户的最终答复（Markdown，可说明生成了哪些文件）。",
 		Permission:  "finish",
@@ -2144,6 +2169,14 @@ func xjAgentTaskPermissionMode(task *model.XjAgentTask) string {
 		return mode
 	}
 	return xjAgentModeBuild
+}
+
+func xjAgentGoalInvalidatesVerification(action string) bool {
+	switch action {
+	case "write_file", "apply_patch", "run_python", "run_command", "browser_click", "browser_fill", "run_workflow", "spawn_subagent":
+		return true
+	}
+	return false
 }
 
 func xjAgentModeAllowsTool(mode, tool string) bool {
@@ -3341,6 +3374,9 @@ func xjRunAgentTask(taskId, userId int, workerId string) {
 
 	mode := xjAgentTaskPermissionMode(task)
 	systemPrompt := xjAgentBuildSystemPrompt(userId, workspaceDir, mode, task.ProjectId)
+	if task.GoalMode {
+		systemPrompt += xjAgentGoalPrompt(task)
+	}
 	messages := xjAgentBuildStepMessages(task, steps, systemPrompt)
 	xjTraceEvent(taskId, "task_started", map[string]any{
 		"model": task.Model, "mode": mode, "resume_count": task.ResumeCount, "steps_existing": len(steps),
@@ -3634,6 +3670,7 @@ func xjRunAgentTask(taskId, userId int, workerId string) {
 			xjAgentDeleteToken(tok.Id)
 		}
 	}
+	verificationPassed := task.GoalMode && strings.EqualFold(task.GoalStatus, "passed")
 	for step := len(steps); step < maxSteps; step++ {
 		if ctx.Err() != nil {
 			if noProgress.Load() {
@@ -4113,6 +4150,8 @@ func xjRunAgentTask(taskId, userId int, workerId string) {
 				convErr = fmt.Errorf("%s", blocked)
 			} else if xjAgentFinishBlockedForMissingWork(task.Prompt, mode, steps, allArtifacts) {
 				convErr = fmt.Errorf("任务要求在工作区创建、修改或运行文件，但当前还没有成功调用任何写文件或执行类工具，也没有生成产物。工具可用，请先实际调用 write_file / apply_patch / run_python / run_command（以当前权限模式允许的为准）完成任务，再调用 finish；不要只口头说明")
+			} else if task.GoalMode && !verificationPassed {
+				convErr = fmt.Errorf("当前是 Goal 目标模式，任务尚未通过验收。请按验收标准实际运行测试/构建/命令或检查文件，收集证据并调用 verify_goal 提交验收结果；verify_goal 返回通过后才能调用 finish")
 			} else {
 				steps = append(steps, st)
 				// 按 consume 日志/令牌口径等待本轮费用落库稳定，避免固定 sleep 造成超时或漏记；
@@ -4277,13 +4316,28 @@ func xjRunAgentTask(taskId, userId int, workerId string) {
 			return
 		}
 		if toolErr == nil {
-			var newArts []xjAgentArtifact
-			out, newArts, toolErr = xjAgentExecuteTool(xjAgentToolEnv{
-				Ctx: ctx, TaskID: taskId, UserID: userId, WorkspaceDir: workspaceDir, Step: step + 1,
-				TokenKey: tok.Key, ModelName: task.Model, Group: task.Group, ProviderBaseURL: provBase, ProviderAPIKey: provKey,
-				PermissionMode: mode, TrustedHooksDigest: task.TrustedHooksDigest, OnPlan: onPlan,
-			}, action, inputStr, tc)
-			allArtifacts = xjAgentMergeArtifacts(allArtifacts, newArts)
+			if action == "verify_goal" {
+				var passed bool
+				out, passed, toolErr = xjAgentVerifyGoalSubmission(taskId, workerId, inputStr)
+				if toolErr == nil {
+					verificationPassed = passed
+				}
+			} else {
+				var newArts []xjAgentArtifact
+				out, newArts, toolErr = xjAgentExecuteTool(xjAgentToolEnv{
+					Ctx: ctx, TaskID: taskId, UserID: userId, WorkspaceDir: workspaceDir, Step: step + 1,
+					TokenKey: tok.Key, ModelName: task.Model, Group: task.Group, ProviderBaseURL: provBase, ProviderAPIKey: provKey,
+					PermissionMode: mode, TrustedHooksDigest: task.TrustedHooksDigest, OnPlan: onPlan,
+				}, action, inputStr, tc)
+				allArtifacts = xjAgentMergeArtifacts(allArtifacts, newArts)
+				// 验收通过后又改动文件或执行命令，旧证据失效，必须重新验证。
+				if toolErr == nil && verificationPassed && xjAgentGoalInvalidatesVerification(action) {
+					verificationPassed = false
+					if err := model.UpdateXjAgentTaskGoal(taskId, workerId, "pending", ""); err == nil {
+						xjTraceEvent(taskId, "goal_verification_invalidated", map[string]any{"action": action, "step": step + 1}, 0)
+					}
+				}
+			}
 		}
 		if toolErr != nil {
 			if noProgress.Load() {

@@ -41,6 +41,11 @@ type XjAgentTask struct {
 	Priority            int    `gorm:"not null" json:"priority"`               // 1 付费优先，0 免费低优先级
 	QueueWeight         int    `gorm:"not null;default:0" json:"queue_weight"` // 同计费优先级内的调度权重：交互任务 > 修复/CI > 审查/MCP > Webhook > 定时
 	Confirmed           bool   `gorm:"default:false" json:"confirmed"`
+	GoalMode            bool   `gorm:"default:false" json:"goal_mode"`
+	Goal                string `gorm:"type:text" json:"goal"`
+	AcceptanceCriteria  string `gorm:"type:text" json:"acceptance_criteria"`
+	GoalStatus          string `gorm:"size:20;default:''" json:"goal_status"` // pending / passed / failed
+	VerificationJson    string `gorm:"type:text" json:"-"`
 	ResumeCount         int    `gorm:"default:0" json:"resume_count"`
 	TokenId             int    `gorm:"default:0" json:"-"`
 	ProjectId           int    `gorm:"index;default:0" json:"project_id"`       // 关联持久化项目工作区；0 表示一次性任务工作区
@@ -68,6 +73,26 @@ func (XjAgentTask) TableName() string {
 
 func CreateXjAgentTask(t *XjAgentTask) error {
 	return DB.Create(t).Error
+}
+
+// UpdateXjAgentTaskGoal 更新任务 Goal 验收状态与最近一次验证明细。
+func UpdateXjAgentTaskGoal(taskId int, workerId, status, verificationJSON string) error {
+	now := time.Now().Unix()
+	q := DB.Model(&XjAgentTask{}).Where("id = ?", taskId)
+	if strings.TrimSpace(workerId) != "" {
+		q = q.Where("worker_id = ?", workerId)
+	}
+	res := q.Updates(map[string]any{
+		"goal_status": status, "verification_json": verificationJSON,
+		"updated_at": now, "last_progress_at": now,
+	})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return errors.New("任务状态已变化，无权写入验收结果")
+	}
+	return nil
 }
 
 // XjAgentMaxActiveTasksPerUser 同一用户最多同时存在的活跃 Agent 任务数（排队/运行/待审批）。

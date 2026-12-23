@@ -530,6 +530,10 @@ func XjAgentResumeTask(c *gin.Context) {
 		"updated_at":            now,
 		"last_progress_at":      now,
 	}
+	if task.GoalMode {
+		fields["goal_status"] = "pending"
+		fields["verification_json"] = ""
+	}
 	activeLimit := model.XjAgentUserMaxActiveTasks(task.UserId)
 	tracePayload, _ := json.Marshal(map[string]any{
 		"extra_steps":  req.ExtraSteps,

@@ -1,0 +1,36 @@
+[
+  {
+    "name": "write-hello",
+    "prompt": "在当前工作区创建 hello.txt，内容为 hello astra，然后读取文件确认内容。",
+    "goal_mode": true,
+    "acceptance_criteria": "hello.txt 存在，内容为 hello astra，并在最终答复中说明读取结果。",
+    "permission_mode": "edit",
+    "expect_artifacts": ["hello.txt"],
+    "expect_result_contains": ["hello astra"]
+  },
+  {
+    "name": "math-reasoning",
+    "prompt": "计算 17*23+9 的结果，并说明关键计算过程。",
+    "goal_mode": true,
+    "acceptance_criteria": "结果正确为 400，并给出计算过程。",
+    "permission_mode": "plan",
+    "expect_result_contains": ["400"]
+  },
+  {
+    "name": "fib-python",
+    "prompt": "在工作区创建 fib.py，计算斐波那契数列第 10 项（F1=1，F2=1，依次相加），运行脚本并确认输出 55。",
+    "goal_mode": true,
+    "acceptance_criteria": "fib.py 存在且可运行，输出包含 55。",
+    "permission_mode": "build",
+    "expect_artifacts": ["fib.py"],
+    "expect_result_contains": ["55"]
+  },
+  {
+    "name": "numbers-file",
+    "prompt": "用 Python 在工作区生成 numbers.txt，包含 1 到 10 每行一个数字，并读取验证行数。",
+    "goal_mode": true,
+    "acceptance_criteria": "numbers.txt 存在，包含 1 到 10 共 10 行。",
+    "permission_mode": "build",
+    "expect_artifacts": ["numbers.txt"]
+  }
+]

@@ -263,6 +263,11 @@ export interface AgentTask {
   project_id?: number
   project_name?: string
   permission_mode?: string
+  goal_mode?: boolean
+  goal?: string
+  acceptance_criteria?: string
+  goal_status?: string
+  verification?: { passed?: boolean; summary?: string; checks?: Array<{ criterion: string; passed: boolean; evidence: string }> }
   pending_approval?: AgentPendingApproval
   status: 'queued' | 'running' | 'waiting_approval' | 'done' | 'failed' | 'stopped' | string
   result: string
@@ -708,7 +713,10 @@ export async function startAgentTask(
   permissionMode = 'build',
   attachments?: Attachment[],
   projectId?: number,
-  accessMode?: 'site' | 'provider'
+  accessMode?: 'site' | 'provider',
+  goalMode?: boolean,
+  goal?: string,
+  acceptanceCriteria?: string
 ): Promise<{ ok: boolean; task?: AgentTask; message?: string; status?: number }> {
   const r = await agentJson<AgentTask>('/api/xj/agent/tasks', {
     method: 'POST',
@@ -723,6 +731,7 @@ export async function startAgentTask(
       attachments: agentAttachmentPayload(attachments),
       project_id: projectId || 0,
       ...(accessMode ? { access_mode: accessMode } : {}),
+      ...(goalMode ? { goal_mode: true, goal: goal || '', acceptance_criteria: acceptanceCriteria || '' } : {}),
     }),
   })
   if (!r.ok || !r.data) return { ok: false, message: r.message || '任务创建失败', status: r.status }
@@ -1697,6 +1706,11 @@ export function AgentDetail({
         {task.group === 'provider' ? <span>使用你的 API Key 计费</span> : <><span>花费 {fmtCost(task.cost_quota)}</span>{typeof task.max_cost_quota === 'number' && task.max_cost_quota > 0 && <span>上限 {fmtCost(task.max_cost_quota)}</span>}</>}
         {typeof task.max_steps === 'number' && task.max_steps > 0 && <span>最多 {task.max_steps} 步</span>}
         {task.permission_mode && <span>权限 {AGENT_MODE_LABEL[task.permission_mode] || task.permission_mode}</span>}
+        {task.goal_mode && (
+          <span className={task.goal_status === 'passed' ? 'text-emerald-600' : task.goal_status === 'failed' ? 'text-red-600' : 'text-amber-600'}>
+            Goal {task.goal_status === 'passed' ? '验收通过' : task.goal_status === 'failed' ? '验收未通过' : '待验收'}
+          </span>
+        )}
         {typeof task.resume_count === 'number' && task.resume_count > 0 && <span>已自动续跑 {task.resume_count} 次</span>}
         {active && (
           <button

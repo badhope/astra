@@ -446,7 +446,13 @@ export function XingjiChatPage() {
     preview: AgentPreview
     userText: string
     attachments: Attachment[]
+    goalMode: boolean
+    goal: string
+    acceptance: string
   } | null>(null)
+  const [agentGoalMode, setAgentGoalMode] = useState(false)
+  const [agentGoal, setAgentGoal] = useState('')
+  const [agentAcceptance, setAgentAcceptance] = useState('')
   const [agentPreviewing, setAgentPreviewing] = useState(false)
   const [agentSubmitting, setAgentSubmitting] = useState(false)
   const [agentTaskState, setAgentTaskState] = useState<Record<number, { status: string; title: string }>>({})
@@ -1508,6 +1514,9 @@ export function XingjiChatPage() {
             preview: r.preview,
             userText: text || pendingAtts[0]?.name || '',
             attachments: pendingAtts,
+            goalMode: agentGoalMode,
+            goal: agentGoal.trim(),
+            acceptance: agentAcceptance.trim(),
           })
         })
         .catch(() => {
@@ -1656,14 +1665,14 @@ export function XingjiChatPage() {
     } else {
       launch(turn)
     }
-  }, [accessMode, accessReady, active, agentPreviewing, agentProjects.activeId, atts, dataError, input, isLoggedIn, memory, predictedModel, previewAgentTask, promptTemplates, runReply, runSystemCommand, showToast, streamingCount, tierData])
+  }, [accessMode, accessReady, active, agentAcceptance, agentGoal, agentGoalMode, agentPreviewing, agentProjects.activeId, atts, dataError, input, isLoggedIn, memory, predictedModel, previewAgentTask, promptTemplates, runReply, runSystemCommand, showToast, streamingCount, tierData])
 
   const confirmAgentTask = useCallback(
     async (maxCost: number, permissionMode = 'guarded') => {
       if (!agentPending || agentSubmitting) return
       const pending = agentPending
       setAgentSubmitting(true)
-      const r = await startAgentTask(pending.prompt, pending.model, pending.group, pending.title, maxCost, permissionMode, pending.attachments, pending.projectId, pending.accessMode)
+      const r = await startAgentTask(pending.prompt, pending.model, pending.group, pending.title, maxCost, permissionMode, pending.attachments, pending.projectId, pending.accessMode, pending.goalMode, pending.goal, pending.acceptance)
       setAgentSubmitting(false)
       if (!r.ok || !r.task) {
         showToast(r.message || '任务创建失败')
@@ -1692,6 +1701,9 @@ export function XingjiChatPage() {
         )
       )
       setAgentPending(null)
+      setAgentGoalMode(false)
+      setAgentGoal('')
+      setAgentAcceptance('')
       setInput('')
       setAtts([])
       setAdvOpen(false)
@@ -2118,6 +2130,29 @@ export function XingjiChatPage() {
           <button type='button' onClick={() => agentProjects.setOpen(true)} className='shrink-0 rounded-lg border border-border bg-background px-2 py-1 text-[11px] hover:bg-muted'>切换 / 管理</button>
         </div>
       )}
+      <div className='mb-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-[11.5px]'>
+        <label className='flex cursor-pointer items-center gap-2 font-medium'>
+          <input type='checkbox' checked={agentGoalMode} onChange={(e) => setAgentGoalMode(e.target.checked)} />
+          Goal 目标模式
+          <span className='font-normal text-muted-foreground'>自动验收：未通过验收不能结束，改动后需重新验证</span>
+        </label>
+        {agentGoalMode && (
+          <div className='mt-2 grid gap-2'>
+            <input
+              value={agentGoal}
+              onChange={(e) => setAgentGoal(e.target.value)}
+              placeholder='目标（留空则等同于本次任务描述）'
+              className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground/40'
+            />
+            <input
+              value={agentAcceptance}
+              onChange={(e) => setAgentAcceptance(e.target.value)}
+              placeholder='验收标准，例如：单元测试通过；接口返回 200；页面可正常打开'
+              className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground/40'
+            />
+          </div>
+        )}
+      </div>
       {atts.length > 0 && (
         <div className='xjv-atts'>
           {atts.map((a) => (

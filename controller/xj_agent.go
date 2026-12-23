@@ -62,6 +62,18 @@ func xjTaskArtifacts(id int) []xjAgentArtifact {
 	return out
 }
 
+func xjAgentVerificationDTO(raw string) any {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	var v map[string]any
+	if err := json.Unmarshal([]byte(raw), &v); err != nil {
+		return nil
+	}
+	return v
+}
+
 func xjTaskDTO(t *model.XjAgentTask, withSteps bool) gin.H {
 	steps := []xjAgentStep{}
 	if t.StepsJson != "" {
@@ -88,41 +100,46 @@ func xjTaskDTO(t *model.XjAgentTask, withSteps bool) gin.H {
 	}
 	plan := xjAgentParsePlanItems(t.PlanJson)
 	h := gin.H{
-		"id":              t.Id,
-		"title":           t.Title,
-		"prompt":          t.Prompt,
-		"model":           t.Model,
-		"group":           t.Group,
-		"project_id":      t.ProjectId,
-		"branch":          t.Branch,
-		"base_branch":     t.BaseBranch,
-		"merge_status":    t.MergeStatus,
-		"merged_at":       t.MergedAt,
-		"merge_commit":    t.MergeCommit,
-		"route":           xjAgentParseRoute(t.RouteJson),
-		"permission_mode": xjAgentTaskPermissionMode(t),
-		"status":          t.Status,
-		"result":          t.Result,
-		"error":           t.Error,
-		"artifacts":       arts,
-		"step_count":      t.StepCount,
-		"cost_quota":      t.CostQuota,
-		"max_steps":       t.MaxSteps,
-		"max_cost_quota":  t.MaxCostQuota,
-		"priority":        t.Priority,
-		"queue_weight":    t.QueueWeight,
-		"resume_count":    t.ResumeCount,
-		"followups":       xjAgentFollowupPrompts(t.Prompt),
-		"attachments":     xjAgentAttachmentMetaDTO(xjAgentTaskAttachments(t)),
-		"granted_tools":   xjAgentTaskGrantedTools(t),
-		"plan":            plan,
-		"can_resume":      xjAgentTaskCanResume(t),
-		"can_followup":    xjAgentTaskCanFollowup(t),
-		"trace":           xjAgentTraceSummary(t, steps),
-		"created_at":      t.CreatedAt,
-		"updated_at":      t.UpdatedAt,
-		"started_at":      t.StartedAt,
-		"finished_at":     t.FinishedAt,
+		"id":                  t.Id,
+		"title":               t.Title,
+		"prompt":              t.Prompt,
+		"model":               t.Model,
+		"group":               t.Group,
+		"project_id":          t.ProjectId,
+		"branch":              t.Branch,
+		"base_branch":         t.BaseBranch,
+		"merge_status":        t.MergeStatus,
+		"merged_at":           t.MergedAt,
+		"merge_commit":        t.MergeCommit,
+		"route":               xjAgentParseRoute(t.RouteJson),
+		"permission_mode":     xjAgentTaskPermissionMode(t),
+		"goal_mode":           t.GoalMode,
+		"goal":                t.Goal,
+		"acceptance_criteria": t.AcceptanceCriteria,
+		"goal_status":         t.GoalStatus,
+		"status":              t.Status,
+		"result":              t.Result,
+		"error":               t.Error,
+		"artifacts":           arts,
+		"step_count":          t.StepCount,
+		"cost_quota":          t.CostQuota,
+		"max_steps":           t.MaxSteps,
+		"max_cost_quota":      t.MaxCostQuota,
+		"priority":            t.Priority,
+		"queue_weight":        t.QueueWeight,
+		"resume_count":        t.ResumeCount,
+		"followups":           xjAgentFollowupPrompts(t.Prompt),
+		"attachments":         xjAgentAttachmentMetaDTO(xjAgentTaskAttachments(t)),
+		"granted_tools":       xjAgentTaskGrantedTools(t),
+		"plan":                plan,
+		"can_resume":          xjAgentTaskCanResume(t),
+		"can_followup":        xjAgentTaskCanFollowup(t),
+		"trace":               xjAgentTraceSummary(t, steps),
+		"verification":        xjAgentVerificationDTO(t.VerificationJson),
+		"created_at":          t.CreatedAt,
+		"updated_at":          t.UpdatedAt,
+		"started_at":          t.StartedAt,
+		"finished_at":         t.FinishedAt,
 	}
 	h["trusted_hooks_digest"] = t.TrustedHooksDigest
 	h["user_id"] = t.UserId
@@ -327,6 +344,9 @@ func XjAgentCreateTask(c *gin.Context) {
 		MaxCost        float64             `json:"max_cost"`
 		ProjectId      int                 `json:"project_id"`
 		Branch         string              `json:"branch"`
+		GoalMode       bool                `json:"goal_mode"`
+		Goal           string              `json:"goal"`
+		Acceptance     string              `json:"acceptance_criteria"`
 		Attachments    []xjAgentAttachment `json:"attachments"`
 	}
 	if err := xjAgentBindJSONLimited(c, &req); err != nil {
@@ -369,6 +389,18 @@ func XjAgentCreateTask(c *gin.Context) {
 	} else if err := xjAgentValidateUserGroup(userId, req.Group); err != nil {
 		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": err.Error()})
 		return
+	}
+	req.Goal = strings.TrimSpace(req.Goal)
+	req.Acceptance = strings.TrimSpace(req.Acceptance)
+	goalMode := req.GoalMode || req.Goal != "" || req.Acceptance != ""
+	if goalMode {
+		if req.Goal == "" {
+			req.Goal = req.Prompt
+		}
+		if utf8.RuneCountInString(req.Goal) > 4000 || utf8.RuneCountInString(req.Acceptance) > 4000 {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Goal 目标和验收标准均不能超过 4000 字"})
+			return
+		}
 	}
 	permissionMode, modeOK := xjAgentNormalizePermissionMode(req.PermissionMode)
 	if !modeOK {
@@ -465,27 +497,31 @@ func XjAgentCreateTask(c *gin.Context) {
 	}
 	route := xjAgentResolveRoute(req.Model, req.Group, req.Prompt, est.EstSteps, isFree, byok)
 	task := &model.XjAgentTask{
-		UserId:          userId,
-		Title:           title,
-		Prompt:          req.Prompt,
-		Model:           req.Model,
-		Group:           req.Group,
-		RouteJson:       xjAgentRouteJSON(route),
-		ProjectId:       req.ProjectId,
-		PermissionMode:  permissionMode,
-		Status:          "queued",
-		StepsJson:       "[]",
-		AttachmentsJson: string(attsRaw),
-		QuotaBefore:     int64(quotaBefore),
-		QuotaAfter:      int64(quotaBefore),
-		MaxSteps:        maxSteps,
-		MaxCostQuota:    maxCostQuota,
-		Priority:        priority,
-		QueueWeight:     xjAgentQueueWeightInteractive,
-		Confirmed:       true,
-		CreatedAt:       now,
-		UpdatedAt:       now,
-		LastProgressAt:  now,
+		UserId:             userId,
+		Title:              title,
+		Prompt:             req.Prompt,
+		Model:              req.Model,
+		Group:              req.Group,
+		RouteJson:          xjAgentRouteJSON(route),
+		ProjectId:          req.ProjectId,
+		PermissionMode:     permissionMode,
+		Status:             "queued",
+		StepsJson:          "[]",
+		AttachmentsJson:    string(attsRaw),
+		QuotaBefore:        int64(quotaBefore),
+		QuotaAfter:         int64(quotaBefore),
+		MaxSteps:           maxSteps,
+		MaxCostQuota:       maxCostQuota,
+		Priority:           priority,
+		QueueWeight:        xjAgentQueueWeightInteractive,
+		Confirmed:          true,
+		GoalMode:           goalMode,
+		Goal:               req.Goal,
+		AcceptanceCriteria: req.Acceptance,
+		GoalStatus:         map[bool]string{true: "pending", false: ""}[goalMode],
+		CreatedAt:          now,
+		UpdatedAt:          now,
+		LastProgressAt:     now,
 	}
 	var setup *xjAgentBranchSetup
 	if project != nil {

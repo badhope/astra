@@ -259,6 +259,10 @@ type cliTask struct {
 	ProjectID       int            `json:"project_id"`
 	ProjectName     string         `json:"project_name"`
 	PermissionMode  string         `json:"permission_mode"`
+	GoalMode        bool           `json:"goal_mode"`
+	Goal            string         `json:"goal"`
+	GoalStatus      string         `json:"goal_status"`
+	Verification    any            `json:"verification"`
 	Status          string         `json:"status"`
 	Result          string         `json:"result"`
 	Error           string         `json:"error"`
@@ -481,6 +485,8 @@ func cmdRun(args []string) error {
 	timeoutSec := fs.Int("timeout", 900, "等待任务的最长秒数")
 	noWait := fs.Bool("no-wait", false, "只创建任务，不等待结束")
 	jsonOut := fs.Bool("json", false, "最终输出完整任务 JSON")
+	goal := fs.String("goal", "", "Goal 目标模式的目标（填写后开启 Goal 验收闭环）")
+	acceptance := fs.String("acceptance", "", "Goal 验收标准（可多条，用分号或换行分隔）")
 	contextFiles := stringList{}
 	fs.Var(&contextFiles, "context-file", "作为上下文附带的本地文件，可重复指定")
 	promptFile := fs.String("prompt-file", "", "从文件读取任务描述")
@@ -525,6 +531,8 @@ func cmdRun(args []string) error {
 		"prompt": prompt, "model": strings.TrimSpace(*modelName), "group": strings.TrimSpace(*group),
 		"permission_mode": strings.TrimSpace(*mode), "title": strings.TrimSpace(*title),
 		"confirmed": true, "max_cost": *maxCost, "project_id": *projectId,
+		"goal_mode": strings.TrimSpace(*goal) != "" || strings.TrimSpace(*acceptance) != "",
+		"goal":      strings.TrimSpace(*goal), "acceptance_criteria": strings.TrimSpace(*acceptance),
 	}
 	var task cliTask
 	if err := apiRequest(cfg, http.MethodPost, tasksBasePath(cfg), body, &task); err != nil {
@@ -541,6 +549,73 @@ func cmdRun(args []string) error {
 	}
 	if !*jsonOut {
 		fmt.Fprintf(os.Stderr, "已创建任务 #%d：%s\n", task.ID, task.Title)
+	}
+	code, werr := watchTask(cfg, task.ID, *timeoutSec, *jsonOut)
+	if werr != nil {
+		return werr
+	}
+	if code != 0 {
+		return errors.New("任务未成功完成")
+	}
+	return nil
+}
+
+// cmdExec 面向脚本与 CI 的非交互执行入口：不询问任何内容，仅输出最终结果或 JSON。
+func cmdExec(args []string) error {
+	fs := flag.NewFlagSet("exec", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+	projectId := fs.Int("project", 0, "绑定项目工作区 ID")
+	modelName := fs.String("model", "", "模型名称")
+	group := fs.String("group", "", "模型分组")
+	mode := fs.String("mode", "build", "权限模式：plan / edit / build / guarded / yolo")
+	maxCost := fs.Float64("max-cost", 0, "单任务金额上限（元）")
+	timeoutSec := fs.Int("timeout", 900, "等待任务的最长秒数")
+	goal := fs.String("goal", "", "Goal 目标模式目标")
+	acceptance := fs.String("acceptance", "", "Goal 验收标准")
+	jsonOut := fs.Bool("json", true, "输出完整 JSON（默认开启，适合脚本与 CI）")
+	title := fs.String("title", "", "任务标题")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	cfg := loadConfig()
+	if cfg.Token == "" {
+		return errors.New("尚未登录或未设置 XJ_AGENT_TOKEN，请先运行 xj-agent login 或配置 CI 令牌")
+	}
+	prompt := strings.TrimSpace(strings.Join(fs.Args(), " "))
+	if prompt == "" {
+		raw, err := io.ReadAll(io.LimitReader(os.Stdin, 4000*1024))
+		if err == nil {
+			prompt = strings.TrimSpace(string(raw))
+		}
+	}
+	if prompt == "" {
+		return errors.New("exec 需要任务描述（命令行参数或标准输入）")
+	}
+	if !isCIToken(cfg) && (strings.TrimSpace(*modelName) == "" || strings.TrimSpace(*group) == "") {
+		var meta struct {
+			DefaultModel string `json:"default_model"`
+			DefaultGroup string `json:"default_group"`
+		}
+		if err := apiRequest(cfg, http.MethodGet, "/api/xj/agent/cli/info", nil, &meta); err != nil {
+			return fmt.Errorf("读取默认模型配置失败：%w", err)
+		}
+		if strings.TrimSpace(*modelName) == "" {
+			*modelName = meta.DefaultModel
+		}
+		if strings.TrimSpace(*group) == "" {
+			*group = meta.DefaultGroup
+		}
+	}
+	body := map[string]any{
+		"prompt": prompt, "model": strings.TrimSpace(*modelName), "group": strings.TrimSpace(*group),
+		"permission_mode": strings.TrimSpace(*mode), "title": strings.TrimSpace(*title),
+		"confirmed": true, "max_cost": *maxCost, "project_id": *projectId,
+		"goal_mode": strings.TrimSpace(*goal) != "" || strings.TrimSpace(*acceptance) != "",
+		"goal":      strings.TrimSpace(*goal), "acceptance_criteria": strings.TrimSpace(*acceptance),
+	}
+	var task cliTask
+	if err := apiRequest(cfg, http.MethodPost, tasksBasePath(cfg), body, &task); err != nil {
+		return err
 	}
 	code, werr := watchTask(cfg, task.ID, *timeoutSec, *jsonOut)
 	if werr != nil {
@@ -1116,6 +1191,7 @@ func printHelp() {
 用法：
   xj-agent login [--base URL] [--username 用户]          登录并保存访问令牌
   xj-agent run [选项] "<任务描述>"                       创建任务并等待结果
+  xj-agent exec [选项] "<任务描述>"                      非交互执行（脚本/CI，默认 JSON 输出）
   xj-agent status <任务ID> [--json]                      查看任务详情
   xj-agent tasks [--json]                                列出最近任务
   xj-agent stop <任务ID>                                 停止任务
@@ -1137,6 +1213,8 @@ run 常用选项：
   --no-wait             创建后立即返回任务 ID
   --json                最终以 JSON 输出
   --timeout 900         等待秒数
+  --goal "目标"         开启 Goal 目标模式并填写目标
+  --acceptance "标准"   Goal 验收标准（分号或换行分隔）
 
 环境变量：XJ_AGENT_BASE、XJ_AGENT_TOKEN、XJ_AGENT_USERNAME、XJ_AGENT_PASSWORD
 CI 令牌：XJ_AGENT_TOKEN 设为 xjci_ 开头时，会自动使用项目级 CI 接口（/api/xj/agent/ci/tasks）
@@ -1163,6 +1241,8 @@ func runMain() int {
 		err = cmdLogin(args)
 	case "run":
 		err = cmdRun(args)
+	case "exec":
+		err = cmdExec(args)
 	case "status":
 		err = cmdStatus(args)
 	case "tasks", "list":

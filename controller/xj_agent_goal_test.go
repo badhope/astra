@@ -19,7 +19,7 @@ func setupXjGoalTestDB(t *testing.T) *model.XjAgentTask {
 	oldDB := model.DB
 	model.DB = db
 	t.Cleanup(func() { model.DB = oldDB })
-	if err := db.AutoMigrate(&model.XjAgentTask{}, &model.XjAgentTaskEvent{}); err != nil {
+	if err := db.AutoMigrate(&model.XjAgentTask{}, &model.XjAgentTaskEvent{}, &model.XjAgentTraceEvent{}); err != nil {
 		t.Fatal(err)
 	}
 	task := &model.XjAgentTask{

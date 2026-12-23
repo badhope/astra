@@ -208,7 +208,7 @@ func TestXjAgentPermissionModes(t *testing.T) {
 		t.Fatal("unsupported mode should be rejected")
 	}
 	plan := xjAgentModeAllowedToolNames("plan")
-	if strings.Join(plan, ",") != "web_search,fetch_url,browser_open,browser_snapshot,browser_scroll,browser_screenshot,load_skill,read_skill_file,list_files,read_file,search_files,repo_map,read_pdf,read_image,task_output,update_plan,subagent_output,subagent_wait,subagent_stop,ask_user_question,verify_goal,finish" {
+	if strings.Join(plan, ",") != "web_search,fetch_url,browser_open,browser_snapshot,browser_scroll,browser_screenshot,load_skill,read_skill_file,list_files,read_file,search_files,repo_map,remember_project,read_pdf,read_image,task_output,update_plan,subagent_output,subagent_wait,subagent_stop,ask_user_question,verify_goal,finish" {
 		t.Fatalf("plan tools = %v", plan)
 	}
 	if xjAgentModeAllowsTool("plan", "run_python") || xjAgentModeAllowsTool("plan", "run_command") || xjAgentModeAllowsTool("plan", "write_file") || xjAgentModeAllowsTool("plan", "apply_patch") || xjAgentModeAllowsTool("plan", "spawn_subagent") || xjAgentModeAllowsTool("plan", "run_workflow") || !xjAgentModeAllowsTool("plan", "update_plan") || !xjAgentModeAllowsTool("plan", "read_file") || !xjAgentModeAllowsTool("plan", "read_image") {
@@ -223,14 +223,14 @@ func TestXjAgentPermissionModes(t *testing.T) {
 	if !xjAgentModeRequiresApproval("guarded", "run_python") || !xjAgentModeRequiresApproval("guarded", "write_file") || xjAgentModeRequiresApproval("guarded", "web_search") || xjAgentModeRequiresApproval("build", "run_python") {
 		t.Fatal("guarded approval policy wrong")
 	}
-	if got := len(xjAgentToolDefinitionsForMode("plan")); got != 22 {
-		t.Fatalf("plan tool definitions = %d, want 22", got)
+	if got := len(xjAgentToolDefinitionsForMode("plan")); got != 23 {
+		t.Fatalf("plan tool definitions = %d, want 23", got)
 	}
-	if got := len(xjAgentToolDefinitionsForMode("edit")); got != 24 {
-		t.Fatalf("edit tool definitions = %d, want 24", got)
+	if got := len(xjAgentToolDefinitionsForMode("edit")); got != 25 {
+		t.Fatalf("edit tool definitions = %d, want 25", got)
 	}
-	if got := len(xjAgentToolDefinitionsForMode("build")); got != 32 {
-		t.Fatalf("build tool definitions = %d, want 32", got)
+	if got := len(xjAgentToolDefinitionsForMode("build")); got != 33 {
+		t.Fatalf("build tool definitions = %d, want 33", got)
 	}
 }
 
@@ -259,7 +259,7 @@ func TestXjAgentCallModelFiltersToolsByMode(t *testing.T) {
 		name, _ := fn["name"].(string)
 		names[name] = true
 	}
-	if len(names) != 22 || !names["web_search"] || !names["fetch_url"] || !names["load_skill"] || !names["read_skill_file"] || !names["list_files"] || !names["read_file"] || !names["search_files"] || !names["repo_map"] || !names["read_pdf"] || !names["read_image"] || !names["browser_open"] || !names["browser_snapshot"] || !names["browser_scroll"] || !names["browser_screenshot"] || names["browser_click"] || names["browser_fill"] || names["browser_close"] || !names["update_plan"] || !names["ask_user_question"] || !names["subagent_output"] || !names["subagent_wait"] || !names["subagent_stop"] || !names["verify_goal"] || !names["finish"] || names["run_python"] || names["run_workflow"] || names["run_command"] || names["write_file"] || names["apply_patch"] || names["spawn_subagent"] {
+	if len(names) != 23 || !names["web_search"] || !names["fetch_url"] || !names["load_skill"] || !names["read_skill_file"] || !names["list_files"] || !names["read_file"] || !names["search_files"] || !names["repo_map"] || !names["remember_project"] || !names["read_pdf"] || !names["read_image"] || !names["browser_open"] || !names["browser_snapshot"] || !names["browser_scroll"] || !names["browser_screenshot"] || names["browser_click"] || names["browser_fill"] || names["browser_close"] || !names["update_plan"] || !names["ask_user_question"] || !names["subagent_output"] || !names["subagent_wait"] || !names["subagent_stop"] || !names["verify_goal"] || !names["finish"] || names["run_python"] || names["run_workflow"] || names["run_command"] || names["write_file"] || names["apply_patch"] || names["spawn_subagent"] {
 		t.Fatalf("plan mode tools leaked: %v", names)
 	}
 }

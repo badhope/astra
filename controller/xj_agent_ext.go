@@ -624,6 +624,8 @@ func xjAgentExecuteTool(env xjAgentToolEnv, action, inputStr string, tc *xjAgent
 		out, err = xjAgentSearchFilesTool(env.WorkspaceDir, inputStr)
 	case "repo_map":
 		out, err = xjAgentRepoMapTool(env.WorkspaceDir, inputStr)
+	case "remember_project":
+		out, err = xjAgentRememberProjectTool(env.TaskID, env.UserID, inputStr)
 	case "read_pdf":
 		out, err = xjAgentReadPDFTool(env.Ctx, env.TaskID, env.WorkspaceDir, env.Step, inputStr)
 	case "read_image":

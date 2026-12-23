@@ -40,7 +40,7 @@
 - [ ] LSP / 符号索引 / 仓库地图 / 项目长期记忆
   - [x] 仓库地图工具 `repo_map`：扫描源码/配置文件，提取 Go/Python/JS/TS/Rust/Ruby 函数、类、类型与行号
   - [ ] LSP 客户端与实时诊断
-  - [ ] 项目长期记忆（跨任务复用仓库知识）
+  - [x] 项目长期记忆：项目系统提示注入长期约定 + 最近完成任务摘要 + `remember_project` 工具追加可复用知识（去重、500 字上限、写权限校验）
 - [ ] VSCode 插件、飞书/企微/钉钉 Inbound Bot Channel、GitHub App
 - [ ] Skills / MCP / 工作流市场与连接器目录
 - [ ] 需求/Spec → 任务 → 验收 → PR 全链路

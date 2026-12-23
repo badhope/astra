@@ -323,6 +323,7 @@ func xjAgentProjectMemoryPrompt(userId, projectId int) string {
 		b.WriteString("\n\n项目长期约定与笔记（用户维护，优先参考）：\n")
 		b.WriteString(xjTruncate(mem, 4000))
 	}
+	b.WriteString("\n\n提示：如发现跨任务可复用的测试命令、代码约定、架构要点或坑点，请调用 remember_project 追加到项目记忆（单条最多 500 字，不要记录临时状态、密钥或敏感信息）。")
 	if tasks, err := model.ListXjAgentTasksByProjectAny(projectId, 30); err == nil {
 		lines := make([]string, 0, 5)
 		for _, t := range tasks {

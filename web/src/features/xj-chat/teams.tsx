@@ -1,4 +1,4 @@
-import { Crown, Loader2, Plus, RefreshCw, Shield, Trash2, UserPlus, Users } from 'lucide-react'
+import { Crown, Download, Loader2, Plus, RefreshCw, Shield, Trash2, UserPlus, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { agentJson } from './agent'
@@ -411,6 +411,9 @@ export function AgentTeamPanel({ state }: { state: AgentProjectsState }) {
               <div className='text-muted-foreground'>本月用量</div>
               <div className='font-semibold'>¥{usage ? usage.monthly_used.toFixed(2) : selected.monthly_used.toFixed(2)} / {selected.monthly_quota > 0 ? `¥${selected.monthly_quota.toFixed(2)}` : '不限'}</div>
               <div className='text-[10.5px] text-muted-foreground'>{usage ? usage.monthly_tasks : selected.monthly_tasks} 个任务 · 累计 ¥{usage ? usage.total_used.toFixed(2) : '0.00'}</div>
+              {rank(myRole) >= 3 && (
+                <a href={`/api/xj/agent/teams/${selected.id}/cost/export?days=30`} className='mt-1 inline-flex items-center gap-1 text-[10.5px] text-muted-foreground hover:text-foreground'><Download className='h-3 w-3' />导出成本明细</a>
+              )}
             </div>
           </div>
 
@@ -538,7 +541,10 @@ export function AgentTeamPanel({ state }: { state: AgentProjectsState }) {
           </div>
 
           <div className='mb-2 rounded-xl border border-border/70'>
-            <div className='border-b border-border/60 px-3 py-2 text-[12px] font-medium'>协作审计（最近 {audits.length} 条）</div>
+            <div className='flex items-center justify-between border-b border-border/60 px-3 py-2'>
+              <span className='text-[12px] font-medium'>协作审计（最近 {audits.length} 条）</span>
+              {rank(myRole) >= 3 && <a href={`/api/xj/agent/teams/${selected.id}/audit/export`} className='inline-flex items-center gap-1 text-[10.5px] text-muted-foreground hover:text-foreground'><Download className='h-3 w-3' />导出 CSV</a>}
+            </div>
             <div ref={auditRef} className='max-h-[190px] overflow-y-auto'>
               {audits.length ? audits.map((a) => (
                 <div key={a.id} className='border-b border-border/40 px-3 py-1.5 text-[11px] last:border-b-0'>

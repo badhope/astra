@@ -418,6 +418,9 @@ func xjAgentCreateAutomationTask(spec xjAgentAutoTaskSpec) (*model.XjAgentTask, 
 			group = defGroup
 		}
 	}
+	if err := xjAgentValidateUserGroup(spec.UserId, group); err != nil {
+		return nil, &xjAgentGitTaskSkipError{Reason: err.Error()}
+	}
 	est, err := xjAgentEstimateInfo(prompt, modelName, group)
 	if err != nil {
 		return nil, err

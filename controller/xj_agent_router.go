@@ -14,9 +14,11 @@ import (
 // xjAgentRoute 描述一次任务的两阶段模型分工：强模型负责规划/纠偏，便宜模型负责按计划执行日常工具步骤。
 // 路由结果持久化在任务 RouteJson 中，断点续跑/审批恢复后仍沿用同一套分工。
 type xjAgentRoute struct {
-	Planner  string `json:"planner"`
-	Executor string `json:"executor"`
-	Reason   string `json:"reason,omitempty"`
+	Planner          string `json:"planner"`
+	Executor         string `json:"executor"`
+	Reason           string `json:"reason,omitempty"`
+	PlannerChannels  int64  `json:"planner_channels,omitempty"`
+	ExecutorChannels int64  `json:"executor_channels,omitempty"`
 }
 
 func xjAgentParseRoute(raw string) *xjAgentRoute {
@@ -135,19 +137,43 @@ func xjAgentResolveRoute(planner, group, prompt string, estSteps int, isFree, by
 	if estSteps < 12 {
 		return fallback
 	}
-	pRatio, ok, _ := ratio_setting.GetModelRatio(planner)
-	if !ok || pRatio < 0.5 {
-		return fallback
-	}
 	models := model.GetGroupEnabledModels(group)
 	if len(models) == 0 {
 		return fallback
 	}
+	stats, statsErr := model.GetGroupModelGatewayStats(group, models)
+	ratioOf := func(m string) (float64, bool) {
+		r, ok, _ := ratio_setting.GetModelRatio(m)
+		return r, ok
+	}
+	return xjAgentResolveRouteWithGateway(planner, models, ratioOf, stats, statsErr == nil)
+}
+
+// xjAgentResolveRouteWithGateway 是路由决策的纯函数核心，便于单测注入模型比例与网关渠道统计。
+// statsOK=false 表示网关统计不可用（例如测试/旧库），此时退回只看模型比例的旧行为，不阻断任务。
+func xjAgentResolveRouteWithGateway(planner string, models []string, ratioOf func(string) (float64, bool), stats map[string]model.XjAgentGroupModelStat, statsOK bool) *xjAgentRoute {
+	planner = strings.TrimSpace(planner)
+	fallback := &xjAgentRoute{Planner: planner, Executor: planner}
+	if planner == "" {
+		return nil
+	}
+	if statsOK {
+		if st, ok := stats[planner]; ok {
+			fallback.PlannerChannels = st.ChannelCount
+			fallback.ExecutorChannels = st.ChannelCount
+		}
+	}
+	pRatio, ok := ratioOf(planner)
+	if !ok || pRatio < 0.5 {
+		return fallback
+	}
 	plannerFamily := xjAgentModelFamily(planner)
 	type cand struct {
-		name  string
-		ratio float64
-		score float64
+		name        string
+		ratio       float64
+		channels    int64
+		maxPriority int64
+		totalWeight int64
 	}
 	sameFamily := make([]cand, 0, 4)
 	otherFamily := make([]cand, 0, 8)
@@ -156,37 +182,105 @@ func xjAgentResolveRoute(planner, group, prompt string, estSteps int, isFree, by
 		if m == "" || m == planner || !xjAgentModelToolCapable(m) {
 			continue
 		}
-		r, ok, _ := ratio_setting.GetModelRatio(m)
+		var st model.XjAgentGroupModelStat
+		if statsOK {
+			var exists bool
+			st, exists = stats[m]
+			// 网关感知：abilities 里残留但没有任何启用渠道的模型不参与分流。
+			if !exists || st.ChannelCount <= 0 {
+				continue
+			}
+		}
+		r, ok := ratioOf(m)
 		if !ok || r <= 0 {
 			continue
 		}
+		c := cand{name: m, ratio: r, channels: st.ChannelCount, maxPriority: st.MaxPriority, totalWeight: st.TotalWeight}
 		if xjAgentModelFamily(m) == plannerFamily {
 			if r <= pRatio*0.85 && xjAgentModelExecutorQualityOK(m, r, pRatio) {
-				sameFamily = append(sameFamily, cand{name: m, ratio: r, score: r})
+				sameFamily = append(sameFamily, c)
 			}
 			continue
 		}
 		// 跨系列只考虑明显更便宜、且仍具备执行质量的模型，避免为了省一点钱换来能力下降。
 		if r <= pRatio*0.35 && r <= 0.9 && xjAgentModelExecutorQualityOK(m, r, pRatio) {
-			otherFamily = append(otherFamily, cand{name: m, ratio: r, score: r})
+			otherFamily = append(otherFamily, c)
 		}
+	}
+	xjAgentRouteCandBetter := func(a, b cand) bool {
+		// 价格在 5% 以内视为同一价位：优先渠道冗余更多、优先级更高、权重更大的线路，降低单渠道抖动风险。
+		if xjAgentWithinPriceTie(a.ratio, b.ratio) {
+			if a.channels != b.channels {
+				return a.channels > b.channels
+			}
+			if a.maxPriority != b.maxPriority {
+				return a.maxPriority > b.maxPriority
+			}
+			if a.totalWeight != b.totalWeight {
+				return a.totalWeight > b.totalWeight
+			}
+		}
+		if a.ratio != b.ratio {
+			return a.ratio < b.ratio
+		}
+		if a.channels != b.channels {
+			return a.channels > b.channels
+		}
+		if a.maxPriority != b.maxPriority {
+			return a.maxPriority > b.maxPriority
+		}
+		if a.totalWeight != b.totalWeight {
+			return a.totalWeight > b.totalWeight
+		}
+		return a.name < b.name
 	}
 	pick := func(list []cand) *cand {
 		var best *cand
 		for i := range list {
-			if best == nil || list[i].score < best.score {
+			if best == nil || xjAgentRouteCandBetter(list[i], *best) {
 				best = &list[i]
 			}
 		}
 		return best
 	}
+	// 候选选好后按网关渠道数补充原因，方便前端/排查时确认分流不是落到空渠道模型。
+	routeWith := func(c *cand, reason string) *xjAgentRoute {
+		ch := c.channels
+		if !statsOK {
+			ch = 0
+		} else if c.channels > 1 {
+			reason = fmt.Sprintf("%s（%d 个可用渠道）", reason, c.channels)
+		}
+		return &xjAgentRoute{
+			Planner:          planner,
+			Executor:         c.name,
+			Reason:           reason,
+			PlannerChannels:  fallback.PlannerChannels,
+			ExecutorChannels: ch,
+		}
+	}
 	if c := pick(sameFamily); c != nil && c.name != planner {
-		return &xjAgentRoute{Planner: planner, Executor: c.name, Reason: "同系列更便宜线路"}
+		return routeWith(c, "同系列更便宜线路")
 	}
 	if c := pick(otherFamily); c != nil && c.name != planner {
-		return &xjAgentRoute{Planner: planner, Executor: c.name, Reason: fmt.Sprintf("组内低成本执行模型（价格约为主模型 %.0f%%）", c.ratio/pRatio*100)}
+		return routeWith(c, fmt.Sprintf("组内低成本执行模型（价格约为主模型 %.0f%%）", c.ratio/pRatio*100))
 	}
 	return fallback
+}
+
+func xjAgentWithinPriceTie(a, b float64) bool {
+	if a <= 0 || b <= 0 {
+		return false
+	}
+	m := a
+	if b < m {
+		m = b
+	}
+	diff := a - b
+	if diff < 0 {
+		diff = -diff
+	}
+	return diff <= m*0.05
 }
 
 // xjAgentModelWeakTier 判断模型名是否属于明显偏弱的小模型档位，不适合作为复杂任务失败后的兜底模型。
@@ -203,6 +297,12 @@ func xjAgentModelWeakTier(name string) bool {
 // xjAgentRankFallbackCandidates 对候选兜底模型排序：优先同系列更可靠的线路，其次其他系列中能力接近的模型；
 // 价格最多比当前模型贵 50%，避免失败后自动切到远贵于用户选择的模型。免费组不按价格限制。
 func xjAgentRankFallbackCandidates(baseModel, group string, models []string, ratioOf func(string) (float64, bool)) []string {
+	return xjAgentRankFallbackCandidatesWithGateway(baseModel, group, models, ratioOf, nil, false)
+}
+
+// xjAgentRankFallbackCandidatesWithGateway 与 xjAgentRankFallbackCandidates 相同，
+// 但会参考网关中每个模型真实启用的渠道数量：无健康渠道的模型被跳过，同价位优先多渠道路线。
+func xjAgentRankFallbackCandidatesWithGateway(baseModel, group string, models []string, ratioOf func(string) (float64, bool), stats map[string]model.XjAgentGroupModelStat, statsOK bool) []string {
 	baseModel = strings.TrimSpace(baseModel)
 	if baseModel == "" || len(models) == 0 {
 		return nil
@@ -210,15 +310,26 @@ func xjAgentRankFallbackCandidates(baseModel, group string, models []string, rat
 	baseRatio, _ := ratioOf(baseModel)
 	baseFamily := xjAgentModelFamily(baseModel)
 	type cand struct {
-		name  string
-		ratio float64
-		same  bool
+		name        string
+		ratio       float64
+		same        bool
+		channels    int64
+		maxPriority int64
+		totalWeight int64
 	}
 	list := make([]cand, 0, 8)
 	for _, m := range models {
 		m = strings.TrimSpace(m)
 		if m == "" || m == baseModel || !xjAgentModelToolCapable(m) {
 			continue
+		}
+		var st model.XjAgentGroupModelStat
+		if statsOK {
+			var exists bool
+			st, exists = stats[m]
+			if !exists || st.ChannelCount <= 0 {
+				continue
+			}
 		}
 		r, ok := ratioOf(m)
 		if !ok || r <= 0 {
@@ -239,14 +350,27 @@ func xjAgentRankFallbackCandidates(baseModel, group string, models []string, rat
 				continue
 			}
 		}
-		list = append(list, cand{name: m, ratio: r, same: same})
+		list = append(list, cand{
+			name: m, ratio: r, same: same,
+			channels: st.ChannelCount, maxPriority: st.MaxPriority, totalWeight: st.TotalWeight,
+		})
 	}
 	sort.SliceStable(list, func(i, j int) bool {
 		if list[i].same != list[j].same {
 			return list[i].same
 		}
 		if list[i].ratio != list[j].ratio {
+			// 同系列优先选能力接近（价格更高）的兜底模型；价格完全一致时再看渠道健康度。
 			return list[i].ratio > list[j].ratio
+		}
+		if list[i].channels != list[j].channels {
+			return list[i].channels > list[j].channels
+		}
+		if list[i].maxPriority != list[j].maxPriority {
+			return list[i].maxPriority > list[j].maxPriority
+		}
+		if list[i].totalWeight != list[j].totalWeight {
+			return list[i].totalWeight > list[j].totalWeight
 		}
 		return list[i].name < list[j].name
 	})
@@ -269,10 +393,11 @@ func xjAgentFallbackCandidates(task *model.XjAgentTask, exclude ...string) []str
 	if len(models) == 0 {
 		return nil
 	}
-	ranked := xjAgentRankFallbackCandidates(task.Model, task.Group, models, func(m string) (float64, bool) {
+	stats, statsErr := model.GetGroupModelGatewayStats(task.Group, models)
+	ranked := xjAgentRankFallbackCandidatesWithGateway(task.Model, task.Group, models, func(m string) (float64, bool) {
 		r, ok, _ := ratio_setting.GetModelRatio(m)
 		return r, ok
-	})
+	}, stats, statsErr == nil)
 	if len(exclude) == 0 {
 		return ranked
 	}

@@ -259,7 +259,7 @@ export interface AgentTask {
   prompt: string
   model: string
   group: string
-  route?: { planner: string; executor: string; reason?: string }
+  route?: { planner: string; executor: string; reason?: string; planner_channels?: number; executor_channels?: number }
   project_id?: number
   project_name?: string
   permission_mode?: string
@@ -1700,7 +1700,11 @@ export function AgentDetail({
       <div className='mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground/70'>
         <span>模型 {task.model}</span>
         {task.route && task.route.executor && task.route.executor !== task.route.planner && (
-          <span title={task.route.reason || ''}>规划 {task.route.planner} · 执行 {task.route.executor}</span>
+          <span title={[
+            task.route.reason,
+            task.route.planner_channels ? `规划 ${task.route.planner_channels} 个可用渠道` : '',
+            task.route.executor_channels ? `执行 ${task.route.executor_channels} 个可用渠道` : '',
+          ].filter(Boolean).join(' · ')}>规划 {task.route.planner} · 执行 {task.route.executor}</span>
         )}
         <span>{task.step_count} 步</span>
         {task.group === 'provider' ? <span>使用你的 API Key 计费</span> : <><span>花费 {fmtCost(task.cost_quota)}</span>{typeof task.max_cost_quota === 'number' && task.max_cost_quota > 0 && <span>上限 {fmtCost(task.max_cost_quota)}</span>}</>}

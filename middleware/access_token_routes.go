@@ -483,6 +483,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/xj/agent/tasks/:id/discard-branch":      accessTokenSessionRule,
 	"POST /api/xj/agent/tasks/:id/followup":            accessTokenSessionRule,
 	"POST /api/xj/agent/tasks/:id/merge":               accessTokenSessionRule,
+	"POST /api/xj/agent/tasks/:id/create-pr":           accessTokenSessionRule,
 	"POST /api/xj/agent/tasks/:id/resolve-conflict":    accessTokenSessionRule,
 	"POST /api/xj/agent/tasks/:id/steer":               accessTokenSessionRule,
 	"POST /api/xj/agent/teams":                         accessTokenSessionRule,

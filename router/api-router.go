@@ -554,6 +554,7 @@ func SetApiRouter(router *gin.Engine) {
 				xjAgent.POST("/tasks/:id/followup", middleware.CriticalRateLimit(), controller.XjAgentFollowupTask)
 				xjAgent.POST("/tasks/:id/stop", controller.XjAgentStopTask)
 				xjAgent.POST("/tasks/:id/merge", middleware.CriticalRateLimit(), controller.XjAgentMergeTaskBranch)
+				xjAgent.POST("/tasks/:id/create-pr", middleware.CriticalRateLimit(), controller.XjAgentCreateTaskPR)
 				xjAgent.POST("/tasks/:id/discard-branch", middleware.CriticalRateLimit(), controller.XjAgentDiscardTaskBranch)
 				xjAgent.POST("/tasks/:id/resolve-conflict", middleware.CriticalRateLimit(), controller.XjAgentResolveTaskConflict)
 				xjAgent.POST("/reviews/:id/fix", middleware.CriticalRateLimit(), controller.XjAgentReviewFixTask)

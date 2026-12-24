@@ -51,9 +51,10 @@
 - [x] Skills / MCP / 工作流市场与连接器目录
   - 新增 `/api/xj/agent/marketplace`：内置可安装技能（代码审查/测试生成/变更日志/安全审计）、工作流模板目录、连接器目录（GitHub/GitLab/Gitee/GitCode/飞书/企微/钉钉/MCP/浏览器/Git Hook）
   - 项目面板新增「市场」页签，一键安装技能到个人技能库
-- [ ] 需求/Spec → 任务 → 验收 → PR 全链路
+- [x] 需求/Spec → 任务 → 验收 → PR 全链路
   - [x] 项目需求 Spec：`xj_agent_specs` 模型与管理 API（创建/更新/审批/删除），已审批 Spec 修改后自动回到草稿；任务支持 `spec_id` 关联并自动注入 Goal 与验收标准，任务数自动累计；项目面板新增 Spec 页签（草稿/审批/复制/删除）
   - [x] Spec 自动生成（从项目任务/对话提炼草稿）与关联任务执行记录展示（分支、提交链接）
+  - [x] 任务分支创建 PR/MR：`POST /api/xj/agent/tasks/:id/create-pr`（访问令牌规则已覆盖），完成后将任务分支提交推送到远端 GitHub / GitLab / Gitee 并创建 PR/MR，支持自定义标题、描述、目标分支、草稿与多仓库选择；重复创建幂等拦截、推送与远端错误脱敏返回、写回 `pr_url` / `pr_number` / `pr_provider` / `pr_state` / `pr_base_branch` / `pr_commit`；分支面板新增 PR/MR 入口、远端链接与状态展示，仍保留本地合并路径
 
 ## P2：超越点
 

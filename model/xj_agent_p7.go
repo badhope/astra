@@ -81,6 +81,16 @@ func ListXjAgentGitHooks(userId, projectId int) ([]*XjAgentGitHook, error) {
 	return list, err
 }
 
+// ListXjAgentGitHooksByProject 返回项目下启用的仓库自动化配置，供团队项目统一选择 PR/MR 目标仓库。
+func ListXjAgentGitHooksByProject(projectId int) ([]*XjAgentGitHook, error) {
+	if DB == nil || projectId <= 0 {
+		return nil, nil
+	}
+	var list []*XjAgentGitHook
+	err := DB.Where("project_id = ? AND enabled = ?", projectId, true).Order("id ASC").Limit(20).Find(&list).Error
+	return list, err
+}
+
 func GetXjAgentGitHook(id int) (*XjAgentGitHook, error) {
 	if DB == nil || id <= 0 {
 		return nil, nil

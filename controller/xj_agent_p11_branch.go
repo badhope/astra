@@ -608,6 +608,8 @@ func xjAgentTaskBranchDTO(t *model.XjAgentTask, project *model.XjAgentProject) g
 		"merge_status":      t.MergeStatus, "mergeable": mergeable,
 		"ahead": ahead, "behind": behind, "dirty_files": dirty,
 		"conflicts": conflicts, "merged_at": t.MergedAt, "merge_commit": t.MergeCommit,
+		"pr_url": t.PRUrl, "pr_number": t.PRNumber, "pr_provider": t.PRProvider, "pr_state": t.PRState,
+		"pr_base_branch": t.PRBaseBranch, "pr_commit": t.PRCommit, "pr_created_at": t.PRCreatedAt,
 		"user_id": t.UserId, "creator_name": creator,
 		"created_at": t.CreatedAt, "updated_at": t.UpdatedAt, "finished_at": t.FinishedAt,
 	}

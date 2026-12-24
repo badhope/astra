@@ -1,4 +1,4 @@
-import { Activity, AlertTriangle, GitBranch, GitMerge, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Activity, AlertTriangle, ExternalLink, GitBranch, GitMerge, GitPullRequest, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { agentJson } from './agent'
@@ -47,6 +47,13 @@ type BranchTask = {
   conflicts: string[]
   merged_at: number
   merge_commit: string
+  pr_url: string
+  pr_number: number
+  pr_provider: string
+  pr_state: string
+  pr_base_branch: string
+  pr_commit: string
+  pr_created_at: number
   creator_name: string
   created_at: number
   updated_at: number
@@ -63,6 +70,19 @@ type BranchData = {
 }
 
 type HookMeta = { default_model: string; default_group: string }
+
+type GitHookBrief = {
+  id: number
+  project_id: number
+  name: string
+  provider: string
+  repo: string
+  enabled: boolean
+  token_set: boolean
+  github_private_key_set: boolean
+}
+
+const PR_PROVIDER_LABEL: Record<string, string> = { github: 'PR', gitlab: 'MR', gitee: 'PR' }
 
 const STATUS_LABEL: Record<string, string> = {
   queued: '排队中', running: '运行中', waiting_approval: '等待确认', done: '已完成',
@@ -97,6 +117,10 @@ export function AgentBranchesPanel({ projects, activeProjectId, showToast }: {
   const [resolvingId, setResolvingId] = useState(0)
   const [discardConfirm, setDiscardConfirm] = useState<number | null>(null)
   const [discardingId, setDiscardingId] = useState(0)
+  const [creatingPrId, setCreatingPrId] = useState(0)
+  const [prHooks, setPrHooks] = useState<GitHookBrief[]>([])
+  const [prHookId, setPrHookId] = useState(0)
+  const [hooksLoaded, setHooksLoaded] = useState(false)
   const [keepBranch, setKeepBranch] = useState(false)
 
   const load = useCallback(async () => {
@@ -126,6 +150,24 @@ export function AgentBranchesPanel({ projects, activeProjectId, showToast }: {
       if (r.ok && r.data) setMeta(r.data)
     })
   }, [])
+  useEffect(() => {
+    if (!project) {
+      setPrHooks([])
+      setPrHookId(0)
+      setHooksLoaded(true)
+      return
+    }
+    setHooksLoaded(false)
+    void agentJson<GitHookBrief[]>(`/api/xj/agent/git-hooks?project_id=${project.id}`).then((r) => {
+      const ready = (r.ok && r.data ? r.data : []).filter((h) =>
+        h.enabled && ['github', 'gitlab', 'gitee'].includes(String(h.provider).toLowerCase()) &&
+        (h.token_set || (String(h.provider).toLowerCase() === 'github' && h.github_private_key_set)),
+      )
+      setPrHooks(ready)
+      setPrHookId((prev) => (ready.some((h) => h.id === prev) ? prev : (ready[0]?.id || 0)))
+      setHooksLoaded(true)
+    })
+  }, [project])
 
   const create = async () => {
     if (!project || creating) return
@@ -218,6 +260,23 @@ export function AgentBranchesPanel({ projects, activeProjectId, showToast }: {
     void load()
   }
 
+  const createPr = async (task: BranchTask) => {
+    if (creatingPrId) return
+    setCreatingPrId(task.task_id)
+    const r = await agentJson<{ pr_url: string; pr_number: number; pr_provider: string }>(`/api/xj/agent/tasks/${task.task_id}/create-pr`, {
+      method: 'POST',
+      body: JSON.stringify({ hook_id: prHookId || undefined }),
+    })
+    setCreatingPrId(0)
+    if (!r.ok) {
+      showToast(r.message || '创建 PR/MR 失败')
+      void load()
+      return
+    }
+    showToast(r.message || `已创建 ${PR_PROVIDER_LABEL[r.data?.pr_provider || 'github'] || 'PR'}：${r.data?.pr_url || ''}`)
+    void load()
+  }
+
   if (!project) {
     return (
       <div className='rounded-xl border border-dashed border-border/80 px-4 py-8 text-center text-[12px] text-muted-foreground'>
@@ -234,7 +293,7 @@ export function AgentBranchesPanel({ projects, activeProjectId, showToast }: {
           <span className='ml-auto text-[11px] font-normal text-muted-foreground'>默认分支：{data?.default_branch || project.branch || 'main'}</span>
         </div>
         <div className='mt-1'>
-          每个非默认分支使用独立工作树：不同分支可并行执行、互不覆盖文件；同一分支串行。默认分支使用主工作区，修改直接留在主工作区；分支任务完成后可合并回默认分支，冲突会自动中止并保留分支工作树。
+          每个非默认分支使用独立工作树：不同分支可并行执行、互不覆盖文件；同一分支串行。默认分支使用主工作区，修改直接留在主工作区；分支任务完成后可合并回默认分支，或推送到 GitHub / GitLab / Gitee 创建 PR/MR；合并冲突会自动中止并保留分支工作树。
         </div>
       </div>
 
@@ -386,6 +445,18 @@ export function AgentBranchesPanel({ projects, activeProjectId, showToast }: {
                   {t.merge_status === 'conflict' && !t.merged_at && <span className='inline-flex items-center gap-1 text-red-700'><AlertTriangle className='h-3 w-3' /> 上次合并存在冲突</span>}
                   {t.merge_status === 'discarded' && <span className='text-amber-700'>已放弃该分支工作树</span>}
                   {t.branch_busy_task_id ? <span className='text-sky-700'>分支有运行中任务 #{t.branch_busy_task_id}</span> : null}
+                  {t.pr_url && (
+                    <a
+                      href={t.pr_url}
+                      target='_blank'
+                      rel='noreferrer'
+                      className='inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800 hover:bg-emerald-100'
+                    >
+                      <GitPullRequest className='h-3 w-3' /> {PR_PROVIDER_LABEL[t.pr_provider] || 'PR'} #{t.pr_number || '—'} · {t.pr_state === 'open' ? '已创建' : t.pr_state === 'merged' ? '已合并' : t.pr_state === 'closed' ? '已关闭' : t.pr_state}
+                      <ExternalLink className='h-3 w-3' />
+                    </a>
+                  )}
+                  {t.pr_url && t.pr_base_branch && <span>目标分支 {t.pr_base_branch}</span>}
                 </div>
               )}
               {t.conflicts.length > 0 && (
@@ -433,8 +504,36 @@ export function AgentBranchesPanel({ projects, activeProjectId, showToast }: {
                   <span className='text-[10.5px] text-muted-foreground'>在分支内合入默认分支并创建修复任务，完成后重新合并</span>
                 </div>
               )}
-              {!t.is_default_branch && t.worktree_exists && data.can_write && t.merge_status !== 'merged' && !t.branch_busy_task_id && (
+              {!t.is_default_branch && t.worktree_exists && data.can_write && t.merge_status !== 'merged' && t.merge_status !== 'discarded' && !t.branch_busy_task_id && (
                 <div className='mt-2 flex flex-wrap items-center gap-2'>
+                  {!t.pr_url && t.status === 'done' && hooksLoaded && prHooks.length > 0 && (
+                    <>
+                      {prHooks.length > 1 && (
+                        <select
+                          value={prHookId}
+                          onChange={(e) => setPrHookId(Number(e.target.value))}
+                          disabled={creatingPrId === t.task_id}
+                          className='h-7 rounded-lg border border-border/80 bg-background px-2 text-[11.5px] text-foreground outline-none focus:border-foreground/60'
+                        >
+                          {prHooks.map((h) => (
+                            <option key={h.id} value={h.id}>{h.name || h.repo}（{h.provider}）</option>
+                          ))}
+                        </select>
+                      )}
+                      <button
+                        type='button'
+                        disabled={creatingPrId === t.task_id}
+                        onClick={() => { setDiscardConfirm(null); setMergeConfirm(null); void createPr(t) }}
+                        className='inline-flex items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-50 px-2.5 py-1 text-[11.5px] font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50'
+                      >
+                        {creatingPrId === t.task_id ? <Loader2 className='h-3 w-3 animate-spin' /> : <GitPullRequest className='h-3 w-3' />}
+                        {creatingPrId === t.task_id ? '正在推送并创建…' : `创建 ${PR_PROVIDER_LABEL[prHooks.find((h) => h.id === prHookId)?.provider || 'github'] || 'PR'}`}
+                      </button>
+                    </>
+                  )}
+                  {!t.pr_url && t.status === 'done' && hooksLoaded && prHooks.length === 0 && (
+                    <span className='text-[10.5px] text-muted-foreground'>未配置可用的 GitHub / GitLab / Gitee 仓库自动化，暂时只能本地合并</span>
+                  )}
                   {discardConfirm === t.task_id ? (
                     <>
                       <span className='text-[11px] text-red-700'>确认放弃 {t.branch}？将删除工作树和本地分支，未合并提交会丢失。</span>

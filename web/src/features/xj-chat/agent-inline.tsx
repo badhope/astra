@@ -1246,7 +1246,20 @@ export function AgentTurnCard({
         <div className='xjv-agent-meta'>
           <b>{task.title || 'Agent 任务'}</b>
           <small>
-            {task.model || fallbackModel} · {task.step_count || steps.length || 0} 步{task.route && task.route.executor && task.route.executor !== task.route.planner ? ` · 规划 ${task.route.planner} / 执行 ${task.route.executor}` : ''}{task.group === 'provider' ? ' · 使用你的 API Key' : ` · 花费 ${fmtCost(task.cost_quota)}`}
+            {task.model || fallbackModel} · {task.step_count || steps.length || 0} 步
+            {task.route && task.route.executor && task.route.executor !== task.route.planner ? (
+              <span
+                title={[
+                  task.route.reason,
+                  task.route.planner_channels ? `规划 ${task.route.planner_channels} 个可用渠道` : '',
+                  task.route.executor_channels ? `执行 ${task.route.executor_channels} 个可用渠道` : '',
+                ].filter(Boolean).join(' · ')}
+              >
+                {' '}· 规划 {task.route.planner} / 执行 {task.route.executor}
+                {typeof task.route.executor_channels === 'number' && task.route.executor_channels > 1 ? `（${task.route.executor_channels} 渠道）` : ''}
+              </span>
+            ) : null}
+            {task.group === 'provider' ? ' · 使用你的 API Key' : ` · 花费 ${fmtCost(task.cost_quota)}`}
             {task.permission_mode ? ` · ${AGENT_MODE_LABEL[task.permission_mode] || task.permission_mode}` : ''}
           </small>
         </div>

@@ -477,6 +477,7 @@ func XjAgentAddTeamMember(c *gin.Context) {
 		return
 	}
 	_ = model.UpdateXjAgentTeamFields(team.Id, map[string]any{"updated_at": now})
+	xjNotifyTeamJoinedInApp(team, target, newRole)
 	xjAgentTeamAudit(c, teamId, userId, "member.add", "member", target.Id, fmt.Sprintf("添加成员 %s，角色 %s", target.Username, newRole))
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjAgentTeamMemberDTO(m, true)})
 }

@@ -284,6 +284,7 @@ func XjAdminReplyTicket(c *gin.Context) {
 	t.UpdatedAt = now
 	t.LastReplyAt = now
 	t.LastReplyBy = xjCurrentUsername(c)
+	xjNotifyTicketReplyInApp(t, req.Content)
 	msgs, _ := model.ListXjTicketMessages(t.Id)
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjTicketDTO(t, msgs)})
 }

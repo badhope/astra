@@ -127,6 +127,7 @@ func xjAgentEvaluateQueueAlerts(now int64) {
 				continue
 			}
 			if claimed {
+				xjNotifyQueueAlertInApp(it, false, stats, now)
 				xjAgentSendQueueAlertNotifications(it, false, stats, now)
 			} else if err := model.TouchXjAgentAlertMessage(key, it.Message, now); err != nil {
 				common.SysError("xj agent alert touch failed: " + key + ": " + err.Error())
@@ -143,6 +144,7 @@ func xjAgentEvaluateQueueAlerts(now int64) {
 				prevMsg = "告警已恢复"
 			}
 			it := xjAgentAlertItem{Key: key, Message: prevMsg, Severity: xjAgentAlertSeverity(key)}
+			xjNotifyQueueAlertInApp(it, true, stats, now)
 			xjAgentSendQueueAlertNotifications(it, true, stats, now)
 		}
 	}

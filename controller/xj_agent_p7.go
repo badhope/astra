@@ -1742,6 +1742,8 @@ func xjAgentDispatchUserWebhooks(userId, taskId int, event string, extra map[str
 	if userId <= 0 || taskId <= 0 {
 		return
 	}
+	// 站内通知中心与出站 Webhook 并行记录，不依赖用户是否配置 Webhook。
+	xjNotifyTaskEventInApp(userId, taskId, event, extra)
 	hooks, err := model.ListEnabledXjAgentWebhooksForUser(userId)
 	if err != nil || len(hooks) == 0 {
 		return

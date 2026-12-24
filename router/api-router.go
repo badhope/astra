@@ -466,6 +466,11 @@ func SetApiRouter(router *gin.Engine) {
 				xjAuthed.POST("/tickets", middleware.CriticalRateLimit(), controller.XjCreateTicket)
 				xjAuthed.GET("/tickets/:id", controller.XjGetTicket)
 				xjAuthed.POST("/tickets/:id/reply", middleware.CriticalRateLimit(), controller.XjReplyTicket)
+				xjAuthed.GET("/notifications", middleware.DisableCache(), controller.XjListNotifications)
+				xjAuthed.GET("/notifications/unread-count", middleware.DisableCache(), controller.XjNotificationUnreadCount)
+				xjAuthed.POST("/notifications/read-all", middleware.DisableCache(), controller.XjMarkAllNotificationsRead)
+				xjAuthed.POST("/notifications/:id/read", middleware.DisableCache(), controller.XjMarkNotificationRead)
+				xjAuthed.DELETE("/notifications/:id", middleware.DisableCache(), controller.XjDeleteNotification)
 			}
 			xjAgent := xjRoute.Group("/agent")
 			xjAgent.Use(middleware.UserAuth())

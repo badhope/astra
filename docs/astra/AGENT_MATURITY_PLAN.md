@@ -61,6 +61,7 @@
   - [x] 任务级共享黑板：`blackboard_write` / `blackboard_read` 工具（key 幂等覆盖、任务隔离、子 Agent 提示词要求读写），`GET /api/xj/agent/tasks/:id/blackboard` 查看；写类子 Agent 隔离副本改动已支持自动合并回主工作区并检测冲突
 - [ ] 网关感知的自动模型路由、失败降级、成本优化
 - [ ] 原生桌面/移动端封装与推送通知
+  - [x] 站内通知中心（`/notifications` + 工作区顶栏未读徽标）：Agent 任务完成/失败/停止、等待审批/补充、工单回复、团队加入、队列告警/恢复自动生成站内通知；支持全部/未读筛选、单条已读、全部已读、删除与分页加载；同一次事件按用户+去重键幂等，任务通知可深链回到对应对话
 - [ ] 企业 SSO、审计导出、成本中心、合规与多租户隔离认证
   - [x] 团队成本中心与审计导出：`GET /teams/:id/cost-center`（按日/成员/项目/模型聚合、峰值日、平均成本、TOP10 高成本任务，普通成员看不到成员与项目明细）、`GET /teams/:id/cost/export`、`GET /teams/:id/audit/export`（UTF-8 BOM CSV、公式注入防护、仅 owner/admin），团队面板增加导出入口
   - [ ] 企业 SSO / SAML 与合规认证

@@ -22,6 +22,8 @@ import { cn } from '@/lib/utils'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
+import { NotificationBell } from '@/features/xj-notifications'
+
 import { loadActive, loadConversations, saveActive } from '@/features/xj-chat/storage'
 import type { Conversation } from '@/features/xj-chat/types'
 
@@ -42,6 +44,7 @@ export type WorkspaceNavKey =
   | 'apps'
   | 'wallet'
   | 'settings'
+  | 'notifications'
   | 'admin'
   | 'doc'
 
@@ -65,6 +68,7 @@ const PATH_META: Array<{ prefix: string; key: WorkspaceNavKey; title: string }> 
   { prefix: '/apps', key: 'apps', title: '客户端与工具' },
   { prefix: '/wallet', key: 'wallet', title: '钱包' },
   { prefix: '/settings', key: 'settings', title: '设置' },
+  { prefix: '/notifications', key: 'notifications', title: '通知中心' },
   { prefix: '/about', key: 'doc', title: '关于' },
   { prefix: '/help', key: 'doc', title: '帮助' },
   { prefix: '/status', key: 'doc', title: '服务状态' },
@@ -339,6 +343,7 @@ export function WorkspaceShell({
                 </a>
                 {!hideWallet && (
                   <div className='xjv-topbar-actions'>
+                    <NotificationBell />
                     <a href='/points' className='xjv-top-wallet xjv-top-checkin'>
                       <CalendarCheck className='h-4 w-4' />
                       签到
@@ -359,6 +364,7 @@ export function WorkspaceShell({
                   <span className='xjv-topbar-title'>{pageTitle}</span>
                 </div>
                 <div className='xjv-topbar-actions'>
+                  <NotificationBell />
                   <a href='/points' className='xjv-top-wallet xjv-top-checkin'>
                     <CalendarCheck className='h-4 w-4' />
                     签到

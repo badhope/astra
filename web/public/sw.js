@@ -1,5 +1,5 @@
 /* Astra服务端外壳 Service Worker：只缓存静态资源，价格/额度 JSON 走网络优先，接口与对话一律直连网络。 */
-const CACHE = 'xj-shell-v24'
+const CACHE = 'xj-shell-v25'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

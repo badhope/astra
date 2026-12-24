@@ -2084,3 +2084,52 @@ body {
 
 /* v4.7 card grid: compact single-line cards instead of stretched empty cards */
 .xjv-mcard { height: auto !important; align-self: start; }
+
+/* ---------------- Notification bell ---------------- */
+.xjv-notify-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--xjv-line);
+  border-radius: 999px;
+  background: var(--xjv-surface);
+  color: var(--xjv-sub);
+  text-decoration: none;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+.xjv-notify-btn:hover {
+  border-color: var(--xjv-faint);
+  background: var(--xjv-hover);
+  color: var(--xjv-ink);
+}
+.xjv-notify-btn.has-unread {
+  border-color: color-mix(in srgb, var(--xjv-danger) 38%, var(--xjv-line));
+  color: var(--xjv-danger);
+}
+.xjv-notify-btn.has-unread:hover {
+  background: color-mix(in srgb, var(--xjv-danger) 8%, var(--xjv-surface));
+}
+.xjv-notify-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: content-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--xjv-surface);
+  border-radius: 999px;
+  background: var(--xjv-danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}

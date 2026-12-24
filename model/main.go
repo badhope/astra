@@ -381,6 +381,7 @@ func migrateDB() error {
 		&XjAgentUserLimit{},
 		&XjAgentWorker{},
 		&XjAgentAlertState{},
+		&XjNotification{},
 		&XjAgentProject{},
 		&XjAgentSpec{},
 		&XjAgentInboundChannel{},

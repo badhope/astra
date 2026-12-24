@@ -28,6 +28,7 @@ const rootSearchSchema = z.object({
   // 链接 /?view=chat&new=1 中的 1 会被查询串解析成 number，这里兼容字符串和数字
   new: z.preprocess((v) => (typeof v === 'number' ? String(v) : v), z.string().optional()).catch(undefined),
   model: z.string().optional(),
+  task: z.coerce.number().int().positive().optional().catch(undefined),
 })
 
 function RootEntry() {

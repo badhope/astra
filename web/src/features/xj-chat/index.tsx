@@ -33,7 +33,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
+import { Link, useSearch } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -1859,6 +1859,17 @@ export function XingjiChatPage() {
     },
     [convs, selectConv, showToast]
   )
+
+  // 站内通知深链：/?view=chat&task=<id> 自动跳到包含该任务的对话。
+  const rootSearch = useSearch({ from: '/' })
+  const deepLinkTaskRef = useRef(0)
+  useEffect(() => {
+    const taskId = Number(rootSearch.task || 0)
+    if (!taskId || loadedScope !== scope || !cloudReady) return
+    if (deepLinkTaskRef.current === taskId) return
+    deepLinkTaskRef.current = taskId
+    jumpToAgentTask(taskId)
+  }, [cloudReady, jumpToAgentTask, loadedScope, rootSearch.task, scope])
 
   const sidebarNode = (
     <div className='xjv-side'>

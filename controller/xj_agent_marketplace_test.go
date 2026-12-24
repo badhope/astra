@@ -25,12 +25,21 @@ func TestXjAgentMarketplaceCatalogAndInstall(t *testing.T) {
 	oldDB := model.DB
 	model.DB = db
 	t.Cleanup(func() { model.DB = oldDB })
-	if err := db.AutoMigrate(&model.XjAgentSkill{}, &model.XjAgentSkillFile{}); err != nil {
+	if err := db.AutoMigrate(&model.XjAgentSkill{}, &model.XjAgentSkillFile{}, &model.XjAgentCommunitySkill{}, &model.XjAgentCommunitySkillInstall{}); err != nil {
 		t.Fatal(err)
 	}
 	cat := xjAgentMarketplaceCatalog(7)
 	if len(cat["workflows"].([]gin.H)) < 3 || len(cat["connectors"].([]gin.H)) < 8 || len(cat["skills"].([]gin.H)) != len(xjAgentMarketSkills) {
 		t.Fatalf("catalog incomplete: %+v", cat)
+	}
+	if len(cat["templates"].([]gin.H)) != len(xjAgentMarketTemplates) || len(xjAgentMarketTemplates) < 8 {
+		t.Fatalf("industry templates missing: %+v", cat["templates"])
+	}
+	if xjAgentMarketplaceTemplateByID("web-feature") == nil || xjAgentMarketplaceTemplateByID("not-exist") != nil {
+		t.Fatal("template lookup by id failed")
+	}
+	if _, ok := cat["community_skills"].([]gin.H); !ok {
+		t.Fatalf("community_skills should always be a list: %+v", cat)
 	}
 	if _, err := model.SaveXjAgentSkill(7, sk.Name, sk.Description, sk.Content); err != nil {
 		t.Fatal(err)

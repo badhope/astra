@@ -403,6 +403,8 @@ func migrateDB() error {
 		&XjAgentScheduleRun{},
 		&XjAgentSkill{},
 		&XjAgentSkillFile{},
+		&XjAgentCommunitySkill{},
+		&XjAgentCommunitySkillInstall{},
 		&XjPromptTemplate{},
 		&XjAgentSubtask{},
 		&XjAgentTaskEvent{},

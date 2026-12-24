@@ -572,6 +572,8 @@ func SetApiRouter(router *gin.Engine) {
 				xjAgent.POST("/tasks/:id/trust-hooks", controller.XjAgentTrustHooks)
 				xjAgent.GET("/marketplace", controller.XjAgentMarketplaceCatalog)
 				xjAgent.POST("/marketplace/skills/:id/install", middleware.CriticalRateLimit(), controller.XjAgentInstallMarketSkill)
+				xjAgent.POST("/marketplace/skills/publish", middleware.CriticalRateLimit(), controller.XjAgentPublishCommunitySkill)
+				xjAgent.DELETE("/marketplace/community-skills/:id", controller.XjAgentUnpublishCommunitySkill)
 				xjAgent.GET("/skills", controller.XjAgentListSkills)
 				xjAgent.POST("/skills", middleware.CriticalRateLimit(), controller.XjAgentSaveSkill)
 				xjAgent.DELETE("/skills/:id", controller.XjAgentDeleteSkill)

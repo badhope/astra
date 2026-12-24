@@ -358,6 +358,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/xj/agent/inbound/:token":                     accessTokenSessionRule,
 	"GET /api/xj/agent/marketplace":                         accessTokenSessionRule,
 	"POST /api/xj/agent/marketplace/skills/:id/install":     accessTokenSessionRule,
+	"POST /api/xj/agent/marketplace/skills/publish":         accessTokenSessionRule,
+	"DELETE /api/xj/agent/marketplace/community-skills/:id": accessTokenSessionRule,
 	"GET /api/xj/agent/skills":                              accessTokenSessionRule,
 	"POST /api/xj/agent/skills":                             accessTokenSessionRule,
 	"DELETE /api/xj/agent/skills/:id":                       accessTokenSessionRule,

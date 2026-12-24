@@ -47,7 +47,7 @@
 - [ ] VSCode 插件、飞书/企微/钉钉 Inbound Bot Channel、GitHub App
   - [x] 入站 Bot Channel：飞书 / 企微 / 钉钉 / 通用 Webhook，独立通道 token、可选验签（飞书 verification token、钉钉 HMAC 签名）、事件去重、绑定项目/模型/权限模式/Goal，消息自动创建 Agent 任务
   - [ ] VSCode 插件（用户明确暂缓）
-  - [ ] GitHub App 安装式集成（当前用 Git Webhook 覆盖 PR 审查）
+  - [x] GitHub App 安装式集成：新增 `POST /api/xj/agent/github-app/installations` 与 `POST /api/xj/agent/github-app/repositories`，用 App JWT 列出安装账号/组织与可访问仓库，自动化表单可读取并回填 Installation ID、owner/repo；新增 `POST /api/xj/agent/git-hooks/:id/verify` 连接检测，支持 GitHub（PAT / App 双模式）、GitLab、Gitee，返回写权限、PR/MR、审查、Check Run 可用性及权限告警；仓库自动化卡片新增「检测连接」入口与内联结果，访问令牌规则与单测已补齐
 - [x] Skills / MCP / 工作流市场与连接器目录
   - 新增 `/api/xj/agent/marketplace`：内置可安装技能（代码审查/测试生成/变更日志/安全审计）、工作流模板目录、连接器目录（GitHub/GitLab/Gitee/GitCode/飞书/企微/钉钉/MCP/浏览器/Git Hook）
   - 项目面板新增「市场」页签，一键安装技能到个人技能库

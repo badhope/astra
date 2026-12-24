@@ -54,6 +54,38 @@ type GitHook = {
   webhook_url: string
 }
 
+type GHInstallation = {
+  id: number
+  account_login: string
+  account_type: string
+  repository_selection: string
+  html_url: string
+  suspended: boolean
+  created_at: string
+}
+
+type GHRepo = {
+  id: number
+  full_name: string
+  private: boolean
+  default_branch: string
+  html_url: string
+  permissions?: Record<string, unknown>
+}
+
+type HookVerify = {
+  provider: string
+  repo: string
+  auth_mode?: string
+  html_url?: string
+  default_branch?: string
+  can_push?: boolean
+  can_create_pr?: boolean
+  can_review?: boolean
+  can_check_run?: boolean
+  warnings?: string[]
+}
+
 type ReviewFinding = {
   severity: string
   path: string
@@ -272,6 +304,11 @@ export function AgentAutomationPanel({
   const [githubAppId, setGithubAppId] = useState('')
   const [githubInstallationId, setGithubInstallationId] = useState('')
   const [githubPrivateKey, setGithubPrivateKey] = useState('')
+  const [ghInstallations, setGhInstallations] = useState<GHInstallation[]>([])
+  const [ghRepos, setGhRepos] = useState<GHRepo[]>([])
+  const [ghBusy, setGhBusy] = useState<'' | 'installations' | 'repos'>('')
+  const [verifyBusyId, setVerifyBusyId] = useState(0)
+  const [verifyResults, setVerifyResults] = useState<Record<number, { loading?: boolean; ok?: boolean; message?: string; data?: HookVerify }>>({})
   const [gateMode, setGateMode] = useState('status')
   const [instructions, setInstructions] = useState('')
 
@@ -370,6 +407,8 @@ export function AgentAutomationPanel({
       setGithubAppId('')
       setGithubInstallationId('')
       setGithubPrivateKey('')
+      setGhInstallations([])
+      setGhRepos([])
       setGateMode('status')
       setInstructions('')
       setAutoReview(true)
@@ -379,6 +418,82 @@ export function AgentAutomationPanel({
     } finally {
       setBusy(false)
     }
+  }
+
+  const discoverInstallations = async () => {
+    if (ghBusy) return
+    const appId = Number(githubAppId.trim())
+    if (!appId || !githubPrivateKey.trim()) {
+      showToast('请先填写 GitHub App ID 和 Private Key')
+      return
+    }
+    setGhBusy('installations')
+    const r = await agentJson<{ installations: GHInstallation[] }>('/api/xj/agent/github-app/installations', {
+      method: 'POST',
+      body: JSON.stringify({ app_id: appId, private_key: githubPrivateKey.trim() }),
+    })
+    setGhBusy('')
+    if (!r.ok || !r.data) {
+      showToast(r.message || '读取 GitHub App 安装列表失败')
+      return
+    }
+    const list = r.data.installations || []
+    setGhInstallations(list)
+    if (list.length === 0) {
+      showToast('该 App 还没有安装记录，请先在 GitHub App 设置页安装到目标账号或组织')
+      return
+    }
+    if (list.length === 1 && !githubInstallationId.trim()) setGithubInstallationId(String(list[0].id))
+    showToast(`找到 ${list.length} 个安装，请选择目标 Installation ID`)
+  }
+
+  const discoverRepos = async () => {
+    if (ghBusy) return
+    const appId = Number(githubAppId.trim())
+    const installationId = Number(githubInstallationId.trim())
+    if (!appId || !installationId || !githubPrivateKey.trim()) {
+      showToast('请先填写 App ID、Installation ID 和 Private Key')
+      return
+    }
+    setGhBusy('repos')
+    const r = await agentJson<{ repositories: GHRepo[] }>('/api/xj/agent/github-app/repositories', {
+      method: 'POST',
+      body: JSON.stringify({ app_id: appId, installation_id: installationId, private_key: githubPrivateKey.trim() }),
+    })
+    setGhBusy('')
+    if (!r.ok || !r.data) {
+      showToast(r.message || '读取 App 可访问仓库失败')
+      return
+    }
+    const repos = r.data.repositories || []
+    setGhRepos(repos)
+    if (repos.length === 0) {
+      showToast('该安装没有可访问的仓库，请在 GitHub 安装设置中授予仓库权限')
+      return
+    }
+    if (repos.length === 1 && !repo.trim()) {
+      setRepo(repos[0].full_name)
+      if (!hookName.trim()) setHookName(`${repos[0].full_name.split('/').pop() || '仓库'} 自动化`)
+    }
+    showToast(`找到 ${repos.length} 个可访问仓库`)
+  }
+
+  const verifyHook = async (h: GitHook) => {
+    if (verifyBusyId) return
+    setVerifyBusyId(h.id)
+    setVerifyResults((prev) => ({ ...prev, [h.id]: { loading: true } }))
+    const r = await agentJson<HookVerify>(`/api/xj/agent/git-hooks/${h.id}/verify`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    })
+    setVerifyBusyId(0)
+    if (!r.ok || !r.data) {
+      setVerifyResults((prev) => ({ ...prev, [h.id]: { ok: false, message: r.message || '连接检测失败' } }))
+      showToast(r.message || '连接检测失败')
+      return
+    }
+    setVerifyResults((prev) => ({ ...prev, [h.id]: { ok: true, data: r.data } }))
+    showToast('连接正常')
   }
 
   const toggleHook = async (h: GitHook) => {
@@ -764,17 +879,68 @@ export function AgentAutomationPanel({
                 <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
                   <div>
                     <label className='mb-1 block text-[10.5px] text-muted-foreground'>GitHub App ID（Check Run 模式必填）</label>
-                    <input value={githubAppId} onChange={(e) => setGithubAppId(e.target.value.replace(/[^0-9]/g, ''))} inputMode='numeric' placeholder='例如 123456' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
+                    <input value={githubAppId} onChange={(e) => { setGithubAppId(e.target.value.replace(/[^0-9]/g, '')); setGhInstallations([]); setGhRepos([]) }} inputMode='numeric' placeholder='例如 123456' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
                   </div>
                   <div>
                     <label className='mb-1 block text-[10.5px] text-muted-foreground'>Installation ID（安装到该仓库所在的 App 安装 ID）</label>
-                    <input value={githubInstallationId} onChange={(e) => setGithubInstallationId(e.target.value.replace(/[^0-9]/g, ''))} inputMode='numeric' placeholder='例如 987654' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
+                    <input value={githubInstallationId} onChange={(e) => { setGithubInstallationId(e.target.value.replace(/[^0-9]/g, '')); setGhRepos([]) }} inputMode='numeric' placeholder='例如 987654' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
                   </div>
                   <div className='sm:col-span-2'>
                     <label className='mb-1 block text-[10.5px] text-muted-foreground'>GitHub App Private Key（PEM；App 需具备 Checks: Read & write、Pull requests: Read & write、Contents: Read、Commit statuses: Read & write）</label>
-                    <textarea value={githubPrivateKey} onChange={(e) => setGithubPrivateKey(e.target.value)} rows={3} placeholder='-----BEGIN RSA PRIVATE KEY-----&#10;...&#10;-----END RSA PRIVATE KEY-----' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-foreground' />
+                    <textarea value={githubPrivateKey} onChange={(e) => { setGithubPrivateKey(e.target.value); setGhInstallations([]); setGhRepos([]) }} rows={3} placeholder='-----BEGIN RSA PRIVATE KEY-----&#10;...&#10;-----END RSA PRIVATE KEY-----' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-foreground' />
                     <div className='mt-1 text-[10px] text-muted-foreground'>私钥仅用于换取 installation token，加密存储、不回显；不配置 App 时保持 Commit Status 模式即可。</div>
                   </div>
+                </div>
+                <div className='mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/20 p-2'>
+                  <button
+                    type='button'
+                    disabled={ghBusy !== '' || !githubAppId.trim() || !githubPrivateKey.trim()}
+                    onClick={() => void discoverInstallations()}
+                    className='inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-40'
+                  >
+                    {ghBusy === 'installations' ? <Loader2 className='h-3 w-3 animate-spin' /> : <GitBranch className='h-3 w-3' />} 读取安装列表
+                  </button>
+                  {ghInstallations.length > 0 && (
+                    <select
+                      value={githubInstallationId}
+                      onChange={(e) => { setGithubInstallationId(e.target.value); setGhRepos([]) }}
+                      className='h-7 min-w-0 max-w-full rounded-lg border border-border bg-background px-2 text-[11px] outline-none focus:border-foreground'
+                    >
+                      <option value=''>选择安装账号 / 组织…</option>
+                      {ghInstallations.map((it) => (
+                        <option key={it.id} value={it.id}>
+                          {it.account_login}（#{it.id} · {it.repository_selection === 'all' ? '全部仓库' : '部分仓库'}{it.suspended ? ' · 已挂起' : ''}）
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <button
+                    type='button'
+                    disabled={ghBusy !== '' || !githubAppId.trim() || !githubInstallationId.trim() || !githubPrivateKey.trim()}
+                    onClick={() => void discoverRepos()}
+                    className='inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-40'
+                  >
+                    {ghBusy === 'repos' ? <Loader2 className='h-3 w-3 animate-spin' /> : <RefreshCw className='h-3 w-3' />} 读取仓库
+                  </button>
+                  {ghRepos.length > 0 && (
+                    <select
+                      value={repo}
+                      onChange={(e) => {
+                        const full = e.target.value
+                        setRepo(full)
+                        if (!hookName.trim()) setHookName(`${full.split('/').pop() || '仓库'} 自动化`)
+                      }}
+                      className='h-7 min-w-0 max-w-full rounded-lg border border-border bg-background px-2 text-[11px] outline-none focus:border-foreground'
+                    >
+                      <option value=''>选择 App 可访问的仓库…</option>
+                      {ghRepos.map((r) => (
+                        <option key={r.id} value={r.full_name}>{r.full_name}{r.private ? ' · 私有' : ''} · {r.default_branch || 'main'}</option>
+                      ))}
+                    </select>
+                  )}
+                  <span className='w-full text-[10px] text-muted-foreground'>
+                    先安装 GitHub App 到目标账号或组织，再读取安装列表与仓库，自动回填 Installation ID 和 owner/repo；也可以手动填写。
+                  </span>
                 </div>
               </div>
             )}
@@ -831,6 +997,18 @@ export function AgentAutomationPanel({
                       <span>{h.model} / {h.group}</span>
                       {h.creator_name && <span>创建者 {h.creator_name}</span>}
                     </div>
+                    {verifyResults[h.id] && (
+                      <div className={`mt-1.5 rounded-lg border px-2 py-1.5 text-[10.5px] leading-relaxed ${verifyResults[h.id].loading ? 'border-border bg-muted/30 text-muted-foreground' : verifyResults[h.id].ok ? 'border-emerald-500/40 bg-emerald-50 text-emerald-800' : 'border-red-300/60 bg-red-50 text-red-700'}`}>
+                        {verifyResults[h.id].loading ? '正在检测仓库连接与权限…' : verifyResults[h.id].ok && verifyResults[h.id].data ? (
+                          <>
+                            连接正常 · {verifyResults[h.id].data.auth_mode === 'github_app' ? 'GitHub App' : verifyResults[h.id].data.auth_mode === 'pat' ? 'PAT' : '访问令牌'} · {verifyResults[h.id].data.can_push ? '可推送分支' : '无写权限'}{verifyResults[h.id].data.can_create_pr ? ' · 可创建 PR/MR' : ' · 不能创建 PR/MR'} · 审查{verifyResults[h.id].data.can_review ? '可用' : '不可用'}{verifyResults[h.id].data.provider === 'github' ? ` · Check Run ${verifyResults[h.id].data.can_check_run ? '可用' : '不可用'}` : ''}{verifyResults[h.id].data.default_branch ? ` · 默认分支 ${verifyResults[h.id].data.default_branch}` : ''}
+                            {(verifyResults[h.id].data.warnings || []).length > 0 && (
+                              <div className='mt-1 text-amber-700'>{(verifyResults[h.id].data.warnings || []).join('；')}</div>
+                            )}
+                          </>
+                        ) : (verifyResults[h.id].message || '连接检测失败')}
+                      </div>
+                    )}
                     <div className='mt-1 flex items-center gap-1.5'>
                       <code className='min-w-0 flex-1 truncate rounded bg-muted/60 px-1.5 py-1 font-mono text-[10.5px]'>{h.webhook_url}</code>
                       <CopyButton text={h.webhook_url} label='复制地址' onDone={showToast} />
@@ -841,6 +1019,7 @@ export function AgentAutomationPanel({
                   {h.can_manage !== false && (
                     <div className='flex shrink-0 flex-col items-end gap-1'>
                       <button type='button' disabled={busy} onClick={() => void toggleHook(h)} className='rounded-lg border border-border px-2 py-1 text-[10.5px] hover:bg-muted disabled:opacity-50'>{h.enabled ? '停用' : '启用'}</button>
+                      <button type='button' disabled={verifyBusyId !== 0} onClick={() => void verifyHook(h)} className='rounded-lg border border-border px-2 py-1 text-[10.5px] hover:bg-muted disabled:opacity-50'>{verifyBusyId === h.id ? '检测中…' : '检测连接'}</button>
                       <button type='button' disabled={busy} onClick={() => void rotateHook(h)} className='rounded-lg border border-border px-2 py-1 text-[10.5px] hover:bg-muted disabled:opacity-50'>刷新密钥</button>
                       {deleteHookId === h.id ? (
                         <div className='flex gap-1'>

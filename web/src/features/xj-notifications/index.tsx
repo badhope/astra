@@ -57,6 +57,8 @@ const KIND_META: Record<string, { label: string; icon: typeof Bell; tone: string
   task_stopped: { label: '任务停止', icon: XCircle, tone: 'text-muted-foreground bg-muted' },
   task_approval: { label: '等待审批', icon: AlertTriangle, tone: 'text-amber-600 bg-amber-500/10' },
   task_question: { label: '等待补充', icon: MessageSquare, tone: 'text-sky-600 bg-sky-500/10' },
+  task_comment: { label: '任务评论', icon: MessageSquare, tone: 'text-teal-600 bg-teal-500/10' },
+  task_mention: { label: '任务 @ 提醒', icon: MessageSquare, tone: 'text-amber-600 bg-amber-500/10' },
   ticket_reply: { label: '工单回复', icon: MessageSquare, tone: 'text-indigo-600 bg-indigo-500/10' },
   team_joined: { label: '团队邀请', icon: UserPlus, tone: 'text-violet-600 bg-violet-500/10' },
   queue_alert: { label: '系统告警', icon: AlertTriangle, tone: 'text-rose-600 bg-rose-500/10' },

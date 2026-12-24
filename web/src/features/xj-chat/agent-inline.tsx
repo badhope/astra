@@ -16,6 +16,7 @@ import {
   GitCompare,
   History,
   Loader2,
+  MessageSquare,
   PanelRight,
   Paperclip,
   RefreshCw,
@@ -32,6 +33,7 @@ import { Markdown } from '@/components/ui/markdown'
 import { cn } from '@/lib/utils'
 
 import { ATTACHMENT_ACCEPT, readAttachment } from './attachments'
+import { TaskCommentsPanel } from './task-comments'
 import type { Attachment } from './types'
 
 import {
@@ -728,7 +730,8 @@ export function AgentTurnCard({
   const [liveStream, setLiveStream] = useState<AgentLiveState | null>(null)
   const [conn, setConn] = useState<'connecting' | 'live' | 'reconnecting' | 'fallback' | 'idle'>('connecting')
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [drawerTab, setDrawerTab] = useState<'files' | 'history' | 'trace' | 'terminal'>('files')
+  const [drawerTab, setDrawerTab] = useState<'files' | 'history' | 'trace' | 'terminal' | 'comments'>('files')
+  const [commentCount, setCommentCount] = useState(0)
   const [stepsOpen, setStepsOpen] = useState<boolean | null>(null)
   const [mdRendered, setMdRendered] = useState(true)
   const [artifactPanel, setArtifactPanel] = useState<{
@@ -747,6 +750,10 @@ export function AgentTurnCard({
   const approvalKeyRef = useRef('')
   const blobUrlRef = useRef('')
   const lastResultKeyRef = useRef('')
+
+  useEffect(() => {
+    if (typeof task?.comment_count === 'number') setCommentCount(task.comment_count)
+  }, [task?.comment_count])
 
   useEffect(() => {
     if (!task || !onResult) return
@@ -1148,7 +1155,7 @@ export function AgentTurnCard({
     }
   }
 
-  const openWorkspace = (tab?: 'files' | 'history' | 'trace' | 'terminal') => {
+  const openWorkspace = (tab?: 'files' | 'history' | 'trace' | 'terminal' | 'comments') => {
     const artifacts = task?.artifacts || []
     const execSteps = (task?.steps || []).filter((s) => s.action === 'run_command' || s.action === 'run_python').length
     setDrawerTab(tab || (artifacts.length ? 'files' : execSteps ? 'terminal' : (task?.steps?.length ? 'trace' : 'history')))
@@ -1732,6 +1739,14 @@ export function AgentTurnCard({
               <button type='button' className={cn(drawerTab === 'trace' && 'active')} onClick={() => setDrawerTab('trace')}>
                 运行日志
               </button>
+              <button
+                type='button'
+                className={cn('inline-flex items-center gap-1', drawerTab === 'comments' && 'active')}
+                onClick={() => setDrawerTab('comments')}
+              >
+                <MessageSquare className='h-3.5 w-3.5' />
+                协作 {commentCount > 0 ? <em>{commentCount}</em> : null}
+              </button>
             </div>
             <div className='xjv-agent-drawer-body'>
               {drawerTab === 'files' && (
@@ -1952,6 +1967,9 @@ export function AgentTurnCard({
               )}
               {drawerTab === 'trace' && (
                 <TracePanel taskId={task.id} trace={task.trace} onToast={onToast} embedded autoOpen />
+              )}
+              {drawerTab === 'comments' && (
+                <TaskCommentsPanel taskId={task.id} onToast={onToast} onCountChange={setCommentCount} />
               )}
             </div>
           </aside>

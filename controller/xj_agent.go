@@ -670,7 +670,9 @@ func XjAgentGetTask(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "任务不存在"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjTaskDTO(t, true)})
+	out := xjTaskDTO(t, true)
+	out["comment_count"] = model.CountXjAgentTaskComments(t.Id)
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": out})
 }
 
 // XjAgentStopTask 停止排队或运行中的 Agent 任务（只扣实际已发生的消耗）。
@@ -737,7 +739,9 @@ func XjAgentStopTask(c *gin.Context) {
 			t = fresh
 		}
 	}
-	c.JSON(http.StatusOK, gin.H{"success": true, "data": xjTaskDTO(t, true)})
+	out := xjTaskDTO(t, true)
+	out["comment_count"] = model.CountXjAgentTaskComments(t.Id)
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": out})
 }
 
 // XjAgentDownloadArtifact 下载 Agent 产物文件。

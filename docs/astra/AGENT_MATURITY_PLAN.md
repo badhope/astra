@@ -58,8 +58,9 @@
 
 ## P2：超越点
 
-- [ ] 多 Agent 团队协作、共享黑板、并行 worktree 自动合并冲突
+- [x] 多 Agent 团队协作、共享黑板、并行 worktree 自动合并冲突
   - [x] 任务级共享黑板：`blackboard_write` / `blackboard_read` 工具（key 幂等覆盖、任务隔离、子 Agent 提示词要求读写），`GET /api/xj/agent/tasks/:id/blackboard` 查看；写类子 Agent 隔离副本改动已支持自动合并回主工作区并检测冲突
+  - [x] 团队任务评论与 @ 提醒：新增 `GET/POST /api/xj/agent/tasks/:id/comments`、`DELETE /api/xj/agent/tasks/:id/comments/:commentId`；团队成员（含只读）可查看评论与成员 @ 候选，仅写权限成员可发表，评论作者/任务发起人/团队管理员可删除；@ 解析只匹配当前团队成员并按姓名长度优先避免误命中，单条最多 2000 字、最多 @ 10 人；被 @ 成员收到 `task_mention` 通知、任务发起人收到 `task_comment` 通知并同步触发浏览器 Web Push，任务评论写入团队审计；任务详情工作区新增「协作」页签，支持评论列表、加载更早、20 秒轮询新评论、@ 成员快捷插入、删除确认，只读成员显示只读提示
 - [x] 网关感知的自动模型路由、失败降级、成本优化
   - 两阶段模型分流：付费站内分组、预估 >= 12 步且非免费/BYOK 任务，强模型负责规划与定期复盘，同系列更便宜线路负责日常步骤；路由结果（含原因与渠道数）持久化，断点续跑/审批恢复后保持一致，可用 `XJ_AGENT_SMART_ROUTE=0` 关闭
   - 网关感知：新增 `model.GetGroupModelGatewayStats`，关联 `abilities` 与 `channels` 实时统计各模型启用渠道数、最高优先级与总权重；过滤仅剩残留 ability、已无健康渠道的模型；5% 价位带内优先渠道冗余更多、优先级/权重更高的线路，原因中展示可用渠道数，任务页悬停可查看渠道诊断

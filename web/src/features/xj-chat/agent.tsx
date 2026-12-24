@@ -292,6 +292,7 @@ export interface AgentTask {
   plan?: AgentPlanItem[]
   can_resume?: boolean
   trace?: AgentTraceSummary
+  comment_count?: number
 }
 
 export interface AgentStreamStatus {

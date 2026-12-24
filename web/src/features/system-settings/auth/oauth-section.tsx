@@ -27,6 +27,7 @@ import * as z from 'zod'
 
 import { CopyButton } from '@/components/copy-button'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -37,8 +38,10 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { api } from '@/lib/api'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import { FormDirtyIndicator } from '../components/form-dirty-indicator'
@@ -81,6 +84,19 @@ const oauthSchema = z.object({
     token_endpoint: z.string(),
     user_info_endpoint: z.string(),
   }),
+  saml: z.object({
+    enabled: z.boolean(),
+    display_name: z.string(),
+    idp_entity_id: z.string(),
+    idp_sso_url: z.string(),
+    idp_certificate: z.string(),
+    sp_entity_id: z.string(),
+    auto_create: z.boolean(),
+    allowed_email_domains: z.string(),
+    attribute_email: z.string(),
+    attribute_display_name: z.string(),
+    attribute_username: z.string(),
+  }),
   TelegramOAuthEnabled: z.boolean(),
   telegram: z.object({ client_id: z.string(), client_secret: z.string() }),
   LinuxDOOAuthEnabled: z.boolean(),
@@ -110,6 +126,17 @@ type FlatOAuthDefaults = {
   'oidc.authorization_endpoint': string
   'oidc.token_endpoint': string
   'oidc.user_info_endpoint': string
+  'saml.enabled': boolean
+  'saml.display_name': string
+  'saml.idp_entity_id': string
+  'saml.idp_sso_url': string
+  'saml.idp_certificate': string
+  'saml.sp_entity_id': string
+  'saml.auto_create': boolean
+  'saml.allowed_email_domains': string
+  'saml.attribute_email': string
+  'saml.attribute_display_name': string
+  'saml.attribute_username': string
   TelegramOAuthEnabled: boolean
   'telegram.client_id': string
   'telegram.client_secret': string
@@ -194,6 +221,20 @@ const buildFormDefaults = (defaults: FlatOAuthDefaults): OAuthFormValues => ({
     token_endpoint: defaults['oidc.token_endpoint'] ?? '',
     user_info_endpoint: defaults['oidc.user_info_endpoint'] ?? '',
   },
+  saml: {
+    enabled: defaults['saml.enabled'] ?? false,
+    display_name: defaults['saml.display_name'] ?? '',
+    idp_entity_id: defaults['saml.idp_entity_id'] ?? '',
+    idp_sso_url: defaults['saml.idp_sso_url'] ?? '',
+    idp_certificate: defaults['saml.idp_certificate'] ?? '',
+    sp_entity_id: defaults['saml.sp_entity_id'] ?? '',
+    auto_create: defaults['saml.auto_create'] ?? true,
+    allowed_email_domains: defaults['saml.allowed_email_domains'] ?? '',
+    attribute_email: defaults['saml.attribute_email'] ?? 'email',
+    attribute_display_name:
+      defaults['saml.attribute_display_name'] ?? 'displayName',
+    attribute_username: defaults['saml.attribute_username'] ?? 'username',
+  },
   TelegramOAuthEnabled: defaults.TelegramOAuthEnabled,
   telegram: {
     client_id: defaults['telegram.client_id'] ?? '',
@@ -224,6 +265,17 @@ const normalizeFormValues = (values: OAuthFormValues): FlatOAuthDefaults => ({
   'oidc.authorization_endpoint': values.oidc.authorization_endpoint,
   'oidc.token_endpoint': values.oidc.token_endpoint,
   'oidc.user_info_endpoint': values.oidc.user_info_endpoint,
+  'saml.enabled': values.saml.enabled,
+  'saml.display_name': values.saml.display_name,
+  'saml.idp_entity_id': values.saml.idp_entity_id,
+  'saml.idp_sso_url': values.saml.idp_sso_url,
+  'saml.idp_certificate': values.saml.idp_certificate,
+  'saml.sp_entity_id': values.saml.sp_entity_id,
+  'saml.auto_create': values.saml.auto_create,
+  'saml.allowed_email_domains': values.saml.allowed_email_domains,
+  'saml.attribute_email': values.saml.attribute_email,
+  'saml.attribute_display_name': values.saml.attribute_display_name,
+  'saml.attribute_username': values.saml.attribute_username,
   'telegram.client_id': values.telegram.client_id,
   'telegram.client_secret': values.telegram.client_secret,
   TelegramOAuthEnabled: values.TelegramOAuthEnabled,
@@ -246,6 +298,14 @@ export function OAuthSection(props: OAuthSectionProps) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
   const [activeTab, setActiveTab] = useState('github')
+  const [samlTestResult, setSamlTestResult] = useState<{
+    valid: boolean
+    error?: string
+    acs_url?: string
+    metadata_url?: string
+    sp_entity_id?: string
+  } | null>(null)
+  const [samlTesting, setSamlTesting] = useState(false)
   const siteUrl = resolveOAuthSiteUrl(props.serverAddress, t('Site URL'))
   const githubCallbackUrl = buildOAuthCallbackUrl(
     props.serverAddress,
@@ -272,6 +332,14 @@ export function OAuthSection(props: OAuthSectionProps) {
     'linuxdo',
     t('Site URL')
   )
+  const samlBaseUrl = (
+    props.serverAddress ||
+    (typeof window !== 'undefined' ? window.location.origin : '')
+  ).replace(/\/+$/, '')
+  const samlAcsUrl = `${samlBaseUrl}/api/oauth/saml/acs`
+  const samlMetadataUrl = `${samlBaseUrl}/api/oauth/saml/metadata`
+  const samlEffectiveSpEntityId =
+    form.watch('saml.sp_entity_id')?.trim() || samlMetadataUrl
 
   const formDefaults = useMemo(
     () => buildFormDefaults(props.defaultValues),
@@ -361,7 +429,12 @@ export function OAuthSection(props: OAuthSectionProps) {
       return
     }
 
-    for (const key of changedKeys) {
+    // SAML 后端在启用时会校验完整配置，因此固定最后写入 saml.enabled。
+    const orderedKeys = [
+      ...changedKeys.filter((key) => key !== 'saml.enabled'),
+      ...changedKeys.filter((key) => key === 'saml.enabled'),
+    ]
+    for (const key of orderedKeys) {
       await updateOption.mutateAsync({
         key,
         value: normalized[key],
@@ -371,6 +444,26 @@ export function OAuthSection(props: OAuthSectionProps) {
     baselineRef.current = normalized
     baselineSerializedRef.current = JSON.stringify(normalized)
     form.reset(buildFormDefaults(normalized))
+  }
+
+  const handleTestSAML = async () => {
+    setSamlTesting(true)
+    try {
+      const res = await api.get('/api/option/saml/test')
+      const data = res.data?.data
+      if (data?.valid) {
+        setSamlTestResult(data)
+        toast.success(t('SAML configuration check passed'))
+      } else {
+        const message = data?.error || t('SAML configuration check failed')
+        setSamlTestResult({ valid: false, error: message })
+        toast.error(message)
+      }
+    } catch (err) {
+      handleServerError(err, t('SAML configuration check failed'))
+    } finally {
+      setSamlTesting(false)
+    }
   }
 
   const handleReset = () => {
@@ -394,10 +487,11 @@ export function OAuthSection(props: OAuthSectionProps) {
             <FormDirtyIndicator isDirty={form.formState.isDirty} />
 
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className='grid w-full grid-cols-6'>
+              <TabsList className='grid w-full grid-cols-7'>
                 <TabsTrigger value='github'>{t('GitHub')}</TabsTrigger>
                 <TabsTrigger value='discord'>{t('Discord')}</TabsTrigger>
                 <TabsTrigger value='oidc'>{t('OIDC')}</TabsTrigger>
+                <TabsTrigger value='saml'>{t('SAML SSO')}</TabsTrigger>
                 <TabsTrigger value='telegram'>{t('Telegram')}</TabsTrigger>
                 <TabsTrigger value='linuxdo'>{t('LinuxDO')}</TabsTrigger>
                 <TabsTrigger value='wechat'>{t('WeChat')}</TabsTrigger>
@@ -813,6 +907,296 @@ export function OAuthSection(props: OAuthSectionProps) {
                           ref={field.ref}
                         />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </TabsContent>
+
+              <TabsContent value='saml' className={oauthTabContentClassName}>
+                <OAuthSetupGuide
+                  title={t('SAML 2.0 Service Provider information')}
+                  description={t(
+                    'Configure these values in your identity provider (Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik, Feishu, DingTalk, etc.). The IdP must POST signed SAML Responses to the ACS URL and set the audience to the SP Entity ID.'
+                  )}
+                  rows={[
+                    {
+                      label: t('AuthnRequest / ACS URL'),
+                      value: samlAcsUrl,
+                      copyLabel: t('Copy ACS URL'),
+                    },
+                    {
+                      label: t('SP Entity ID / Audience'),
+                      value: samlEffectiveSpEntityId,
+                      copyLabel: t('Copy SP Entity ID'),
+                    },
+                    {
+                      label: t('SP Metadata URL'),
+                      value: samlMetadataUrl,
+                      copyLabel: t('Copy metadata URL'),
+                    },
+                  ]}
+                >
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      disabled={samlTesting}
+                      onClick={handleTestSAML}
+                    >
+                      {samlTesting
+                        ? t('Checking...')
+                        : t('Check saved configuration')}
+                    </Button>
+                    <span className='text-muted-foreground text-xs'>
+                      {t('Save settings first, then run the check.')}
+                    </span>
+                  </div>
+                  {samlTestResult && (
+                    <Alert variant={samlTestResult.valid ? 'default' : 'destructive'}>
+                      <AlertTitle>
+                        {samlTestResult.valid
+                          ? t('SAML configuration check passed')
+                          : t('SAML configuration check failed')}
+                      </AlertTitle>
+                      <AlertDescription>
+                        {samlTestResult.valid
+                          ? t('A signed SAML AuthnRequest can be generated with the saved configuration.')
+                          : samlTestResult.error}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </OAuthSetupGuide>
+
+                <FormField
+                  control={form.control}
+                  name='saml.enabled'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>{t('Enable SAML SSO')}</FormLabel>
+                        <FormDescription>
+                          {t('Show a SAML SSO button on the sign-in page. Existing password login remains available.')}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='saml.auto_create'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>{t('Auto-create accounts on first SSO login')}</FormLabel>
+                        <FormDescription>
+                          {t('Unmatched verified IdP emails create a regular user account. Existing accounts with the same email are linked automatically unless already bound to another SAML identity.')}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='saml.display_name'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Sign-in button label')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder='SAML SSO'
+                          autoComplete='off'
+                          value={field.value ?? ''}
+                          onChange={(event) => field.onChange(event.target.value)}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('Defaults to "SAML SSO" when empty.')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='saml.idp_entity_id'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('IdP Entity ID / Issuer')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder='https://idp.example.com/app/...'
+                          autoComplete='off'
+                          value={field.value ?? ''}
+                          onChange={(event) => field.onChange(event.target.value)}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('Must exactly match the Issuer in the SAML Response.')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='saml.idp_sso_url'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('IdP SSO URL')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder='https://idp.example.com/sso/saml'
+                          autoComplete='off'
+                          value={field.value ?? ''}
+                          onChange={(event) => field.onChange(event.target.value)}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('HTTP-Redirect or HTTP-POST single sign-on endpoint.')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='saml.sp_entity_id'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('SP Entity ID (Optional)')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder={samlMetadataUrl}
+                          autoComplete='off'
+                          value={field.value ?? ''}
+                          onChange={(event) => field.onChange(event.target.value)}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('Leave empty to use the metadata URL automatically.')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='saml.allowed_email_domains'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Allowed email domains (Optional)')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder='example.com, subsidiary.example.com'
+                          autoComplete='off'
+                          value={field.value ?? ''}
+                          onChange={(event) => field.onChange(event.target.value)}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('Comma separated. Subdomains are matched too. Empty allows any domain returned by the IdP.')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='saml.attribute_email'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Email attribute name')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder='email'
+                          autoComplete='off'
+                          value={field.value ?? ''}
+                          onChange={(event) => field.onChange(event.target.value)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='saml.attribute_display_name'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Display name attribute')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder='displayName'
+                          autoComplete='off'
+                          value={field.value ?? ''}
+                          onChange={(event) => field.onChange(event.target.value)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='saml.attribute_username'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Username attribute')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder='username'
+                          autoComplete='off'
+                          value={field.value ?? ''}
+                          onChange={(event) => field.onChange(event.target.value)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='saml.idp_certificate'
+                  render={({ field }) => (
+                    <FormItem className='lg:col-span-2'>
+                      <FormLabel>{t('IdP X.509 signing certificate')}</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          rows={7}
+                          className='font-mono text-xs'
+                          placeholder='-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----'
+                          autoComplete='off'
+                          value={field.value ?? ''}
+                          onChange={(event) => field.onChange(event.target.value)}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('Paste one PEM certificate, or multiple PEM certificates for rotation (max 5). Plain base64 DER is also accepted. The certificate must be valid and not expired.')}
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

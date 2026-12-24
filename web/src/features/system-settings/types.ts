@@ -179,6 +179,17 @@ export type AuthSettings = {
   'oidc.authorization_endpoint': string
   'oidc.token_endpoint': string
   'oidc.user_info_endpoint': string
+  'saml.enabled': boolean
+  'saml.display_name': string
+  'saml.idp_entity_id': string
+  'saml.idp_sso_url': string
+  'saml.idp_certificate': string
+  'saml.sp_entity_id': string
+  'saml.auto_create': boolean
+  'saml.allowed_email_domains': string
+  'saml.attribute_email': string
+  'saml.attribute_display_name': string
+  'saml.attribute_username': string
   TelegramOAuthEnabled: boolean
   'telegram.client_id': string
   'telegram.client_secret': string

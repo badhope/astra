@@ -42,6 +42,7 @@ const providerDictionary: Record<string, ProviderMeta> = {
     ),
   },
   oidc: { label: 'OIDC', Icon: Shield },
+  saml: { label: 'SAML SSO', Icon: Shield },
   linuxdo: {
     label: 'LinuxDO',
     Icon: (props: { className?: string }) => (

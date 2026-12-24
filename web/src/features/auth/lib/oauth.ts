@@ -96,6 +96,7 @@ export function hasOAuthProviders(status: SystemStatus | null): boolean {
     status.github_oauth ||
     status.discord_oauth ||
     status.oidc_enabled ||
+    status.saml_enabled ||
     status.linuxdo_oauth ||
     status.telegram_oauth ||
     status.wechat_login

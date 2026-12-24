@@ -71,7 +71,8 @@
   - [x] 浏览器 Web Push 推送：服务端按 RFC 8291/8188 实现 aes128gcm 加密与 RFC 8292 VAPID（ES256）签名，VAPID 私钥用 Token 级 AES-GCM 加密落库；新增 `/api/xj/agent/push/config|subscriptions|test` 接口，订阅仅允许 FCM / Mozilla / Windows WNS / Apple 推送域名并校验公钥与认证密钥，防止 SSRF 与伪造订阅；同一浏览器切换账号自动迁移订阅归属，列表只返回推送服务域名与投递状态，不暴露 endpoint/密钥；任务完成/失败/停止/等待审批/补充、工单回复、团队加入与队列告警创建站内通知后同步异步触发推送，410/404 自动清理失效订阅；Service Worker 增加 `push`/`notificationclick` 监听（缓存升级 v26），通知中心新增「浏览器推送通知」卡片，支持开启/关闭当前设备、绑定设备数、发送测试通知与权限被拒指引，手机可通过「添加到主屏幕」以 PWA 方式获得系统通知
 - [ ] 企业 SSO、审计导出、成本中心、合规与多租户隔离认证
   - [x] 团队成本中心与审计导出：`GET /teams/:id/cost-center`（按日/成员/项目/模型聚合、峰值日、平均成本、TOP10 高成本任务，普通成员看不到成员与项目明细）、`GET /teams/:id/cost/export`、`GET /teams/:id/audit/export`（UTF-8 BOM CSV、公式注入防护、仅 owner/admin），团队面板增加导出入口
-  - [ ] 企业 SSO / SAML 与合规认证
+  - [x] 企业 SSO / SAML 2.0：Astra 作为 SAML SP 支持标准 IdP 单点登录；IdP Entity ID / SSO URL / 多证书轮换 / SP Entity ID 可配置，AuthnRequest 使用自动生成并加密存储的 SP RSA 密钥签名，SP 元数据可在后台复制与导入 IdP；校验 Response/Assertion 签名、InResponseTo、Destination、Recipient、Audience、有效期、状态码与断言 ID 重放；按 NameID 绑定、已验证邮箱自动关联既有账号（不覆盖用户信息、绑定冲突拒绝），首次登录可按开关自动创建普通用户并支持邮箱域名白名单；新增 `/api/oauth/saml/login|acs|metadata`、`/api/oauth/saml` 与 `/api/option/saml/test`，前端新增「SAML SSO」登录按钮、后台配置页签与自检；接入指南见 `docs/astra/ENTERPRISE_SSO.md`
+  - [ ] 合规认证（SOC 2 / ISO 27001 等体系与审计材料，后续按运营需要推进）
 - [ ] 公开基准成绩、社区插件生态与行业模板
   - [x] 行业模板中心：`/api/xj/agent/marketplace` 新增 8 个场景模板（前端功能、后端接口、问题定位、安全审查、数据分析、文档发布、运维巡检、调研核验），每条包含背景、执行要求、验收标准与可直接复制的提示词；项目「市场」页签可选择项目一键写入 Spec 草稿，沿用审批与验收流程
   - [x] 社区技能分享：新增 `POST /api/xj/agent/marketplace/skills/publish`、`DELETE /api/xj/agent/marketplace/community-skills/:id`（作者或管理员）；发布时生成正文与参考文件快照，技能名称全市场唯一、与内置/预留名称冲突拦截；安装支持 `community-<id>`，写入正文与参考文件，按用户幂等累计安装量；市场卡片展示作者、分类、安装量、我分享的标记并支持取消分享；文件快照安装前重新校验路径/扩展名/大小，防止篡改；访问令牌规则与单测已补齐

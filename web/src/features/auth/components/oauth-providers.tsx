@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { ReactNode } from 'react'
+import { ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -65,6 +66,7 @@ export function OAuthProviders({
     handleGitHubLogin,
     handleDiscordLogin,
     handleOIDCLogin,
+    handleSAMLLogin,
     handleLinuxDOLogin,
     handleTelegramLogin,
     handleCustomOAuthLogin,
@@ -109,6 +111,18 @@ export function OAuthProviders({
         name: oidcDisplayName,
       }),
       onClick: handleOIDCLogin,
+    })
+  }
+
+  if (status?.saml_enabled) {
+    const samlDisplayName = status.saml_display_name?.trim() || 'SAML SSO'
+    providerButtons.push({
+      key: 'saml',
+      label: t('Continue with {{name}}', {
+        name: samlDisplayName,
+      }),
+      onClick: handleSAMLLogin,
+      icon: <ShieldCheck className='h-4 w-4' />,
     })
   }
 

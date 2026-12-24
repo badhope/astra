@@ -78,6 +78,8 @@ require (
 	github.com/go-faster/errors v0.7.1 // indirect
 	github.com/go-jose/go-jose/v4 v4.1.6 // indirect
 	github.com/hashicorp/go-version v1.8.0 // indirect
+	github.com/jonboulle/clockwork v0.5.0 // indirect
+	github.com/mattermost/xml-roundtrip-validator v0.1.0 // indirect
 	github.com/mattn/go-sqlite3 v1.14.22 // indirect
 	github.com/paulmach/orb v0.12.0 // indirect
 	github.com/pierrec/lz4/v4 v4.1.25 // indirect
@@ -174,6 +176,9 @@ require (
 	github.com/badhope/astra/pluginkit v0.0.0
 	github.com/badhope/astra/relaykit v0.3.8
 	github.com/badhope/astra/tokenkit v0.0.0
+	github.com/beevik/etree v1.5.0
+	github.com/russellhaering/gosaml2 v0.10.0
+	github.com/russellhaering/goxmldsig v1.5.0
 	gorm.io/driver/sqlite v1.6.0
 )
 

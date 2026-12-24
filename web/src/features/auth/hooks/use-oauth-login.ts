@@ -150,6 +150,15 @@ export function useOAuthLogin(
     }
   }
 
+  const handleSAMLLogin = () => {
+    setIsLoading(true)
+    const target =
+      redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')
+        ? redirectTo
+        : '/'
+    window.location.href = `/api/oauth/saml/login?redirect=${encodeURIComponent(target)}`
+  }
+
   const handleLinuxDOLogin = async () => {
     if (!status?.linuxdo_client_id) return
 
@@ -234,6 +243,7 @@ export function useOAuthLogin(
     handleGitHubLogin,
     handleDiscordLogin,
     handleOIDCLogin,
+    handleSAMLLogin,
     handleLinuxDOLogin,
     handleTelegramLogin,
     handleCustomOAuthLogin,

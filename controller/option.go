@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"sort"
 	"strconv"
@@ -239,6 +240,47 @@ func UpdateOption(c *gin.Context) {
 		if option.Value == "true" && system_setting.GetOIDCSettings().ClientId == "" {
 			common.ApiErrorT(c, "Cannot enable {{provider}}. Enter the {{provider}} Client ID and Client Secret first.", map[string]any{"provider": "OIDC"})
 			return
+		}
+	case "saml.enabled":
+		if option.Value == "true" {
+			if err := system_setting.GetSAMLSettings().ValidateConfiguration(); err != nil {
+				common.ApiError(c, err)
+				return
+			}
+		}
+	case "saml.idp_sso_url":
+		if v := strings.TrimSpace(fmt.Sprint(option.Value)); v != "" {
+			u, err := url.Parse(v)
+			if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil {
+				common.ApiErrorT(c, "IdP SSO URL must be a valid http/https URL")
+				return
+			}
+		}
+	case "saml.idp_certificate":
+		if v := strings.TrimSpace(fmt.Sprint(option.Value)); v != "" {
+			if _, err := system_setting.ParseSAMLIdPCertificates(v); err != nil {
+				common.ApiError(c, err)
+				return
+			}
+		}
+	case "saml.sp_entity_id":
+		cfg := *system_setting.GetSAMLSettings()
+		cfg.SPEntityID = strings.TrimSpace(fmt.Sprint(option.Value))
+		if cfg.SPEntityID != "" {
+			u, err := url.Parse(cfg.SPEntityID)
+			if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+				common.ApiErrorT(c, "SP Entity ID must be a valid http/https URL")
+				return
+			}
+		}
+	case "saml.allowed_email_domains":
+		cfg := *system_setting.GetSAMLSettings()
+		cfg.AllowedEmailDomains = fmt.Sprint(option.Value)
+		for _, d := range cfg.AllowedDomains() {
+			if strings.ContainsAny(d, " /\\@:") || !strings.Contains(d, ".") {
+				common.ApiErrorT(c, "Invalid allowed email domain format")
+				return
+			}
 		}
 	case "LinuxDOOAuthEnabled":
 		if option.Value == "true" && common.LinuxDOClientId == "" {

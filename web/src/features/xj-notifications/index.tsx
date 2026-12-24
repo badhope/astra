@@ -22,6 +22,8 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { agentJson } from '@/features/xj-chat/agent'
 
+import { PushToggle } from './push-toggle'
+
 type NotificationItem = {
   id: number
   kind: string
@@ -296,6 +298,8 @@ export function NotificationsPage() {
               </Button>
             </div>
           </header>
+
+          <PushToggle />
 
           <div className='mt-4 flex items-center justify-between gap-2 border-b border-border/60 pb-2'>
             <div className='flex items-center gap-1.5'>

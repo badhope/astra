@@ -405,6 +405,7 @@ func migrateDB() error {
 		&XjAgentSkillFile{},
 		&XjAgentCommunitySkill{},
 		&XjAgentCommunitySkillInstall{},
+		&XjAgentPushSubscription{},
 		&XjPromptTemplate{},
 		&XjAgentSubtask{},
 		&XjAgentTaskEvent{},

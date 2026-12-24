@@ -67,6 +67,7 @@
   - 成本护栏：单任务金额上限（`MaxCostQuota`）实时校验、免费/BYOK 不做跨模型分流、过滤 mini/nano/luna 等弱档与异常低价执行模型，兜底不自动切到显著更贵的模型
 - [ ] 原生桌面/移动端封装与推送通知
   - [x] 站内通知中心（`/notifications` + 工作区顶栏未读徽标）：Agent 任务完成/失败/停止、等待审批/补充、工单回复、团队加入、队列告警/恢复自动生成站内通知；支持全部/未读筛选、单条已读、全部已读、删除与分页加载；同一次事件按用户+去重键幂等，任务通知可深链回到对应对话
+  - [x] 浏览器 Web Push 推送：服务端按 RFC 8291/8188 实现 aes128gcm 加密与 RFC 8292 VAPID（ES256）签名，VAPID 私钥用 Token 级 AES-GCM 加密落库；新增 `/api/xj/agent/push/config|subscriptions|test` 接口，订阅仅允许 FCM / Mozilla / Windows WNS / Apple 推送域名并校验公钥与认证密钥，防止 SSRF 与伪造订阅；同一浏览器切换账号自动迁移订阅归属，列表只返回推送服务域名与投递状态，不暴露 endpoint/密钥；任务完成/失败/停止/等待审批/补充、工单回复、团队加入与队列告警创建站内通知后同步异步触发推送，410/404 自动清理失效订阅；Service Worker 增加 `push`/`notificationclick` 监听（缓存升级 v26），通知中心新增「浏览器推送通知」卡片，支持开启/关闭当前设备、绑定设备数、发送测试通知与权限被拒指引，手机可通过「添加到主屏幕」以 PWA 方式获得系统通知
 - [ ] 企业 SSO、审计导出、成本中心、合规与多租户隔离认证
   - [x] 团队成本中心与审计导出：`GET /teams/:id/cost-center`（按日/成员/项目/模型聚合、峰值日、平均成本、TOP10 高成本任务，普通成员看不到成员与项目明细）、`GET /teams/:id/cost/export`、`GET /teams/:id/audit/export`（UTF-8 BOM CSV、公式注入防护、仅 owner/admin），团队面板增加导出入口
   - [ ] 企业 SSO / SAML 与合规认证

@@ -1,5 +1,5 @@
 /* Astra服务端外壳 Service Worker：只缓存静态资源，价格/额度 JSON 走网络优先，接口与对话一律直连网络。 */
-const CACHE = 'xj-shell-v25'
+const CACHE = 'xj-shell-v26'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -79,4 +79,52 @@ self.addEventListener('fetch', (event) => {
       )
     )
   }
+})
+
+// Web Push：接收服务端 aes128gcm 加密载荷并弹出系统通知。
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { title: 'Astra 通知', body: event.data ? event.data.text() : '' }
+  }
+  const title = data.title || 'Astra 通知'
+  const options = {
+    body: data.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag: data.tag || undefined,
+    renotify: false,
+    data: { url: data.url || '/notifications' },
+  }
+  event.waitUntil(self.registration.showNotification(title, options))
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const raw = (event.notification.data && event.notification.data.url) || '/notifications'
+  let target = '/notifications'
+  try {
+    const u = new URL(raw, self.location.origin)
+    if (u.origin === self.location.origin) target = u.pathname + u.search + u.hash
+  } catch {
+    target = '/notifications'
+  }
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) {
+          try {
+            if ('navigate' in client) client.navigate(new URL(target, self.location.origin).href)
+          } catch {
+            undefined
+          }
+          return client.focus()
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target)
+      return undefined
+    })
+  )
 })

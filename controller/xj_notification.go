@@ -232,7 +232,7 @@ func xjNotifyTaskEventInApp(userId, taskId int, event string, extra map[string]a
 	default:
 		return
 	}
-	_, _ = model.CreateXjNotification(&model.XjNotification{
+	created, _ := model.CreateXjNotification(&model.XjNotification{
 		UserId:    userId,
 		Kind:      kind,
 		Title:     notifTitle,
@@ -242,6 +242,9 @@ func xjNotifyTaskEventInApp(userId, taskId int, event string, extra map[string]a
 		DedupeKey: fmt.Sprintf("task:%d:%s:%d", taskId, event, now),
 		CreatedAt: common.GetTimestamp(),
 	})
+	if created {
+		xjAgentPushNotifyUser(userId, notifTitle, content, link, kind)
+	}
 }
 
 func xjNotifyTicketReplyInApp(t *model.XjTicket, content string) {
@@ -253,15 +256,20 @@ func xjNotifyTicketReplyInApp(t *model.XjTicket, content string) {
 	if subject == "" {
 		subject = fmt.Sprintf("工单 #%d", t.Id)
 	}
-	_, _ = model.CreateXjNotification(&model.XjNotification{
+	notifTitle := "工单有新回复：" + subject
+	notifContent := xjTruncate(strings.TrimSpace(content), 220)
+	created, _ := model.CreateXjNotification(&model.XjNotification{
 		UserId:    t.UserId,
 		Kind:      "ticket_reply",
-		Title:     "工单有新回复：" + subject,
-		Content:   xjTruncate(strings.TrimSpace(content), 220),
+		Title:     notifTitle,
+		Content:   notifContent,
 		Link:      "/support",
 		DedupeKey: fmt.Sprintf("ticket:%d:reply:%d", t.Id, now),
 		CreatedAt: now,
 	})
+	if created {
+		xjAgentPushNotifyUser(t.UserId, notifTitle, notifContent, "/support", "ticket_reply")
+	}
 }
 
 func xjNotifyTeamJoinedInApp(team *model.XjAgentTeam, target *model.User, role string) {
@@ -282,15 +290,20 @@ func xjNotifyTeamJoinedInApp(team *model.XjAgentTeam, target *model.User, role s
 	if teamName == "" {
 		teamName = fmt.Sprintf("团队 #%d", team.Id)
 	}
-	_, _ = model.CreateXjNotification(&model.XjNotification{
+	notifTitle := "你已加入团队：" + teamName
+	notifContent := "团队角色：" + roleLabel + "。团队空间可共享项目、CI 令牌和团队额度。"
+	created, _ := model.CreateXjNotification(&model.XjNotification{
 		UserId:    target.Id,
 		Kind:      "team_joined",
-		Title:     "你已加入团队：" + teamName,
-		Content:   "团队角色：" + roleLabel + "。团队空间可共享项目、CI 令牌和团队额度。",
+		Title:     notifTitle,
+		Content:   notifContent,
 		Link:      "/?view=chat",
 		DedupeKey: fmt.Sprintf("team:%d:member:%d:%d", team.Id, target.Id, now),
 		CreatedAt: now,
 	})
+	if created {
+		xjAgentPushNotifyUser(target.Id, notifTitle, notifContent, "/?view=chat", "team_joined")
+	}
 }
 
 // xjNotifyQueueAlertInApp 将队列告警/恢复同步到所有启用管理员的站内通知中心。
@@ -320,7 +333,7 @@ func xjNotifyQueueAlertInApp(it xjAgentAlertItem, resolved bool, stats *model.Xj
 	}
 	content = xjTruncate(content, 220)
 	for _, uid := range ids {
-		_, _ = model.CreateXjNotification(&model.XjNotification{
+		created, _ := model.CreateXjNotification(&model.XjNotification{
 			UserId:    uid,
 			Kind:      kind,
 			Title:     title,
@@ -329,5 +342,8 @@ func xjNotifyQueueAlertInApp(it xjAgentAlertItem, resolved bool, stats *model.Xj
 			DedupeKey: dedupe,
 			CreatedAt: now,
 		})
+		if created {
+			xjAgentPushNotifyUser(uid, title, content, "/admin?tab=agentops", kind)
+		}
 	}
 }

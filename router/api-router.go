@@ -476,6 +476,11 @@ func SetApiRouter(router *gin.Engine) {
 			xjAgent.Use(middleware.UserAuth())
 			{
 				xjAgent.POST("/preview", middleware.CriticalRateLimit(), controller.XjAgentPreview)
+				xjAgent.GET("/push/config", middleware.DisableCache(), controller.XjAgentPushConfig)
+				xjAgent.GET("/push/subscriptions", middleware.DisableCache(), controller.XjAgentPushList)
+				xjAgent.POST("/push/subscriptions", middleware.CriticalRateLimit(), controller.XjAgentPushSubscribe)
+				xjAgent.DELETE("/push/subscriptions", middleware.CriticalRateLimit(), controller.XjAgentPushUnsubscribe)
+				xjAgent.POST("/push/test", middleware.CriticalRateLimit(), controller.XjAgentPushTest)
 				xjAgent.GET("/provider", controller.XjAgentGetProvider)
 				xjAgent.PUT("/provider", middleware.CriticalRateLimit(), controller.XjAgentSaveProvider)
 				xjAgent.POST("/provider/model", middleware.CriticalRateLimit(), controller.XjAgentSetProviderModel)

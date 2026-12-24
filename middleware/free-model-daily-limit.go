@@ -39,6 +39,12 @@ func FreeModelDailyLimit() gin.HandlerFunc {
 			c.Next()
 			return
 		}
+		// 管理员（role >= 10）不受免费模型每日额度约束；
+		// TokenAuth 不一定把 role 写入 gin.Context，因此直接查用户缓存。
+		if userCache, err := model.GetUserCache(userId); err == nil && userCache.Role >= common.RoleAdminUser {
+			c.Next()
+			return
+		}
 		ratio, _, _ := ratio_setting.GetModelRatio(modelName)
 		price, _ := ratio_setting.GetModelPrice(modelName, false)
 		if ratio > 0 || price > 0 {

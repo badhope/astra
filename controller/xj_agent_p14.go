@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 )
 
 // P14：公平调度权重、Worker 心跳注册、审查门禁提交状态回写与生产治理告警。
@@ -24,7 +24,7 @@ const (
 	xjAgentQueueWeightMCP         = 15
 	xjAgentQueueWeightWebhook     = 10
 	xjAgentQueueWeightSchedule    = 1
-	xjAgentGateContext            = "xingji/review"
+	xjAgentGateContext            = "astra/review"
 )
 
 // xjAgentHeartbeatWorker 刷新当前 Worker 心跳；数据库错误只记录日志，不影响调度循环。
@@ -96,9 +96,9 @@ func xjAgentReviewPostGateStatus(h *model.XjAgentGitHook, review *model.XjAgentR
 		_ = json.Unmarshal([]byte(review.FindingsJson), &findings)
 	}
 	state := xjAgentReviewGateStateForVerdict(review.Verdict)
-	desc := fmt.Sprintf("Xingji review: %s (%d findings)", strings.ToUpper(strings.TrimSpace(review.Verdict)), len(findings))
+	desc := fmt.Sprintf("Astra review: %s (%d findings)", strings.ToUpper(strings.TrimSpace(review.Verdict)), len(findings))
 	if desc == "" {
-		desc = "Xingji review completed"
+		desc = "Astra review completed"
 	}
 	desc = xjAgentTruncateRunes(desc, 140)
 	switch h.Provider {

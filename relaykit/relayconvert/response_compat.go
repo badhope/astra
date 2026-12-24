@@ -3,12 +3,12 @@ package relayconvert
 import (
 	"fmt"
 
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/convmeta"
-	claudemessages "github.com/QuantumNous/new-api/relaykit/relayconvert/internal/claude_messages"
-	geminichat "github.com/QuantumNous/new-api/relaykit/relayconvert/internal/gemini_chat"
-	oaichat "github.com/QuantumNous/new-api/relaykit/relayconvert/internal/oai_chat"
-	oairesponses "github.com/QuantumNous/new-api/relaykit/relayconvert/internal/oai_responses"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/relayconvert/convmeta"
+	claudemessages "github.com/badhope/astra/relaykit/relayconvert/internal/claude_messages"
+	geminichat "github.com/badhope/astra/relaykit/relayconvert/internal/gemini_chat"
+	oaichat "github.com/badhope/astra/relaykit/relayconvert/internal/oai_chat"
+	oairesponses "github.com/badhope/astra/relaykit/relayconvert/internal/oai_responses"
 )
 
 type ClaudeResponseInfo = claudemessages.ClaudeResponseInfo

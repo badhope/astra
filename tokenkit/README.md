@@ -1,6 +1,6 @@
 # TokenKit
 
-TokenKit 是从 [new-api](https://github.com/QuantumNous/new-api) 中拆分出的独立 Go 模块，用来在不调用上游 API 的情况下，计算或估算大模型请求的 token 数。
+TokenKit 是从 [new-api](https://github.com/badhope/astra) 中拆分出的独立 Go 模块，用来在不调用上游 API 的情况下，计算或估算大模型请求的 token 数。
 
 它只做计数，不负责解析请求、下载图片或计费。调用方传入文本，或者图片的尺寸和 detail 设置，TokenKit 返回 token 数。可以脱离 new-api 主模块，嵌入其他 Go 网关、代理或客户端。
 
@@ -35,7 +35,7 @@ GPT 用 `Count` 时和 tiktoken 基本一致。有两处已知差异：
 TokenKit 要求 Go 1.26 或更高版本。
 
 ```bash
-go get github.com/QuantumNous/new-api/tokenkit@latest
+go get github.com/badhope/astra/tokenkit@latest
 ```
 
 ## 快速开始
@@ -46,7 +46,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/QuantumNous/new-api/tokenkit"
+	"github.com/badhope/astra/tokenkit"
 )
 
 func main() {

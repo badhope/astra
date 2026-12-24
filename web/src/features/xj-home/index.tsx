@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 
-import { WorkspaceShell, XingjiMark } from '@/components/layout/workspace-shell'
+import { WorkspaceShell, AstraMark } from '@/components/layout/workspace-shell'
 import { useAuthStore } from '@/stores/auth-store'
 
 function useAccount() {
@@ -21,7 +21,7 @@ function useAccount() {
   return { user, balance }
 }
 
-export function XingjiHomePage() {
+export function AstraHomePage() {
   const { user, balance } = useAccount()
 
   return (
@@ -31,7 +31,7 @@ export function XingjiHomePage() {
 
         <section className='xjh-hero'>
           <div className='xjh-mark'>
-            <XingjiMark className='h-6 w-6' />
+            <AstraMark className='h-6 w-6' />
           </div>
           <p className='xjh-eyebrow'>Astra · 一个账号，对话与 API 共用</p>
           <h1>从对话开始，或先去挑模型</h1>

@@ -3,10 +3,10 @@ package relayconvert
 import (
 	"testing"
 
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/convmeta"
-	kitutil "github.com/QuantumNous/new-api/relaykit/relayconvert/kitutil"
-	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/relayconvert/convmeta"
+	kitutil "github.com/badhope/astra/relaykit/relayconvert/kitutil"
+	"github.com/badhope/astra/relaykit/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -9,10 +9,10 @@ import (
 	"net/http"
 	"strings"
 
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/types"
-	"github.com/QuantumNous/new-api/service"
+	relaycommon "github.com/badhope/astra/relay/common"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/types"
+	"github.com/badhope/astra/service"
 	"github.com/gin-gonic/gin"
 )
 

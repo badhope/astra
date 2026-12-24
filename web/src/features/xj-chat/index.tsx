@@ -38,7 +38,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { LoadingState } from '@/components/loading-state'
-import { NAV_ITEMS, WorkspaceShell, XingjiMark } from '@/components/layout/workspace-shell'
+import { NAV_ITEMS, WorkspaceShell, AstraMark } from '@/components/layout/workspace-shell'
 import { Markdown } from '@/components/ui/markdown'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -362,7 +362,7 @@ const CHAT_CSS = `
 .xj-scrollbar-none::-webkit-scrollbar { display: none; }
 `
 
-export function XingjiChatPage() {
+export function AstraChatPage() {
   const user = useAuthStore((s) => s.auth.user)
   const accessToken = useAuthStore((s) => s.auth.accessToken)
   const isLoggedIn = Boolean(user && accessToken)
@@ -1875,7 +1875,7 @@ export function XingjiChatPage() {
     <div className='xjv-side'>
       <div className='xjv-side-brand'>
         <a href='/' className='xjv-brand-link'>
-          <XingjiMark className='h-[21px] w-[21px]' />
+          <AstraMark className='h-[21px] w-[21px]' />
           <span>Astra</span>
         </a>
         <button
@@ -2514,7 +2514,7 @@ export function XingjiChatPage() {
             <div className='xjv-welcome-inner'>
               <div className='xjv-welcome-hero'>
                 <div className='xjv-hero-mark'>
-                  <XingjiMark className='h-[26px] w-[26px]' />
+                  <AstraMark className='h-[26px] w-[26px]' />
                 </div>
                 <h1>{site?.welcomeTitle || '有什么可以帮你？'}</h1>
                 <p>{isLoggedIn ? '可使用站内余额，也可以切换到自己的 API Key。直接问，或从下面选一个开始；文件、代码和生成类任务会自动交给 Agent 完成。' : '登录后即可使用 Agent：支持站内余额与自带 API Key 两种方式。'}</p>
@@ -3693,6 +3693,6 @@ function TurnView({
   )
 }
 
-export default XingjiChatPage
+export default AstraChatPage
 void ModelQuickPicker;
 void TierBar;

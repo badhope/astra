@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/MoeForge/moego/ojson"
-	kitutil "github.com/QuantumNous/new-api/relaykit/relayconvert/kitutil"
+	kitutil "github.com/badhope/astra/relaykit/relayconvert/kitutil"
 )
 
 // topLevelUnionKeys are the schema combinators Claude rejects at the top level

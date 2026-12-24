@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 )
 
 func TestXjAgentProjectHooksDigestAndTrust(t *testing.T) {

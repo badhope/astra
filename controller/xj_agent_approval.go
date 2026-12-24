@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
 )
 
@@ -444,7 +444,7 @@ func xjAgentSendNotifyChannel(ctx context.Context, ch xjAgentNotifyChannel, payl
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "xingji-agent-approval/0.0.143")
+	req.Header.Set("User-Agent", "astra-agent-approval/0.0.190")
 	if ch.Type == "webhook" && strings.TrimSpace(ch.Secret) != "" {
 		req.Header.Set("X-Xj-Webhook-Secret", ch.Secret)
 	}

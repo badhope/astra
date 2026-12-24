@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/QuantumNous/new-api/common"
+	"github.com/badhope/astra/common"
 	"github.com/gin-gonic/gin"
 )
 

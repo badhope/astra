@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -89,7 +89,7 @@ func TestXjAgentP14GateStatusGitHub(t *testing.T) {
 	if err != nil || pr == nil || pr.HeadSHA != "abc123def" {
 		t.Fatalf("gate post failed: pr=%+v err=%v", pr, err)
 	}
-	if gotPath != "/repos/octocat/demo/statuses/abc123def" || gotAuth != "Bearer tok" || got["state"] != "failure" || got["context"] != "xingji/review" {
+	if gotPath != "/repos/octocat/demo/statuses/abc123def" || gotAuth != "Bearer tok" || got["state"] != "failure" || got["context"] != "astra/review" {
 		t.Fatalf("unexpected github status: path=%s auth=%s body=%v", gotPath, gotAuth, got)
 	}
 	if !strings.Contains(got["description"].(string), "BLOCK") || !strings.Contains(got["description"].(string), "1 findings") {
@@ -121,7 +121,7 @@ func TestXjAgentP14GateStatusGitLab(t *testing.T) {
 	if _, err := xjAgentReviewPostGateStatus(h, review); err != nil {
 		t.Fatalf("gitlab gate failed: %v", err)
 	}
-	if gotPath == "" || got["state"] != "success" || got["name"] != "xingji/review" {
+	if gotPath == "" || got["state"] != "success" || got["name"] != "astra/review" {
 		t.Fatalf("unexpected gitlab status: path=%s body=%v", gotPath, got)
 	}
 }

@@ -28,8 +28,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 )
 
 const (
@@ -54,7 +54,7 @@ const (
 )
 
 // xjLimitedBuffer 只保留前 limit 字节的输出，超出部分直接丢弃并记录截断标记；
-// 防止 run_python 输出无限增长把 new-api 进程内存打满。
+// 防止 run_python 输出无限增长把 Astra 进程内存打满。
 type xjLimitedBuffer struct {
 	mu        sync.Mutex
 	buf       bytes.Buffer

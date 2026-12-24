@@ -3,7 +3,7 @@ package controller
 import (
 	"testing"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 )
 
 func TestXjAgentAccessByok(t *testing.T) {

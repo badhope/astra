@@ -629,7 +629,7 @@ export function AgentIntegrationsTab() {
                     <textarea
                       value={mcpForm.argsText}
                       onChange={(e) => setMcpForm((f) => ({ ...f, argsText: e.target.value }))}
-                      placeholder={'-y\n@modelcontextprotocol/server-filesystem\n/opt/xingji/workspace'}
+                      placeholder={'-y\n@modelcontextprotocol/server-filesystem\n/opt/astra/workspace'}
                       rows={3}
                       className='border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 font-mono text-xs outline-none focus-visible:ring-3'
                     />

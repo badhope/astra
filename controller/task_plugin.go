@@ -16,16 +16,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/logger"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/plugins"
-	"github.com/QuantumNous/new-api/relay/requestplugin"
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/service"
-	"github.com/QuantumNous/new-api/setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/logger"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/plugins"
+	"github.com/badhope/astra/relay/requestplugin"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/service"
+	"github.com/badhope/astra/setting"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -35,7 +35,7 @@ const maxTaskPluginSourceBytes = 8 << 20
 func taskPluginCompileError(c *gin.Context, err error) {
 	var unknownField *jsplugin.UnknownMetaFieldError
 	if errors.As(err, &unknownField) {
-		common.ApiErrorT(c, "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of new-api. Try updating new-api and installing the plugin again.", map[string]any{"field": unknownField.Field})
+		common.ApiErrorT(c, "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.", map[string]any{"field": unknownField.Field})
 		return
 	}
 	common.ApiError(c, err)

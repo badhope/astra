@@ -9,12 +9,12 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/relay/helper"
-	"github.com/QuantumNous/new-api/relay/requestplugin"
-	"github.com/QuantumNous/new-api/setting/request_plugin_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/relay/helper"
+	"github.com/badhope/astra/relay/requestplugin"
+	"github.com/badhope/astra/setting/request_plugin_setting"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"

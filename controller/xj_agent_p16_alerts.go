@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 )
 
 // P16：队列告警通知闭环（结构化告警、冷却、恢复、多实例防重）。
@@ -336,7 +336,7 @@ func xjAgentSendQueueAlertNotifications(it xjAgentAlertItem, resolved bool, stat
 				return
 			}
 			req.Header.Set("Content-Type", "application/json")
-			req.Header.Set("User-Agent", "xingji-agent-alert/0.0.168")
+			req.Header.Set("User-Agent", "astra-agent-alert/0.0.190")
 			if (ch.Type == "webhook" || ch.Type == "") && strings.TrimSpace(ch.Secret) != "" {
 				req.Header.Set("X-Xj-Webhook-Secret", ch.Secret)
 			}

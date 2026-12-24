@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"maps"
 
-	"github.com/QuantumNous/new-api/common"
-	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/badhope/astra/common"
+	pluginruntime "github.com/badhope/astra/pkg/jsplugin"
+	relaycommon "github.com/badhope/astra/relay/common"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )

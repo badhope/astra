@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/pkg/ionet"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/pkg/ionet"
 	"github.com/gin-gonic/gin"
 )
 

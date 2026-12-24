@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
+	"github.com/badhope/astra/common"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )

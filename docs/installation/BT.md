@@ -1,8 +1,8 @@
 # 宝塔面板部署教程
 
-本文档提供使用宝塔面板 Docker 功能部署 New API 的图文教程。
+本文档提供使用宝塔面板 Docker 功能部署 Astra 的图文教程。
 
-> 📖 官方文档：[宝塔面板部署](https://docs.newapi.pro/zh/docs/installation/deployment-methods/bt-docker-installation)
+> 📖 官方文档：[宝塔面板部署](https://astra.badhope.top/docs/zh/docs/installation/deployment-methods/bt-docker-installation)
 
 ***
 
@@ -32,33 +32,19 @@
 
 ***
 
-## 步骤三：安装 New API
+## 步骤三：安装 Astra
 
-### 方法一：使用宝塔应用商店（推荐）
+### 方法一：使用 Docker Compose（推荐）
 
-1. 在宝塔面板 Docker 功能中，点击 **应用商店**
-2. 搜索并找到 **New-API**
-3. 点击 **安装**
-4. 配置以下基本选项：
-   - **容器名称**：可自定义，默认为 `new-api`
-   - **端口映射**：默认为 `3000:3000`
-   - **环境变量**：
-     - `SESSION_SECRET`：会话密钥（**必填**，多机部署时必须一致）
-     - `CRYPTO_SECRET`：加密密钥（使用 Redis 时必填）
-5. 点击 **确认** 开始安装
-6. 等待安装完成后，访问 `http://您的服务器IP:3000` 即可使用
-
-### 方法二：使用 Docker Compose
-
-1. 在宝塔面板中创建网站目录，如 `/www/wwwroot/new-api`
+1. 在宝塔面板中创建网站目录，如 `/www/wwwroot/astra`
 2. 创建 `docker-compose.yml` 文件：
 
 ```yaml
-version: '3'
 services:
-  new-api:
-    image: calciumion/new-api:latest
-    container_name: new-api
+  astra:
+    build: .
+    image: badhope/astra:latest
+    container_name: astra
     restart: always
     ports:
       - "3000:3000"
@@ -69,10 +55,10 @@ services:
       - TZ=Asia/Shanghai
 ```
 
-1. 在终端中进入目录并启动：
+3. 在终端中进入目录并启动：
 
 ```bash
-cd /www/wwwroot/new-api
+cd /www/wwwroot/astra
 docker-compose up -d
 ```
 
@@ -126,7 +112,7 @@ volumes:
 
 ```bash
 # 拉取最新镜像
-docker pull calciumion/new-api:latest
+docker pull badhope/astra:latest
 
 # 重启容器
 docker-compose down && docker-compose up -d
@@ -136,10 +122,10 @@ docker-compose down && docker-compose up -d
 
 ## 相关链接
 
-- [官方文档](https://docs.newapi.pro/zh/docs/installation)
-- [环境变量配置](https://docs.newapi.pro/zh/docs/installation/config-maintenance/environment-variables)
-- [常见问题](https://docs.newapi.pro/zh/docs/support/faq)
-- [GitHub 仓库](https://github.com/QuantumNous/new-api)
+- [官方文档](https://astra.badhope.top/docs/zh/docs/installation)
+- [环境变量配置](https://astra.badhope.top/docs/zh/docs/installation/config-maintenance/environment-variables)
+- [常见问题](https://astra.badhope.top/docs/zh/docs/support/faq)
+- [GitHub 仓库](https://github.com/badhope/astra)
 
 ***
 

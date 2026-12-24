@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/QuantumNous/new-api/common"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/badhope/astra/common"
+	relaycommon "github.com/badhope/astra/relay/common"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )

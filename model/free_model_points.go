@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"github.com/QuantumNous/new-api/common"
+	"github.com/badhope/astra/common"
 )
 
 // GetFreeModelPoints 返回用户的贡献积分余额（user_points.points）。

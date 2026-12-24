@@ -9,16 +9,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/relay/channel/providerplugin"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	relayconstant "github.com/QuantumNous/new-api/relay/constant"
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/types"
-	"github.com/QuantumNous/new-api/service"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/relay/channel/providerplugin"
+	relaycommon "github.com/badhope/astra/relay/common"
+	relayconstant "github.com/badhope/astra/relay/constant"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/types"
+	"github.com/badhope/astra/service"
 )
 
 // balanceQueryTimeout bounds the balance query of one key in an update of all

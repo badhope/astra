@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 )
 
 // P17：GitHub App 鉴权与 Check Run 富摘要门禁。
@@ -162,7 +162,7 @@ func xjAgentGitHubInstallationToken(h *model.XjAgentGitHook, base string) (strin
 	req.Header.Set("Authorization", "Bearer "+jwt)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	req.Header.Set("User-Agent", "xingji-agent-review")
+	req.Header.Set("User-Agent", "astra-agent-review")
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
 	if err != nil {
@@ -248,13 +248,13 @@ func xjAgentReviewGateTargetURL(h *model.XjAgentGitHook, repo string, number int
 }
 
 func xjAgentGitHubCheckRunOutput(review *model.XjAgentReview, findings []xjAgentReviewFinding, verdict, desc, link string) map[string]any {
-	title := fmt.Sprintf("Xingji review: %s (%d findings)", strings.ToUpper(strings.TrimSpace(verdict)), len(findings))
+	title := fmt.Sprintf("Astra review: %s (%d findings)", strings.ToUpper(strings.TrimSpace(verdict)), len(findings))
 	summary := strings.TrimSpace(review.Summary)
 	if summary == "" {
 		summary = desc
 	}
 	var b strings.Builder
-	b.WriteString("### Xingji review · " + strings.ToUpper(strings.TrimSpace(verdict)) + "\n\n")
+	b.WriteString("### Astra review · " + strings.ToUpper(strings.TrimSpace(verdict)) + "\n\n")
 	b.WriteString(summary + "\n\n")
 	b.WriteString(fmt.Sprintf("- 阻断阈值：`%s`\n- 发现数量：%d 条\n", review.BlockOn, len(findings)))
 	if link != "" {
@@ -348,7 +348,7 @@ func xjAgentReviewPostGitHubCheckRun(h *model.XjAgentGitHook, review *model.XjAg
 		"status":       "completed",
 		"conclusion":   conclusion,
 		"completed_at": time.Now().UTC().Format(time.RFC3339),
-		"external_id":  fmt.Sprintf("xingji-review-%d", review.Id),
+		"external_id":  fmt.Sprintf("astra-review-%d", review.Id),
 		"output":       xjAgentGitHubCheckRunOutput(review, findings, verdict, desc, link),
 	}
 	if link != "" {

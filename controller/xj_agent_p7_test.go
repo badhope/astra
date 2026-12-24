@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 )
 
 func TestXjAgentP7GitSignature(t *testing.T) {
@@ -48,7 +48,7 @@ func TestXjAgentP7GitParseAndTrigger(t *testing.T) {
 	payload := []byte(`{
 		"action":"created",
 		"issue":{"number":7,"title":"登录接口报错","body":"复现步骤...","html_url":"https://github.com/acme/demo/issues/7"},
-		"comment":{"body":"@xingji 请帮忙修复这个问题","user":{"login":"alice"}},
+		"comment":{"body":"@astra 请帮忙修复这个问题","user":{"login":"alice"}},
 		"repository":{"full_name":"acme/demo"},
 		"sender":{"login":"alice"}
 	}`)
@@ -56,10 +56,10 @@ func TestXjAgentP7GitParseAndTrigger(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ev.Kind != "comment" || ev.Number != 7 || ev.IsPR || ev.Repo != "acme/demo" || ev.Actor != "alice" || !strings.Contains(ev.Comment, "@xingji") {
+	if ev.Kind != "comment" || ev.Number != 7 || ev.IsPR || ev.Repo != "acme/demo" || ev.Actor != "alice" || !strings.Contains(ev.Comment, "@astra") {
 		t.Fatalf("unexpected parsed event: %+v", ev)
 	}
-	if ok, reason := xjAgentGitTriggerDecision(ev, "xj-agent", "@xingji"); !ok {
+	if ok, reason := xjAgentGitTriggerDecision(ev, "xj-agent", "@astra"); !ok {
 		t.Fatalf("comment mention should trigger: %s", reason)
 	}
 	if ok, _ := xjAgentGitTriggerDecision(ev, "xj-agent", "@someoneelse"); ok {
@@ -81,7 +81,7 @@ func TestXjAgentP7GitParseAndTrigger(t *testing.T) {
 	if ev2.Kind != "issue" || ev2.Number != 12 || ev2.Action != "labeled" {
 		t.Fatalf("unexpected issue event: %+v", ev2)
 	}
-	if ok, reason := xjAgentGitTriggerDecision(ev2, "xj-agent", "@xingji"); !ok {
+	if ok, reason := xjAgentGitTriggerDecision(ev2, "xj-agent", "@astra"); !ok {
 		t.Fatalf("label should trigger: %s", reason)
 	}
 
@@ -100,7 +100,7 @@ func TestXjAgentP7GitParseAndTrigger(t *testing.T) {
 	if ev3.Kind != "pr" || !ev3.IsPR || ev3.Number != 33 {
 		t.Fatalf("unexpected pr event: %+v", ev3)
 	}
-	if ok, reason := xjAgentGitTriggerDecision(ev3, "xj-agent", "@xingji"); !ok {
+	if ok, reason := xjAgentGitTriggerDecision(ev3, "xj-agent", "@astra"); !ok {
 		t.Fatalf("pr label should trigger: %s", reason)
 	}
 
@@ -109,7 +109,7 @@ func TestXjAgentP7GitParseAndTrigger(t *testing.T) {
 		"object_kind":"note",
 		"user":{"username":"dave"},
 		"project":{"path_with_namespace":"team/sub/demo"},
-		"object_attributes":{"note":"@xingji 看一下这个 MR","noteable_type":"MergeRequest","action":"create"},
+		"object_attributes":{"note":"@astra 看一下这个 MR","noteable_type":"MergeRequest","action":"create"},
 		"merge_request":{"iid":5,"title":"优化队列","description":"说明","labels":[]}
 	}`)
 	ev4, err := xjAgentGitParsePayload("gitlab", hGitlab, glPayload)
@@ -119,23 +119,23 @@ func TestXjAgentP7GitParseAndTrigger(t *testing.T) {
 	if ev4.Kind != "comment" || !ev4.IsPR || ev4.Number != 5 || ev4.Repo != "team/sub/demo" || ev4.Actor != "dave" {
 		t.Fatalf("unexpected gitlab event: %+v", ev4)
 	}
-	if ok, reason := xjAgentGitTriggerDecision(ev4, "xj-agent", "@xingji"); !ok {
+	if ok, reason := xjAgentGitTriggerDecision(ev4, "xj-agent", "@astra"); !ok {
 		t.Fatalf("gitlab note mention should trigger: %s", reason)
 	}
 
 	// 普通 push / note 不应触发。
 	push := http.Header{"X-Github-Event": []string{"push"}}
 	ev5, _ := xjAgentGitParsePayload("github", push, []byte(`{"repository":{"full_name":"acme/demo"},"ref":"refs/heads/main"}`))
-	if ok, _ := xjAgentGitTriggerDecision(ev5, "xj-agent", "@xingji"); ok {
+	if ok, _ := xjAgentGitTriggerDecision(ev5, "xj-agent", "@astra"); ok {
 		t.Fatal("push event should not trigger")
 	}
 }
 
 func TestXjAgentP7PromptAndTools(t *testing.T) {
 	h := &model.XjAgentGitHook{Repo: "acme/demo", Provider: "github", Instructions: strings.Repeat("必须运行测试。", 50)}
-	ev := &xjAgentGitParsedEvent{Kind: "comment", IsPR: true, Number: 7, Title: "登录接口报错", Body: strings.Repeat("复现步骤", 500), Comment: "@xingji 请修复", Actor: "alice"}
+	ev := &xjAgentGitParsedEvent{Kind: "comment", IsPR: true, Number: 7, Title: "登录接口报错", Body: strings.Repeat("复现步骤", 500), Comment: "@astra 请修复", Actor: "alice"}
 	p := xjAgentGitBuildPrompt(h, ev)
-	if !strings.Contains(p, "acme/demo") || !strings.Contains(p, "#7") || !strings.Contains(p, "@xingji") {
+	if !strings.Contains(p, "acme/demo") || !strings.Contains(p, "#7") || !strings.Contains(p, "@astra") {
 		t.Fatalf("prompt missing key facts: %s", p[:min(len(p), 400)])
 	}
 	if n := len([]rune(p)); n > 4100 {

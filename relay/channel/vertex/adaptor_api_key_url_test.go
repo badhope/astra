@@ -3,8 +3,8 @@ package vertex
 import (
 	"testing"
 
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/relaykit/dto"
+	relaycommon "github.com/badhope/astra/relay/common"
+	"github.com/badhope/astra/relaykit/dto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

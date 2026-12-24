@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 )
 
 // ---------- P5：异步后台子 Agent 注册表与查询/等待/停止工具 ----------

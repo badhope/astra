@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/setting/system_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/setting/system_setting"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"

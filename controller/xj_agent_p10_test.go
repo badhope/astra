@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 )
 
 func TestXjAgentReviewDiffParseAndGate(t *testing.T) {
@@ -90,11 +90,11 @@ func TestXjAgentReviewRulesFromRepoFile(t *testing.T) {
 	ws := filepath.Join(root, name)
 	_ = os.RemoveAll(ws)
 	defer os.RemoveAll(ws)
-	if err := os.MkdirAll(filepath.Join(ws, ".xingji"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(ws, ".astra"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	content := `{"block_on":"critical","rules":["禁止 SQL 拼接","必须补测试"],"instructions":"只审 src","max_findings":5}`
-	if err := os.WriteFile(filepath.Join(ws, ".xingji", "review.json"), []byte(content), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(ws, ".astra", "review.json"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	project := &model.XjAgentProject{Id: 991, Workspace: name}
@@ -104,7 +104,7 @@ func TestXjAgentReviewRulesFromRepoFile(t *testing.T) {
 		t.Fatalf("unexpected rules: source=%s %+v", source, rules)
 	}
 	// 文件损坏时退回默认规则和 hook 配置
-	if err := os.WriteFile(filepath.Join(ws, ".xingji", "review.json"), []byte("{bad json"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(ws, ".astra", "review.json"), []byte("{bad json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	rules, source = xjAgentReviewLoadRules(project, hook)

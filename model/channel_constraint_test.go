@@ -3,11 +3,11 @@ package model
 import (
 	"testing"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/dto"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	kitdto "github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/dto"
+	"github.com/badhope/astra/pkg/jsplugin"
+	kitdto "github.com/badhope/astra/relaykit/dto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -4,14 +4,14 @@ import (
 	"context"
 	"fmt"
 
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/relay/requestplugin"
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/convmeta"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/reasoning"
-	"github.com/QuantumNous/new-api/relaykit/types"
-	"github.com/QuantumNous/new-api/setting/model_setting"
-	hostreasoning "github.com/QuantumNous/new-api/setting/reasoning"
+	relaycommon "github.com/badhope/astra/relay/common"
+	"github.com/badhope/astra/relay/requestplugin"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/relayconvert/convmeta"
+	"github.com/badhope/astra/relaykit/relayconvert/reasoning"
+	"github.com/badhope/astra/relaykit/types"
+	"github.com/badhope/astra/setting/model_setting"
+	hostreasoning "github.com/badhope/astra/setting/reasoning"
 	"github.com/gin-gonic/gin"
 )
 

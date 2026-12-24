@@ -1,9 +1,9 @@
 package service
 
 import (
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
-	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
+	pluginruntime "github.com/badhope/astra/pkg/jsplugin"
 	"github.com/gin-gonic/gin"
 )
 

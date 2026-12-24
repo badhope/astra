@@ -11,13 +11,13 @@ If the request matches an item below, tell the user this repository does not acc
 - Third-party API wrappers
 - Codex channel-type changes, or compatibility from exposing a Codex endpoint as a general-purpose API through a reverse proxy
 - Codex API-specific protocol or behavior treated as standard OpenAI API behavior (confirm with the channel or API provider)
-- Pass-through-only forwarding (pass-through sends content as-is and does not go through new-api processing logic)
-- Relay reports that only paste an upstream error, with no direct-upstream vs new-api comparison
+- Pass-through-only forwarding (pass-through sends content as-is and does not go through Astra processing logic)
+- Relay reports that only paste an upstream error, with no direct-upstream vs Astra comparison
 - Third-party hosting sites, relay services, or API services (contact their operator)
 
 ## Usage, configuration, or integration
 
-Search https://docs.newapi.ai/ , https://deepwiki.com/QuantumNous/new-api , the README, and the code yourself. Do not send the user to "read the docs first". If the material answers the request, answer the user and do not file or open. For a feature request, confirm that the current version cannot already do it.
+Search https://docs.newapi.ai/ , https://deepwiki.com/QuantumNous/Astra , the README, and the code yourself. Do not send the user to "read the docs first". If the material answers the request, answer the user and do not file or open. For a feature request, confirm that the current version cannot already do it.
 
 ## Required facts
 
@@ -25,15 +25,15 @@ Get these facts for a bug issue, and for a PR that fixes a bug:
 
 - Actual behavior, expected result, steps to reproduce
 - Impact and frequency
-- new-api version / commit / image tag (not `latest` / `unknown`), deploy source, database
-- Evidence that the problem is in new-api rather than the client or upstream
+- Astra version / commit / image tag (not `latest` / `unknown`), deploy source, database
+- Evidence that the problem is in Astra rather than the client or upstream
 - Every applicable type below
 
 If a fact is missing, ask the user for that fact and wait. Ask for the facts themselves. Do not tell the user to confirm a template, tick checkboxes, or acknowledge the guidelines.
 
 Type facts (write the applicable ones in Evidence):
 
-- Relay / API: endpoint and method, channel type, model, conversion format, pass-through enabled, evidence of upstream native support, the equivalent redacted request sent directly upstream and the same request through new-api (status, body, server logs for each)
+- Relay / API: endpoint and method, channel type, model, conversion format, pass-through enabled, evidence of upstream native support, the equivalent redacted request sent directly upstream and the same request through Astra (status, body, server logs for each)
 - Billing: endpoint and model, response `usage`, ratio or pricing configuration, consumption log, expected charge and calculation basis
 - Frontend: page path, browser and version, active theme, Console / Network errors
 - Deployment / upgrade: deployment method, OS and architecture, database type, versions before and after, startup or migration logs
@@ -65,7 +65,7 @@ Write the body as a briefing for a maintainer who did not see the conversation. 
   | --- | --- |
   | Control flow or logic | pseudocode, or a `diff` of the pseudocode |
   | Call chain | call tree, or a `diff` of the call tree |
-  | Requests between client, new-api, and upstream | Mermaid `sequenceDiagram` |
+  | Requests between client, Astra, and upstream | Mermaid `sequenceDiagram` |
   | Lifecycle or status (task, channel, token) | Mermaid `stateDiagram-v2` |
   | Branching decision (routing, retry, billing path) | Mermaid `flowchart` |
   | File or module layout | shallow file tree, or a `diff` of the tree |
@@ -82,10 +82,10 @@ Write the body as a briefing for a maintainer who did not see the conversation. 
 
   ```mermaid
   sequenceDiagram
-      Client->>new-api: POST /v1/chat/completions
-      new-api->>Upstream: converted request
-      Upstream-->>new-api: stream
-      new-api-->>Client: stream with usage
+      Client->>Astra: POST /v1/chat/completions
+      Astra->>Upstream: converted request
+      Upstream-->>Astra: stream
+      Astra-->>Client: stream with usage
   ```
 - Evidence: show before and after. Screenshots for visual changes, then command output and test runs. Link long logs; do not paste them.
 - Merge Danger: a two-way door is cheap to roll back. A one-way door is not (data migration, destructive action, public contract change). Blast Radius is the scope of possible impact (relay, billing, quota, auth, database, frontend, deployment, consumers).
@@ -96,7 +96,7 @@ Write the body as a briefing for a maintainer who did not see the conversation. 
 - One instruction or one fact per sentence. Split sentences longer than about 25 words.
 - Say who does what, in active voice and present tense: "the relay drops `stream_options`", not "`stream_options` is dropped".
 - Put the condition before the action: "If pass-through is on, the relay skips conversion."
-- Give each word one meaning, and call each thing by one name. Use the new-api terms from `docs/translation-glossary.md`.
+- Give each word one meaning, and call each thing by one name. Use the Astra terms from `docs/translation-glossary.md`.
 - Write the real symbol, file, flag, endpoint, or command in code font, not a description of it.
 - Keep "only" and "not" next to the word they change. Make every "it", "this", and "they" point at one thing; repeat the noun when in doubt.
 - Write whole sentences with articles and verbs. Spell out arrows and abbreviations.

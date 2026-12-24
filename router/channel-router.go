@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"path"
 
-	"github.com/QuantumNous/new-api/controller"
-	"github.com/QuantumNous/new-api/middleware"
-	"github.com/QuantumNous/new-api/service/authz"
+	"github.com/badhope/astra/controller"
+	"github.com/badhope/astra/middleware"
+	"github.com/badhope/astra/service/authz"
 	"github.com/gin-gonic/gin"
 )
 

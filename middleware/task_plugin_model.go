@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/MoeForge/moego/ojson"
-	"github.com/QuantumNous/new-api/common"
+	"github.com/badhope/astra/common"
 	"github.com/gin-gonic/gin"
 )
 

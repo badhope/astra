@@ -11,12 +11,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/logger"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/service"
-	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/logger"
+	relaycommon "github.com/badhope/astra/relay/common"
+	"github.com/badhope/astra/service"
+	"github.com/badhope/astra/setting/operation_setting"
 
 	"github.com/bytedance/gopkg/util/gopool"
 

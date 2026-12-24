@@ -1,4 +1,4 @@
-// Xingji: 管理后台工单处理台。
+// Astra: 管理后台工单处理台。
 import { Loader2, RefreshCw, Send } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'

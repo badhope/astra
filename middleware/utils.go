@@ -3,11 +3,11 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/dto"
-	"github.com/QuantumNous/new-api/logger"
-	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/dto"
+	"github.com/badhope/astra/logger"
+	pluginruntime "github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/relaykit/types"
 	"github.com/gin-gonic/gin"
 )
 

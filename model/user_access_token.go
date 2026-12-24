@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
+	"github.com/badhope/astra/common"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

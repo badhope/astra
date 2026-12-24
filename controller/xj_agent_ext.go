@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 )
 
 // xjAgentToolEnv 把执行工具所需的上下文收拢，供主循环、断点审批续跑和子 Agent 复用。

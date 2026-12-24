@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/constant"
+	"github.com/badhope/astra/constant"
 )
 
 var (
@@ -23,9 +23,9 @@ var (
 )
 
 func printHelp() {
-	fmt.Println("NewAPI(Based OneAPI) " + Version + " - The next-generation LLM gateway and AI asset management system supports multiple languages.")
-	fmt.Println("Original Project: OneAPI by JustSong - https://github.com/songquanpeng/one-api")
-	fmt.Println("Maintainer: QuantumNous - https://github.com/QuantumNous/new-api")
+	fmt.Println("Astra " + Version + " - AI model gateway and Agent workspace.")
+	fmt.Println("Upstream attribution: New API (https://github.com/QuantumNous/new-api), originally One API by JustSong.")
+	fmt.Println("Maintainer: QuantumNous - https://github.com/badhope/astra")
 	fmt.Println("Usage: newapi [--port <port>] [--log-dir <log directory>] [--version] [--help]")
 }
 

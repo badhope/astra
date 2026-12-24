@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/types"
-	hosttypes "github.com/QuantumNous/new-api/types"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
+	relaycommon "github.com/badhope/astra/relay/common"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/types"
+	hosttypes "github.com/badhope/astra/types"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"

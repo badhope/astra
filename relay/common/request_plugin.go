@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/pkg/requestpatch"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/pkg/requestpatch"
 	"github.com/tidwall/gjson"
 )
 

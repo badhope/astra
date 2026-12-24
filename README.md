@@ -77,10 +77,10 @@ cd astra
 cp .env.example .env
 # Set at least the session secret, database path/DSN and listen port in .env
 ./build.sh
-./build/new-api
+./build/astra
 ```
 
-`build.sh` builds the frontend into `web/dist` when it is missing, then embeds it into the Go binary and writes `build/new-api`. To build the container image instead:
+`build.sh` builds the frontend into `web/dist` when it is missing, then embeds it into the Go binary and writes `build/astra`. To build the container image instead:
 
 ```bash
 docker build -t astra .

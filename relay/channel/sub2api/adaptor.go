@@ -1,7 +1,7 @@
 package sub2api
 
 import (
-	"github.com/QuantumNous/new-api/relay/channel/newapi"
+	"github.com/badhope/astra/relay/channel/newapi"
 )
 
 type Adaptor struct {

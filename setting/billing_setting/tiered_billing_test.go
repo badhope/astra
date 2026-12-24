@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/pkg/jsplugin"
+	relaycommon "github.com/badhope/astra/relay/common"
+	"github.com/badhope/astra/relaykit/dto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"strings"
 
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	relayconstant "github.com/QuantumNous/new-api/relay/constant"
-	"github.com/QuantumNous/new-api/relay/helper"
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/types"
-	"github.com/QuantumNous/new-api/service"
+	relaycommon "github.com/badhope/astra/relay/common"
+	relayconstant "github.com/badhope/astra/relay/constant"
+	"github.com/badhope/astra/relay/helper"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/types"
+	"github.com/badhope/astra/service"
 
 	"github.com/gin-gonic/gin"
 )

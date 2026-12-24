@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 )
 
 func TestXjAgentP15AlertThresholdAndWorkerInfos(t *testing.T) {

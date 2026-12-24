@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/service"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/service"
 	"github.com/gin-gonic/gin"
 )
 
@@ -591,7 +591,7 @@ func xjAgentMCPHandleOne(id *xjAgentMCPIdentity, raw []byte) (*xjAgentMCPRespons
 		resp.Result = gin.H{
 			"protocolVersion": protocol,
 			"capabilities":    gin.H{"tools": gin.H{"listChanged": false}},
-			"serverInfo":      gin.H{"name": "xingji-agent", "version": common.Version},
+			"serverInfo":      gin.H{"name": "astra-agent", "version": common.Version},
 			"instructions":    "Astra Agent 远程 MCP：可创建编程任务（xj_run_task）、查询任务（xj_get_task）、列任务/项目、停止任务。任务运行在Astra Agent 服务器端的工作区；默认等待 45 秒，超时可轮询 xj_get_task。",
 		}
 	case "ping":

@@ -25,20 +25,20 @@ const CHAT_URL = `${BASE_V1}/chat/completions`
 const CODEX_CONFIG = `model = "gpt-6.3-astra-A6"
 model_provider = "xingji"
 
-[model_providers.xingji]
+[model_providers.astra]
 name = "Astra"
 base_url = "https://astra.badhope.top/v1"
-env_key = "XINGJI_API_KEY"
+env_key = "ASTRA_API_KEY"
 wire_api = "responses"
 requires_openai_auth = false`
 
-const CODEX_ENV_MAC = `echo 'export XINGJI_API_KEY="sk-你的密钥"' >> ~/.zshrc
+const CODEX_ENV_MAC = `echo 'export ASTRA_API_KEY="sk-你的密钥"' >> ~/.zshrc
 source ~/.zshrc
 codex logout   # 之前登录过 ChatGPT 时执行
 codex`
 
-const CODEX_ENV_WIN = `$env:XINGJI_API_KEY = "sk-你的密钥"
-setx XINGJI_API_KEY "sk-你的密钥"   # 写入用户环境变量，重开终端生效`
+const CODEX_ENV_WIN = `$env:ASTRA_API_KEY = "sk-你的密钥"
+setx ASTRA_API_KEY "sk-你的密钥"   # 写入用户环境变量，重开终端生效`
 
 const CLAUDE_ENV = `export ANTHROPIC_BASE_URL="https://astra.badhope.top"
 export ANTHROPIC_AUTH_TOKEN="sk-你的密钥"

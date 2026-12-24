@@ -11,9 +11,9 @@ docs
 /web/dist
 !THIRD-PARTY-LICENSES.md
 
-/new-api-p*
-/new-api-xj*
-/new-api
+/astra-p*
+/astra-xj*
+/astra
 /.bak-agent-*
 /AGENT_CODEX_PLAN.md
 *.bak*

@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/logger"
-	relayconstant "github.com/QuantumNous/new-api/relay/constant"
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/logger"
+	relayconstant "github.com/badhope/astra/relay/constant"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/types"
 	"github.com/samber/lo"
 
 	"github.com/gin-gonic/gin"

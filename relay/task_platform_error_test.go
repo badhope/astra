@@ -3,8 +3,8 @@ package relay
 import (
 	"testing"
 
-	"github.com/QuantumNous/new-api/constant"
-	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/badhope/astra/constant"
+	pluginruntime "github.com/badhope/astra/pkg/jsplugin"
 	"github.com/stretchr/testify/assert"
 )
 

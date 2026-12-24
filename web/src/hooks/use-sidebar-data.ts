@@ -13,7 +13,7 @@ import type { SidebarBadges, SidebarData } from '@/components/layout/types'
 import { ROLE } from '@/lib/roles'
 
 /**
- * Astra登录后侧栏：按产品域分组，不再把 new-api 旧控制台入口混进来。
+ * Astra登录后侧栏：按产品域分组，不再把旧控制台入口混进来。
  * 模型广场 / 开发者 / 钱包 / 账户 / 管理后台。
  */
 export function useSidebarData(_badges: SidebarBadges = {}): SidebarData {

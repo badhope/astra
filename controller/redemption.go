@@ -6,10 +6,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/logger"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/logger"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
 )
@@ -99,7 +99,7 @@ func AddRedemption(c *gin.Context) {
 	}
 	var keys []string
 	for i := 0; i < redemption.Count; i++ {
-		// Xingji: keep the branded uppercase XJ + 30-char format used by all
+		// Astra: keep the branded uppercase XJ + 30-char format used by all
 		// cards sold on the storefront (wallet paste parser expects XJ + 30).
 		randomPart, err := common.GenerateRandomCharsKey(30)
 		if err != nil {

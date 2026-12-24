@@ -6,10 +6,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/reasonmap"
-	sharedclaude "github.com/QuantumNous/new-api/relaykit/relayconvert/internal/shared/claude"
-	kitutil "github.com/QuantumNous/new-api/relaykit/relayconvert/kitutil"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/reasonmap"
+	sharedclaude "github.com/badhope/astra/relaykit/relayconvert/internal/shared/claude"
+	kitutil "github.com/badhope/astra/relaykit/relayconvert/kitutil"
 )
 
 func ResponsesResponseToClaudeMessagesResponse(resp *dto.OpenAIResponsesResponse) (*dto.ClaudeResponse, *dto.Usage, error) {

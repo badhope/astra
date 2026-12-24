@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/setting/ratio_setting"
 )
 
 // xjAgentRoute 描述一次任务的两阶段模型分工：强模型负责规划/纠偏，便宜模型负责按计划执行日常工具步骤。

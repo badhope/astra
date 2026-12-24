@@ -48,7 +48,7 @@ new-api-xj*
 xj*.bin
 
 
-# --- Repository hygiene (Xingji) ---
+# --- Repository hygiene (Astra) ---
 # Root build outputs / debug binaries
 /new-api
 /new-api-*

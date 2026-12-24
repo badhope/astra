@@ -1,4 +1,4 @@
-// Xingji customization: native card-code wallet.
+// Astra customization: native card-code wallet.
 // This deployment has no direct online payment. Top-ups are sold as prepaid
 // card codes through a third-party card platform (kufaka). Wallet is the single
 // place to see balance, buy a card code, redeem a card code and open usage logs.

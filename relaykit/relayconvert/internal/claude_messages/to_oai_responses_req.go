@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/convmeta"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/internal/convdiag"
-	relaymedia "github.com/QuantumNous/new-api/relaykit/relayconvert/internal/media"
-	kitutil "github.com/QuantumNous/new-api/relaykit/relayconvert/kitutil"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/reasoning"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/relayconvert/convmeta"
+	"github.com/badhope/astra/relaykit/relayconvert/internal/convdiag"
+	relaymedia "github.com/badhope/astra/relaykit/relayconvert/internal/media"
+	kitutil "github.com/badhope/astra/relaykit/relayconvert/kitutil"
+	"github.com/badhope/astra/relaykit/relayconvert/reasoning"
 )
 
 func ClaudeMessagesRequestToOpenAIResponses(ctx context.Context, claudeRequest dto.ClaudeRequest, info convmeta.Meta) (*dto.OpenAIResponsesRequest, error) {

@@ -1,6 +1,6 @@
 package jsplugin
 
-import "github.com/QuantumNous/new-api/pluginkit"
+import "github.com/badhope/astra/pluginkit"
 
 // The plugin API v1 contract, host utilities and execution engine live in
 // the pluginkit module. These names keep the package surface new-api code

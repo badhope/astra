@@ -20,8 +20,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
 )
 
@@ -298,7 +298,7 @@ func xjAgentApplyGitHookReq(req *xjAgentGitHookReq, userId int, existing *model.
 	}
 	mention := strings.TrimSpace(req.TriggerMention)
 	if mention == "" {
-		mention = "@xingji"
+		mention = "@astra"
 	}
 	if utf8.RuneCountInString(label) > 60 || utf8.RuneCountInString(mention) > 60 {
 		return nil, "", errors.New("触发标签和触发关键词都不能超过 60 个字符")
@@ -444,7 +444,7 @@ func XjAgentGitHookMeta(c *gin.Context) {
 		"providers":           []string{"github", "gitlab", "gitee", "gitcode"},
 		"writeback_providers": []string{"github", "gitlab", "gitee"},
 		"default_label":       "xj-agent",
-		"default_mention":     "@xingji",
+		"default_mention":     "@astra",
 	}})
 }
 
@@ -1429,7 +1429,7 @@ func xjAgentGitPostComment(h *model.XjAgentGitHook, ev *model.XjAgentGitEvent, c
 	}
 	endpoint := ""
 	payload := map[string]any{"body": comment}
-	headers := map[string]string{"Content-Type": "application/json", "User-Agent": "xingji-agent-webhook"}
+	headers := map[string]string{"Content-Type": "application/json", "User-Agent": "astra-agent-webhook"}
 	switch h.Provider {
 	case "github":
 		if base == "" {
@@ -1773,7 +1773,7 @@ func xjAgentSendWebhook(w *model.XjAgentWebhook, event string, deliveryId int, p
 		return "failed", 0, "", e
 	}
 	req.Header.Set("Content-Type", "application/json; charset=utf-8")
-	req.Header.Set("User-Agent", "xingji-agent-webhook/1.0")
+	req.Header.Set("User-Agent", "astra-agent-webhook/1.0")
 	req.Header.Set("X-XJ-Event", event)
 	req.Header.Set("X-XJ-Delivery", strconv.Itoa(deliveryId))
 	req.Header.Set("X-XJ-Signature", sig)

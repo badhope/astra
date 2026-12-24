@@ -7,13 +7,13 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/pkg/billingexpr"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/setting/config"
-	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/pkg/billingexpr"
+	"github.com/badhope/astra/pkg/jsplugin"
+	relaycommon "github.com/badhope/astra/relay/common"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/setting/config"
+	"github.com/badhope/astra/setting/ratio_setting"
 	"github.com/samber/lo"
 )
 

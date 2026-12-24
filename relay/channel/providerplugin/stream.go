@@ -14,11 +14,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/relay/helper"
-	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/pkg/jsplugin"
+	relaycommon "github.com/badhope/astra/relay/common"
+	"github.com/badhope/astra/relay/helper"
+	"github.com/badhope/astra/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"

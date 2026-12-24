@@ -15,25 +15,25 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/controller"
-	"github.com/QuantumNous/new-api/i18n"
-	"github.com/QuantumNous/new-api/logger"
-	"github.com/QuantumNous/new-api/middleware"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/oauth"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	perfmetrics "github.com/QuantumNous/new-api/pkg/perf_metrics"
-	"github.com/QuantumNous/new-api/pkg/wsmanager"
-	"github.com/QuantumNous/new-api/relay"
-	"github.com/QuantumNous/new-api/relay/requestplugin"
-	kitutil "github.com/QuantumNous/new-api/relaykit/relayconvert/kitutil"
-	"github.com/QuantumNous/new-api/router"
-	"github.com/QuantumNous/new-api/service"
-	"github.com/QuantumNous/new-api/service/authz"
-	_ "github.com/QuantumNous/new-api/setting/performance_setting"
-	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/controller"
+	"github.com/badhope/astra/i18n"
+	"github.com/badhope/astra/logger"
+	"github.com/badhope/astra/middleware"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/oauth"
+	"github.com/badhope/astra/pkg/jsplugin"
+	perfmetrics "github.com/badhope/astra/pkg/perf_metrics"
+	"github.com/badhope/astra/pkg/wsmanager"
+	"github.com/badhope/astra/relay"
+	"github.com/badhope/astra/relay/requestplugin"
+	kitutil "github.com/badhope/astra/relaykit/relayconvert/kitutil"
+	"github.com/badhope/astra/router"
+	"github.com/badhope/astra/service"
+	"github.com/badhope/astra/service/authz"
+	_ "github.com/badhope/astra/setting/performance_setting"
+	"github.com/badhope/astra/setting/ratio_setting"
 
 	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/gin-gonic/gin"
@@ -68,7 +68,7 @@ func main() {
 		return
 	}
 
-	common.SysLog(common.LogText("New API %s started", common.Version))
+	common.SysLog(common.LogText("Astra %s started", common.Version))
 	if os.Getenv("GIN_MODE") != "debug" {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -315,7 +315,7 @@ func InjectUmamiAnalytics() {
 		analyticsInjectBuilder.WriteString(umamiSiteID)
 		analyticsInjectBuilder.WriteString("\"></script>")
 	}
-	analyticsInjectBuilder.WriteString("<!--Umami QuantumNous-->\n")
+	analyticsInjectBuilder.WriteString("<!--Umami Astra-->\n")
 	analyticsInject := []byte(analyticsInjectBuilder.String())
 	placeholder := []byte("<!--umami-->\n")
 	indexPage = bytes.ReplaceAll(indexPage, placeholder, analyticsInject)
@@ -443,7 +443,7 @@ func InitResources() error {
 	service.StartAuthArtifactCleanup()
 
 	// 启动 Agent 队列 worker（DB 队列 + 租约恢复 + 并发限制）。
-	// 独立 Worker 模式（new-api agent-worker）只启动 Agent worker，不启动 API 内置 worker 与财务 worker；
+	// 独立 Worker 模式（astra agent-worker）只启动 Agent worker，不启动 API 内置 worker 与财务 worker；
 	// 多实例 API 部署时可设置 XJ_AGENT_WORKER_DISABLED=1，把 Agent 执行完全交给独立 Worker 服务。
 	if os.Getenv("XJ_AGENT_WORKER_ONLY") != "1" && os.Getenv("XJ_AGENT_WORKER_DISABLED") != "1" {
 		controller.StartXjAgentWorker()

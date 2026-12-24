@@ -1,4 +1,4 @@
-module github.com/QuantumNous/new-api
+module github.com/badhope/astra
 
 // +heroku goVersion go1.26.10
 go 1.26.10
@@ -171,14 +171,14 @@ require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.46.0
 	github.com/MoeForge/moego v0.1.0-alpha.5
 	github.com/MoeForge/moejs v0.1.0
-	github.com/QuantumNous/new-api/pluginkit v0.0.0
-	github.com/QuantumNous/new-api/relaykit v0.3.8
-	github.com/QuantumNous/new-api/tokenkit v0.0.0
+	github.com/badhope/astra/pluginkit v0.0.0
+	github.com/badhope/astra/relaykit v0.3.8
+	github.com/badhope/astra/tokenkit v0.0.0
 	gorm.io/driver/sqlite v1.6.0
 )
 
-replace github.com/QuantumNous/new-api/pluginkit => ./pluginkit
+replace github.com/badhope/astra/pluginkit => ./pluginkit
 
-replace github.com/QuantumNous/new-api/relaykit => ./relaykit
+replace github.com/badhope/astra/relaykit => ./relaykit
 
-replace github.com/QuantumNous/new-api/tokenkit => ./tokenkit
+replace github.com/badhope/astra/tokenkit => ./tokenkit

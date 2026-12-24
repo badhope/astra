@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/middleware"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/middleware"
 
 	"github.com/gin-gonic/gin"
 )

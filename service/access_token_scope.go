@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/service/authz"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/service/authz"
 )
 
 const (

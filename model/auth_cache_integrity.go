@@ -4,7 +4,7 @@ import (
 	"crypto/hmac"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
+	"github.com/badhope/astra/common"
 )
 
 // authCacheMAC binds cache metadata to its purpose and Redis key. Only

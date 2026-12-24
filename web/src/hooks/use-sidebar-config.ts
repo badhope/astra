@@ -13,7 +13,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { NavGroup } from '@/components/layout/types'
 
-/** Astra新导航入口由产品域决定，不再裁剪 old new-api sidebar_modules。 */
+/** Astra新导航入口由产品域决定，不再裁剪 old gateway sidebar_modules。 */
 export function useSidebarConfig(navGroups: NavGroup[]): NavGroup[] {
   return navGroups
 }

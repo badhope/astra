@@ -4,9 +4,9 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/setting"
-	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/setting"
+	"github.com/badhope/astra/setting/operation_setting"
 	"github.com/stretchr/testify/require"
 )
 

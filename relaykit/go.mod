@@ -1,4 +1,4 @@
-module github.com/QuantumNous/new-api/relaykit
+module github.com/badhope/astra/relaykit
 
 go 1.25.1
 

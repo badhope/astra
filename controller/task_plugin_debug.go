@@ -1,12 +1,12 @@
 package controller
 
 import (
-	"github.com/QuantumNous/new-api/dto"
-	"github.com/QuantumNous/new-api/logger"
-	"github.com/QuantumNous/new-api/model"
-	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/relay"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/badhope/astra/dto"
+	"github.com/badhope/astra/logger"
+	"github.com/badhope/astra/model"
+	pluginruntime "github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/relay"
+	relaycommon "github.com/badhope/astra/relay/common"
 	"github.com/gin-gonic/gin"
 )
 

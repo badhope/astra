@@ -3,7 +3,7 @@ package controller
 import (
 	"net/http"
 
-	"github.com/QuantumNous/new-api/service"
+	"github.com/badhope/astra/service"
 	"github.com/gin-gonic/gin"
 )
 

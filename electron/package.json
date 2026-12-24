@@ -1,7 +1,7 @@
 {
-  "name": "new-api-electron",
+  "name": "astra-electron",
   "version": "1.0.0",
-  "description": "New API - AI Model Gateway Desktop Application",
+  "description": "Astra - AI Model Gateway & Agent Workspace Desktop Application",
   "main": "main.js",
   "scripts": {
     "start-app": "electron .",
@@ -18,10 +18,10 @@
     "openai",
     "claude"
   ],
-  "author": "QuantumNous",
+  "author": "badhope",
   "repository": {
     "type": "git",
-    "url": "https://github.com/QuantumNous/new-api"
+    "url": "https://github.com/badhope/astra"
   },
   "devDependencies": {
     "cross-env": "^7.0.3",
@@ -29,8 +29,8 @@
     "electron-builder": "^26.15.3"
   },
   "build": {
-    "appId": "com.newapi.desktop",
-    "productName": "New-API-App",
+    "appId": "top.badhope.astra.desktop",
+    "productName": "Astra",
     "publish": null,
     "directories": {
       "output": "dist"
@@ -57,8 +57,8 @@
       ],
       "extraResources": [
         {
-          "from": "../new-api",
-          "to": "bin/new-api"
+          "from": "../astra",
+          "to": "bin/astra"
         },
         {
           "from": "../LICENSE",
@@ -90,8 +90,8 @@
       ],
       "extraResources": [
         {
-          "from": "../new-api.exe",
-          "to": "bin/new-api.exe"
+          "from": "../astra.exe",
+          "to": "bin/astra.exe"
         },
         {
           "from": "../LICENSE",
@@ -124,8 +124,8 @@
       "category": "Development",
       "extraResources": [
         {
-          "from": "../new-api",
-          "to": "bin/new-api"
+          "from": "../astra",
+          "to": "bin/astra"
         },
         {
           "from": "../LICENSE",

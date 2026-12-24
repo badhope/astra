@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 )
 
 // xjAgent 资源分配策略（全部可用环境变量覆盖，非法值回退默认值）。

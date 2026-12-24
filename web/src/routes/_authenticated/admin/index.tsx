@@ -1,4 +1,4 @@
-// Xingji customization: unified operations console.
+// Astra customization: unified operations console.
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { AdminConsole } from '@/features/admin-console'

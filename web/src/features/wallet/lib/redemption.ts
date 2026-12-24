@@ -1,5 +1,5 @@
-// Xingji customization: redemption-code helpers.
-// Cards issued by the Xingji store are `XJ` + 20/21/24/30 uppercase alphanumerics
+// Astra customization: redemption-code helpers.
+// Cards issued by the Astra store are `XJ` + 20/21/24/30 uppercase alphanumerics
 // (22, 23, 26 or 32 chars). Customers often paste the whole card text, so we
 // extract the key from a blob; we never re-extract on every keystroke.
 

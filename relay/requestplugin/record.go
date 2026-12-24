@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/pkg/requestpatch"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/pkg/requestpatch"
+	relaycommon "github.com/badhope/astra/relay/common"
 	"github.com/tidwall/gjson"
 )
 

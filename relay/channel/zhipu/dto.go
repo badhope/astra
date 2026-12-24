@@ -3,7 +3,7 @@ package zhipu
 import (
 	"time"
 
-	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/badhope/astra/relaykit/dto"
 )
 
 type ZhipuMessage struct {

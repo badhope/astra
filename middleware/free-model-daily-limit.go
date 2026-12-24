@@ -7,11 +7,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/setting"
-	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/setting"
+	"github.com/badhope/astra/setting/ratio_setting"
 )
 
 // 每日免费额度用完后，可用签到/贡献积分继续调用免费模型；1 积分 = 1 次。

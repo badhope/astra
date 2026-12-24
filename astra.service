@@ -1,0 +1,18 @@
+# File path: /etc/systemd/system/astra.service
+# sudo systemctl daemon-reload
+# sudo systemctl start astra
+# sudo systemctl enable astra
+# sudo systemctl status astra
+[Unit]
+Description=Astra Gateway Service
+After=network.target
+
+[Service]
+User=astra
+WorkingDirectory=/opt/astra
+ExecStart=/opt/astra/astra --port 3000 --log-dir /opt/astra/logs
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

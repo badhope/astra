@@ -9,13 +9,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/logger"
-	"github.com/QuantumNous/new-api/middleware"
-	"github.com/QuantumNous/new-api/relay"
-	"github.com/QuantumNous/new-api/relay/helper"
-	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/logger"
+	"github.com/badhope/astra/middleware"
+	"github.com/badhope/astra/relay"
+	"github.com/badhope/astra/relay/helper"
+	"github.com/badhope/astra/relaykit/types"
 	"github.com/gin-gonic/gin"
 )
 

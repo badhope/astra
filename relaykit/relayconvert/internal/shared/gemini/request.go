@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/convmeta"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/internal/convdiag"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/reasoning"
-	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/relayconvert/convmeta"
+	"github.com/badhope/astra/relaykit/relayconvert/internal/convdiag"
+	"github.com/badhope/astra/relaykit/relayconvert/reasoning"
+	"github.com/badhope/astra/relaykit/types"
 )
 
 // supportedMimeTypes follows the Blob.mimeType list in the Gemini API

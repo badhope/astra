@@ -1,6 +1,6 @@
 package common
 
-import "github.com/QuantumNous/new-api/constant"
+import "github.com/badhope/astra/constant"
 
 const defaultAnonymousRequestBodyLimitKB = 512
 

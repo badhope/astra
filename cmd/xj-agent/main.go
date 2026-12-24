@@ -984,8 +984,8 @@ func cmdCI(args []string) error {
 		if scheduleVal != "" {
 			b.WriteString("  schedule:\n    - cron: " + jsonYAML(scheduleVal) + "\n")
 		}
-		b.WriteString("permissions:\n  contents: read\n\njobs:\n  xingji-agent:\n    runs-on: ubuntu-latest\n    steps:\n      - name: 运行Astra Agent 任务\n        env:\n          XJ_AGENT_BASE: ${{ secrets.XINGJI_BASE_URL || " + jsonYAML(base) + " }}\n          XJ_AGENT_TOKEN: ${{ secrets.XINGJI_CI_TOKEN }}\n          XINGJI_PROMPT: ${{ inputs.prompt || '" + ghDefaultSingle + "' }}\n        run: |\n          set -euo pipefail\n          curl -fsSL \"$XJ_AGENT_BASE/api/xj/agent/cli/download\" -o /tmp/xj-agent\n          chmod +x /tmp/xj-agent\n          /tmp/xj-agent run --mode " + modeVal + " --json \"$XINGJI_PROMPT\"\n")
-		target := filepath.Join(root, ".github", "workflows", "xingji-agent.yml")
+		b.WriteString("permissions:\n  contents: read\n\njobs:\n  astra-agent:\n    runs-on: ubuntu-latest\n    steps:\n      - name: 运行Astra Agent 任务\n        env:\n          XJ_AGENT_BASE: ${{ secrets.ASTRA_BASE_URL || secrets.XINGJI_BASE_URL || " + jsonYAML(base) + " }}\n          XJ_AGENT_TOKEN: ${{ secrets.ASTRA_CI_TOKEN || secrets.XINGJI_CI_TOKEN }}\n          ASTRA_PROMPT: ${{ inputs.prompt || '" + ghDefaultSingle + "' }}\n        run: |\n          set -euo pipefail\n          curl -fsSL \"$XJ_AGENT_BASE/api/xj/agent/cli/download\" -o /tmp/xj-agent\n          chmod +x /tmp/xj-agent\n          /tmp/xj-agent run --mode " + modeVal + " --json \"$ASTRA_PROMPT\"\n")
+		target := filepath.Join(root, ".github", "workflows", "astra-agent.yml")
 		backup, err := writeWithBackup(target, b.String())
 		if err != nil {
 			return err
@@ -995,22 +995,22 @@ func cmdCI(args []string) error {
 			fmt.Printf("已备份原文件：%s\n", backup)
 		}
 		fmt.Println("下一步：在 GitHub 仓库 Settings → Secrets and variables → Actions 添加 Secret：")
-		fmt.Println("  XINGJI_CI_TOKEN = <Astra Agent 的 CI 令牌>")
-		fmt.Printf("  XINGJI_BASE_URL = %s（可选）\n", base)
+		fmt.Println("  ASTRA_CI_TOKEN = <Astra Agent 的 CI 令牌>")
+		fmt.Printf("  ASTRA_BASE_URL = %s（可选）\n", base)
 		return nil
 	case "gitlab", "gl", "gitlab-ci":
 		var b strings.Builder
-		b.WriteString("stages:\n  - xingji-agent\n\n.xingji_agent_base: &xingji_agent_script\n  - apk add --no-cache curl >/dev/null 2>&1 || true\n  - |\n    set -eu\n    curl -fsSL \"${XINGJI_BASE_URL:-" + base + "}/api/xj/agent/cli/download\" -o /tmp/xj-agent\n    chmod +x /tmp/xj-agent\n    /tmp/xj-agent run --mode " + modeVal + " --json \"${XINGJI_PROMPT}\"\n\n")
-		b.WriteString("xingji-agent:\n  stage: xingji-agent\n  image: alpine:3.20\n  variables:\n    XINGJI_PROMPT: " + jsonYAML(promptVal) + "\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"web\"'\n      when: manual\n  script: *xingji_agent_script\n")
+		b.WriteString("stages:\n  - astra-agent\n\n.astra_agent_base: &astra_agent_script\n  - apk add --no-cache curl >/dev/null 2>&1 || true\n  - |\n    set -eu\n    curl -fsSL \"${ASTRA_BASE_URL:-${XINGJI_BASE_URL:-" + base + "}}/api/xj/agent/cli/download\" -o /tmp/xj-agent\n    chmod +x /tmp/xj-agent\n    /tmp/xj-agent run --mode " + modeVal + " --json \"${ASTRA_PROMPT:-$XINGJI_PROMPT}\"\n\n")
+		b.WriteString("astra-agent:\n  stage: astra-agent\n  image: alpine:3.20\n  variables:\n    ASTRA_PROMPT: " + jsonYAML(promptVal) + "\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"web\"'\n      when: manual\n  script: *astra_agent_script\n")
 		if scheduleVal != "" {
-			b.WriteString("\nxingji-agent-scheduled:\n  stage: xingji-agent\n  image: alpine:3.20\n  variables:\n    XINGJI_PROMPT: " + jsonYAML(promptVal) + "\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"schedule\"'\n  script: *xingji_agent_script\n")
+			b.WriteString("\nastra-agent-scheduled:\n  stage: astra-agent\n  image: alpine:3.20\n  variables:\n    ASTRA_PROMPT: " + jsonYAML(promptVal) + "\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"schedule\"'\n  script: *astra_agent_script\n")
 		}
 		ciPath := filepath.Join(root, ".gitlab-ci.yml")
 		target := ciPath
 		var backup string
 		var err error
 		if raw, rerr := os.ReadFile(ciPath); rerr == nil && len(bytes.TrimSpace(raw)) > 0 && !*force {
-			target = filepath.Join(root, ".xingji-agent-ci.yml")
+			target = filepath.Join(root, ".astra-agent-ci.yml")
 			backup, err = writeWithBackup(target, b.String())
 			if err == nil {
 				fmt.Printf("已生成 GitLab CI 片段：%s\n", target)
@@ -1018,7 +1018,7 @@ func cmdCI(args []string) error {
 					fmt.Printf("已备份原文件：%s\n", backup)
 				}
 				fmt.Println("检测到已有 .gitlab-ci.yml，请在 .gitlab-ci.yml 中加入：")
-				fmt.Println("  include:\n    - local: '.xingji-agent-ci.yml'")
+				fmt.Println("  include:\n    - local: '.astra-agent-ci.yml'")
 			}
 		} else {
 			backup, err = writeWithBackup(target, b.String())
@@ -1033,8 +1033,8 @@ func cmdCI(args []string) error {
 			return err
 		}
 		fmt.Println("下一步：在 GitLab 项目 Settings → CI/CD → Variables 添加变量：")
-		fmt.Println("  XINGJI_CI_TOKEN = <Astra Agent 的 CI 令牌>（勾选 Masked）")
-		fmt.Printf("  XINGJI_BASE_URL = %s（可选）\n", base)
+		fmt.Println("  ASTRA_CI_TOKEN = <Astra Agent 的 CI 令牌>（勾选 Masked）")
+		fmt.Printf("  ASTRA_BASE_URL = %s（可选）\n", base)
 		if scheduleVal != "" {
 			fmt.Printf("然后在 CI/CD → Schedules 新建定时流水线，cron 参考：%s\n", scheduleVal)
 		}

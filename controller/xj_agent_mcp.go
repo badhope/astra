@@ -21,8 +21,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 )
 
 // ---------- 动态工具（MCP）注册表 ----------
@@ -683,7 +683,7 @@ func xjAgentMCPNewStdioClient(ctx context.Context, srv xjAgentMCPServer) (*xjAge
 	if _, err := c.request(ctx, "initialize", map[string]any{
 		"protocolVersion": "2025-03-26",
 		"capabilities":    map[string]any{},
-		"clientInfo":      map[string]any{"name": "xingji-agent", "version": "0.0.143"},
+		"clientInfo":      map[string]any{"name": "astra-agent", "version": common.Version},
 	}); err != nil {
 		c.fail(err)
 		return nil, err
@@ -802,7 +802,7 @@ func xjAgentMCPListTools(ctx context.Context, srv xjAgentMCPServer) ([]xjAgentMC
 		_, _ = xjAgentMCPHTTPRPC(ctx, srv, "initialize", map[string]any{
 			"protocolVersion": "2025-03-26",
 			"capabilities":    map[string]any{},
-			"clientInfo":      map[string]any{"name": "xingji-agent", "version": "0.0.143"},
+			"clientInfo":      map[string]any{"name": "astra-agent", "version": common.Version},
 		}, 1)
 		_, _ = xjAgentMCPHTTPRPC(ctx, srv, "notifications/initialized", nil, nil)
 	}

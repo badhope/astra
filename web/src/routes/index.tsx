@@ -19,8 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { createFileRoute } from '@tanstack/react-router'
 import z from 'zod'
 
-import { XingjiChatPage } from '@/features/xj-chat'
-import { XingjiHomePage } from '@/features/xj-home'
+import { AstraChatPage } from '@/features/xj-chat'
+import { AstraHomePage } from '@/features/xj-home'
 
 const rootSearchSchema = z.object({
   // 前置入口：不带 view 时是入口页，?view=chat 进入对话
@@ -33,7 +33,7 @@ const rootSearchSchema = z.object({
 
 function RootEntry() {
   const { view } = Route.useSearch()
-  return view === 'chat' ? <XingjiChatPage /> : <XingjiHomePage />
+  return view === 'chat' ? <AstraChatPage /> : <AstraHomePage />
 }
 
 export const Route = createFileRoute('/')({

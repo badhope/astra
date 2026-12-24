@@ -8,10 +8,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/relaykit/dto"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

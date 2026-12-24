@@ -18,8 +18,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
 )
 
@@ -189,7 +189,7 @@ func xjAgentReviewSafeFilePath(root string, rel string) (string, bool) {
 	return full, true
 }
 
-// xjAgentReviewLoadRules 读取项目工作区内的 .xingji/review.json；不存在或损坏时退回默认规则。
+// xjAgentReviewLoadRules 读取项目工作区内的 .astra/review.json；不存在或损坏时退回默认规则。
 func xjAgentReviewLoadRules(project *model.XjAgentProject, h *model.XjAgentGitHook) (xjAgentReviewRules, string) {
 	blockOn := "high"
 	if h != nil {
@@ -205,11 +205,20 @@ func xjAgentReviewLoadRules(project *model.XjAgentProject, h *model.XjAgentGitHo
 	if !ok {
 		return rules, "default"
 	}
-	path, ok := xjAgentReviewSafeFilePath(root, ".xingji/review.json")
+	path, ok := xjAgentReviewSafeFilePath(root, ".astra/review.json")
 	if !ok {
 		return rules, "default"
 	}
 	fi, err := os.Lstat(path)
+	if err != nil {
+		// 兼容旧项目：未创建 .astra 配置时继续读取 .xingji/review.json
+		legacy, legacyOK := xjAgentReviewSafeFilePath(root, ".xingji/review.json")
+		if legacyOK {
+			if lfi, lerr := os.Lstat(legacy); lerr == nil {
+				path, fi, err = legacy, lfi, nil
+			}
+		}
+	}
 	if err != nil || fi.Mode()&os.ModeSymlink != 0 || fi.IsDir() || fi.Size() > 64*1024 {
 		return rules, "default"
 	}
@@ -296,7 +305,7 @@ func xjAgentReviewFetchDiff(h *model.XjAgentGitHook, number int) (string, error)
 			return "", err
 		}
 		req.Header.Set("Accept", "application/vnd.github.v3.diff")
-		req.Header.Set("User-Agent", "xingji-agent-review")
+		req.Header.Set("User-Agent", "astra-agent-review")
 		if token := xjAgentGitHubOptionalBearer(h); token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
 		}
@@ -319,7 +328,7 @@ func xjAgentReviewFetchDiff(h *model.XjAgentGitHook, number int) (string, error)
 		if err != nil {
 			return "", err
 		}
-		req.Header.Set("User-Agent", "xingji-agent-review")
+		req.Header.Set("User-Agent", "astra-agent-review")
 		if strings.TrimSpace(h.AccessToken) != "" {
 			req.Header.Set("PRIVATE-TOKEN", h.AccessToken)
 		}
@@ -452,10 +461,10 @@ func xjAgentReviewWriteDiff(project *model.XjAgentProject, number int, diff stri
 	if !ok {
 		return "", errors.New("项目工作区不可用")
 	}
-	dir := filepath.Join(root, ".xingji")
+	dir := filepath.Join(root, ".astra")
 	if fi, err := os.Lstat(dir); err == nil {
 		if fi.Mode()&os.ModeSymlink != 0 || !fi.IsDir() {
-			return "", errors.New(".xingji 目录状态异常")
+			return "", errors.New(".astra 目录状态异常")
 		}
 	} else if os.IsNotExist(err) {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -464,7 +473,7 @@ func xjAgentReviewWriteDiff(project *model.XjAgentProject, number int, diff stri
 	} else {
 		return "", err
 	}
-	rel := fmt.Sprintf(".xingji/review-pr-%d.diff", number)
+	rel := fmt.Sprintf(".astra/review-pr-%d.diff", number)
 	full, ok := xjAgentReviewSafeFilePath(root, rel)
 	if !ok {
 		return "", errors.New("diff 文件路径不安全")
@@ -756,7 +765,7 @@ func xjAgentReviewMarkdown(review *model.XjAgentReview, findings []xjAgentReview
 			fmt.Fprintf(&b, "%d. **[%s] %s**%s\n   %s\n", i+1, strings.ToUpper(f.Severity), f.Title, loc, strings.ReplaceAll(f.Body, "\n", "\n   "))
 		}
 	}
-	fmt.Fprintf(&b, "\n<!-- xingji-review:%d:%s -->\n", review.Id, review.Verdict)
+	fmt.Fprintf(&b, "\n<!-- astra-review:%d:%s -->\n", review.Id, review.Verdict)
 	return b.String()
 }
 
@@ -770,7 +779,7 @@ func xjAgentReviewPostJSON(method, endpoint string, headers map[string]string, p
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "xingji-agent-review")
+	req.Header.Set("User-Agent", "astra-agent-review")
 	for k, v := range headers {
 		if v != "" {
 			req.Header.Set(k, v)

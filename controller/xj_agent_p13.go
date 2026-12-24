@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
 )
 
@@ -45,7 +45,7 @@ func xjAgentReviewPostGitLab(h *model.XjAgentGitHook, review *model.XjAgentRevie
 		return fmt.Errorf("汇总评论已发布；读取 MR versions 失败：%v", err)
 	}
 	req.Header.Set("PRIVATE-TOKEN", h.AccessToken)
-	req.Header.Set("User-Agent", "xingji-agent-review")
+	req.Header.Set("User-Agent", "astra-agent-review")
 	resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
 	if err != nil {
 		return fmt.Errorf("汇总评论已发布；读取 MR versions 失败：%v", err)
@@ -170,7 +170,7 @@ func xjAgentP13FetchPRSource(h *model.XjAgentGitHook, number int) (*xjAgentP13Re
 			return nil, err
 		}
 		req.Header.Set("Accept", "application/vnd.github+json")
-		req.Header.Set("User-Agent", "xingji-agent-review")
+		req.Header.Set("User-Agent", "astra-agent-review")
 		if token := xjAgentGitHubOptionalBearer(h); token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
 		}
@@ -206,7 +206,7 @@ func xjAgentP13FetchPRSource(h *model.XjAgentGitHook, number int) (*xjAgentP13Re
 			return nil, err
 		}
 		req.Header.Set("PRIVATE-TOKEN", h.AccessToken)
-		req.Header.Set("User-Agent", "xingji-agent-review")
+		req.Header.Set("User-Agent", "astra-agent-review")
 		resp, err := client.Do(req)
 		if err != nil {
 			return nil, err
@@ -239,7 +239,7 @@ func xjAgentP13FetchPRSource(h *model.XjAgentGitHook, number int) (*xjAgentP13Re
 				continue
 			}
 			pr.Header.Set("PRIVATE-TOKEN", h.AccessToken)
-			pr.Header.Set("User-Agent", "xingji-agent-review")
+			pr.Header.Set("User-Agent", "astra-agent-review")
 			r2, e := client.Do(pr)
 			if e != nil {
 				continue

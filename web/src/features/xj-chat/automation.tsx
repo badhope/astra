@@ -261,7 +261,7 @@ export function AgentAutomationPanel({
   const [repo, setRepo] = useState('')
   const [hookName, setHookName] = useState('')
   const [triggerLabel, setTriggerLabel] = useState('xj-agent')
-  const [triggerMention, setTriggerMention] = useState('@xingji')
+  const [triggerMention, setTriggerMention] = useState('@astra')
   const [hookModel, setHookModel] = useState('')
   const [hookGroup, setHookGroup] = useState('')
   const [hookMode, setHookMode] = useState('build')
@@ -714,7 +714,7 @@ export function AgentAutomationPanel({
               </div>
               <div>
                 <label className='mb-1 block text-[10.5px] text-muted-foreground'>评论关键词</label>
-                <input value={triggerMention} onChange={(e) => setTriggerMention(e.target.value)} placeholder={meta?.default_mention || '@xingji'} className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
+                <input value={triggerMention} onChange={(e) => setTriggerMention(e.target.value)} placeholder={meta?.default_mention || '@astra'} className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
               </div>
               <div>
                 <label className='mb-1 block text-[10.5px] text-muted-foreground'>模型（可选）</label>

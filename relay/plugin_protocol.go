@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/dto"
-	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/dto"
+	pluginruntime "github.com/badhope/astra/pkg/jsplugin"
 )
 
 const (

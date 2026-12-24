@@ -4,9 +4,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/setting/perf_metrics_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/setting/perf_metrics_setting"
 )
 
 func flushLoop() {

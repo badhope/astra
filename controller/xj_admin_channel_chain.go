@@ -10,8 +10,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
 )
 

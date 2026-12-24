@@ -1,8 +1,8 @@
 package service
 
 import (
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/relaykit/dto"
 )
 
 const (

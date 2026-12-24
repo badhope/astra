@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
 	"github.com/stretchr/testify/require"
 )
 

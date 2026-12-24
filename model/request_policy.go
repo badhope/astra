@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 
 	"github.com/MoeForge/moego/regexp"
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/setting/config"
-	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/setting/config"
+	"github.com/badhope/astra/setting/operation_setting"
 	"gorm.io/gorm"
 )
 

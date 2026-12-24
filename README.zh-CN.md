@@ -77,10 +77,10 @@ cd astra
 cp .env.example .env
 # 至少设置会话密钥、数据库路径/DSN 和监听端口
 ./build.sh
-./build/new-api
+./build/astra
 ```
 
-`build.sh` 会在 `web/dist` 不存在时先构建前端，再把前端嵌入 Go 二进制，输出到 `build/new-api`。也可以直接构建容器镜像：
+`build.sh` 会在 `web/dist` 不存在时先构建前端，再把前端嵌入 Go 二进制，输出到 `build/astra`。也可以直接构建容器镜像：
 
 ```bash
 docker build -t astra .

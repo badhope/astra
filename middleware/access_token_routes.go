@@ -6,8 +6,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/QuantumNous/new-api/service"
-	"github.com/QuantumNous/new-api/service/authz"
+	"github.com/badhope/astra/service"
+	"github.com/badhope/astra/service/authz"
 )
 
 type accessTokenRuleKind int
@@ -411,7 +411,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"DELETE /api/xj/admin/agent/notify-channels/:id":   accessTokenScopeRule("option:write"),
 	"POST /api/xj/admin/agent/notify-channels/test":    accessTokenScopeRule("option:write"),
 
-	// xingji dashboard / Agent / 管理接口：模型调用访问令牌不可直接调用
+	// Astra dashboard / Agent / 管理接口：模型调用访问令牌不可直接调用
 	"DELETE /api/xj/admin/agent/user-limits/:id":       accessTokenScopeRule("option:write"),
 	"DELETE /api/xj/agent/ci-tokens/:id":               accessTokenSessionRule,
 	"DELETE /api/xj/agent/git-hooks/:id":               accessTokenSessionRule,

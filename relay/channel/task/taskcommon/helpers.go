@@ -4,10 +4,10 @@ import (
 	"encoding/base64"
 	"fmt"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/setting/system_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
+	relaycommon "github.com/badhope/astra/relay/common"
+	"github.com/badhope/astra/setting/system_setting"
 	"github.com/gin-gonic/gin"
 )
 

@@ -1,8 +1,8 @@
 package model
 
 import (
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/pkg/jsplugin"
 )
 
 // channelBalanceDetailKey is the other_info member of the last balance query.

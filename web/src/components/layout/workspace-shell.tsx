@@ -27,7 +27,7 @@ import { NotificationBell } from '@/features/xj-notifications'
 import { loadActive, loadConversations, saveActive } from '@/features/xj-chat/storage'
 import type { Conversation } from '@/features/xj-chat/types'
 
-export function XingjiMark({ className = 'h-5 w-5' }: { className?: string }) {
+export function AstraMark({ className = 'h-5 w-5' }: { className?: string }) {
   return (
     <svg viewBox='0 0 24 24' className={className} aria-hidden='true' fill='currentColor'>
       <path d='M12 2.8c.5 4.9 2.5 7.1 7.2 7.7v.9c-4.7.6-6.7 2.8-7.2 7.8h-.9c-.5-5-2.5-7.2-7.2-7.8v-.9c4.7-.6 6.7-2.8 7.2-7.7h.9z' />
@@ -142,7 +142,7 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
     <div className={cn('xjv-side', className)}>
       <div className='xjv-side-brand'>
         <a href='/' className='xjv-brand-link' onClick={onNavigate}>
-          <XingjiMark className='h-[21px] w-[21px]' />
+          <AstraMark className='h-[21px] w-[21px]' />
           <span>Astra</span>
         </a>
         {closeButton ? (
@@ -338,7 +338,7 @@ export function WorkspaceShell({
                   <span className='xjv-topbar-title xjv-chat-title'>{pageTitle}</span>
                 </div>
                 <a className='xjv-topbar-brand-mobile' href='/' aria-label='回到首页'>
-                  <XingjiMark className='h-[19px] w-[19px]' />
+                  <AstraMark className='h-[19px] w-[19px]' />
                   <span>Astra</span>
                 </a>
                 {!hideWallet && (

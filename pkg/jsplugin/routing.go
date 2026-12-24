@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/pluginkit"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/pluginkit"
 	"github.com/gin-gonic/gin"
 )
 

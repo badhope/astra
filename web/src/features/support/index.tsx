@@ -1,4 +1,4 @@
-// Xingji: 客服工单。登录用户可提交/查看/回复自己的工单；管理员在后台「工单」页处理。
+// Astra: 客服工单。登录用户可提交/查看/回复自己的工单；管理员在后台「工单」页处理。
 import {
   ArrowLeft,
   CheckCircle2,
@@ -189,7 +189,7 @@ export function SupportPage() {
         <header className='mb-6 flex items-start justify-between gap-3 border-b border-border/60 pb-5'>
           <div className='min-w-0 flex-1 space-y-2'>
             <div className='flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-primary uppercase'>
-              <span>XINGJI SUPPORT</span>
+              <span>ASTRA SUPPORT</span>
               <span className='h-1 w-1 rounded-full bg-primary/40' />
               <span className='text-muted-foreground/70'>工单</span>
             </div>

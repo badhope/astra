@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/i18n"
-	"github.com/QuantumNous/new-api/middleware"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/oauth"
-	"github.com/QuantumNous/new-api/service"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/i18n"
+	"github.com/badhope/astra/middleware"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/oauth"
+	"github.com/badhope/astra/service"
 	"github.com/gin-gonic/gin"
 )
 

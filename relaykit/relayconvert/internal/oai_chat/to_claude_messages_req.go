@@ -6,14 +6,14 @@ import (
 
 	"context"
 
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/convmeta"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/internal/convdiag"
-	relaymedia "github.com/QuantumNous/new-api/relaykit/relayconvert/internal/media"
-	sharedclaude "github.com/QuantumNous/new-api/relaykit/relayconvert/internal/shared/claude"
-	kitutil "github.com/QuantumNous/new-api/relaykit/relayconvert/kitutil"
-	"github.com/QuantumNous/new-api/relaykit/relayconvert/reasoning"
-	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/relaykit/relayconvert/convmeta"
+	"github.com/badhope/astra/relaykit/relayconvert/internal/convdiag"
+	relaymedia "github.com/badhope/astra/relaykit/relayconvert/internal/media"
+	sharedclaude "github.com/badhope/astra/relaykit/relayconvert/internal/shared/claude"
+	kitutil "github.com/badhope/astra/relaykit/relayconvert/kitutil"
+	"github.com/badhope/astra/relaykit/relayconvert/reasoning"
+	"github.com/badhope/astra/relaykit/types"
 )
 
 func OpenAIChatRequestToClaudeMessages(c context.Context, info convmeta.Meta, textRequest dto.GeneralOpenAIRequest) (*dto.ClaudeRequest, error) {

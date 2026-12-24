@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/QuantumNous/new-api/common"
+	"github.com/badhope/astra/common"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )

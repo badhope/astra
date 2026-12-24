@@ -12,11 +12,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/i18n"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/i18n"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/pkg/jsplugin"
 )
 
 const pluginScheduledFailureDelay = 15 * time.Minute

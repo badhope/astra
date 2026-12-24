@@ -3,9 +3,9 @@ package model
 import (
 	"slices"
 
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/dto"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/dto"
+	"github.com/badhope/astra/pkg/jsplugin"
 )
 
 var filterEvalOrder = []dto.ChannelFilterKind{

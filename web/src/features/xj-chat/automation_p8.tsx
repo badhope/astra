@@ -450,7 +450,7 @@ export function AgentP8AutomationSections({
               <div className='text-[10.5px] text-muted-foreground'>通用 MCP 客户端配置（JSON）：</div>
               <CodeBlock text={mcpSnippet} onCopy={showToast} />
               <div className='text-[10.5px] text-muted-foreground'>Codex config.toml 参考：</div>
-              <CodeBlock text={`[mcp_servers.xingji-agent]\nurl = "${mcpUrl}"\nhttp_headers = { Authorization = "Bearer ${freshToken?.token || '<你的 CI 令牌>'}" }`} onCopy={showToast} />
+              <CodeBlock text={`[mcp_servers.astra-agent]\nurl = "${mcpUrl}"\nhttp_headers = { Authorization = "Bearer ${freshToken?.token || '<你的 CI 令牌>'}" }`} onCopy={showToast} />
             </div>
           )}
         </div>

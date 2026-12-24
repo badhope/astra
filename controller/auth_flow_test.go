@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/oauth"
-	"github.com/QuantumNous/new-api/service"
-	"github.com/QuantumNous/new-api/setting/system_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/oauth"
+	"github.com/badhope/astra/service"
+	"github.com/badhope/astra/setting/system_setting"
 	"github.com/fxamacker/cbor/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -303,7 +303,7 @@ func TestSecurityLoginFactorStateDoesNotAddPasswordLoginQueries(t *testing.T) {
 	t.Cleanup(func() { common.PasswordLoginEnabled = previousPasswordLogin })
 	queries := 0
 	require.NoError(t, model.DB.Callback().Query().After("gorm:query").Register("login_query_count", func(tx *gorm.DB) {
-		// Only count credential/factor lookups; Xingji's anti-abuse tables add
+		// Only count credential/factor lookups; Astra's anti-abuse tables add
 		// their own queries to the login path by design and are out of scope here.
 		if !tx.DryRun && (tx.Statement.Table == "users" || tx.Statement.Table == "two_fas" || tx.Statement.Table == "passkey_credentials") {
 			queries++

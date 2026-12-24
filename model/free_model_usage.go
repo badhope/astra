@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/QuantumNous/new-api/common"
+	"github.com/badhope/astra/common"
 )
 
 // FreeModelDailyUsage 记录免费模型「每用户 / 每模型 / 每天」的调用次数。

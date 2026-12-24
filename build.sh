@@ -20,5 +20,5 @@ if [ ! -f web/dist/index.html ]; then
 fi
 
 mkdir -p build
-go build -buildvcs=false -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$V'" -o build/new-api .
-ls -lh build/new-api
+go build -buildvcs=false -ldflags "-s -w -X 'github.com/badhope/astra/common.Version=$V'" -o build/astra .
+ls -lh build/astra

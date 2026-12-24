@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/service"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/service"
 	"github.com/gin-gonic/gin"
 )
 

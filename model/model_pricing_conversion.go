@@ -7,14 +7,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/setting/billing_setting"
-	"github.com/QuantumNous/new-api/setting/operation_setting"
-	"github.com/QuantumNous/new-api/setting/ratio_setting"
-	hostreasoning "github.com/QuantumNous/new-api/setting/reasoning"
-	"github.com/QuantumNous/new-api/types"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/setting/billing_setting"
+	"github.com/badhope/astra/setting/operation_setting"
+	"github.com/badhope/astra/setting/ratio_setting"
+	hostreasoning "github.com/badhope/astra/setting/reasoning"
+	"github.com/badhope/astra/types"
 	"github.com/shopspring/decimal"
 )
 

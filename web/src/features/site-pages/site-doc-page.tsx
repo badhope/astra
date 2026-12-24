@@ -272,7 +272,7 @@ export function SiteDocPage(props: Props) {
         <header className='mb-6 flex items-start justify-between gap-3 border-b border-border/60 pb-5'>
           <div className='min-w-0 flex-1 space-y-2'>
             <div className='flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-primary uppercase'>
-              <span>XINGJI DOCS</span>
+              <span>ASTRA DOCS</span>
               <span className='h-1 w-1 rounded-full bg-primary/40' />
               <span className='text-muted-foreground/70'>{props.pageKey}</span>
             </div>

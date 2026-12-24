@@ -16,8 +16,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
 )
 
@@ -277,8 +277,8 @@ func xjAgentInitProjectWorkspace(project *model.XjAgentProject) (string, string,
 		}
 	}
 	if xjAgentProjectGitExecutable() {
-		_, _ = xjAgentRunGit(dir, 10*time.Second, "config", "user.name", "Xingji Agent")
-		_, _ = xjAgentRunGit(dir, 10*time.Second, "config", "user.email", "agent@xingji.local")
+		_, _ = xjAgentRunGit(dir, 10*time.Second, "config", "user.name", "Astra Agent")
+		_, _ = xjAgentRunGit(dir, 10*time.Second, "config", "user.email", "agent@astra.local")
 		_, _ = xjAgentRunGit(dir, 10*time.Second, "config", "core.quotepath", "off")
 	}
 	if err := xjAgentChownTree(dir, uid, gid); err != nil {

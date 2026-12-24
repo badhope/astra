@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/QuantumNous/new-api/common"
+	"github.com/badhope/astra/common"
 )
 
 // P17：邮件通知通道。复用站点已有 SMTP / Resend 配置（common.SendEmail），

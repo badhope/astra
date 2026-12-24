@@ -7,7 +7,7 @@ import (
 	"slices"
 	"sync/atomic"
 
-	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/badhope/astra/relaykit/dto"
 )
 
 // SchemaV1 is the JSON Schema of the API v1 manifest (v1.schema.json).

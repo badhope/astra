@@ -1,10 +1,10 @@
 package service
 
 import (
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/tokenkit"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/tokenkit"
 	"github.com/gin-gonic/gin"
 )
 

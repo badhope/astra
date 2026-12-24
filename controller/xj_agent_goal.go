@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 )
 
 // xjAgentGoalPrompt 把 Goal 目标与验收标准注入系统提示，要求模型在 finish 前必须实际验证。

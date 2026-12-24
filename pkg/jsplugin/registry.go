@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumNous/new-api/logger"
+	"github.com/badhope/astra/logger"
 )
 
 // RegistrySnapshot is a read-only copy of the metadata currently stored in

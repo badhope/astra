@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
+	"github.com/badhope/astra/common"
 	"github.com/go-redis/redis/v8"
 )
 

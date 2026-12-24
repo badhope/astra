@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 )
 
 func xjP11TestProject(t *testing.T, id int) (*model.XjAgentProject, string) {
@@ -42,7 +42,7 @@ func xjP11TestProject(t *testing.T, id int) (*model.XjAgentProject, string) {
 	}
 	initGit("init", "-q", "-b", "main")
 	initGit("config", "user.name", "Xingji Test")
-	initGit("config", "user.email", "test@xingji.local")
+	initGit("config", "user.email", "test@astra.local")
 	if err := os.WriteFile(filepath.Join(dir, "README.md"), []byte("base\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

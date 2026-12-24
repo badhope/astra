@@ -17,12 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 export const THEME_STORAGE_KEYS = {
-  mode: 'newapi:theme:v1:mode',
-  preset: 'newapi:theme:v1:preset',
-  font: 'newapi:theme:v1:font',
-  radius: 'newapi:theme:v1:radius',
-  scale: 'newapi:theme:v1:scale',
-  contentLayout: 'newapi:theme:v1:content-layout',
+  mode: 'astra:theme:v1:mode',
+  preset: 'astra:theme:v1:preset',
+  font: 'astra:theme:v1:font',
+  radius: 'astra:theme:v1:radius',
+  scale: 'astra:theme:v1:scale',
+  contentLayout: 'astra:theme:v1:content-layout',
 } as const
 
 export function readThemePreference<T extends string>(
@@ -35,7 +35,10 @@ export function readThemePreference<T extends string>(
   try {
     // Legacy cookies are shared across ports, so importing them would restore
     // preferences that may belong to another local instance.
-    const value = window.localStorage.getItem(key)
+    const legacyKey = key.replace('astra:theme:v1:', 'newapi:theme:v1:')
+    const value =
+      window.localStorage.getItem(key) ??
+      window.localStorage.getItem(legacyKey)
     return value && allowed.has(value as T) ? (value as T) : fallback
   } catch {
     return fallback
@@ -50,6 +53,7 @@ export function writeThemePreference(key: string, value: string | null): void {
       window.localStorage.removeItem(key)
     } else {
       window.localStorage.setItem(key, value)
+      window.localStorage.removeItem(key.replace('astra:theme:v1:', 'newapi:theme:v1:'))
     }
   } catch {
     // Keep theme controls usable when storage is blocked or full.

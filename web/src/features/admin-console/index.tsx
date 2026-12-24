@@ -1,4 +1,4 @@
-// Xingji customization: lean operations console at /admin.
+// Astra customization: lean operations console at /admin.
 // Replaces the sprawling legacy admin navigation with one native page:
 // overview -> channels -> users -> card codes -> models, plus links to the
 // legacy pages only for advanced editing (channel secrets, model metadata...).

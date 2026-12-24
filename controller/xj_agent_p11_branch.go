@@ -21,8 +21,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
 )
 
@@ -192,7 +192,7 @@ func xjAgentRunGitSandbox(dir string, timeout time.Duration, args ...string) (st
 }
 
 func xjAgentGitCommitIdentityArgs(msg string) []string {
-	return []string{"-c", "user.name=Xingji Agent", "-c", "user.email=agent@xingji.local", "commit", "-q", "-m", msg}
+	return []string{"-c", "user.name=Astra Agent", "-c", "user.email=agent@astra.local", "commit", "-q", "-m", msg}
 }
 
 func xjAgentEnsureGitExclude(projectDir string) error {
@@ -210,7 +210,7 @@ func xjAgentEnsureGitExclude(projectDir string) error {
 	if raw, e := os.ReadFile(path); e == nil {
 		existing = string(raw)
 	}
-	needed := []string{".xingji/review-pr-*.diff", ".xingji/*.tmp"}
+	needed := []string{".astra/review-pr-*.diff", ".astra/*.tmp"}
 	changed := false
 	for _, line := range needed {
 		if !strings.Contains(existing, line) {
@@ -249,7 +249,7 @@ func xjAgentGitCommitDirtySandbox(dir, message string) (bool, error) {
 	if _, err := xjAgentRunGitSandbox(dir, 10*time.Second, "diff", "--cached", "--quiet"); err == nil {
 		return false, nil
 	}
-	args := append([]string{"-c", "user.name=Xingji Agent", "-c", "user.email=agent@xingji.local"}, "commit", "-q", "-m", message)
+	args := append([]string{"-c", "user.name=Astra Agent", "-c", "user.email=agent@astra.local"}, "commit", "-q", "-m", message)
 	if out, err := xjAgentRunGitSandbox(dir, 20*time.Second, args...); err != nil {
 		return false, fmt.Errorf("提交改动失败：%s", xjAgentTruncateRunes(out, 200))
 	}
@@ -262,7 +262,7 @@ func xjAgentSnapshotProjectBeforeBranch(projectDir, branch string) error {
 		return err
 	}
 	if _, err := xjAgentRunGitSandbox(projectDir, 10*time.Second, "rev-parse", "--verify", "HEAD"); err != nil {
-		args := []string{"-c", "user.name=Xingji Agent", "-c", "user.email=agent@xingji.local", "commit", "--allow-empty", "-q", "-m", "chore: initialize project workspace"}
+		args := []string{"-c", "user.name=Astra Agent", "-c", "user.email=agent@astra.local", "commit", "--allow-empty", "-q", "-m", "chore: initialize project workspace"}
 		if out, e := xjAgentRunGitSandbox(projectDir, 20*time.Second, args...); e != nil {
 			return fmt.Errorf("初始化项目基线提交失败：%s", xjAgentTruncateRunes(out, 200))
 		}
@@ -577,7 +577,7 @@ func xjAgentFinalizeTaskWorktree(task *model.XjAgentTask) {
 	if fi, err := os.Lstat(wtDir); err != nil || !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 {
 		return
 	}
-	_, _ = xjAgentGitCommitDirtySandbox(wtDir, fmt.Sprintf("xingji-agent: task #%d", task.Id))
+	_, _ = xjAgentGitCommitDirtySandbox(wtDir, fmt.Sprintf("astra-agent: task #%d", task.Id))
 }
 
 func xjAgentTaskBranchDTO(t *model.XjAgentTask, project *model.XjAgentProject) gin.H {
@@ -718,7 +718,7 @@ func xjAgentMergeBranchIntoMain(project *model.XjAgentProject, task *model.XjAge
 			return "", false, xjAgentBranchConflictError("保存主工作区基线失败：" + err.Error())
 		}
 	}
-	if _, err := xjAgentGitCommitDirtySandbox(wtDir, fmt.Sprintf("xingji-agent: task #%d", task.Id)); err != nil {
+	if _, err := xjAgentGitCommitDirtySandbox(wtDir, fmt.Sprintf("astra-agent: task #%d", task.Id)); err != nil {
 		return "", false, &xjAgentBranchHTTPError{Status: http.StatusInternalServerError, Message: "提交任务分支改动失败：" + err.Error()}
 	}
 	curBranch, err := xjAgentRunGitSandbox(wtDir, 8*time.Second, "symbolic-ref", "--short", "HEAD")
@@ -750,7 +750,7 @@ func xjAgentMergeBranchIntoMain(project *model.XjAgentProject, task *model.XjAge
 	}
 	// 有 MERGE_HEAD 时提交 merge commit。
 	if _, err := xjAgentRunGitSandbox(projectDir, 10*time.Second, "rev-parse", "-q", "--verify", "MERGE_HEAD"); err == nil {
-		args := append([]string{"-c", "user.name=Xingji Agent", "-c", "user.email=agent@xingji.local"}, "commit", "-q", "-m", fmt.Sprintf("merge: xingji task #%d (%s)", task.Id, task.Branch))
+		args := append([]string{"-c", "user.name=Astra Agent", "-c", "user.email=agent@astra.local"}, "commit", "-q", "-m", fmt.Sprintf("merge: astra task #%d (%s)", task.Id, task.Branch))
 		if out, err := xjAgentRunGitSandbox(projectDir, 30*time.Second, args...); err != nil {
 			xjAgentGitAbortMerge(projectDir)
 			return "", false, &xjAgentBranchHTTPError{Status: http.StatusInternalServerError, Message: "提交合并结果失败：" + xjAgentTruncateRunes(out, 200)}

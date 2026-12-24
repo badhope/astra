@@ -14,9 +14,9 @@ import (
 	"sync"
 
 	"github.com/MoeForge/moego/webp"
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/pkg/requestpatch"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/pkg/requestpatch"
+	relaycommon "github.com/badhope/astra/relay/common"
 	"github.com/tidwall/gjson"
 	"golang.org/x/image/draw"
 	"golang.org/x/image/riff"

@@ -19,11 +19,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/relay/channel/providerplugin"
-	"github.com/QuantumNous/new-api/relaykit/dto"
-	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/relay/channel/providerplugin"
+	"github.com/badhope/astra/relaykit/dto"
+	"github.com/badhope/astra/setting/operation_setting"
 
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"

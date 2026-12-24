@@ -5,9 +5,9 @@ import (
 	"errors"
 	"io"
 
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/setting/system_setting"
-	"github.com/QuantumNous/new-api/types"
+	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/setting/system_setting"
+	"github.com/badhope/astra/types"
 	"github.com/gin-gonic/gin"
 )
 

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
 )
 
@@ -249,7 +249,7 @@ func XjAgentResolveTaskConflict(c *gin.Context) {
 		}
 	}
 	if mergeHeadNow == nil && len(conflictFiles) == 0 {
-		args := append([]string{"-c", "user.name=Xingji Agent", "-c", "user.email=agent@xingji.local"}, "commit", "-q", "-m", fmt.Sprintf("merge: %s into %s (auto)", def, fresh.Branch))
+		args := append([]string{"-c", "user.name=Astra Agent", "-c", "user.email=agent@astra.local"}, "commit", "-q", "-m", fmt.Sprintf("merge: %s into %s (auto)", def, fresh.Branch))
 		if out, err := xjAgentRunGitSandbox(wtDir, 30*time.Second, args...); err != nil {
 			xjAgentGitAbortMerge(wtDir)
 			xjAgentProjectBranchOpsMu.Unlock()
@@ -421,7 +421,7 @@ func XjAgentReviewFixTask(c *gin.Context) {
 				c.JSON(http.StatusConflict, gin.H{"success": false, "message": "项目工作区路径无效"})
 				return
 			}
-			startRef = fmt.Sprintf("refs/xingji/pr-review-%d", review.Id)
+			startRef = fmt.Sprintf("refs/astra/pr-review-%d", review.Id)
 			if ferr := xjAgentP13FetchRemoteStartRef(projectDir, pr, hook.Provider, hook.AccessToken, startRef); ferr != nil {
 				c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": ferr.Error()})
 				return

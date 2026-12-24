@@ -1,4 +1,4 @@
-// Xingji: 在线充值卡片。只有后台配置好支付通道（/api/user/topup/info 返回 enable_online_topup）才显示，未配置时保留卡密充值。
+// Astra: 在线充值卡片。只有后台配置好支付通道（/api/user/topup/info 返回 enable_online_topup）才显示，未配置时保留卡密充值。
 import { Check, CreditCard, Loader2, ShieldCheck } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'

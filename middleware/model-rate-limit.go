@@ -8,12 +8,12 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/common/limiter"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/i18n"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/common/limiter"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/i18n"
+	relaycommon "github.com/badhope/astra/relay/common"
+	"github.com/badhope/astra/setting"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-redis/redis/v8"

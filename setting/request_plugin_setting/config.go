@@ -5,8 +5,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/setting/config"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/setting/config"
 )
 
 // InstancesOption is the option key of the instance list.

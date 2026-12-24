@@ -3,10 +3,10 @@ package router
 import (
 	"fmt"
 
-	"github.com/QuantumNous/new-api/controller"
-	"github.com/QuantumNous/new-api/middleware"
-	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/badhope/astra/controller"
+	"github.com/badhope/astra/middleware"
+	pluginruntime "github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/relaykit/types"
 	"github.com/gin-gonic/gin"
 )
 

@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

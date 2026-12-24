@@ -10,14 +10,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/dto"
-	"github.com/QuantumNous/new-api/logger"
-	"github.com/QuantumNous/new-api/model"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	relayconstant "github.com/QuantumNous/new-api/relay/constant"
-	"github.com/QuantumNous/new-api/setting"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/dto"
+	"github.com/badhope/astra/logger"
+	"github.com/badhope/astra/model"
+	relaycommon "github.com/badhope/astra/relay/common"
+	relayconstant "github.com/badhope/astra/relay/constant"
+	"github.com/badhope/astra/setting"
 
 	"github.com/gin-gonic/gin"
 )

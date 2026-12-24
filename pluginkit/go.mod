@@ -1,11 +1,11 @@
-module github.com/QuantumNous/new-api/pluginkit
+module github.com/badhope/astra/pluginkit
 
 go 1.25.1
 
 require (
 	github.com/MoeForge/moego v0.1.0-alpha.5
 	github.com/MoeForge/moejs v0.1.0
-	github.com/QuantumNous/new-api/relaykit v0.3.8
+	github.com/badhope/astra/relaykit v0.3.8
 	github.com/anknown/ahocorasick v0.0.0-20190904063843-d75dbd5169c0
 	github.com/golang-jwt/jwt/v5 v5.3.0
 	github.com/google/uuid v1.6.0
@@ -24,4 +24,4 @@ require (
 	golang.org/x/text v0.37.0 // indirect
 )
 
-replace github.com/QuantumNous/new-api/relaykit => ../relaykit
+replace github.com/badhope/astra/relaykit => ../relaykit

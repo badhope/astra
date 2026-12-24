@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumNous/new-api/model"
+	"github.com/badhope/astra/model"
 )
 
 func TestXjAgentMCPStdioPoolReuseAndConcurrency(t *testing.T) {

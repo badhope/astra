@@ -12,7 +12,7 @@ export type TopNavLink = {
 
 /**
  * Astra统一顶部导航：对话 / 模型广场 / 开发者 / 钱包。
- * 不再读取 old new-api 的 HeaderNavModules，保证公共页与登录后壳层一致。
+ * 不再读取旧版 HeaderNavModules，保证公共页与登录后壳层一致。
  */
 export function useTopNavLinks(): TopNavLink[] {
   const { auth } = useAuthStore()

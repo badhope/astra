@@ -1,4 +1,4 @@
-// Xingji: 公开服务状态页。只消费聚合健康指标，30 秒自动刷新，样式沿用站内原生内容页。
+// Astra: 公开服务状态页。只消费聚合健康指标，30 秒自动刷新，样式沿用站内原生内容页。
 import {
   Activity,
   AlertTriangle,
@@ -139,7 +139,7 @@ export function StatusPage() {
         <header className='mb-6 flex items-start justify-between gap-3 border-b border-border/60 pb-5'>
           <div className='min-w-0 flex-1 space-y-2'>
             <div className='flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-primary uppercase'>
-              <span>XINGJI STATUS</span>
+              <span>ASTRA STATUS</span>
               <span className='h-1 w-1 rounded-full bg-primary/40' />
               <span className='text-muted-foreground/70'>服务状态</span>
             </div>

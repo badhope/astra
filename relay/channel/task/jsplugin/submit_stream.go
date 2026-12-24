@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/logger"
-	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
-	"github.com/QuantumNous/new-api/pluginkit"
-	"github.com/QuantumNous/new-api/relay/helper"
+	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/logger"
+	pluginruntime "github.com/badhope/astra/pkg/jsplugin"
+	"github.com/badhope/astra/pluginkit"
+	"github.com/badhope/astra/relay/helper"
 	"github.com/gin-gonic/gin"
 )
 

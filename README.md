@@ -10,6 +10,10 @@
 <a href="./README.zh-CN.md">简体中文</a> · <strong>English</strong>
 </p>
 
+<p>
+  <a href="https://starbridge.badhope.top/p/badhope/astra"><img alt="StarBridge 星桥 · 本站帮点" src="https://starbridge.badhope.top/badge/1.svg" /></a>
+</p>
+
 </div>
 
 > **License** — Astra is open source under AGPL-3.0. You may use, self-host, modify and commercially operate it under the AGPL-3.0 terms (including source disclosure and preserving upstream attribution). For commercial support, private feature development or brand licensing, contact the maintainers.

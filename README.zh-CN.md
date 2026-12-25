@@ -10,6 +10,10 @@
 <strong>简体中文</strong> · <a href="./README.md">English</a>
 </p>
 
+<p>
+  <a href="https://starbridge.badhope.top/p/badhope/astra"><img alt="StarBridge 星桥 · 本站帮点" src="https://starbridge.badhope.top/badge/1.svg" /></a>
+</p>
+
 </div>
 
 > **开源许可** — Astra 基于 AGPL-3.0 开源，允许学习、自托管、二次开发与商业运营，但需遵守 AGPL-3.0 条款（修改后开源义务、保留上游署名等）。如需商业支持、定制开发或品牌授权，可联系维护者。

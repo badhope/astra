@@ -188,7 +188,11 @@ func TestXjAgentRunCommandSandbox(t *testing.T) {
 	if err != nil {
 		t.Fatalf("run_command: %v", err)
 	}
-	for _, want := range []string{"shell-ok", "from-workspace", "py-ok", wsDir} {
+	pwdWant := wsDir
+	if xjAgentSandboxUsesContainer() {
+		pwdWant = xjAgentContainerWorkDir
+	}
+	for _, want := range []string{"shell-ok", "from-workspace", "py-ok", pwdWant} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("run_command output missing %q: %s", want, out)
 		}

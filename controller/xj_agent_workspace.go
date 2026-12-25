@@ -685,8 +685,11 @@ func xjAgentRunCommand(ctx context.Context, taskId int, work string, step int, c
 		return "", nil, nerr
 	}
 	props = append(props, netProps...)
-	props = append(props, "/bin/bash", "-c", command)
-	cmd := exec.CommandContext(cctx, "systemd-run", props...)
+	props, finalArgs, werr := xjAgentContainerWrap(work, props, []string{"/bin/bash", "-c", command})
+	if werr != nil {
+		return "", nil, werr
+	}
+	cmd := exec.CommandContext(cctx, "systemd-run", append(props, finalArgs...)...)
 	cmd.Dir = work
 	buf := &xjLimitedBuffer{limit: xjAgentMaxOutputBytes}
 	cmd.Stdout = buf
@@ -969,7 +972,6 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 	xjAgentBgMu.Unlock()
 	unit := xjAgentBgUnit(taskId, id)
 	scriptPath := filepath.Join(bgDir, id+".sh")
-	logPath := filepath.Join(bgDir, id+".log")
 	script := "#!/bin/bash\nset -o pipefail\n" + command + "\n"
 	sf, err := os.OpenFile(scriptPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0o700)
 	if err != nil {
@@ -1027,10 +1029,15 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 		return "", nerr
 	}
 	props = append(props, netProps...)
-	props = append(props, "/bin/bash", "-c", "exec /bin/bash "+xjAgentShellQuote(scriptPath)+" > "+xjAgentShellQuote(logPath)+" 2>&1")
+	bgShell := "exec /bin/bash " + xjAgentShellQuote(".xj_bg/"+id+".sh") + " > " + xjAgentShellQuote(".xj_bg/"+id+".log") + " 2>&1"
+	props, finalArgs, werr := xjAgentContainerWrap(work, props, []string{"/bin/bash", "-c", bgShell})
+	if werr != nil {
+		_ = os.Remove(scriptPath)
+		return "", werr
+	}
 	startCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(startCtx, "systemd-run", props...)
+	cmd := exec.CommandContext(startCtx, "systemd-run", append(props, finalArgs...)...)
 	cmd.Dir = work
 	outBytes, runErr := cmd.CombinedOutput()
 	if runErr != nil {

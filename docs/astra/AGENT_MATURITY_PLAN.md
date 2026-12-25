@@ -59,7 +59,7 @@
 - [ ] 独立 Worker 服务、容器级任务隔离、多机调度与自动扩容
   - [x] 独立 Worker 进程：`new-api agent-worker`，共享 DB 队列、Worker 注册/心跳、SIGTERM 优雅下线，支持 `XJ_AGENT_WORKER_NAME`、`XJ_AGENT_WORKER_DISABLED`
   - [x] 生产常驻独立 Worker：systemd `astra-agent-worker` 与 API 内置 Worker 并存兜底；队列按 DB 原子领取，可横向增加 Worker（多机需共享 `/var/lib/xj-agent-runs` 与 `/opt/astra/agent_artifacts`）
-  - [ ] 容器级任务隔离（当前 systemd 沙箱）
+  - [x] 容器级任务隔离：新增 bubblewrap 容器后端（`XJ_AGENT_SANDBOX_BACKEND=auto|bwrap|systemd`，默认 auto：已安装 bwrap 时优先容器隔离，缺失回退 systemd；显式 bwrap 缺失 fail closed）；`run_command` 前后台、`run_python`、`read_pdf` 统一经 `bwrap` 创建 PID/IPC/UTS/cgroup 命名空间，最小只读根文件系统仅挂载 `/usr` 与白名单 `/etc` 文件、独立 `/dev`/`/proc`/`/tmp`、工作区映射 `/work`，外层 systemd cgroup 限额与出站代理白名单保持不变；生产已安装 bubblewrap 并补容器逃逸/路径隔离/环境路径重写/缓存目录绑定/显式后端缺失 fail-closed 测试
   - [ ] 自动扩容（依赖云主机/容器编排平台）
 - [x] LSP / 符号索引 / 仓库地图 / 项目长期记忆
   - [x] 仓库地图工具 `repo_map`：扫描源码/配置文件，提取 Go/Python/JS/TS/Rust/Ruby 函数、类、类型与行号

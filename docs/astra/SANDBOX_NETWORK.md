@@ -2,7 +2,7 @@
 
 ## 目标
 
-- 任务沙箱（`run_command`、后台命令、`run_python`）不能直接连接任意网络。
+- 任务沙箱（`run_command`、后台命令、`run_python`、`read_pdf`）默认使用 bubblewrap 容器级命名空间隔离，且不能直接连接任意网络。
 - 只允许通过本机代理 `127.0.0.99:3128` 出站。
 - 代理只允许白名单域名、仅 80/443，且解析后的目标 IP 必须是公网 IP。
 - 防御 SSRF：拒绝 loopback、RFC1918、CGNAT、链路本地、组播、保留地址及云元数据地址（包括 `169.254.169.254`、`fd00:ec2::254`）。
@@ -18,6 +18,17 @@
   - `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` 及小写变量指向 `http://127.0.0.99:3128`（任务带额外白名单时带任务级签名令牌）
   - `ReadWritePaths` 额外挂载当前用户隔离的依赖缓存目录
 - PDF 解析沙箱固定代码继续保持 `PrivateNetwork=yes` 完全断网。
+
+## 容器级任务隔离（bubblewrap）
+
+- 执行后端由 `XJ_AGENT_SANDBOX_BACKEND` 控制：`auto`（默认，有 `bwrap` 时优先容器隔离，否则回退 systemd 沙箱）、`bwrap` / `container`（强制容器隔离，缺少 `bwrap` 直接报错 fail closed）、`systemd`（强制旧 systemd 沙箱，仅排障/兼容用）。
+- 生产机需安装 `bubblewrap`（Debian：`apt-get install -y bubblewrap`）。API 与 Worker 任一执行沙箱命令的进程都需要 `bwrap` 在 PATH 中。
+- `run_command` 前后台、`run_python`、`read_pdf` 经 `systemd-run` 启动 services 后，由 `bwrap` 在执行进程内创建新的 PID / IPC / UTS / cgroup 命名空间，并 `--cap-drop ALL --die-with-parent --new-session`。
+- 文件系统隔离：容器根目录从空 tmpfs 构建，只读挂载 `/usr`（含 Python/Node/Go 运行时与依赖）、白名单 `/etc` 文件（SSL 证书、ld.so.cache、passwd/group、nsswitch、hosts、时区等）；宿主 `/opt`、`/root`、`/var`、`/home`、`/etc/astra-*` 不可见。
+- 独立 `/dev`、`/proc`、`/tmp`；任务工作区只绑定到容器内 `/work`，作为唯一可写工作目录；环境变量 `HOME`、`TMPDIR`、`MPLCONFIGDIR` 等宿主工作区路径自动重写为 `/work/...`。
+- 依赖缓存目录 `/var/lib/astra-agent-cache/u<用户>`（或 `XJ_AGENT_CACHE_ROOT`）按需绑定到容器内同一路径并保持可写，仍按用户隔离。
+- 资源与网络控制不变：外层 `systemd-run` 继续提供 `MemoryMax`/`MemorySwapMax`/`CPUQuota`/`TasksMax`/`RuntimeMaxSec` 与 `IPAddressDeny=any` + `IPAddressAllow=127.0.0.99/32`；容器进程不直接获得出站网络，只能经白名单代理访问。
+- 验证：`go test ./controller -run 'TestXjAgentContainer'`；生产可执行 `XJ_AGENT_SANDBOX_BACKEND=bwrap` 运行测试，确认容器内 `/opt/astra`、`/etc/astra-token.key`、`/var/lib/xj-agent-runs` 不可见且 `/work` 写入可见。
 
 ## 任务级网络白名单
 

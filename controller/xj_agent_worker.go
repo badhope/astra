@@ -1611,8 +1611,11 @@ func xjAgentRunPython(ctx context.Context, taskId int, work string, step int, co
 		return "", nil, nerr
 	}
 	props = append(props, netProps...)
-	props = append(props, "/usr/bin/python3", "-I", "main.py")
-	cmd := exec.CommandContext(cctx, "systemd-run", props...)
+	props, finalArgs, werr := xjAgentContainerWrap(work, props, []string{"/usr/bin/python3", "-I", "main.py"})
+	if werr != nil {
+		return "", nil, werr
+	}
+	cmd := exec.CommandContext(cctx, "systemd-run", append(props, finalArgs...)...)
 	cmd.Dir = work
 	buf := &xjLimitedBuffer{limit: xjAgentMaxOutputBytes}
 	cmd.Stdout = buf

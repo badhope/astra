@@ -116,10 +116,13 @@ func xjAgentRunPDFExtract(ctx context.Context, work, rel string, startPage, endP
 		"--setenv=HOME=" + work,
 		"--setenv=TMPDIR=" + work,
 		"--setenv=PYTHONIOENCODING=utf-8",
-		"/usr/bin/python3", "-I", "-c", xjAgentPDFExtractCode,
-		rel, fmt.Sprintf("%d", startPage), fmt.Sprintf("%d", endPage), fmt.Sprintf("%d", maxChars),
 	}
-	cmd := exec.CommandContext(cctx, "systemd-run", props...)
+	pdfArgs := []string{"/usr/bin/python3", "-I", "-c", xjAgentPDFExtractCode, rel, fmt.Sprintf("%d", startPage), fmt.Sprintf("%d", endPage), fmt.Sprintf("%d", maxChars)}
+	props, finalArgs, werr := xjAgentContainerWrap(work, props, pdfArgs)
+	if werr != nil {
+		return "", werr
+	}
+	cmd := exec.CommandContext(cctx, "systemd-run", append(props, finalArgs...)...)
 	cmd.Dir = work
 	var buf bytes.Buffer
 	cmd.Stdout = &buf

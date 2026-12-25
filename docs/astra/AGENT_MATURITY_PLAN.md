@@ -30,7 +30,7 @@
   - 统一 README 中英文说明：AGPL-3.0 允许商业使用，保留上游署名与开源义务；商业支持/定制/品牌授权另行沟通
   - `docker-compose.yml` 改为本地构建 Astra 镜像，`docker compose up -d --build` 一键启动
   - 增加沙箱出站代理安装脚本与部署文档，完善系统依赖说明
-  - 后续补充离线安装包与演示环境模板
+  - [x] 离线安装包与演示环境模板：新增 `scripts/build-offline-bundle.sh`（交叉构建内嵌前端的 `astra`、`xj-agent`、`xj-egress-proxy`，打包安装器/systemd 模板/文档并生成 SHA256）、`deploy/offline/install.sh`（完整性校验、用户与目录、随机 `SESSION_SECRET`、SQLite 默认、蓝绿无关的离线升级、可选沙箱出站代理服务），以及 `deploy/demo/docker-compose.demo.yml` 与 `scripts/demo.sh` 一键本地演示环境；详见 `deploy/offline/README.md`、`deploy/demo/README.md`
 
 ## P1：平台深度与生态
 

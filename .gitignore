@@ -71,3 +71,4 @@ xj*.bin
 .bak-agent*/
 # Internal operations log (kept on server, not part of source repo)
 /AGENT_CODEX_PLAN.md
+/dist/

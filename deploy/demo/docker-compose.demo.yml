@@ -1,0 +1,30 @@
+# Astra 本地演示环境（SQLite，单容器，适合体验/演示，不适合公网生产）。
+# 启动：docker compose -f deploy/demo/docker-compose.demo.yml up -d --build
+# 访问：http://localhost:${ASTRA_DEMO_PORT:-3000}（初始管理员 root / 123456，请立即修改）
+services:
+  astra-demo:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: astra:demo-local
+    container_name: astra-demo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ASTRA_DEMO_PORT:-3000}:3000"
+    volumes:
+      - astra_demo_data:/data
+      - astra_demo_logs:/app/logs
+    environment:
+      - TZ=Asia/Shanghai
+      - GIN_MODE=release
+      - SESSION_SECRET=${ASTRA_DEMO_SESSION_SECRET:-astra-demo-local-only-change-me}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:3000/api/status | grep -q '\"success\":true' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  astra_demo_data:
+  astra_demo_logs:

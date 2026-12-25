@@ -1,0 +1,23 @@
+[Unit]
+Description=Astra Gateway & Agent Platform
+Documentation=https://github.com/badhope/astra
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__ASTRA_USER__
+Group=__ASTRA_USER__
+WorkingDirectory=__ASTRA_PREFIX__/data
+EnvironmentFile=-/etc/astra/astra.env
+Environment=VERSION=__ASTRA_VERSION__
+ExecStart=__ASTRA_PREFIX__/bin/astra --port __ASTRA_PORT__ --log-dir __ASTRA_PREFIX__/logs
+Restart=always
+RestartSec=5
+LimitNOFILE=65535
+NoNewPrivileges=yes
+ProtectSystem=full
+ReadWritePaths=__ASTRA_PREFIX__/data __ASTRA_PREFIX__/logs __ASTRA_PREFIX__/agent_artifacts __ASTRA_PREFIX__/runs __ASTRA_PREFIX__/bin
+
+[Install]
+WantedBy=multi-user.target

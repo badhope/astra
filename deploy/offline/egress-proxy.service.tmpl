@@ -1,0 +1,28 @@
+[Unit]
+Description=Astra Agent Sandbox Egress Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xjegress
+Group=xjegress
+ExecStart=__ASTRA_PREFIX__/bin/xj-egress-proxy
+Environment=XJ_EGRESS_LISTEN=127.0.0.99:3128
+Environment=XJ_EGRESS_TOKEN_SECRET_FILE=/etc/astra-egress-secret
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=256M
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

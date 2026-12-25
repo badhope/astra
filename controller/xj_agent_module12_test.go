@@ -19,7 +19,7 @@ func TestXjAgentWorkspaceReadTools(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "src"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "src", "app.py"), []byte("def target_func():\n    return 'xingji'\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "src", "app.py"), []byte("def target_func():\n    return 'astra'\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "src", "bin.dat"), []byte{0x00, 0x01, 0x02}, 0o600); err != nil {

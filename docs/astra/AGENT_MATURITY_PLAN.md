@@ -34,6 +34,10 @@
 
 ## P1：平台深度与生态
 
+- [x] **公开页面与客户端接入配置旧品牌清理**
+  - 「客户端与接入工具」页眉 `XINGJI DOCS` 改为 `ASTRA DOCS`；Codex 配置修正 `model_provider` 与 `[model_providers.astra]` 不一致的问题（原值为 `xingji`，配置本身无法生效），并去掉 `XINGJI_API_KEY` 环境变量名
+  - Bot/Webhook 页面默认提及、提交状态上下文、webhook 示例路径和 MCP 配置片段里的 `xingji` 全部改为 `astra`；审查规则说明改为 `.astra/review.json`，后端移除 `.xingji/review.json` 旧兼容读取
+  - `xj-agent init-ci` 生成的 GitHub Actions / GitLab CI 模板移除 `XINGJI_BASE_URL`、`XINGJI_CI_TOKEN`、`XINGJI_PROMPT` 旧变量回退，并修正 GitHub Actions 默认地址为合法单引号表达式
 - [x] **评测 CLI 与项目 CI 链路修补**
   - 修复 `xj-agent-eval` 使用 `xjci_` 项目 CI 令牌时创建任务走 `/api/xj/agent/ci/tasks`、轮询却仍访问 `/api/xj/agent/tasks/:id` 被仪表盘鉴权拒绝的问题；统一由 `taskDetailPath` 生成轮询路径，并补单测
   - 项目 CI 创建任务接口与 `xjAgentCreateAutomationTask` 补齐 `goal_mode / goal / acceptance_criteria` 字段与持久化，未填写目标时自动回退为任务描述，超长（>4000 字）拒绝；CI 令牌下的 `xj-agent exec --goal` 与 `xj-agent-eval` 的 Goal 任务不再被静默降级

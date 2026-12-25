@@ -770,7 +770,7 @@ export function AgentAutomationPanel({
           <span className='flex h-7 w-7 items-center justify-center rounded-lg bg-muted'><GitBranch className='h-3.5 w-3.5' /></span>
           <div className='min-w-0 flex-1'>
             <div className='text-[12.5px] font-semibold'>Git 仓库自动化</div>
-            <div className='text-[10.5px] text-muted-foreground'>Issue/PR 评论 @{meta?.default_mention?.replace(/^@/, '') || 'xingji'} 或打上标签后自动创建 Agent 任务，完成后可自动回评</div>
+            <div className='text-[10.5px] text-muted-foreground'>Issue/PR 评论 @{meta?.default_mention?.replace(/^@/, '') || 'astra'} 或打上标签后自动创建 Agent 任务，完成后可自动回评</div>
           </div>
           <button type='button' onClick={() => setShowGitForm((v) => !v)} className='inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium hover:bg-muted'>
             <Plus className='h-3.5 w-3.5' /> 新建
@@ -874,7 +874,7 @@ export function AgentAutomationPanel({
                     <option value='status'>Commit Status（PAT 即可）</option>
                     <option value='check_run'>Check Run 富摘要（需 GitHub App）</option>
                   </select>
-                  <span className='text-[10px] text-muted-foreground'>{gateMode === 'check_run' ? '需配置下方 App ID / Installation ID / Private Key；失败时自动回退 Commit Status' : '兼容现有分支保护，通过 /statuses 回写 xingji/review'}</span>
+                  <span className='text-[10px] text-muted-foreground'>{gateMode === 'check_run' ? '需配置下方 App ID / Installation ID / Private Key；失败时自动回退 Commit Status' : '兼容现有分支保护，通过 /statuses 回写 astra/review'}</span>
                 </div>
                 <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
                   <div>
@@ -961,7 +961,7 @@ export function AgentAutomationPanel({
                   </select>
                 </div>
               </div>
-              <div className='mt-1 text-[10.5px] text-muted-foreground'>开启后，PR/MR 打开或更新会自动拉取 diff，创建只读审查任务；按级别发布行级评论并在汇总评论中给出 PASS / WARN / BLOCK。支持 GitHub / GitLab；在项目根目录放 <code className='rounded bg-muted px-1'>.xingji/review.json</code> 可自定义审查规则和阻断阈值（{"{"}"rules":[...],"block_on":"high","max_findings":12{"}"}）。</div>
+              <div className='mt-1 text-[10.5px] text-muted-foreground'>开启后，PR/MR 打开或更新会自动拉取 diff，创建只读审查任务；按级别发布行级评论并在汇总评论中给出 PASS / WARN / BLOCK。支持 GitHub / GitLab；在项目根目录放 <code className='rounded bg-muted px-1'>.astra/review.json</code> 可自定义审查规则和阻断阈值（{"{"}"rules":[...],"block_on":"high","max_findings":12{"}"}）。</div>
             </div>
             <div className='flex justify-end gap-2'>
               <button type='button' disabled={busy} onClick={() => setShowGitForm(false)} className='rounded-lg border border-border px-3 py-1.5 text-[12px]'>取消</button>
@@ -1110,7 +1110,7 @@ export function AgentAutomationPanel({
                           {rv.status === 'done' && <span>回评：{rv.posted ? '已发布' : (rv.post_error || '未发布')}</span>}
                           {rv.status === 'done' && (
                             <span className={rv.gate_posted ? 'text-emerald-700' : 'text-amber-700'}>
-                              提交状态：{rv.gate_posted ? `${rv.gate_context || 'xingji/review'} · ${rv.gate_state || 'success'}` : (rv.gate_error || '未回写')}
+                              提交状态：{rv.gate_posted ? `${rv.gate_context || 'astra/review'} · ${rv.gate_state || 'success'}` : (rv.gate_error || '未回写')}
                             </span>
                           )}
                         </div>
@@ -1221,7 +1221,7 @@ export function AgentAutomationPanel({
             </div>
             <div className='mb-2'>
               <label className='mb-1 block text-[10.5px] text-muted-foreground'>回调地址（http/https）</label>
-              <input value={whUrl} onChange={(e) => setWhUrl(e.target.value)} placeholder='https://example.com/webhooks/xingji' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
+              <input value={whUrl} onChange={(e) => setWhUrl(e.target.value)} placeholder='https://example.com/webhooks/astra' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
             </div>
             <div className='mb-2'>
               <div className='mb-1 text-[10.5px] text-muted-foreground'>触发事件</div>

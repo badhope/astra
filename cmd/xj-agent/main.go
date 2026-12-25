@@ -968,6 +968,7 @@ func cmdCI(args []string) error {
 		return string(b)
 	}
 	ghDefaultSingle := strings.ReplaceAll(promptVal, "'", "''")
+	ghBaseSingle := strings.ReplaceAll(base, "'", "''")
 	writeWithBackup := func(target string, content string) (string, error) {
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 			return "", err
@@ -994,7 +995,7 @@ func cmdCI(args []string) error {
 		if scheduleVal != "" {
 			b.WriteString("  schedule:\n    - cron: " + jsonYAML(scheduleVal) + "\n")
 		}
-		b.WriteString("permissions:\n  contents: read\n\njobs:\n  astra-agent:\n    runs-on: ubuntu-latest\n    steps:\n      - name: 运行Astra Agent 任务\n        env:\n          XJ_AGENT_BASE: ${{ secrets.ASTRA_BASE_URL || secrets.XINGJI_BASE_URL || " + jsonYAML(base) + " }}\n          XJ_AGENT_TOKEN: ${{ secrets.ASTRA_CI_TOKEN || secrets.XINGJI_CI_TOKEN }}\n          ASTRA_PROMPT: ${{ inputs.prompt || '" + ghDefaultSingle + "' }}\n        run: |\n          set -euo pipefail\n          curl -fsSL \"$XJ_AGENT_BASE/api/xj/agent/cli/download\" -o /tmp/xj-agent\n          chmod +x /tmp/xj-agent\n          /tmp/xj-agent run --mode " + modeVal + " --json \"$ASTRA_PROMPT\"\n")
+		b.WriteString("permissions:\n  contents: read\n\njobs:\n  astra-agent:\n    runs-on: ubuntu-latest\n    steps:\n      - name: 运行Astra Agent 任务\n        env:\n          XJ_AGENT_BASE: ${{ secrets.ASTRA_BASE_URL || '" + ghBaseSingle + "' }}\n          XJ_AGENT_TOKEN: ${{ secrets.ASTRA_CI_TOKEN }}\n          ASTRA_PROMPT: ${{ inputs.prompt || '" + ghDefaultSingle + "' }}\n        run: |\n          set -euo pipefail\n          curl -fsSL \"$XJ_AGENT_BASE/api/xj/agent/cli/download\" -o /tmp/xj-agent\n          chmod +x /tmp/xj-agent\n          /tmp/xj-agent run --mode " + modeVal + " --json \"$ASTRA_PROMPT\"\n")
 		target := filepath.Join(root, ".github", "workflows", "astra-agent.yml")
 		backup, err := writeWithBackup(target, b.String())
 		if err != nil {
@@ -1010,7 +1011,7 @@ func cmdCI(args []string) error {
 		return nil
 	case "gitlab", "gl", "gitlab-ci":
 		var b strings.Builder
-		b.WriteString("stages:\n  - astra-agent\n\n.astra_agent_base: &astra_agent_script\n  - apk add --no-cache curl >/dev/null 2>&1 || true\n  - |\n    set -eu\n    curl -fsSL \"${ASTRA_BASE_URL:-${XINGJI_BASE_URL:-" + base + "}}/api/xj/agent/cli/download\" -o /tmp/xj-agent\n    chmod +x /tmp/xj-agent\n    /tmp/xj-agent run --mode " + modeVal + " --json \"${ASTRA_PROMPT:-$XINGJI_PROMPT}\"\n\n")
+		b.WriteString("stages:\n  - astra-agent\n\n.astra_agent_base: &astra_agent_script\n  - apk add --no-cache curl >/dev/null 2>&1 || true\n  - |\n    set -eu\n    curl -fsSL \"${ASTRA_BASE_URL:-" + base + "}/api/xj/agent/cli/download\" -o /tmp/xj-agent\n    chmod +x /tmp/xj-agent\n    /tmp/xj-agent run --mode " + modeVal + " --json \"$ASTRA_PROMPT\"\n\n")
 		b.WriteString("astra-agent:\n  stage: astra-agent\n  image: alpine:3.20\n  variables:\n    ASTRA_PROMPT: " + jsonYAML(promptVal) + "\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"web\"'\n      when: manual\n  script: *astra_agent_script\n")
 		if scheduleVal != "" {
 			b.WriteString("\nastra-agent-scheduled:\n  stage: astra-agent\n  image: alpine:3.20\n  variables:\n    ASTRA_PROMPT: " + jsonYAML(promptVal) + "\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"schedule\"'\n  script: *astra_agent_script\n")

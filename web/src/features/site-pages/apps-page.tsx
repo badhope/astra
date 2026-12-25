@@ -23,7 +23,7 @@ const BASE_V1 = `${API_ORIGIN}/v1`
 const CHAT_URL = `${BASE_V1}/chat/completions`
 
 const CODEX_CONFIG = `model = "gpt-6.3-astra-A6"
-model_provider = "xingji"
+model_provider = "astra"
 
 [model_providers.astra]
 name = "Astra"
@@ -152,7 +152,7 @@ export function AppsPage() {
           <header className='xjapps-header'>
             <div className='min-w-0 flex-1'>
               <div className='xjapps-eyebrow'>
-                <span>XINGJI DOCS</span>
+                <span>ASTRA DOCS</span>
                 <span className='xjapps-dot' />
                 <span>CLIENTS & TOOLS</span>
               </div>

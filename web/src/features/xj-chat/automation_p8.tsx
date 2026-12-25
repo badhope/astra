@@ -409,7 +409,7 @@ export function AgentP8AutomationSections({
 
   const mcpSnippet = JSON.stringify({
     mcpServers: {
-      'xingji-agent': {
+      'astra-agent': {
         type: 'http',
         url: mcpUrl,
         headers: { Authorization: `Bearer ${freshToken?.token || '<你的 CI 令牌 xjci_...>'}` },

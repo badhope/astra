@@ -206,7 +206,7 @@ func TestXjAgentArtifactsTraceAndResumeHTTP(t *testing.T) {
 	if _, err := xjAgentSaveArtifact(taskId, "report.md", []byte("hello\nworld\n")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := xjAgentSaveArtifact(taskId, "report.md", []byte("hello\nxingji\nworld\n")); err != nil {
+	if _, err := xjAgentSaveArtifact(taskId, "report.md", []byte("hello\nastra\nworld\n")); err != nil {
 		t.Fatal(err)
 	}
 	params := gin.Params{{Key: "id", Value: fmt.Sprintf("%d", taskId)}, {Key: "name", Value: "report.md"}}
@@ -238,7 +238,7 @@ func TestXjAgentArtifactsTraceAndResumeHTTP(t *testing.T) {
 	}
 	diffData, _ := out["data"].(map[string]any)
 	diffText, _ := diffData["diff"].(string)
-	if !strings.Contains(diffText, "+xingji") || diffData["added"].(float64) != 1 || diffData["deleted"].(float64) != 0 {
+	if !strings.Contains(diffText, "+astra") || diffData["added"].(float64) != 1 || diffData["deleted"].(float64) != 0 {
 		t.Fatalf("diff wrong: %v", diffData)
 	}
 

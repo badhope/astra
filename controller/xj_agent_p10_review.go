@@ -210,15 +210,6 @@ func xjAgentReviewLoadRules(project *model.XjAgentProject, h *model.XjAgentGitHo
 		return rules, "default"
 	}
 	fi, err := os.Lstat(path)
-	if err != nil {
-		// 兼容旧项目：未创建 .astra 配置时继续读取 .xingji/review.json
-		legacy, legacyOK := xjAgentReviewSafeFilePath(root, ".xingji/review.json")
-		if legacyOK {
-			if lfi, lerr := os.Lstat(legacy); lerr == nil {
-				path, fi, err = legacy, lfi, nil
-			}
-		}
-	}
 	if err != nil || fi.Mode()&os.ModeSymlink != 0 || fi.IsDir() || fi.Size() > 64*1024 {
 		return rules, "default"
 	}

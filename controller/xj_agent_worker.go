@@ -2016,7 +2016,7 @@ var xjAgentToolRegistry = []xjAgentToolSpec{
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"bg_id":     map[string]any{"type": "string", "description": "run_command 后台返回的 bg_id，例如 3"},
+				"bg_id":     map[string]any{"type": "string", "description": "run_command 后台返回的 bg_id，例如 12-1"},
 				"max_chars": map[string]any{"type": "integer", "description": "最多返回的日志字符数 500-16000，默认 6000"},
 			},
 			"required": []string{"bg_id"},
@@ -2838,8 +2838,8 @@ web_search / fetch_url / browser_open / browser_snapshot / browser_click / brows
 - run_command：command 是 Shell 命令，当前目录就是任务工作区；同样在无网络、只读系统、仅工作区可写的独立沙箱里执行。默认 45 秒超时，可传 JSON {"command":"...","timeout_sec":120} 把单次超时延长到最多 180 秒；每次命令不保留 cd/env。适合 ls/grep/find/git/python3/pytest 等检查与测试；不要用来做 Python 数据分析（用 run_python）。耗时较长的构建、批量处理或轮询脚本可用 {"command":"...","background":true} 后台运行，会立刻返回 bg_id；之后用 task_output 查看输出与状态（可多次轮询），用 task_stop 终止，后台任务最长 15 分钟。
 - write_file：name 是文件名，content 是完整文本内容；会同时保存为可下载产物并写入当前任务工作区，下一步 Python/Shell 可直接读取。
 - apply_patch：patch 是 Codex 风格补丁（*** Begin Patch ... *** End Patch）。修改已有文件、批量增删或移动文件时优先用它；支持 Add File / Update File / Delete File / Move to，失败会整体回滚，成功后自动更新产物并保留历史版本。
-- task_output：查看后台任务输出，输入 {"bg_id":"3"} 或 {"bg_id":"3","max_chars":8000}；会返回状态（active/inactive）与日志尾部。任务结束后会同时把工作区新增/更新文件保存为产物。
-- task_stop：停止后台任务，输入 {"bg_id":"3"}。
+- task_output：查看后台任务输出，输入 {"bg_id":"12-1"} 或 {"bg_id":"12-1","max_chars":8000}；会返回状态（active/inactive）与日志尾部。任务结束后会同时把工作区新增/更新文件保存为产物。
+- task_stop：停止后台任务，输入 {"bg_id":"12-1"}。
 - ask_user_question：question 是你要问用户的一个关键问题，options 可选（2-6 个简短选项）。只有在缺少关键信息、需要用户在多个方案中拍板、或不确认就无法继续时才调用；调用后任务会暂停，用户回答后你会看到「用户回答：...」再继续。不要用它询问能自己查证的信息，也不要一次问多个问题。
 - update_plan：plan 是步骤数组，每项含 step 与 status（pending / in_progress / completed）。多阶段任务开始时调用一次列出计划，并在每完成一个阶段后更新，保持 1 项 in_progress、其余 pending/completed；若工具连续失败或发现原计划走不通，先更新计划再换方案；它只是计划清单，不会执行操作。
 - load_skill：name 是技能名称；系统提示会列出服务器提供的可用技能与说明，需要完整流程时读取；返回正文与参考文件清单。
@@ -3440,7 +3440,7 @@ func xjRunAgentTask(taskId, userId int, workerId string) {
 		xjAgentFinishOwned(taskId, workerId, "failed", "", "初始化任务工作区失败："+wsErr.Error(), steps, allArtifacts, task.CostQuota, 0)
 		return
 	}
-	defer xjAgentStopAllBgForTask(taskId)
+	defer xjAgentStopAllBgForTask(taskId, workspaceDir)
 	if atts := xjAgentTaskAttachments(task); len(atts) > 0 {
 		savedAtts, attErr := xjAgentMaterializeAttachments(workspaceDir, atts)
 		if len(savedAtts) > 0 {

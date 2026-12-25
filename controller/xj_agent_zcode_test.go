@@ -94,7 +94,7 @@ func TestXjAgentZCodeBackgroundLifecycle(t *testing.T) {
 		t.Skipf("无法创建工作区: %v", err)
 	}
 	defer os.RemoveAll(work)
-	defer xjAgentStopAllBgForTask(998877)
+	defer xjAgentStopAllBgForTask(998877, work)
 	ctx := context.Background()
 	out, _, err := xjAgentRunCommand(ctx, 998877, work, 1, `{"command":"echo hello-bg; sleep 1; echo done-bg","background":true,"timeout_sec":30}`)
 	if err != nil {
@@ -123,7 +123,7 @@ func TestXjAgentZCodeBackgroundLifecycle(t *testing.T) {
 	if !strings.Contains(last, "done-bg") {
 		t.Fatalf("background command did not finish with expected output: %s", last)
 	}
-	stopOut, err := xjAgentTaskStop(998877, `{"bg_id":"`+bgID+`"}`)
+	stopOut, err := xjAgentTaskStop(998877, work, `{"bg_id":"`+bgID+`"}`)
 	if err != nil {
 		t.Fatalf("task_stop failed: %v", err)
 	}

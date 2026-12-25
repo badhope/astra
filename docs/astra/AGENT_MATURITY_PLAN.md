@@ -34,6 +34,11 @@
 
 ## P1：平台深度与生态
 
+- [x] **后台命令状态持久化与跨 Worker 恢复**
+  - `run_command(background=true)` 的后台任务元数据落盘到工作区 `.xj_bg/<taskId>-<seq>.json`（原子写入、校验 unit/log 路径），服务重启或多 Worker 切换后 `task_output` / `task_stop` 仍可恢复查看与停止，不再依赖进程内 map 和自增计数器
+  - 后台 ID 改为 `<taskId>-<seq>` 跨任务隔离，启动前扫描元数据/日志/脚本避免重启后 systemd unit 重名；任务结束、失败、取消与 Worker 重启时按元数据清理所有遗留后台 unit
+  - 加固 `.xj_bg` 目录与日志/元数据文件读取：拒绝符号链接目录、`O_NOFOLLOW` 打开、校验元数据字段，防止沙箱内替换目录后宿主读取或删除任意文件；补元数据恢复、跨任务隔离、篡改拒绝与符号链接拒绝单测
+
 - [x] **运行目录、密钥文件与 systemd 单元去 Xingji 化**
   - 代码默认路径统一迁移为 `/opt/astra`（产物、技能、MCP OAuth、CLI、active_port、静态行情、公益账号视图、备份、定价备份、财务种子数据），token 密钥默认路径迁移为 `/etc/astra-token.key`
   - 生产服务器同步执行 `/opt/xingji` → `/opt/astra`、`/etc/xingji-*` → `/etc/astra-*`、systemd 单元 `xingji-*` → `astra-*` 与 nginx 静态/鉴权/stream 配置迁移；旧目录、旧单元与旧备份单元文件不保留

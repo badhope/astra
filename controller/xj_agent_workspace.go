@@ -584,7 +584,7 @@ const xjAgentEgressProxyURL = "http://127.0.0.99:3128"
 func xjAgentSandboxNetworkProps(taskId int) ([]string, error) {
 	proxyURL := xjAgentEgressProxyURL
 	var extraProps []string
-	if taskId > 0 {
+	if taskId > 0 && model.DB != nil {
 		if task, err := model.GetXjAgentTaskById(taskId); err == nil && task != nil {
 			if domains := xjAgentTaskAllowlist(task); len(domains) > 0 {
 				u, uerr := xjAgentTaskEgressProxyURL(task.Id, domains)
@@ -729,17 +729,16 @@ func xjAgentRunCommand(ctx context.Context, taskId int, work string, step int, c
 // ---------- 后台命令生命周期（对标 Codex 后台 Shell：run_command background + task_output/task_stop） ----------
 
 type xjAgentBgProc struct {
-	ID        string
-	TaskID    int
-	Unit      string
-	LogRel    string
-	StartedAt int64
+	ID        string `json:"id"`
+	TaskID    int    `json:"task_id"`
+	Unit      string `json:"unit"`
+	LogRel    string `json:"log_rel"`
+	StartedAt int64  `json:"started_at"`
 }
 
 var (
-	xjAgentBgMu      sync.Mutex
-	xjAgentBgProcs   = map[string]*xjAgentBgProc{}
-	xjAgentBgCounter int64
+	xjAgentBgMu    sync.Mutex
+	xjAgentBgProcs = map[string]*xjAgentBgProc{}
 )
 
 func xjAgentShellQuote(s string) string {
@@ -748,6 +747,205 @@ func xjAgentShellQuote(s string) string {
 
 func xjAgentBgMapKey(taskId int, id string) string {
 	return strconv.Itoa(taskId) + "|" + strings.TrimSpace(id)
+}
+
+func xjAgentBgValidID(id string) bool {
+	if id == "" || len(id) > 40 {
+		return false
+	}
+	for _, c := range id {
+		if (c < '0' || c > '9') && c != '-' {
+			return false
+		}
+	}
+	return true
+}
+
+func xjAgentBgUnit(taskId int, id string) string {
+	return fmt.Sprintf("xj-agent-bg-t%d-%s", taskId, id)
+}
+
+func xjAgentBgDirSafe(work string) (string, error) {
+	bgDir := filepath.Join(work, ".xj_bg")
+	li, err := os.Lstat(bgDir)
+	if err != nil {
+		return "", err
+	}
+	if !li.IsDir() || li.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("后台任务目录异常")
+	}
+	return bgDir, nil
+}
+
+func xjAgentEnsureBgDir(work string, uid, gid int) (string, error) {
+	bgDir := filepath.Join(work, ".xj_bg")
+	if bi, e := os.Lstat(bgDir); e == nil {
+		if !bi.IsDir() || bi.Mode()&os.ModeSymlink != 0 {
+			return "", fmt.Errorf("后台任务目录异常")
+		}
+	} else if os.IsNotExist(e) {
+		if e := os.Mkdir(bgDir, 0o700); e != nil && !os.IsExist(e) {
+			return "", fmt.Errorf("创建后台任务目录失败：%w", e)
+		}
+	} else {
+		return "", fmt.Errorf("检查后台任务目录失败：%w", e)
+	}
+	if bi, e := os.Lstat(bgDir); e != nil || !bi.IsDir() || bi.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("后台任务目录异常")
+	}
+	_ = os.Chown(bgDir, uid, gid)
+	_ = os.Chmod(bgDir, 0o700)
+	return bgDir, nil
+}
+
+// xjAgentBgMetaPath 返回后台任务元数据路径；调用方须先确保 .xj_bg 是真实目录而非符号链接。
+func xjAgentBgMetaPath(work, id string) string {
+	return filepath.Join(work, ".xj_bg", id+".json")
+}
+
+func xjAgentBgMetaWrite(work string, p *xjAgentBgProc) error {
+	if p == nil || !xjAgentBgValidID(p.ID) {
+		return fmt.Errorf("后台任务 ID 非法")
+	}
+	if _, err := xjAgentBgDirSafe(work); err != nil {
+		return err
+	}
+	data, err := json.Marshal(p)
+	if err != nil {
+		return err
+	}
+	metaPath := xjAgentBgMetaPath(work, p.ID)
+	tmp := fmt.Sprintf("%s.tmp-%d-%d", metaPath, os.Getpid(), time.Now().UnixNano())
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0o600)
+	if err != nil {
+		return err
+	}
+	_, werr := f.Write(data)
+	cerr := f.Close()
+	if werr != nil || cerr != nil {
+		_ = os.Remove(tmp)
+		if werr != nil {
+			return werr
+		}
+		return cerr
+	}
+	if err := os.Rename(tmp, metaPath); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
+}
+
+func xjAgentBgMetaRead(work string, taskId int, id string) (*xjAgentBgProc, error) {
+	if !xjAgentBgValidID(id) {
+		return nil, fmt.Errorf("后台任务 ID 非法")
+	}
+	if _, err := xjAgentBgDirSafe(work); err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(xjAgentBgMetaPath(work, id), os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() || st.Size() > 8192 {
+		return nil, fmt.Errorf("后台任务元数据异常")
+	}
+	data, err := io.ReadAll(io.LimitReader(f, 8193))
+	if err != nil || len(data) > 8192 {
+		return nil, fmt.Errorf("读取后台任务元数据失败")
+	}
+	var p xjAgentBgProc
+	if err := json.Unmarshal(data, &p); err != nil {
+		return nil, fmt.Errorf("后台任务元数据无效")
+	}
+	if p.ID != id || p.TaskID != taskId || p.Unit != xjAgentBgUnit(taskId, id) ||
+		p.LogRel != ".xj_bg/"+id+".log" || p.StartedAt <= 0 {
+		return nil, fmt.Errorf("后台任务元数据无效")
+	}
+	return &p, nil
+}
+
+func xjAgentBgMetaDelete(work, id string) {
+	if !xjAgentBgValidID(id) {
+		return
+	}
+	if _, err := xjAgentBgDirSafe(work); err != nil {
+		return
+	}
+	_ = os.Remove(xjAgentBgMetaPath(work, id))
+}
+
+func xjAgentBgNextIDLocked(taskId int, bgDir string) string {
+	prefix := strconv.Itoa(taskId) + "-"
+	maxSeq := 0
+	parse := func(name string) {
+		if !strings.HasPrefix(name, prefix) {
+			return
+		}
+		rest := strings.TrimPrefix(name, prefix)
+		if rest == "" || len(rest) > 9 {
+			return
+		}
+		n, err := strconv.Atoi(rest)
+		if err == nil && n > maxSeq {
+			maxSeq = n
+		}
+	}
+	if entries, err := os.ReadDir(bgDir); err == nil {
+		for _, ent := range entries {
+			name := ent.Name()
+			for _, ext := range []string{".json", ".log", ".sh"} {
+				if strings.HasSuffix(name, ext) {
+					parse(strings.TrimSuffix(name, ext))
+					break
+				}
+			}
+		}
+	}
+	for _, p := range xjAgentBgProcs {
+		if p != nil && p.TaskID == taskId {
+			parse(p.ID)
+		}
+	}
+	return prefix + strconv.Itoa(maxSeq+1)
+}
+
+func xjAgentBgTail(path string, maxChars int) string {
+	if maxChars <= 0 {
+		maxChars = 6000
+	}
+	if di, err := os.Lstat(filepath.Dir(path)); err != nil || !di.IsDir() || di.Mode()&os.ModeSymlink != 0 {
+		return ""
+	}
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() {
+		return ""
+	}
+	const maxBytes = 64 * 1024
+	size := st.Size()
+	start := int64(0)
+	if size > maxBytes {
+		start = size - maxBytes
+	}
+	if _, err := f.Seek(start, io.SeekStart); err == nil {
+		// 读取逻辑在下方统一处理
+	}
+	buf := make([]byte, maxBytes)
+	n, _ := f.Read(buf)
+	text := strings.ToValidUTF8(string(buf[:n]), "")
+	runes := []rune(text)
+	if len(runes) > maxChars {
+		runes = runes[len(runes)-maxChars:]
+		text = "…" + string(runes)
+	}
+	return strings.TrimSpace(text)
 }
 
 func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, command string, timeoutSec int) (string, error) {
@@ -762,34 +960,33 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 	if err != nil {
 		return "", err
 	}
-	bgDir := filepath.Join(work, ".xj_bg")
-	if bi, e := os.Lstat(bgDir); e == nil {
-		if !bi.IsDir() || bi.Mode()&os.ModeSymlink != 0 {
-			return "", fmt.Errorf("后台任务目录异常")
-		}
-	} else if os.IsNotExist(e) {
-		if e := os.Mkdir(bgDir, 0o700); e != nil {
-			return "", fmt.Errorf("创建后台任务目录失败：%w", e)
-		}
-	} else {
-		return "", fmt.Errorf("检查后台任务目录失败：%w", e)
+	bgDir, err := xjAgentEnsureBgDir(work, uid, gid)
+	if err != nil {
+		return "", err
 	}
-	_ = os.Chown(bgDir, uid, gid)
-	_ = os.Chmod(bgDir, 0o700)
-
 	xjAgentBgMu.Lock()
-	xjAgentBgCounter++
-	id := strconv.FormatInt(xjAgentBgCounter, 10)
+	id := xjAgentBgNextIDLocked(taskId, bgDir)
 	xjAgentBgMu.Unlock()
-	unit := fmt.Sprintf("xj-agent-bg-t%d-%s", taskId, id)
+	unit := xjAgentBgUnit(taskId, id)
 	scriptPath := filepath.Join(bgDir, id+".sh")
 	logPath := filepath.Join(bgDir, id+".log")
 	script := "#!/bin/bash\nset -o pipefail\n" + command + "\n"
-	if err := os.WriteFile(scriptPath, []byte(script), 0o700); err != nil {
+	sf, err := os.OpenFile(scriptPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0o700)
+	if err != nil {
 		return "", fmt.Errorf("写入后台脚本失败：%w", err)
+	}
+	_, werr := sf.WriteString(script)
+	cerr := sf.Close()
+	if werr != nil || cerr != nil {
+		_ = os.Remove(scriptPath)
+		if werr != nil {
+			return "", fmt.Errorf("写入后台脚本失败：%w", werr)
+		}
+		return "", fmt.Errorf("写入后台脚本失败：%w", cerr)
 	}
 	_ = os.Chown(scriptPath, uid, gid)
 	if err := os.Chmod(scriptPath, 0o700); err != nil {
+		_ = os.Remove(scriptPath)
 		return "", fmt.Errorf("设置后台脚本权限失败：%w", err)
 	}
 	props := []string{
@@ -826,6 +1023,7 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 	}
 	netProps, nerr := xjAgentSandboxNetworkProps(taskId)
 	if nerr != nil {
+		_ = os.Remove(scriptPath)
 		return "", nerr
 	}
 	props = append(props, netProps...)
@@ -836,28 +1034,88 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 	cmd.Dir = work
 	outBytes, runErr := cmd.CombinedOutput()
 	if runErr != nil {
+		_ = os.Remove(scriptPath)
 		return "", fmt.Errorf("启动后台任务失败：%v %s", runErr, xjTruncate(strings.TrimSpace(string(outBytes)), 300))
 	}
-	xjAgentBgMu.Lock()
-	xjAgentBgProcs[xjAgentBgMapKey(taskId, id)] = &xjAgentBgProc{
+	proc := &xjAgentBgProc{
 		ID: id, TaskID: taskId, Unit: unit, LogRel: ".xj_bg/" + id + ".log", StartedAt: time.Now().Unix(),
 	}
+	if err := xjAgentBgMetaWrite(work, proc); err != nil {
+		cctx, stopCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_ = exec.CommandContext(cctx, "systemctl", "stop", "--", unit).Run()
+		stopCancel()
+		_ = os.Remove(scriptPath)
+		return "", fmt.Errorf("保存后台任务状态失败：%w", err)
+	}
+	xjAgentBgMu.Lock()
+	xjAgentBgProcs[xjAgentBgMapKey(taskId, id)] = proc
 	xjAgentBgMu.Unlock()
 	return fmt.Sprintf("[后台任务已启动] bg_id=%s 状态=running，最长运行 %d 秒。输出会写入工作区 .xj_bg/%s.log。请不要立刻重复启动同一命令；稍候调用 task_output {\"bg_id\":\"%s\"} 查看输出与状态，必要时用 task_stop {\"bg_id\":\"%s\"} 终止。", id, timeoutSec, id, id, id), nil
 }
 
-func xjAgentBgLookup(taskId int, rawID string) (*xjAgentBgProc, error) {
+func xjAgentBgLookup(taskId int, work, rawID string) (*xjAgentBgProc, error) {
 	id := strings.TrimSpace(rawID)
-	if id == "" || len(id) > 32 {
-		return nil, fmt.Errorf("需要有效的 bg_id（例如 3）")
+	if !xjAgentBgValidID(id) {
+		return nil, fmt.Errorf("需要有效的 bg_id（例如 3 或 12-1）")
 	}
 	xjAgentBgMu.Lock()
-	defer xjAgentBgMu.Unlock()
 	p := xjAgentBgProcs[xjAgentBgMapKey(taskId, id)]
-	if p == nil {
-		return nil, fmt.Errorf("未找到后台任务 bg_id=%s（可能属于其他任务或服务已重启）", id)
+	xjAgentBgMu.Unlock()
+	if p != nil {
+		return p, nil
 	}
-	return p, nil
+	if work != "" {
+		if loaded, err := xjAgentBgMetaRead(work, taskId, id); err == nil && loaded != nil {
+			xjAgentBgMu.Lock()
+			xjAgentBgProcs[xjAgentBgMapKey(taskId, id)] = loaded
+			xjAgentBgMu.Unlock()
+			return loaded, nil
+		}
+	}
+	return nil, fmt.Errorf("未找到后台任务 bg_id=%s（可能属于其他任务或已清理）", id)
+}
+
+func xjAgentBgAllForTask(taskId int, work string) []*xjAgentBgProc {
+	seen := map[string]*xjAgentBgProc{}
+	xjAgentBgMu.Lock()
+	for _, p := range xjAgentBgProcs {
+		if p != nil && p.TaskID == taskId {
+			seen[p.ID] = p
+		}
+	}
+	xjAgentBgMu.Unlock()
+	if work != "" {
+		if bgDir, err := xjAgentBgDirSafe(work); err == nil {
+			if entries, err := os.ReadDir(bgDir); err == nil {
+				for _, ent := range entries {
+					if ent.IsDir() || !strings.HasSuffix(ent.Name(), ".json") {
+						continue
+					}
+					id := strings.TrimSuffix(ent.Name(), ".json")
+					if !xjAgentBgValidID(id) {
+						continue
+					}
+					if _, ok := seen[id]; ok {
+						continue
+					}
+					if p, err := xjAgentBgMetaRead(work, taskId, id); err == nil && p != nil {
+						seen[id] = p
+					}
+				}
+			}
+		}
+	}
+	out := make([]*xjAgentBgProc, 0, len(seen))
+	for _, p := range seen {
+		out = append(out, p)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].StartedAt != out[j].StartedAt {
+			return out[i].StartedAt < out[j].StartedAt
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out
 }
 
 func xjAgentBgState(ctx context.Context, unit string) (string, string) {
@@ -883,43 +1141,10 @@ func xjAgentBgState(ctx context.Context, unit string) (string, string) {
 	return state, exit
 }
 
-func xjAgentBgTail(path string, maxChars int) string {
-	if maxChars <= 0 {
-		maxChars = 6000
-	}
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
-	if err != nil {
-		return ""
-	}
-	defer f.Close()
-	st, err := f.Stat()
-	if err != nil || !st.Mode().IsRegular() {
-		return ""
-	}
-	const maxBytes = 64 * 1024
-	size := st.Size()
-	start := int64(0)
-	if size > maxBytes {
-		start = size - maxBytes
-	}
-	if _, err := f.Seek(start, io.SeekStart); err == nil {
-		// 读取逻辑在下方统一处理
-	}
-	buf := make([]byte, maxBytes)
-	n, _ := f.Read(buf)
-	text := strings.ToValidUTF8(string(buf[:n]), "")
-	runes := []rune(text)
-	if len(runes) > maxChars {
-		runes = runes[len(runes)-maxChars:]
-		text = "…" + string(runes)
-	}
-	return strings.TrimSpace(text)
-}
-
 func xjAgentTaskOutput(ctx context.Context, taskId int, work string, step int, inputStr string) (string, []xjAgentArtifact, error) {
 	args, raw := xjAgentWorkspaceArgs(inputStr)
 	id := xjAgentArgString(args, raw, "bg_id", "task_id", "id")
-	proc, err := xjAgentBgLookup(taskId, id)
+	proc, err := xjAgentBgLookup(taskId, work, id)
 	if err != nil {
 		return "", nil, err
 	}
@@ -964,10 +1189,10 @@ func xjAgentTaskOutput(ctx context.Context, taskId int, work string, step int, i
 	return strings.TrimSpace(b.String()), arts, nil
 }
 
-func xjAgentTaskStop(taskId int, inputStr string) (string, error) {
+func xjAgentTaskStop(taskId int, work, inputStr string) (string, error) {
 	args, raw := xjAgentWorkspaceArgs(inputStr)
 	id := xjAgentArgString(args, raw, "bg_id", "task_id", "id")
-	proc, err := xjAgentBgLookup(taskId, id)
+	proc, err := xjAgentBgLookup(taskId, work, id)
 	if err != nil {
 		return "", err
 	}
@@ -981,23 +1206,23 @@ func xjAgentTaskStop(taskId int, inputStr string) (string, error) {
 	xjAgentBgMu.Lock()
 	delete(xjAgentBgProcs, xjAgentBgMapKey(taskId, proc.ID))
 	xjAgentBgMu.Unlock()
+	xjAgentBgMetaDelete(work, proc.ID)
 	return fmt.Sprintf("[后台任务已停止] bg_id=%s（%s）", proc.ID, proc.Unit), nil
 }
 
-func xjAgentStopAllBgForTask(taskId int) {
-	xjAgentBgMu.Lock()
-	units := make([]string, 0, 4)
-	for key, p := range xjAgentBgProcs {
-		if p.TaskID == taskId {
-			units = append(units, p.Unit)
-			delete(xjAgentBgProcs, key)
-		}
-	}
-	xjAgentBgMu.Unlock()
-	for _, u := range units {
+// xjAgentStopAllBgForTask 在任务结束、失败、取消或 Worker 重启后，根据内存与工作区元数据清理该任务遗留的后台 unit。
+func xjAgentStopAllBgForTask(taskId int, work string) {
+	procs := xjAgentBgAllForTask(taskId, work)
+	for _, p := range procs {
 		cctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
-		_ = exec.CommandContext(cctx, "systemctl", "stop", "--", u).Run()
+		_ = exec.CommandContext(cctx, "systemctl", "stop", "--", p.Unit).Run()
 		cancel()
+		xjAgentBgMu.Lock()
+		delete(xjAgentBgProcs, xjAgentBgMapKey(taskId, p.ID))
+		xjAgentBgMu.Unlock()
+		if work != "" {
+			xjAgentBgMetaDelete(work, p.ID)
+		}
 	}
 }
 

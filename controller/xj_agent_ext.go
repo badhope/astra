@@ -661,7 +661,7 @@ func xjAgentExecuteTool(env xjAgentToolEnv, action, inputStr string, tc *xjAgent
 	case "task_output":
 		out, arts, err = xjAgentTaskOutput(env.Ctx, env.TaskID, env.WorkspaceDir, env.Step, inputStr)
 	case "task_stop":
-		out, err = xjAgentTaskStop(env.TaskID, inputStr)
+		out, err = xjAgentTaskStop(env.TaskID, env.WorkspaceDir, inputStr)
 	case "write_file":
 		var wf struct {
 			Name    string `json:"name"`

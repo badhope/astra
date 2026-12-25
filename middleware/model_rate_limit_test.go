@@ -197,3 +197,32 @@ func TestModelRateLimitCountsConfiguredGroupsSeparately(t *testing.T) {
 		})
 	}
 }
+
+func TestModelRequestRateLimitSkipsAdmin(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	prevEnabled := setting.ModelRequestRateLimitEnabled
+	prevCount := setting.ModelRequestRateLimitCount
+	prevSuccess := setting.ModelRequestRateLimitSuccessCount
+	prevDuration := setting.ModelRequestRateLimitDurationMinutes
+	setting.ModelRequestRateLimitEnabled = true
+	setting.ModelRequestRateLimitCount = 1
+	setting.ModelRequestRateLimitSuccessCount = 1
+	setting.ModelRequestRateLimitDurationMinutes = 10
+	t.Cleanup(func() {
+		setting.ModelRequestRateLimitEnabled = prevEnabled
+		setting.ModelRequestRateLimitCount = prevCount
+		setting.ModelRequestRateLimitSuccessCount = prevSuccess
+		setting.ModelRequestRateLimitDurationMinutes = prevDuration
+	})
+	router := gin.New()
+	router.GET("/admin-ok", func(c *gin.Context) {
+		c.Set("id", 7300001)
+		c.Set("role", common.RoleAdminUser)
+		c.Next()
+	}, ModelRequestRateLimit(), func(c *gin.Context) { c.Status(http.StatusOK) })
+	for i := 0; i < 5; i++ {
+		if got := performRateLimitRequest(router, "/admin-ok", "127.0.0.1:2000").Code; got != http.StatusOK {
+			t.Fatalf("admin request %d should bypass model rate limit, got %d", i, got)
+		}
+	}
+}

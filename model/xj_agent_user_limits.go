@@ -203,8 +203,15 @@ func xjAgentUserOverrideRaw(userId int, get func(*XjAgentUserLimit) int) int {
 	return 0
 }
 
-// XjAgentUserMaxActiveTasks 返回该用户生效的活跃任务上限。
+// We do not expose a magic "infinite" number to clients: -1 means unlimited
+// for administrators (0 continues to mean "inherit" for per-user overrides).
+const XjAgentAdminUnlimited = -1
+
+// XjAgentUserMaxActiveTasks 返回该用户生效的活跃任务上限；管理员返回 -1（不限）。
 func XjAgentUserMaxActiveTasks(userId int) int {
+	if IsAdminUser(userId) {
+		return XjAgentAdminUnlimited
+	}
 	policy := GetXjAgentResourcePolicy()
 	limit := XjAgentEffectiveMaxActivePerUser(policy)
 	if v := xjAgentUserOverrideRaw(userId, func(l *XjAgentUserLimit) int { return l.MaxActiveTasks }); v > 0 {
@@ -216,8 +223,11 @@ func XjAgentUserMaxActiveTasks(userId int) int {
 	return limit
 }
 
-// XjAgentUserMaxRunning 返回该用户生效的同运行槽位数（按优先级）。
+// XjAgentUserMaxRunning 返回该用户生效的同运行槽位数（按优先级）；管理员返回 -1（不限）。
 func XjAgentUserMaxRunning(userId int, priority int) int {
+	if IsAdminUser(userId) {
+		return XjAgentAdminUnlimited
+	}
 	policy := GetXjAgentResourcePolicy()
 	active := XjAgentUserMaxActiveTasks(userId)
 	var limit int
@@ -251,8 +261,15 @@ func xjAgentUserDaily(configured int, fallback int) int {
 	return fallback
 }
 
-// XjAgentUserDailyTaskLimit 返回该用户生效的每日任务/追问额度；0 表示不限制。
+// XjAgentUserDailyTaskLimit 返回该用户生效的每日任务/追问额度；0 表示不限制，管理员始终不限制。
 func XjAgentUserDailyTaskLimit(userId int, group string, priority int) int {
+	return xjAgentUserDailyTaskLimit(userId, group, priority, IsAdminUser(userId))
+}
+
+func xjAgentUserDailyTaskLimit(userId int, group string, priority int, admin bool) int {
+	if admin {
+		return 0
+	}
 	policy := GetXjAgentResourcePolicy()
 	g := strings.ToLower(strings.TrimSpace(group))
 	var configured, fallback int
@@ -270,8 +287,11 @@ func XjAgentUserDailyTaskLimit(userId int, group string, priority int) int {
 	return xjAgentUserDaily(configured, fallback)
 }
 
-// XjAgentUserMaxProjects 返回该用户生效的个人项目上限。
+// XjAgentUserMaxProjects 返回该用户生效的个人项目上限；管理员返回 -1（不限）。
 func XjAgentUserMaxProjects(userId int) int {
+	if IsAdminUser(userId) {
+		return XjAgentAdminUnlimited
+	}
 	policy := GetXjAgentResourcePolicy()
 	limit := XjAgentEffectiveMaxProjectsPerUser(policy)
 	if v := xjAgentUserOverrideRaw(userId, func(l *XjAgentUserLimit) int { return l.MaxProjects }); v > 0 {

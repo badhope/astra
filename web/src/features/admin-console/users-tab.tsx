@@ -112,6 +112,11 @@ function fmtQuotaLabel(v?: number) {
   return n <= 0 ? '不限' : String(n)
 }
 
+function fmtCapLabel(v?: number, current = 0) {
+  const n = Number(v ?? 0)
+  return n < 0 ? `${current} / 不限` : `${current}/${n}`
+}
+
 export function UsersTab() {
   const me = useAuthStore((state) => state.auth.user)
   const myRole = Number(me?.role || 0)
@@ -392,7 +397,7 @@ export function UsersTab() {
                             {u.plan || 'default'}
                           </span>
                           <span className='text-muted-foreground tabular-nums'>
-                            活跃 {Number(u.active_tasks || 0)}/{Number(eff.max_active_tasks || 0)}
+                            活跃 {fmtCapLabel(eff.max_active_tasks, Number(u.active_tasks || 0))}
                           </span>
                           <span className='text-muted-foreground tabular-nums'>
                             运行 {Number(u.running_tasks || 0)}
@@ -400,7 +405,7 @@ export function UsersTab() {
                         </div>
                         <div className='text-muted-foreground mt-1 text-[11px] tabular-nums'>
                           今日 {Number(u.today_tasks || 0) + Number(u.today_followups || 0)} ·
-                          项目 {Number(u.projects || 0)}/{Number(eff.max_projects || 0)} ·
+                          项目 {fmtCapLabel(eff.max_projects, Number(u.projects || 0))} ·
                           免费日额 {fmtQuotaLabel(eff.free_daily_tasks)} · 付费日额 {fmtQuotaLabel(eff.paid_daily_tasks)}
                         </div>
                       </td>

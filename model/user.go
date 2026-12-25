@@ -1273,6 +1273,41 @@ func ResetUserPasswordByEmail(email string, password string) error {
 	return err
 }
 
+// GetUserRoleDirect reads the role column without loading the whole user record.
+// It is used by quota hot paths where a full user lookup (or a possibly stale
+// cache) would be unnecessary. Missing tables/columns in partial test schemas
+// return 0 so callers safely fall back to normal quota behavior.
+func GetUserRoleDirect(userId int) int {
+	return getUserRoleWithDB(DB, userId)
+}
+
+// getUserRoleWithDB accepts an explicit connection so callers inside a
+// transaction reuse the transaction connection (SQLite locks a table updated
+// in the transaction and would otherwise deadlock on a second connection).
+func getUserRoleWithDB(db *gorm.DB, userId int) int {
+	if userId <= 0 || db == nil {
+		return 0
+	}
+	if !db.Migrator().HasTable("users") || !db.Migrator().HasColumn("users", "role") {
+		return 0
+	}
+	var role int
+	if err := db.Table("users").Select("role").Where("id = ?", userId).Scan(&role).Error; err != nil {
+		return 0
+	}
+	return role
+}
+
+// IsAdminUser reports whether userId belongs to an administrator account
+// (admin or root). Administrators are exempt from per-user usage quotas.
+func IsAdminUser(userId int) bool {
+	return GetUserRoleDirect(userId) >= common.RoleAdminUser
+}
+
+func isAdminUserWithDB(db *gorm.DB, userId int) bool {
+	return getUserRoleWithDB(db, userId) >= common.RoleAdminUser
+}
+
 func IsAdmin(userId int) bool {
 	if userId == 0 {
 		return false

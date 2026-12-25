@@ -12,6 +12,7 @@ import (
 	"github.com/badhope/astra/common/limiter"
 	"github.com/badhope/astra/constant"
 	"github.com/badhope/astra/i18n"
+	"github.com/badhope/astra/model"
 	relaycommon "github.com/badhope/astra/relay/common"
 	"github.com/badhope/astra/setting"
 
@@ -197,6 +198,12 @@ func ModelRequestRateLimit() func(c *gin.Context) {
 			totalMaxCount = groupTotalCount
 			successMaxCount = groupSuccessCount
 			subject += ":" + group
+		}
+
+		// 管理员不受模型调用频次限制（个人账号、全局与分组限流均豁免）。
+		if c.GetInt("role") >= common.RoleAdminUser || model.IsAdminUser(c.GetInt("id")) {
+			c.Next()
+			return
 		}
 
 		// 根据存储类型选择并执行限流处理器

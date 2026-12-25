@@ -43,7 +43,7 @@ export function AgentQuotaCard() {
             <Activity className='size-3.5' /> 活跃任务
           </div>
           <div className='mt-1.5 text-xl font-semibold tabular-nums'>
-            {Number(usage.active_tasks || 0)} / {Number(limits.max_active_tasks || 0)}
+            {Number(usage.active_tasks || 0)} / {Number(limits.max_active_tasks) < 0 ? '不限' : Number(limits.max_active_tasks || 0)}
           </div>
           <div className='text-muted-foreground mt-1 text-[11px]'>
             运行 {Number(usage.running_tasks || 0)} · 排队 {Number(usage.queued_tasks || 0)} · 待审批 {Number(usage.waiting_approval || 0)}
@@ -52,7 +52,7 @@ export function AgentQuotaCard() {
         <div className='rounded-xl border p-3'>
           <div className='text-muted-foreground text-xs'>同时运行并发</div>
           <div className='mt-1.5 text-xl font-semibold tabular-nums'>
-            免费 {Number(limits.free_running || 0)} · 付费 {Number(limits.paid_running || 0)}
+            免费 {Number(limits.free_running) < 0 ? '不限' : Number(limits.free_running || 0)} · 付费 {Number(limits.paid_running) < 0 ? '不限' : Number(limits.paid_running || 0)}
           </div>
           <div className='text-muted-foreground mt-1 text-[11px]'>每个任务独立沙箱运行，达到并发后自动排队</div>
         </div>
@@ -69,7 +69,7 @@ export function AgentQuotaCard() {
         <div className='rounded-xl border p-3'>
           <div className='text-muted-foreground text-xs'>个人项目</div>
           <div className='mt-1.5 text-xl font-semibold tabular-nums'>
-            {Number(usage.projects || 0)} / {Number(limits.max_projects || 0)}
+            {Number(usage.projects || 0)} / {Number(limits.max_projects) < 0 ? '不限' : Number(limits.max_projects || 0)}
           </div>
           <div className='text-muted-foreground mt-1 text-[11px]'>额度按北京时间零点重置；需要更高配额请联系管理员调整资源档位</div>
         </div>

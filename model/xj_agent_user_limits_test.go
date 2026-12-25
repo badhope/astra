@@ -31,7 +31,7 @@ func xjAgentResourceTestDB(t *testing.T) *gorm.DB {
 	if err := db.AutoMigrate(&Option{}, &XjAgentTask{}, &XjAgentTraceEvent{}, &XjAgentUserLimit{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Exec("CREATE TABLE IF NOT EXISTS users (id integer primary key)").Error; err != nil {
+	if err := db.Exec("CREATE TABLE IF NOT EXISTS users (id integer primary key, role integer not null default 1)").Error; err != nil {
 		t.Fatal(err)
 	}
 	for uid := 1; uid <= 300; uid++ {
@@ -147,5 +147,57 @@ func TestXjAgentUserLimitsEnforcedInCreateAndClaim(t *testing.T) {
 	}
 	if second == nil {
 		t.Fatalf("user 202 should still be claimable")
+	}
+}
+
+func TestXjAgentAdminHasNoPerUserQuotas(t *testing.T) {
+	db := xjAgentResourceTestDB(t)
+	if err := SaveXjAgentResourcePolicy(XjAgentResourcePolicy{
+		MaxActivePerUser: 1, FreeDailyTasks: 1, PaidDailyTasks: 1, ByokDailyTasks: 1,
+		FreeUserConcurrency: 1, PaidUserConcurrency: 1, MaxProjectsPerUser: 1,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("UPDATE users SET role = ? WHERE id = ?", common.RoleAdminUser, 299).Error; err != nil {
+		t.Fatal(err)
+	}
+	if !IsAdminUser(299) {
+		t.Fatal("user 299 should be recognized as administrator")
+	}
+	if err := UpsertXjAgentUserLimit(&XjAgentUserLimit{UserId: 299, MaxActiveTasks: 1, FreeDailyTasks: 1, MaxProjects: 1}); err != nil {
+		t.Fatal(err)
+	}
+	eff := GetXjAgentUserEffectiveLimits(299)
+	if eff.MaxActiveTasks != -1 || eff.FreeRunning != -1 || eff.PaidRunning != -1 || eff.MaxProjects != -1 {
+		t.Fatalf("admin effective limits should be unlimited (-1), got %+v", eff)
+	}
+	if eff.FreeDailyTasks != 0 || eff.PaidDailyTasks != 0 || eff.ByokDailyTasks != 0 {
+		t.Fatalf("admin daily limits should be unlimited (0), got %+v", eff)
+	}
+	now := time.Now().Unix()
+	for i := 0; i < 5; i++ {
+		task := &XjAgentTask{
+			UserId: 299, Title: "admin-" + string(rune('a'+i)), Prompt: "p", Model: "m", Group: "free",
+			PermissionMode: "plan", Status: "queued", StepsJson: "[]",
+			Priority: 0, Confirmed: true, CreatedAt: now, UpdatedAt: now, LastProgressAt: now,
+		}
+		if ok, err := CreateXjAgentTaskWithActiveLimit(task, 0); err != nil || !ok {
+			t.Fatalf("admin task %d should bypass daily/active limits: ok=%v err=%v", i, ok, err)
+		}
+	}
+	// 普通用户仍受限，确认管理员豁免不是全局关闭。
+	normal := &XjAgentTask{
+		UserId: 202, Title: "normal", Prompt: "p", Model: "m", Group: "free",
+		PermissionMode: "plan", Status: "queued", StepsJson: "[]",
+		Priority: 0, Confirmed: true, CreatedAt: now, UpdatedAt: now, LastProgressAt: now,
+	}
+	if ok, err := CreateXjAgentTaskWithActiveLimit(normal, 0); err != nil || !ok {
+		t.Fatalf("normal user first task: ok=%v err=%v", ok, err)
+	}
+	normal2 := *normal
+	normal2.Id = 0
+	normal2.Title = "normal-2"
+	if ok, err := CreateXjAgentTaskWithActiveLimit(&normal2, 0); ok || !errors.Is(err, ErrXjAgentDailyTaskLimit) {
+		t.Fatalf("normal user should still be limited: ok=%v err=%v", ok, err)
 	}
 }

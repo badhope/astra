@@ -34,6 +34,9 @@
 
 ## P1：平台深度与生态
 
+- [x] **管理员全量豁免与免费资源池治理**
+  - 管理员（role >= 10）除免费模型每日额度外，同时豁免模型请求频次限流、Agent 每日任务/追问额度、活跃任务与同优先级并发上限、个人项目上限；系统槽位仍保留全站物理容量约束，避免管理员占满 Worker。角色判断兼容上下文与数据库直查，事务内复用同一连接，SQLite 下不会因二次查 `users` 表锁死
+  - 后台用户列表、对话分支与配额卡片对管理员负值上限展示“不限”；免费模型池渠道 `abilities` 按渠道当前分组与模型清单全量对账刷新，清除陈旧残留并补齐缺失项
 - [ ] 独立 Worker 服务、容器级任务隔离、多机调度与自动扩容
   - [x] 独立 Worker 进程：`new-api agent-worker`，共享 DB 队列、Worker 注册/心跳、SIGTERM 优雅下线，支持 `XJ_AGENT_WORKER_NAME`、`XJ_AGENT_WORKER_DISABLED`
   - [x] 生产常驻独立 Worker：systemd `xingji-agent-worker` 与 API 内置 Worker 并存兜底；队列按 DB 原子领取，可横向增加 Worker（多机需共享 `/var/lib/xj-agent-runs` 与 `/opt/xingji/agent_artifacts`）

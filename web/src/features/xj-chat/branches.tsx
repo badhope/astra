@@ -402,10 +402,10 @@ export function AgentBranchesPanel({ projects, activeProjectId, showToast }: {
               <span>运行中 <b className='text-foreground'>{queueStats.my_running ?? 0}</b></span>
               <span>排队 <b className={(queueStats.my_queued ?? 0) > 0 ? 'text-amber-700' : 'text-foreground'}>{queueStats.my_queued ?? 0}</b></span>
               <span>等待确认 <b className='text-foreground'>{queueStats.my_waiting_approval ?? 0}</b></span>
-              <span className='ml-auto'>我的并发上限：付费 {queueStats.paid_user_concurrency ?? '-'} / 免费 {queueStats.free_user_concurrency ?? '-'}</span>
+              <span className='ml-auto'>我的并发上限：付费 {Number(queueStats.paid_user_concurrency) < 0 ? '不限' : (queueStats.paid_user_concurrency ?? '-')} / 免费 {Number(queueStats.free_user_concurrency) < 0 ? '不限' : (queueStats.free_user_concurrency ?? '-')}</span>
             </>
           )}
-          <span>我进行中 {queueStats.my_active_tasks}/{queueStats.max_active_per_user}</span>
+          <span>我进行中 {queueStats.my_active_tasks}/{Number(queueStats.max_active_per_user) < 0 ? '不限' : queueStats.max_active_per_user}</span>
           {queueStats.scope === 'global' && (queueStats.alerts || []).length > 0 && (
             <div className='flex w-full flex-wrap gap-1.5 border-t border-border/50 pt-1.5'>
               {(queueStats.alerts || []).map((a, i) => (

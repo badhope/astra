@@ -228,7 +228,10 @@ func CheckXjAgentDailyTaskLimitTx(tx *gorm.DB, t *XjAgentTask) error {
 	if tx == nil || t == nil {
 		return nil
 	}
-	limit := XjAgentUserDailyTaskLimit(t.UserId, t.Group, t.Priority)
+	if isAdminUserWithDB(tx, t.UserId) {
+		return nil
+	}
+	limit := xjAgentUserDailyTaskLimit(t.UserId, t.Group, t.Priority, false)
 	if limit <= 0 {
 		return nil
 	}
@@ -253,7 +256,10 @@ func CheckXjAgentDailyFollowupLimitTx(tx *gorm.DB, t *XjAgentTask) error {
 	if tx == nil || t == nil {
 		return nil
 	}
-	limit := XjAgentUserDailyTaskLimit(t.UserId, t.Group, t.Priority)
+	if isAdminUserWithDB(tx, t.UserId) {
+		return nil
+	}
+	limit := xjAgentUserDailyTaskLimit(t.UserId, t.Group, t.Priority, false)
 	if limit <= 0 {
 		return nil
 	}
@@ -337,7 +343,7 @@ func CreateXjAgentTaskWithActiveLimit(t *XjAgentTask, limit int) (bool, error) {
 			Count(&n).Error; err != nil {
 			return err
 		}
-		if n >= int64(limit) {
+		if limit >= 0 && n >= int64(limit) {
 			return nil
 		}
 		if err := tx.Create(t).Error; err != nil {
@@ -377,7 +383,7 @@ func updateXjAgentTaskIfStatusWithActiveLimitDB(id, userId int, statuses []strin
 			Count(&n).Error; err != nil {
 			return err
 		}
-		if n >= int64(limit) {
+		if limit >= 0 && n >= int64(limit) {
 			limitHit = true
 			return nil
 		}
@@ -450,7 +456,7 @@ func RequeueXjAgentTaskWithLimits(opts XjAgentRequeueOptions) (updated bool, act
 			Count(&n).Error; err != nil {
 			return err
 		}
-		if n >= int64(opts.ActiveLimit) {
+		if opts.ActiveLimit >= 0 && n >= int64(opts.ActiveLimit) {
 			activeLimitHit = true
 			return nil
 		}
@@ -552,6 +558,11 @@ func ClaimNextXjAgentTask(priority int, workerId string, now, leaseUntil int64) 
 		// 再按调度权重（交互 > 修复/CI > 审查/MCP > Webhook > 定时）和创建时间排序。
 		runningCap := XjAgentMaxRunningPerUser(priority)
 		activeCap := XjAgentEffectiveMaxActivePerUser(GetXjAgentResourcePolicy())
+		// 管理员不受每用户活跃/并发配额限制（仍受全站总并发与优先级槽位约束）。
+		adminBypass := ""
+		if DB.Migrator().HasTable("users") && DB.Migrator().HasColumn("users", "role") {
+			adminBypass = ` OR EXISTS (SELECT 1 FROM users au WHERE au.id = t.user_id AND au.role >= 10)`
+		}
 		var q *gorm.DB
 		if DB.Migrator().HasTable(&XjAgentUserLimit{}) {
 			// 每用户覆盖优先；覆盖值为 0 时回退全站默认。运行列固定来自代码，不拼接外部输入。
@@ -561,8 +572,8 @@ func ClaimNextXjAgentTask(priority int, workerId string, now, leaseUntil int64) 
 			}
 			q = DB.Raw(`SELECT t.* FROM xj_agent_tasks t
 				WHERE t.status = ? AND t.priority = ?
-				AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status = 'running') < COALESCE(NULLIF((SELECT `+runningCol+` FROM xj_agent_user_limits WHERE user_id = t.user_id), 0), ?)
-				AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) < COALESCE(NULLIF((SELECT max_active_tasks FROM xj_agent_user_limits WHERE user_id = t.user_id), 0), ?)
+				AND ((SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status = 'running') < COALESCE(NULLIF((SELECT `+runningCol+` FROM xj_agent_user_limits WHERE user_id = t.user_id), 0), ?)
+				AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) < COALESCE(NULLIF((SELECT max_active_tasks FROM xj_agent_user_limits WHERE user_id = t.user_id), 0), ?)`+adminBypass+`)
 				ORDER BY (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) ASC,
 					(SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status = 'running') ASC,
 					t.queue_weight DESC, t.created_at ASC, t.id ASC
@@ -570,8 +581,8 @@ func ClaimNextXjAgentTask(priority int, workerId string, now, leaseUntil int64) 
 		} else {
 			q = DB.Raw(`SELECT t.* FROM xj_agent_tasks t
 				WHERE t.status = ? AND t.priority = ?
-				AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status = 'running') < ?
-				AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) < ?
+				AND ((SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status = 'running') < ?
+				AND (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) < ?`+adminBypass+`)
 				ORDER BY (SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status IN ('running','waiting_approval')) ASC,
 					(SELECT COUNT(*) FROM xj_agent_tasks rt WHERE rt.user_id = t.user_id AND rt.status = 'running') ASC,
 					t.queue_weight DESC, t.created_at ASC, t.id ASC

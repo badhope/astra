@@ -1,5 +1,7 @@
 # Astra Agent 成熟度补齐计划
 
+> 完整度总计划见 [`COMPLETENESS_PLAN.md`](./COMPLETENESS_PLAN.md)；中转网关部分见 [`GATEWAY_COMPLETENESS_PLAN.md`](./GATEWAY_COMPLETENESS_PLAN.md)。
+
 目标：在保持「模型网关 + 多租户 Agent 平台」差异化优势的前提下，把 Agent 执行质量、隔离环境、客户端入口、生态与评测补齐到 Codex / ZCode / MonkeyCode 同一成熟度，并在模型成本治理、多租户运营、Agent 运维三处做深。
 
 ## P0：成熟度门槛（先做）

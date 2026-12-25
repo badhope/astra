@@ -1,0 +1,18 @@
+# Astra 产品完整度总计划
+
+Astra = **模型中转网关（Gateway）** + **Agent Harness / 工作台**。两条主线并行维护，不再只推进 Agent 侧。
+
+- 中转网关完整度：[`GATEWAY_COMPLETENESS_PLAN.md`](./GATEWAY_COMPLETENESS_PLAN.md)
+- Agent Harness 完整度：[`AGENT_MATURITY_PLAN.md`](./AGENT_MATURITY_PLAN.md)
+
+## 当前总状态（2026-12-26，v1.1.0）
+
+- 中转网关：协议入口、渠道适配、路由容错、计费配额、安全限流、运营后台、接入工具与文档均已复核；本轮补上 Anthropic `/v1/messages/count_tokens` 本地计数路由。
+- Agent Harness：容器级隔离、独立/多 Worker 与自动扩缩容、符号/引用索引、Goal 验收、MCP/Skills/市场、通知/推送、企业 SSO/成本中心/审计导出、公开基准等已完成；剩余见下方清单。
+- 版本号：已切换为正常语义化版本 **v1.1.0**，规则见 [`VERSIONING.md`](./VERSIONING.md)。
+
+## Agent 剩余收尾项
+
+- [ ] 原生桌面 / 移动端安装包发布流水线（Electron 打包、签名、发布；PWA/Web Push 已完成）
+- [ ] 合规认证材料（SOC 2 / ISO 27001 等体系与审计材料）
+- [ ] VSCode 插件（此前用户明确暂缓，待确认启动）

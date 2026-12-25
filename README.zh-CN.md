@@ -65,6 +65,8 @@ Astra 提供 OpenAI 兼容的 `/v1` 接口，并把创建密钥、复制接入�
 
 工程内还保留了插件接入（`pluginkit/`）、中转转换（`relaykit/`）和 token 计费（`tokenkit/`）三个共享包。
 
+完整度计划：[中转网关](./docs/astra/GATEWAY_COMPLETENESS_PLAN.md) · [Agent Harness](./docs/astra/AGENT_MATURITY_PLAN.md) · [总计划](./docs/astra/COMPLETENESS_PLAN.md) · [版本规范](./docs/astra/VERSIONING.md)。
+
 ## 快速开始
 
 环境要求：

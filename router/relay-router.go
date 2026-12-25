@@ -82,6 +82,11 @@ func SetRelayRouter(router *gin.Engine) {
 	relayV1Router.Use(middleware.ModelRequestRateLimit())
 	// 服务端兜底：剔除上游不支持的默认空参数，替代前端请求体改写
 	relayV1Router.Use(middleware.ParamCompatGuard())
+
+	// Anthropic token-counting utility: local tokenization only, no upstream call,
+	// no quota pre-consume/billing; still requires TokenAuth + model rate limit from group.
+	relayV1Router.POST("/messages/count_tokens", controller.CountClaudeTokens)
+
 	{
 		// WebSocket 路由（统一到 Relay）
 		wsRouter := relayV1Router.Group("")
@@ -98,8 +103,6 @@ func SetRelayRouter(router *gin.Engine) {
 		httpRouter.Use(middleware.FreeModelDailyLimit())
 
 		// claude related routes
-		// TODO: /messages/count_tokens is disabled. The current controller.CountClaudeTokens
-		// httpRouter.POST("/messages/count_tokens", controller.CountClaudeTokens)
 		httpRouter.POST("/messages", func(c *gin.Context) {
 			controller.Relay(c, types.RelayFormatClaude)
 		})

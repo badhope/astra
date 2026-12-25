@@ -65,6 +65,8 @@ Astra exposes an OpenAI-compatible `/v1` endpoint and a guided path from creatin
 
 The repository also keeps shared packages for plugin integration (`pluginkit/`), relay conversion (`relaykit/`) and token accounting (`tokenkit/`).
 
+Project completeness plans: [Gateway](./docs/astra/GATEWAY_COMPLETENESS_PLAN.md) · [Agent Harness](./docs/astra/AGENT_MATURITY_PLAN.md) · [Combined](./docs/astra/COMPLETENESS_PLAN.md) · [Versioning](./docs/astra/VERSIONING.md).
+
 ## Quick start
 
 Requirements:

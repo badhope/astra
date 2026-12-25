@@ -302,6 +302,9 @@ func CountClaudeTokens(c *gin.Context) {
 		return
 	}
 
+	if common.GetContextKeyString(c, constant.ContextKeyOriginalModel) == "" {
+		common.SetContextKey(c, constant.ContextKeyOriginalModel, request.Model)
+	}
 	info := relaycommon.GenRelayInfoClaude(c, request)
 	inputTokens, err := service.CountRequestToken(c, request.GetTokenCountMeta(), info)
 	if err != nil {

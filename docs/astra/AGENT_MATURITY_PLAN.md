@@ -34,6 +34,10 @@
 
 ## P1：平台深度与生态
 
+- [x] **评测 CLI 与项目 CI 链路修补**
+  - 修复 `xj-agent-eval` 使用 `xjci_` 项目 CI 令牌时创建任务走 `/api/xj/agent/ci/tasks`、轮询却仍访问 `/api/xj/agent/tasks/:id` 被仪表盘鉴权拒绝的问题；统一由 `taskDetailPath` 生成轮询路径，并补单测
+  - 项目 CI 创建任务接口与 `xjAgentCreateAutomationTask` 补齐 `goal_mode / goal / acceptance_criteria` 字段与持久化，未填写目标时自动回退为任务描述，超长（>4000 字）拒绝；CI 令牌下的 `xj-agent exec --goal` 与 `xj-agent-eval` 的 Goal 任务不再被静默降级
+  - 新增 `docs/astra/evals/README.md`，记录评测 CLI 用法、任务集字段、判定规则、CI 门禁与 CI 令牌 Goal 支持，并在 README 与 CLI 文档补充入口
 - [x] **质量门禁与路由策略修补**
   - 修复系统设置「认证与登录」页 `OAuthSection` 在 `form` 初始化前读取 `form.watch` 导致的运行时崩溃，并补齐全部 TypeScript 错误；前端 `typecheck` / `build:check` 原本调用不存在的 `bun check -b`，改为 `tsc -b` 并锁定 TypeScript 5.9.3，前端测试补齐缺失的 `src/test-setup.ts`
   - 补齐 SAML 匿名登录路由的访问令牌豁免声明与管理员自检接口 `GET /api/option/saml/test` 的 `option:read` 作用域；同步插件保留键清单（admin/developer/notifications/points/settings），避免 JS 插件键与宿主控制台路由冲突

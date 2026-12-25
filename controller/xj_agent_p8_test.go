@@ -72,3 +72,21 @@ func TestXjAgentCITokenHelpers(t *testing.T) {
 		t.Fatalf("prefix mismatch")
 	}
 }
+
+func TestXjAgentNormalizeGoalFields(t *testing.T) {
+	on, goal, accept, err := xjAgentNormalizeGoalFields(false, " ", "", "修复登录")
+	if err != nil || on || goal != "" || accept != "" {
+		t.Fatalf("empty goal fields should stay off: on=%v goal=%q accept=%q err=%v", on, goal, accept, err)
+	}
+	on, goal, accept, err = xjAgentNormalizeGoalFields(true, "", "", "修复登录")
+	if err != nil || !on || goal != "修复登录" || accept != "" {
+		t.Fatalf("explicit goal_mode should default goal to prompt: on=%v goal=%q accept=%q err=%v", on, goal, accept, err)
+	}
+	on, goal, accept, err = xjAgentNormalizeGoalFields(false, "接口返回 200", "测试通过", "修复登录")
+	if err != nil || !on || goal != "接口返回 200" || accept != "测试通过" {
+		t.Fatalf("goal fields should enable goal mode: on=%v goal=%q accept=%q err=%v", on, goal, accept, err)
+	}
+	if _, _, _, err := xjAgentNormalizeGoalFields(false, strings.Repeat("目", 4001), "", "修复登录"); err == nil {
+		t.Fatal("oversized goal should be rejected")
+	}
+}

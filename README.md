@@ -113,7 +113,7 @@ curl --noproxy '*' http://127.0.0.99:3128/__health
 
 Customize allowed domains with `XJ_EGRESS_ALLOW=github.com,pypi.org` in the systemd service (or `systemctl edit astra-egress-proxy`). See [docs/astra/SANDBOX_NETWORK.md](./docs/astra/SANDBOX_NETWORK.md) for details.
 
-`xj-agent eval`-style benchmark runs use `cmd/xj-agent-eval`; sample tasks live in `docs/astra/evals/smoke.json`.
+`xj-agent eval`-style benchmark runs use `cmd/xj-agent-eval`; sample tasks and CI usage live in [docs/astra/evals/README.md](./docs/astra/evals/README.md) with `docs/astra/evals/smoke.json`.
 
 ### Standalone Agent worker
 

@@ -128,7 +128,7 @@ func main() {
 		var cur apiTask
 		var reason string
 		for {
-			if err := doJSON(client, http.MethodGet, fmt.Sprintf("%s/api/xj/agent/tasks/%d", baseURL, created.ID), *token, nil, &cur); err != nil {
+			if err := doJSON(client, http.MethodGet, baseURL+taskDetailPath(isCI, created.ID), *token, nil, &cur); err != nil {
 				reason = "查询任务失败：" + err.Error()
 				break
 			}
@@ -185,6 +185,17 @@ func main() {
 	if !gateOK {
 		os.Exit(1)
 	}
+}
+
+// taskDetailPath returns the polling endpoint for a task. Project CI tokens
+// authenticate under /api/xj/agent/ci and are rejected by the dashboard
+// /api/xj/agent/tasks handler, so both creation and polling must use the CI
+// route when the token carries the xjci_ prefix.
+func taskDetailPath(isCI bool, id int) string {
+	if isCI {
+		return fmt.Sprintf("/api/xj/agent/ci/tasks/%d", id)
+	}
+	return fmt.Sprintf("/api/xj/agent/tasks/%d", id)
 }
 
 func evaluateTask(task evalTask, got apiTask, goalMode bool) string {

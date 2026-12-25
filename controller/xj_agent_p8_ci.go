@@ -385,6 +385,27 @@ type xjAgentAutoTaskSpec struct {
 	PermissionMode  string
 	MaxCostQuotaCap int64
 	QueueWeight     int
+	GoalMode        bool
+	Goal            string
+	Acceptance      string
+}
+
+// xjAgentNormalizeGoalFields 统一 Goal 验收字段：显式 goal_mode 或填写了目标/验收标准
+// 任一字段即开启 Goal 模式，目标缺省回退为任务描述，并限制长度。
+func xjAgentNormalizeGoalFields(goalMode bool, goal, acceptance, prompt string) (bool, string, string, error) {
+	goal = strings.TrimSpace(goal)
+	acceptance = strings.TrimSpace(acceptance)
+	goalMode = goalMode || goal != "" || acceptance != ""
+	if !goalMode {
+		return false, "", "", nil
+	}
+	if goal == "" {
+		goal = prompt
+	}
+	if utf8.RuneCountInString(goal) > 4000 || utf8.RuneCountInString(acceptance) > 4000 {
+		return false, "", "", errors.New("Goal 目标和验收标准均不能超过 4000 字")
+	}
+	return true, goal, acceptance, nil
 }
 
 // xjAgentCreateAutomationTask 构造并创建自动化任务（CI / 定时任务共用）。
@@ -446,6 +467,10 @@ func xjAgentCreateAutomationTask(spec xjAgentAutoTaskSpec) (*model.XjAgentTask, 
 	}
 	if msg := xjAgentTeamQuotaBlocked(project); msg != "" {
 		return nil, &xjAgentGitTaskSkipError{Reason: msg}
+	}
+	goalMode, goal, acceptance, gerr := xjAgentNormalizeGoalFields(spec.GoalMode, spec.Goal, spec.Acceptance, prompt)
+	if gerr != nil {
+		return nil, &xjAgentGitTaskSkipError{Reason: gerr.Error()}
 	}
 	mode, ok := xjAgentNormalizePermissionMode(spec.PermissionMode)
 	if !ok {
@@ -510,7 +535,9 @@ func xjAgentCreateAutomationTask(spec xjAgentAutoTaskSpec) (*model.XjAgentTask, 
 		RouteJson: xjAgentRouteJSON(route), ProjectId: project.Id, PermissionMode: mode,
 		Status: "queued", StepsJson: "[]", QuotaBefore: int64(quotaBefore), QuotaAfter: int64(quotaBefore),
 		MaxSteps: maxSteps, MaxCostQuota: maxCostQuota, Priority: priority, QueueWeight: queueWeight, Confirmed: true,
-		CreatedAt: now, UpdatedAt: now, LastProgressAt: now,
+		GoalMode: goalMode, Goal: goal, AcceptanceCriteria: acceptance,
+		GoalStatus: map[bool]string{true: "pending", false: ""}[goalMode],
+		CreatedAt:  now, UpdatedAt: now, LastProgressAt: now,
 	}
 	xjAgentApplyBranchFields(task, setup)
 	activeLimit := model.XjAgentUserMaxActiveTasks(spec.UserId)
@@ -563,11 +590,14 @@ func XjAgentCICreateTask(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Prompt    string  `json:"prompt"`
-		Title     string  `json:"title"`
-		ProjectId int     `json:"project_id"`
-		Branch    string  `json:"branch"`
-		MaxCost   float64 `json:"max_cost"`
+		Prompt     string  `json:"prompt"`
+		Title      string  `json:"title"`
+		ProjectId  int     `json:"project_id"`
+		Branch     string  `json:"branch"`
+		MaxCost    float64 `json:"max_cost"`
+		GoalMode   bool    `json:"goal_mode"`
+		Goal       string  `json:"goal"`
+		Acceptance string  `json:"acceptance_criteria"`
 	}
 	if err := xjAgentBindJSONLimited(c, &req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": xjAgentBindErrorMessage(err)})
@@ -593,7 +623,7 @@ func XjAgentCICreateTask(c *gin.Context) {
 		UserId: userId, ProjectId: ciProject, Branch: req.Branch, Title: req.Title, Prompt: req.Prompt,
 		Model: c.GetString("ci_token_model"), Group: c.GetString("ci_token_group"),
 		PermissionMode: c.GetString("ci_permission_mode"), MaxCostQuotaCap: capQuota,
-		QueueWeight: xjAgentQueueWeightCI,
+		QueueWeight: xjAgentQueueWeightCI, GoalMode: req.GoalMode, Goal: req.Goal, Acceptance: req.Acceptance,
 	})
 	if err != nil {
 		status := http.StatusBadRequest

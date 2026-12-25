@@ -44,7 +44,7 @@ printf '修复登录接口的空指针并运行测试' | xj-agent exec --project
 xj-agent exec --project 12 --goal "接口返回 200" --acceptance "测试通过" "修复登录接口"
 ```
 
-默认输出完整 JSON，适合脚本与 CI；不进行任何交互提问。`--allow-domain` 可重复指定任务级额外出站域名。
+默认输出完整 JSON，适合脚本与 CI；不进行任何交互提问。`--allow-domain` 可重复指定任务级额外出站域名。CI 令牌同样支持 `--goal` / `--acceptance`，无需填写模型与分组（由令牌配置决定）。
 
 ## 检查点、diff 与本地应用
 

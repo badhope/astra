@@ -60,3 +60,5 @@ go build -o /tmp/xj-agent-eval .
   --min-pass-rate 0.8 \
   --out docs/astra/evals/benchmark-result.json
 ```
+
+首次公开成绩与测试配置见 [`RESULTS.md`](./RESULTS.md)。

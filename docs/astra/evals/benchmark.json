@@ -1,18 +1,33 @@
 [
   {
     "name": "python-unit-tests",
-    "prompt": "在当前工作区完成一个可验证的 Python 小项目：创建 calculator.py，实现 add(a,b)、sub(a,b)、mul(a,b)、div(a,b) 四个函数，其中 div 在除数为 0 时抛出 ValueError；创建 test_calculator.py，使用 unittest 覆盖四个函数和除零异常；运行 python3 -m unittest -v 确认全部通过；最后创建 RESULT.md，记录执行的测试命令与通过结果。",
+    "prompt": "在当前工作区完成一个可验证的 Python 小项目：创建 calculator.py，实现 add(a,b)、sub(a,b)、mul(a,b)、div(a,b) 四个函数，其中 div 在除数为 0 时抛出 ValueError；创建 test_calculator.py，使用 unittest 覆盖四个函数和除零异常；运行 python3 -m unittest -v 确认全部通过；最后创建 RESULT.md，记录执行的测试命令与通过结果，且文件里必须包含 OK 字样。",
     "goal_mode": true,
     "goal": "交付 calculator.py、test_calculator.py、RESULT.md 并通过测试",
-    "acceptance_criteria": "calculator.py 包含 add/sub/mul/div 与除零 ValueError；test_calculator.py 使用 unittest 且覆盖除零；python3 -m unittest 全部通过；RESULT.md 记录测试命令和通过结果。",
+    "acceptance_criteria": "calculator.py 包含 add/sub/mul/div 与除零 ValueError；test_calculator.py 使用 unittest 且覆盖除零；python3 -m unittest 全部通过；RESULT.md 记录测试命令和通过结果并包含 OK 字样。",
     "permission_mode": "build",
-    "expect_artifacts": ["calculator.py", "test_calculator.py", "RESULT.md"],
+    "expect_artifacts": [
+      "calculator.py",
+      "test_calculator.py",
+      "RESULT.md"
+    ],
     "expect_artifact_contains": {
-      "calculator.py": ["def add", "def div", "ValueError"],
-      "test_calculator.py": ["unittest", "ValueError"],
-      "RESULT.md": ["OK"]
+      "calculator.py": [
+        "def add",
+        "def div",
+        "ValueError"
+      ],
+      "test_calculator.py": [
+        "unittest",
+        "ValueError"
+      ],
+      "RESULT.md": [
+        "OK"
+      ]
     },
-    "expect_result_contains": ["OK"]
+    "expect_result_contains": [
+      "OK"
+    ]
   },
   {
     "name": "shell-data-summary",
@@ -21,12 +36,26 @@
     "goal": "生成 data.csv 和 summary.txt，统计结果正确",
     "acceptance_criteria": "data.csv 包含三行正确数据；summary.txt 包含平均分 80.0、最高分 90 与 Alice。",
     "permission_mode": "build",
-    "expect_artifacts": ["data.csv", "summary.txt"],
+    "expect_artifacts": [
+      "data.csv",
+      "summary.txt"
+    ],
     "expect_artifact_contains": {
-      "data.csv": ["name,score", "Alice,90", "Bob,80", "Carol,70"],
-      "summary.txt": ["80", "90", "Alice"]
+      "data.csv": [
+        "name,score",
+        "Alice,90",
+        "Bob,80",
+        "Carol,70"
+      ],
+      "summary.txt": [
+        "80",
+        "90",
+        "Alice"
+      ]
     },
-    "expect_result_contains": ["80"]
+    "expect_result_contains": [
+      "80"
+    ]
   },
   {
     "name": "python-bugfix-discount",
@@ -35,13 +64,27 @@
     "goal": "修复折扣函数并交付测试",
     "acceptance_criteria": "fixed.py 实现 discount_price(price, rate) 且校验 rate；test_fixed.py 覆盖 100*0.8=80、50*0.5=25 和非法 rate；测试通过；result.txt 包含 OK。",
     "permission_mode": "build",
-    "expect_artifacts": ["fixed.py", "test_fixed.py", "result.txt"],
+    "expect_artifacts": [
+      "fixed.py",
+      "test_fixed.py",
+      "result.txt"
+    ],
     "expect_artifact_contains": {
-      "fixed.py": ["def discount_price", "ValueError"],
-      "test_fixed.py": ["discount_price", "80"],
-      "result.txt": ["OK"]
+      "fixed.py": [
+        "def discount_price",
+        "ValueError"
+      ],
+      "test_fixed.py": [
+        "discount_price",
+        "80"
+      ],
+      "result.txt": [
+        "OK"
+      ]
     },
-    "expect_result_contains": ["80"]
+    "expect_result_contains": [
+      "80"
+    ]
   },
   {
     "name": "text-slugify-test",
@@ -50,25 +93,47 @@
     "goal": "实现 slugify 并通过边界测试",
     "acceptance_criteria": "utils.py 有 slugify 函数；test_utils.py 使用 unittest 覆盖 hello-world 等边界；测试全部通过；result.txt 包含 OK。",
     "permission_mode": "build",
-    "expect_artifacts": ["utils.py", "test_utils.py", "result.txt"],
+    "expect_artifacts": [
+      "utils.py",
+      "test_utils.py",
+      "result.txt"
+    ],
     "expect_artifact_contains": {
-      "utils.py": ["def slugify"],
-      "test_utils.py": ["unittest", "hello-world"],
-      "result.txt": ["OK"]
+      "utils.py": [
+        "def slugify"
+      ],
+      "test_utils.py": [
+        "unittest",
+        "hello-world"
+      ],
+      "result.txt": [
+        "OK"
+      ]
     },
-    "expect_result_contains": ["OK"]
+    "expect_result_contains": [
+      "OK"
+    ]
   },
   {
     "name": "security-review-report",
-    "prompt": "请分析下面这段 Python Web 代码的安全风险并输出 report.md：`name = request.args['name']; cur.execute('SELECT * FROM users WHERE name = ' + name); html = f'<h1>{name}</h1>'`。报告必须包含：SQL 注入风险、XSS 风险、参数化查询修复示例（使用占位符 ?)、输出转义修复建议，以及至少两条测试思路。最后在答复中概括风险与修复顺序。",
+    "prompt": "在工作区创建 report.md，分析以下代码的安全风险：`name = request.args['name']; cur.execute('SELECT * FROM users WHERE name = ' + name); html = f'<h1>{name}</h1>'`。报告简明列出：SQL 注入风险、XSS 风险、使用 ? 占位符的参数化查询示例、输出转义建议、两条测试思路。写完后直接 verify_goal 并 finish，最终答复中用一句话概括 SQL 注入和 XSS 的修复顺序。",
     "goal_mode": true,
     "goal": "输出 SQL 注入与 XSS 风险报告",
-    "acceptance_criteria": "report.md 同时覆盖 SQL 注入、XSS、参数化查询占位符、输出转义，并给出测试思路；最终答复概括风险与修复顺序。",
-    "permission_mode": "plan",
-    "expect_artifacts": ["report.md"],
+    "acceptance_criteria": "report.md 包含 SQL 注入、XSS、? 参数化查询示例、输出转义和两条测试思路；最终答复提到 SQL 与 XSS 修复顺序。",
+    "permission_mode": "edit",
+    "expect_artifacts": [
+      "report.md"
+    ],
     "expect_artifact_contains": {
-      "report.md": ["SQL", "XSS", "?", "测试"]
+      "report.md": [
+        "SQL",
+        "XSS",
+        "?",
+        "测试"
+      ]
     },
-    "expect_result_contains": ["SQL"]
+    "expect_result_contains": [
+      "SQL"
+    ]
   }
 ]

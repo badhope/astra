@@ -1,0 +1,69 @@
+{
+  "ci_gate": {
+    "min_pass_rate": 1,
+    "ok": true
+  },
+  "duration_ms": 226884,
+  "failed": 0,
+  "generated_at": "2026-12-25T15:20:40Z",
+  "pass_rate": 1,
+  "passed": 5,
+  "results": [
+    {
+      "name": "python-unit-tests",
+      "task_id": 368,
+      "status": "done",
+      "goal_status": "passed",
+      "passed": true,
+      "steps": 12,
+      "cost_quota": 0,
+      "duration_ms": 38131,
+      "result": "项目已完成并通过验证。\n\n## 交付文件\n\n| 文件 | 说明 |\n|---|---|\n| `calculator.py` | 实现 `add(a, b)`、`sub(a, b)`、`mul(a, b)`、`div(a, b)`；`div` 在除数为 0（`0` 或 `0.0`）时 `raise ValueError(\"division by zero is not allowed\")` |\n| `test_calculator.py` | 使用 `unittest`，四个 `TestCase`（TestAdd/TestSub/TestMul/TestDiv）共 18 个用例，覆盖正数/负数/浮点/零值，并用 `assertRaises(ValueError)` 与 `assertRaisesRegex` 覆盖除零异常 |\n| `RESULT.md` | 记录测试命令 `python3 -m unittest -v`、完整测试输出与结论，文件中包含 `OK` 字样（出现 2 次） |\n\n## 验证命令与结果\n\n```\n$ python3 -m unittest -v\n...\n----------------------------------------------------------------------\nRan 18 tests in 0.001s\n\nOK\n（EXIT=0…"
+    },
+    {
+      "name": "shell-data-summary",
+      "task_id": 369,
+      "status": "done",
+      "goal_status": "passed",
+      "passed": true,
+      "steps": 9,
+      "cost_quota": 0,
+      "duration_ms": 38134,
+      "result": "任务已完成：在工作区生成了 `data.csv` 和 `summary.txt`。\n\n## 生成的文件\n\n**data.csv**（表头 + 3 行数据）\n```\nname,score\nAlice,90\nBob,80\nCarol,70\n```\n\n**summary.txt**\n```\ncount: 3\ntotal: 240\naverage: 80.0\nmax_score: 90\nmax_name: Alice\n\n中文摘要：\n人数：3\n平均分：80.0\n最高分：90\n最高分姓名：Alice\n```\n\n## 计算方式\n用 Python 的 `csv.DictReader` 读取 `data.csv`，算出人数 3、总分 240、平均分 `80.0`、最高分 `90`、最高分姓名 `Alice`，随后把结果写入 `summary.txt`。分数与姓名是通过数据比较得到的，没有硬编码任何结果。\n\n## 验证命令与结果\n1. `cat -A data.csv` → 显示 `name,score$` / `Alice,90$` / `Bob,80$` / `Carol,70$`（4 行，无多余空白）。\n2. `python3 -c \"csv.reader ...\"` → `[['name','score'],['Alice','90'],['Bob','80'],['Carol','70']]…"
+    },
+    {
+      "name": "python-bugfix-discount",
+      "task_id": 370,
+      "status": "done",
+      "goal_status": "passed",
+      "passed": true,
+      "steps": 12,
+      "cost_quota": 0,
+      "duration_ms": 42155,
+      "result": "## 完成\n\n### 关于原 bug 的判断\n原来的 `return price * (1 - discount)` 配 `discount=0.2` 数值上确实得 80，**结果对但接口语义错**：参数名 `discount` 表示\"减免比例\"（0.2 = 减 20%），而下单方/前端常把\"折扣率\"（0.8 = 八折）传进来，此时 `100 * (1 - 0.8) = 20`，就是线上事故的来源。所以不是改公式，而是**统一语义**：参数改名 `rate` = 折扣率，公式直接 `price * rate`。\n\n### 交付文件\n| 文件 | 说明 |\n|---|---|\n| `fixed.py` | `discount_price(price, rate)`：`rate` 为折扣率（0.8 = 八折），校验 `price \u003e= 0`、`rate` 为数值且 `0 \u003c= rate \u003c= 1`，否则 `ValueError`（同时拦住 bool / NaN / 字符串）；结果为整数时返回 int，并对浮点误差做 `round(...,10)` 归一 |\n| `test_fixed.py` | 12 个 unittest 用例：`discount_price(100, 0.8) == 80`、`discount_price(50, 0.5) == 25`、边界（rate=0/1）、p…"
+    },
+    {
+      "name": "text-slugify-test",
+      "task_id": 371,
+      "status": "done",
+      "goal_status": "passed",
+      "passed": true,
+      "steps": 11,
+      "cost_quota": 0,
+      "duration_ms": 36152,
+      "result": "任务已完成，工作区现在有三个文件：`utils.py`、`test_utils.py`、`result.txt`。\n\n## 1. `utils.py`\n```python\nimport re\n\n__all__ = [\"slugify\"]\n\n_DISALLOWED = re.compile(r\"[^a-z0-9\\s-]\")\n_SEPARATORS = re.compile(r\"[\\s-]+\")\n\n\ndef slugify(text: str) -\u003e str:\n    if text is None:\n        raise TypeError(\"text must be a str, not None\")\n\n    lowered = str(text).lower()\n    cleaned = _DISALLOWED.sub(\"\", lowered)\n    collapsed = _SEPARATORS.sub(\"-\", cleaned)\n    return collapsed.strip(\"-\")\n```\n处理顺序：转小写 → 删除非 `[a-z0-9\\s-]` 字符（下划线、标点、非 ASCII 都去掉）→ 把连续空白/连字符折叠成单个 `-` → `strip(\"-\")` 去掉首尾连字符。\n\n## 2. `test_utils.py`（unittest，13 个用例…"
+    },
+    {
+      "name": "security-review-report",
+      "task_id": 372,
+      "status": "done",
+      "goal_status": "passed",
+      "passed": true,
+      "steps": 8,
+      "cost_quota": 0,
+      "duration_ms": 72275,
+      "result": "已创建 `report.md`（184 行，8647 字节），内容是针对给定三行代码的安全风险报告。\n\n**报告包含：**\n1. **SQL 注入风险（高危）** — 第 2 行字符串拼接使 `name` 被当作 SQL 语法解析；附 `' OR '1'='1`、`'; DROP TABLE users; --`、`UNION SELECT` 等 payload 表格、危害与最小权限建议。\n2. **XSS 风险（高危）** — 第 3 行把未转义输入直接插进 HTML；附 `\u003cscript\u003e`、`\u003cimg src=x onerror=…\u003e`、`\u003c/h1\u003e` 标签逃逸、`javascript:` 链接、`\u003csvg onload\u003e` 等 payload 与防护要点。\n3. **参数化查询示例** — `cur.execute('SELECT * FROM users WHERE name = ?', (name,))`，并说明占位符不能加引号、动态表名列名需白名单、单参数元组要写逗号。\n4. **输出转义建议** — `from markupsafe import escape` 后 `f'\u003ch1\u003e{escape(name)}\u003c/h1\u003e'`；推荐 Jinja2 自动转义 `{{ name }}`、禁止 `|safe`、按输出上下文转义，并配合 CSP 响应头与 Cookie 的 `H…"
+    }
+  ],
+  "total": 5
+}

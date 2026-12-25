@@ -15,6 +15,7 @@ import (
 
 	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/pkg/egressauth"
 	"github.com/badhope/astra/service"
 	"github.com/gin-gonic/gin"
 )
@@ -125,6 +126,7 @@ func xjTaskDTO(t *model.XjAgentTask, withSteps bool) gin.H {
 		"goal":                t.Goal,
 		"acceptance_criteria": t.AcceptanceCriteria,
 		"goal_status":         t.GoalStatus,
+		"network_allowlist":   xjAgentTaskAllowlist(t),
 		"status":              t.Status,
 		"result":              t.Result,
 		"error":               t.Error,
@@ -342,21 +344,22 @@ func XjAgentCreateTask(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Prompt         string              `json:"prompt"`
-		Model          string              `json:"model"`
-		Group          string              `json:"group"`
-		AccessMode     string              `json:"access_mode"`
-		PermissionMode string              `json:"permission_mode"`
-		Title          string              `json:"title"`
-		Confirmed      bool                `json:"confirmed"`
-		MaxCost        float64             `json:"max_cost"`
-		ProjectId      int                 `json:"project_id"`
-		Branch         string              `json:"branch"`
-		GoalMode       bool                `json:"goal_mode"`
-		Goal           string              `json:"goal"`
-		Acceptance     string              `json:"acceptance_criteria"`
-		SpecId         int                 `json:"spec_id"`
-		Attachments    []xjAgentAttachment `json:"attachments"`
+		Prompt           string              `json:"prompt"`
+		Model            string              `json:"model"`
+		Group            string              `json:"group"`
+		AccessMode       string              `json:"access_mode"`
+		PermissionMode   string              `json:"permission_mode"`
+		Title            string              `json:"title"`
+		Confirmed        bool                `json:"confirmed"`
+		MaxCost          float64             `json:"max_cost"`
+		ProjectId        int                 `json:"project_id"`
+		Branch           string              `json:"branch"`
+		GoalMode         bool                `json:"goal_mode"`
+		Goal             string              `json:"goal"`
+		Acceptance       string              `json:"acceptance_criteria"`
+		NetworkAllowlist []string            `json:"network_allowlist"`
+		SpecId           int                 `json:"spec_id"`
+		Attachments      []xjAgentAttachment `json:"attachments"`
 	}
 	if err := xjAgentBindJSONLimited(c, &req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": xjAgentBindErrorMessage(err)})
@@ -401,6 +404,20 @@ func XjAgentCreateTask(c *gin.Context) {
 	}
 	req.Goal = strings.TrimSpace(req.Goal)
 	req.Acceptance = strings.TrimSpace(req.Acceptance)
+	if len(req.NetworkAllowlist) > 40 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "任务级网络白名单条目过多"})
+		return
+	}
+	networkAllowlist, nerr := egressauth.NormalizeDomains(req.NetworkAllowlist)
+	if nerr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "网络白名单：" + nerr.Error()})
+		return
+	}
+	networkAllowlistJson := ""
+	if len(networkAllowlist) > 0 {
+		raw, _ := json.Marshal(networkAllowlist)
+		networkAllowlistJson = string(raw)
+	}
 	goalMode := req.GoalMode || req.Goal != "" || req.Acceptance != ""
 	if goalMode {
 		if req.Goal == "" {
@@ -548,32 +565,33 @@ func XjAgentCreateTask(c *gin.Context) {
 	}
 	route := xjAgentResolveRoute(req.Model, req.Group, req.Prompt, est.EstSteps, isFree, byok)
 	task := &model.XjAgentTask{
-		UserId:             userId,
-		Title:              title,
-		Prompt:             req.Prompt,
-		Model:              req.Model,
-		Group:              req.Group,
-		RouteJson:          xjAgentRouteJSON(route),
-		ProjectId:          req.ProjectId,
-		SpecId:             req.SpecId,
-		PermissionMode:     permissionMode,
-		Status:             "queued",
-		StepsJson:          "[]",
-		AttachmentsJson:    string(attsRaw),
-		QuotaBefore:        int64(quotaBefore),
-		QuotaAfter:         int64(quotaBefore),
-		MaxSteps:           maxSteps,
-		MaxCostQuota:       maxCostQuota,
-		Priority:           priority,
-		QueueWeight:        xjAgentQueueWeightInteractive,
-		Confirmed:          true,
-		GoalMode:           goalMode,
-		Goal:               req.Goal,
-		AcceptanceCriteria: req.Acceptance,
-		GoalStatus:         map[bool]string{true: "pending", false: ""}[goalMode],
-		CreatedAt:          now,
-		UpdatedAt:          now,
-		LastProgressAt:     now,
+		UserId:               userId,
+		Title:                title,
+		Prompt:               req.Prompt,
+		Model:                req.Model,
+		Group:                req.Group,
+		RouteJson:            xjAgentRouteJSON(route),
+		ProjectId:            req.ProjectId,
+		SpecId:               req.SpecId,
+		PermissionMode:       permissionMode,
+		Status:               "queued",
+		StepsJson:            "[]",
+		AttachmentsJson:      string(attsRaw),
+		QuotaBefore:          int64(quotaBefore),
+		QuotaAfter:           int64(quotaBefore),
+		MaxSteps:             maxSteps,
+		MaxCostQuota:         maxCostQuota,
+		Priority:             priority,
+		QueueWeight:          xjAgentQueueWeightInteractive,
+		Confirmed:            true,
+		GoalMode:             goalMode,
+		Goal:                 req.Goal,
+		AcceptanceCriteria:   req.Acceptance,
+		GoalStatus:           map[bool]string{true: "pending", false: ""}[goalMode],
+		NetworkAllowlistJson: networkAllowlistJson,
+		CreatedAt:            now,
+		UpdatedAt:            now,
+		LastProgressAt:       now,
 	}
 	var setup *xjAgentBranchSetup
 	if project != nil {

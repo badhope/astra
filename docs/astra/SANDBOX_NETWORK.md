@@ -10,13 +10,59 @@
 ## 实现
 
 - 代理：`cmd/xj-egress-proxy/`，独立 systemd 服务 `astra-egress-proxy`（生产环境名为 `xj-egress-proxy`）。
-- 沙箱：`controller/xj_agent_workspace.go` 的 `xjAgentSandboxNetworkProps()` 给 `systemd-run` 注入：
+- 沙箱：`controller/xj_agent_workspace.go` 的 `xjAgentSandboxNetworkProps(taskId)` 给 `systemd-run` 注入：
   - `PrivateNetwork=no`
   - `RestrictAddressFamilies=AF_INET AF_INET6`
   - `IPAddressDeny=any`
   - `IPAddressAllow=127.0.0.99/32`
-  - `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` 及小写变量指向 `http://127.0.0.99:3128`
+  - `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` 及小写变量指向 `http://127.0.0.99:3128`（任务带额外白名单时带任务级签名令牌）
+  - `ReadWritePaths` 额外挂载当前用户隔离的依赖缓存目录
 - PDF 解析沙箱固定代码继续保持 `PrivateNetwork=yes` 完全断网。
+
+## 任务级网络白名单
+
+任务创建接口（`POST /api/xj/agent/tasks`）和 CLI（`--allow-domain`）支持 `network_allowlist` 字段：最多 20 个公网域名，仅接受普通完整主机名，拒绝 IP 字面量、通配符、端口、路径和内网保留域名。
+
+- 任务级白名单是**追加**在全局默认依赖白名单之上；未填写时只允许默认白名单。
+- API 进程从 `/etc/astra-egress-secret`（可用 `XJ_EGRESS_TOKEN_SECRET_FILE` 覆盖）读取共享密钥，为任务签发 HMAC-SHA256 令牌，格式为 `v1.<payload>.<signature>`，载荷仅含任务 ID、附加域名、签发与过期时间（默认 24 小时）。
+- 令牌作为代理地址的 Basic 认证密码注入沙箱环境（用户名 `astra-task`）；代理不查询数据库，只校验签名、有效期与域名格式，然后合并全局与任务级白名单。
+- 未携带代理鉴权时按全局白名单处理；携带但格式错误、签名无效、过期、密钥未配置时直接返回 `407 Proxy Authentication Required`，不会静默降级。
+- 额外域名依然受端口（80/443）与公网 IP 校验约束，不能绕过内网/云元数据拦截。
+- `/__health` 返回 `task_allowlist_ready` 表示代理是否已加载令牌密钥。
+- 若任务带额外白名单但共享密钥缺失/无效，沙箱命令会明确报错而不是静默忽略白名单。
+
+生成或轮换密钥：
+
+```bash
+od -An -tx1 -N32 /dev/urandom | tr -d ' \n' > /etc/astra-egress-secret
+chown root:xjegress /etc/astra-egress-secret
+chmod 0440 /etc/astra-egress-secret
+systemctl restart astra-egress-proxy
+```
+
+API/Worker 以 root 读取同一密钥文件，无需额外重启即可生效；轮换后旧任务令牌在最长 24 小时内失效，代理重启后旧令牌立即失效。
+
+## 依赖缓存（pip / npm / go / uv / yarn）
+
+- 缓存根目录：`/var/lib/astra-agent-cache`（可用 `XJ_AGENT_CACHE_ROOT` 覆盖），按用户隔离为 `u<user_id>/{pip,npm,go-build,go-mod,uv,yarn,xdg}`，避免跨用户缓存投毒。
+- 沙箱通过 `PIP_CACHE_DIR`、`UV_CACHE_DIR`、`npm_config_cache` / `NPM_CONFIG_CACHE`、`YARN_CACHE_FOLDER`、`GOMODCACHE`、`GOCACHE`、`XDG_CACHE_HOME` 使用缓存目录，并将其加入 `systemd-run` 的 `ReadWritePaths`。
+- 目录属主为 `xjagent:xjagent`；Worker/API 需要在其 systemd unit 的 `ReadWritePaths` 中加入 `/var/lib/astra-agent-cache`，否则缓存准备失败时任务会自动降级为无缓存执行（不影响正常任务）。
+- 容量控制：默认上限 4 GiB（`XJ_AGENT_CACHE_MAX_BYTES` 可调，范围 1 MiB–64 GiB）；Worker 每 6 小时检查一次，超过上限时按最久未修改优先清理普通文件，直到降至上限的 80%，跳过符号链接与最近 10 分钟修改的文件，避免破坏正在进行的下载/构建。
+- 缓存按用户复用，同一用户的任务可共享；不会把其他用户的缓存目录挂载进沙箱。
+
+## 生产 systemd 配置要点
+
+- 代理服务：`Environment=XJ_EGRESS_TOKEN_SECRET_FILE=/etc/astra-egress-secret`，密钥文件 `root:xjegress` 且 `0440`。
+- API 与 Worker 服务：`ReadWritePaths=/opt/xingji /var/lib/astra-agent-cache`（Worker 还需保留 `/var/lib/xj-agent-runs`）。
+- 沙箱内用 `task_allowlist` 验证示例：
+
+```bash
+# 用任务令牌请求额外域名（应通过白名单检查；无令牌应 403）
+curl -x "http://astra-task:<TOKEN>@127.0.0.99:3128" -sI https://api.example.com | head -1
+curl -x http://127.0.0.99:3128 -s -o /dev/null -w '%{http_code}\n' https://api.example.com
+# 带伪造令牌应 407
+curl -x "http://astra-task:bad@127.0.0.99:3128" -s -o /dev/null -w '%{http_code}\n' https://github.com
+```
 
 ## 默认域名白名单
 

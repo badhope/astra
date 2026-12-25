@@ -14,65 +14,66 @@ import (
 
 // XjAgentTask 记录对话站里的 Agent 自主多步任务（后台队列执行，可在任务面板查看/停止/下载产物）。
 type XjAgentTask struct {
-	Id                  int    `gorm:"primaryKey" json:"id"`
-	UserId              int    `gorm:"index;not null" json:"user_id"`
-	Title               string `gorm:"size:255" json:"title"`
-	Prompt              string `gorm:"type:text" json:"prompt"`
-	Model               string `gorm:"size:128" json:"model"`
-	Group               string `gorm:"size:64" json:"group"`
-	PermissionMode      string `gorm:"size:20;default:'build'" json:"permission_mode"` // plan / edit / build / guarded / yolo
-	Status              string `gorm:"size:20;index" json:"status"`                    // queued / running / waiting_approval / done / failed / stopped
-	PendingApprovalJson string `gorm:"type:text" json:"-"`
-	TrustedHooksDigest  string `gorm:"size:64" json:"-"`
-	StepsJson           string `gorm:"type:text" json:"-"`
-	Result              string `gorm:"type:text" json:"result"`
-	Error               string `gorm:"type:text" json:"error"`
-	ArtifactsJson       string `gorm:"type:text" json:"-"`
-	PlanJson            string `gorm:"type:text" json:"-"`
-	AttachmentsJson     string `gorm:"type:text" json:"-"`
-	RouteJson           string `gorm:"type:text" json:"-"`
-	GrantedToolsJson    string `gorm:"type:text" json:"-"`
-	StepCount           int    `gorm:"default:0" json:"step_count"`
-	QuotaBefore         int64  `gorm:"default:0" json:"-"`
-	QuotaAfter          int64  `gorm:"default:0" json:"-"`
-	CostQuota           int64  `gorm:"default:0" json:"cost_quota"`
-	MaxSteps            int    `gorm:"default:30" json:"max_steps"`
-	MaxCostQuota        int64  `gorm:"default:0" json:"max_cost_quota"`
-	Priority            int    `gorm:"not null" json:"priority"`               // 1 付费优先，0 免费低优先级
-	QueueWeight         int    `gorm:"not null;default:0" json:"queue_weight"` // 同计费优先级内的调度权重：交互任务 > 修复/CI > 审查/MCP > Webhook > 定时
-	Confirmed           bool   `gorm:"default:false" json:"confirmed"`
-	GoalMode            bool   `gorm:"default:false" json:"goal_mode"`
-	Goal                string `gorm:"type:text" json:"goal"`
-	AcceptanceCriteria  string `gorm:"type:text" json:"acceptance_criteria"`
-	GoalStatus          string `gorm:"size:20;default:''" json:"goal_status"` // pending / passed / failed
-	VerificationJson    string `gorm:"type:text" json:"-"`
-	ResumeCount         int    `gorm:"default:0" json:"resume_count"`
-	TokenId             int    `gorm:"default:0" json:"-"`
-	ProjectId           int    `gorm:"index;default:0" json:"project_id"`       // 关联持久化项目工作区；0 表示一次性任务工作区
-	SpecId              int    `gorm:"index;default:0" json:"spec_id"`          // 关联需求 Spec；0 表示未关联
-	Branch              string `gorm:"size:120;index;default:''" json:"branch"` // 任务实际使用的分支；空表示历史任务按项目默认分支归属
-	BaseBranch          string `gorm:"size:120;default:''" json:"base_branch"`
-	Worktree            string `gorm:"size:120;default:''" json:"-"`           // branch 任务的独立工作树目录名（位于 .worktrees/<项目工作区>/ 下）
-	MergeStatus         string `gorm:"size:20;default:''" json:"merge_status"` // pending / merged / conflict
-	MergeConflictJson   string `gorm:"type:text" json:"-"`
-	MergedAt            int64  `json:"merged_at"`
-	MergeCommit         string `gorm:"size:64" json:"merge_commit"`
-	PRUrl               string `gorm:"size:500;default:''" json:"pr_url"`         // 由任务分支创建的远端 PR/MR 链接
-	PRNumber            int    `gorm:"default:0" json:"pr_number"`                // 远端 PR/MR 编号
-	PRProvider          string `gorm:"size:20;default:''" json:"pr_provider"`     // github / gitlab / gitee
-	PRState             string `gorm:"size:20;default:''" json:"pr_state"`        // open / merged / closed
-	PRBaseBranch        string `gorm:"size:120;default:''" json:"pr_base_branch"` // PR/MR 目标分支
-	PRCommit            string `gorm:"size:64;default:''" json:"pr_commit"`       // 创建 PR/MR 时的头提交
-	PRCreatedAt         int64  `gorm:"default:0" json:"pr_created_at"`
-	Workspace           string `gorm:"size:255" json:"-"` // 持久化工作区目录名（随机后缀，避免跨任务猜测）
-	WorkerId            string `gorm:"size:64" json:"-"`
-	LeaseUntil          int64  `gorm:"default:0;index" json:"-"`
-	HeartbeatAt         int64  `gorm:"default:0" json:"-"`
-	LastProgressAt      int64  `gorm:"default:0" json:"-"`
-	StartedAt           int64  `gorm:"default:0" json:"started_at"`
-	FinishedAt          int64  `gorm:"default:0" json:"finished_at"`
-	CreatedAt           int64  `gorm:"index" json:"created_at"`
-	UpdatedAt           int64  `json:"updated_at"`
+	Id                   int    `gorm:"primaryKey" json:"id"`
+	UserId               int    `gorm:"index;not null" json:"user_id"`
+	Title                string `gorm:"size:255" json:"title"`
+	Prompt               string `gorm:"type:text" json:"prompt"`
+	Model                string `gorm:"size:128" json:"model"`
+	Group                string `gorm:"size:64" json:"group"`
+	PermissionMode       string `gorm:"size:20;default:'build'" json:"permission_mode"` // plan / edit / build / guarded / yolo
+	Status               string `gorm:"size:20;index" json:"status"`                    // queued / running / waiting_approval / done / failed / stopped
+	PendingApprovalJson  string `gorm:"type:text" json:"-"`
+	TrustedHooksDigest   string `gorm:"size:64" json:"-"`
+	StepsJson            string `gorm:"type:text" json:"-"`
+	Result               string `gorm:"type:text" json:"result"`
+	Error                string `gorm:"type:text" json:"error"`
+	ArtifactsJson        string `gorm:"type:text" json:"-"`
+	PlanJson             string `gorm:"type:text" json:"-"`
+	AttachmentsJson      string `gorm:"type:text" json:"-"`
+	RouteJson            string `gorm:"type:text" json:"-"`
+	GrantedToolsJson     string `gorm:"type:text" json:"-"`
+	StepCount            int    `gorm:"default:0" json:"step_count"`
+	QuotaBefore          int64  `gorm:"default:0" json:"-"`
+	QuotaAfter           int64  `gorm:"default:0" json:"-"`
+	CostQuota            int64  `gorm:"default:0" json:"cost_quota"`
+	MaxSteps             int    `gorm:"default:30" json:"max_steps"`
+	MaxCostQuota         int64  `gorm:"default:0" json:"max_cost_quota"`
+	Priority             int    `gorm:"not null" json:"priority"`               // 1 付费优先，0 免费低优先级
+	QueueWeight          int    `gorm:"not null;default:0" json:"queue_weight"` // 同计费优先级内的调度权重：交互任务 > 修复/CI > 审查/MCP > Webhook > 定时
+	Confirmed            bool   `gorm:"default:false" json:"confirmed"`
+	GoalMode             bool   `gorm:"default:false" json:"goal_mode"`
+	Goal                 string `gorm:"type:text" json:"goal"`
+	AcceptanceCriteria   string `gorm:"type:text" json:"acceptance_criteria"`
+	GoalStatus           string `gorm:"size:20;default:''" json:"goal_status"` // pending / passed / failed
+	NetworkAllowlistJson string `gorm:"type:text" json:"-"`                    // 任务级额外出站域名白名单（JSON 字符串数组）
+	VerificationJson     string `gorm:"type:text" json:"-"`
+	ResumeCount          int    `gorm:"default:0" json:"resume_count"`
+	TokenId              int    `gorm:"default:0" json:"-"`
+	ProjectId            int    `gorm:"index;default:0" json:"project_id"`       // 关联持久化项目工作区；0 表示一次性任务工作区
+	SpecId               int    `gorm:"index;default:0" json:"spec_id"`          // 关联需求 Spec；0 表示未关联
+	Branch               string `gorm:"size:120;index;default:''" json:"branch"` // 任务实际使用的分支；空表示历史任务按项目默认分支归属
+	BaseBranch           string `gorm:"size:120;default:''" json:"base_branch"`
+	Worktree             string `gorm:"size:120;default:''" json:"-"`           // branch 任务的独立工作树目录名（位于 .worktrees/<项目工作区>/ 下）
+	MergeStatus          string `gorm:"size:20;default:''" json:"merge_status"` // pending / merged / conflict
+	MergeConflictJson    string `gorm:"type:text" json:"-"`
+	MergedAt             int64  `json:"merged_at"`
+	MergeCommit          string `gorm:"size:64" json:"merge_commit"`
+	PRUrl                string `gorm:"size:500;default:''" json:"pr_url"`         // 由任务分支创建的远端 PR/MR 链接
+	PRNumber             int    `gorm:"default:0" json:"pr_number"`                // 远端 PR/MR 编号
+	PRProvider           string `gorm:"size:20;default:''" json:"pr_provider"`     // github / gitlab / gitee
+	PRState              string `gorm:"size:20;default:''" json:"pr_state"`        // open / merged / closed
+	PRBaseBranch         string `gorm:"size:120;default:''" json:"pr_base_branch"` // PR/MR 目标分支
+	PRCommit             string `gorm:"size:64;default:''" json:"pr_commit"`       // 创建 PR/MR 时的头提交
+	PRCreatedAt          int64  `gorm:"default:0" json:"pr_created_at"`
+	Workspace            string `gorm:"size:255" json:"-"` // 持久化工作区目录名（随机后缀，避免跨任务猜测）
+	WorkerId             string `gorm:"size:64" json:"-"`
+	LeaseUntil           int64  `gorm:"default:0;index" json:"-"`
+	HeartbeatAt          int64  `gorm:"default:0" json:"-"`
+	LastProgressAt       int64  `gorm:"default:0" json:"-"`
+	StartedAt            int64  `gorm:"default:0" json:"started_at"`
+	FinishedAt           int64  `gorm:"default:0" json:"finished_at"`
+	CreatedAt            int64  `gorm:"index" json:"created_at"`
+	UpdatedAt            int64  `json:"updated_at"`
 }
 
 func (XjAgentTask) TableName() string {

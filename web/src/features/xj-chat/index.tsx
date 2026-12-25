@@ -449,10 +449,12 @@ export function AstraChatPage() {
     goalMode: boolean
     goal: string
     acceptance: string
+    networkAllowlist: string[]
   } | null>(null)
   const [agentGoalMode, setAgentGoalMode] = useState(false)
   const [agentGoal, setAgentGoal] = useState('')
   const [agentAcceptance, setAgentAcceptance] = useState('')
+  const [agentAllowlist, setAgentAllowlist] = useState('')
   const [agentPreviewing, setAgentPreviewing] = useState(false)
   const [agentSubmitting, setAgentSubmitting] = useState(false)
   const [agentTaskState, setAgentTaskState] = useState<Record<number, { status: string; title: string }>>({})
@@ -1517,6 +1519,7 @@ export function AstraChatPage() {
             goalMode: agentGoalMode,
             goal: agentGoal.trim(),
             acceptance: agentAcceptance.trim(),
+            networkAllowlist: agentAllowlist.split(/[\s,;，；]+/).map((x) => x.trim()).filter(Boolean),
           })
         })
         .catch(() => {
@@ -1672,7 +1675,7 @@ export function AstraChatPage() {
       if (!agentPending || agentSubmitting) return
       const pending = agentPending
       setAgentSubmitting(true)
-      const r = await startAgentTask(pending.prompt, pending.model, pending.group, pending.title, maxCost, permissionMode, pending.attachments, pending.projectId, pending.accessMode, pending.goalMode, pending.goal, pending.acceptance)
+      const r = await startAgentTask(pending.prompt, pending.model, pending.group, pending.title, maxCost, permissionMode, pending.attachments, pending.projectId, pending.accessMode, pending.goalMode, pending.goal, pending.acceptance, pending.networkAllowlist)
       setAgentSubmitting(false)
       if (!r.ok || !r.task) {
         showToast(r.message || '任务创建失败')
@@ -1704,6 +1707,7 @@ export function AstraChatPage() {
       setAgentGoalMode(false)
       setAgentGoal('')
       setAgentAcceptance('')
+      setAgentAllowlist('')
       setInput('')
       setAtts([])
       setAdvOpen(false)
@@ -2163,6 +2167,18 @@ export function AstraChatPage() {
             />
           </div>
         )}
+      </div>
+      <div className='mb-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-[11.5px]'>
+        <label className='flex flex-wrap items-center gap-2 font-medium'>
+          额外网络白名单
+          <span className='font-normal text-muted-foreground'>可选；默认只允许官方依赖源，访问其他公网 API 时填写域名，用逗号或空格分隔（最多 20 个）</span>
+        </label>
+        <input
+          value={agentAllowlist}
+          onChange={(e) => setAgentAllowlist(e.target.value)}
+          placeholder='例如：api.example.com, cdn.example.com'
+          className='mt-2 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground/40'
+        />
       </div>
       {atts.length > 0 && (
         <div className='xjv-atts'>

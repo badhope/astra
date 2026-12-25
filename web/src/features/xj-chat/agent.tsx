@@ -266,6 +266,7 @@ export interface AgentTask {
   goal_mode?: boolean
   goal?: string
   acceptance_criteria?: string
+  network_allowlist?: string[]
   goal_status?: string
   verification?: { passed?: boolean; summary?: string; checks?: Array<{ criterion: string; passed: boolean; evidence: string }> }
   pending_approval?: AgentPendingApproval
@@ -717,7 +718,8 @@ export async function startAgentTask(
   accessMode?: 'site' | 'provider',
   goalMode?: boolean,
   goal?: string,
-  acceptanceCriteria?: string
+  acceptanceCriteria?: string,
+  networkAllowlist?: string[]
 ): Promise<{ ok: boolean; task?: AgentTask; message?: string; status?: number }> {
   const r = await agentJson<AgentTask>('/api/xj/agent/tasks', {
     method: 'POST',
@@ -733,6 +735,7 @@ export async function startAgentTask(
       project_id: projectId || 0,
       ...(accessMode ? { access_mode: accessMode } : {}),
       ...(goalMode ? { goal_mode: true, goal: goal || '', acceptance_criteria: acceptanceCriteria || '' } : {}),
+      ...(networkAllowlist && networkAllowlist.length > 0 ? { network_allowlist: networkAllowlist } : {}),
     }),
   })
   if (!r.ok || !r.data) return { ok: false, message: r.message || '任务创建失败', status: r.status }

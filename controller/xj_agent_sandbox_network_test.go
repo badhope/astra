@@ -12,7 +12,10 @@ import (
 )
 
 func TestXjAgentSandboxNetworkProps(t *testing.T) {
-	props := xjAgentSandboxNetworkProps()
+	props, err := xjAgentSandboxNetworkProps(0)
+	if err != nil {
+		t.Fatal(err)
+	}
 	joined := strings.Join(props, "\n")
 	for _, want := range []string{
 		"--property=PrivateNetwork=no",

@@ -489,6 +489,8 @@ func cmdRun(args []string) error {
 	acceptance := fs.String("acceptance", "", "Goal 验收标准（可多条，用分号或换行分隔）")
 	contextFiles := stringList{}
 	fs.Var(&contextFiles, "context-file", "作为上下文附带的本地文件，可重复指定")
+	allowDomains := stringList{}
+	fs.Var(&allowDomains, "allow-domain", "任务级额外出站域名白名单，可重复指定（例如 api.example.com）")
 	promptFile := fs.String("prompt-file", "", "从文件读取任务描述")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -534,6 +536,9 @@ func cmdRun(args []string) error {
 		"goal_mode": strings.TrimSpace(*goal) != "" || strings.TrimSpace(*acceptance) != "",
 		"goal":      strings.TrimSpace(*goal), "acceptance_criteria": strings.TrimSpace(*acceptance),
 	}
+	if len(allowDomains) > 0 {
+		body["network_allowlist"] = []string(allowDomains)
+	}
 	var task cliTask
 	if err := apiRequest(cfg, http.MethodPost, tasksBasePath(cfg), body, &task); err != nil {
 		return err
@@ -574,6 +579,8 @@ func cmdExec(args []string) error {
 	acceptance := fs.String("acceptance", "", "Goal 验收标准")
 	jsonOut := fs.Bool("json", true, "输出完整 JSON（默认开启，适合脚本与 CI）")
 	title := fs.String("title", "", "任务标题")
+	allowDomains := stringList{}
+	fs.Var(&allowDomains, "allow-domain", "任务级额外出站域名白名单，可重复指定（例如 api.example.com）")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -612,6 +619,9 @@ func cmdExec(args []string) error {
 		"confirmed": true, "max_cost": *maxCost, "project_id": *projectId,
 		"goal_mode": strings.TrimSpace(*goal) != "" || strings.TrimSpace(*acceptance) != "",
 		"goal":      strings.TrimSpace(*goal), "acceptance_criteria": strings.TrimSpace(*acceptance),
+	}
+	if len(allowDomains) > 0 {
+		body["network_allowlist"] = []string(allowDomains)
 	}
 	var task cliTask
 	if err := apiRequest(cfg, http.MethodPost, tasksBasePath(cfg), body, &task); err != nil {
@@ -1215,6 +1225,7 @@ run 常用选项：
   --timeout 900         等待秒数
   --goal "目标"         开启 Goal 目标模式并填写目标
   --acceptance "标准"   Goal 验收标准（分号或换行分隔）
+  --allow-domain 域名   额外允许访问的公网域名，可重复指定（最多 20 个）
 
 环境变量：XJ_AGENT_BASE、XJ_AGENT_TOKEN、XJ_AGENT_USERNAME、XJ_AGENT_PASSWORD
 CI 令牌：XJ_AGENT_TOKEN 设为 xjci_ 开头时，会自动使用项目级 CI 接口（/api/xj/agent/ci/tasks）

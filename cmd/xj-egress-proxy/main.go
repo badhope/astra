@@ -5,6 +5,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,11 +19,15 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/badhope/astra/pkg/egressauth"
 )
 
 const (
-	defaultListen  = "127.0.0.99:3128"
-	maxRequestBody = 16 << 20
+	defaultListen          = "127.0.0.99:3128"
+	defaultTokenSecretFile = "/etc/astra-egress-secret"
+	maxRequestBody         = 16 << 20
+	proxyTaskAuthUsername  = "astra-task"
 )
 
 // 默认开发依赖白名单；包含子域名（例如 github.com 覆盖 api.github.com）。
@@ -69,12 +74,17 @@ func init() {
 
 type proxy struct {
 	allow   []string
+	secret  []byte
 	dialer  *net.Dialer
 	client  *http.Client
 	timeout time.Duration
 }
 
 func newProxy(allow []string) *proxy {
+	return newProxyWithSecret(allow, nil)
+}
+
+func newProxyWithSecret(allow []string, secret []byte) *proxy {
 	d := &net.Dialer{
 		Timeout:   20 * time.Second,
 		KeepAlive: 30 * time.Second,
@@ -91,6 +101,7 @@ func newProxy(allow []string) *proxy {
 	}
 	return &proxy{
 		allow:   allow,
+		secret:  append([]byte(nil), secret...),
 		dialer:  d,
 		client:  &http.Client{Transport: tr, CheckRedirect: func(req *http.Request, via []*http.Request) error { return http.ErrUseLastResponse }},
 		timeout: 120 * time.Second,
@@ -147,7 +158,26 @@ func allowFromEnv() []string {
 	return normalizeAllow(strings.Split(raw, ","))
 }
 
+func loadTokenSecretFromEnv() []byte {
+	if raw := strings.TrimSpace(os.Getenv("XJ_EGRESS_TOKEN_SECRET")); raw != "" {
+		return []byte(raw)
+	}
+	path := strings.TrimSpace(os.Getenv("XJ_EGRESS_TOKEN_SECRET_FILE"))
+	if path == "" {
+		path = defaultTokenSecretFile
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	return []byte(strings.TrimSpace(string(raw)))
+}
+
 func (p *proxy) hostAllowed(host string) bool {
+	return hostAllowedIn(p.allow, host)
+}
+
+func hostAllowedIn(allow []string, host string) bool {
 	h := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(host), "."))
 	if h == "" {
 		return false
@@ -156,12 +186,59 @@ func (p *proxy) hostAllowed(host string) bool {
 		// 直接使用 IP 访问不在域名白名单内（公网 IP 也拒绝，避免绕过域名策略）。
 		return false
 	}
-	for _, d := range p.allow {
+	for _, d := range allow {
 		if h == d || strings.HasSuffix(h, "."+d) {
 			return true
 		}
 	}
 	return false
+}
+
+// taskAllowlist 解析 Proxy-Authorization 中的任务级白名单令牌。
+// 未携带代理鉴权时返回全局白名单（保持历史行为）；携带但无效时必须拒绝，
+// 不能静默降级，否则过期/伪造令牌会意外获得基础白名单访问。
+func (p *proxy) taskAllowlist(w http.ResponseWriter, r *http.Request) ([]string, bool) {
+	raw := strings.TrimSpace(r.Header.Get("Proxy-Authorization"))
+	if raw == "" {
+		return p.allow, true
+	}
+	fields := strings.Fields(raw)
+	if len(fields) != 2 || !strings.EqualFold(fields[0], "basic") {
+		p.proxyAuthFailed(w, "malformed header")
+		return nil, false
+	}
+	decoded, err := base64.StdEncoding.DecodeString(fields[1])
+	if err != nil {
+		p.proxyAuthFailed(w, "bad encoding")
+		return nil, false
+	}
+	user, pass, ok := strings.Cut(string(decoded), ":")
+	if !ok || user != proxyTaskAuthUsername {
+		p.proxyAuthFailed(w, "bad username")
+		return nil, false
+	}
+	if len(p.secret) < 16 {
+		p.proxyAuthFailed(w, "token secret not configured")
+		return nil, false
+	}
+	claims, err := egressauth.Verify(p.secret, pass, time.Now())
+	if err != nil {
+		p.proxyAuthFailed(w, err.Error())
+		return nil, false
+	}
+	allow := make([]string, 0, len(p.allow)+len(claims.Domains))
+	allow = append(allow, p.allow...)
+	allow = append(allow, claims.Domains...)
+	if len(claims.Domains) > 0 {
+		log.Printf("AUTH OK task=%d extras=%d", claims.TaskID, len(claims.Domains))
+	}
+	return allow, true
+}
+
+func (p *proxy) proxyAuthFailed(w http.ResponseWriter, reason string) {
+	log.Printf("DENY AUTH: %s", reason)
+	w.Header().Set("Proxy-Authenticate", `Basic realm="astra-egress"`)
+	http.Error(w, "proxy authentication required", http.StatusProxyAuthRequired)
 }
 
 func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -170,14 +247,18 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !r.URL.IsAbs() && r.Method == http.MethodGet && r.URL.Path == "/__health" {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "service": "xj-egress-proxy", "allow_count": len(p.allow)})
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "service": "xj-egress-proxy", "allow_count": len(p.allow), "task_allowlist_ready": len(p.secret) >= 16})
+		return
+	}
+	allow, ok := p.taskAllowlist(w, r)
+	if !ok {
 		return
 	}
 	if r.Method == http.MethodConnect {
-		p.handleConnect(w, r)
+		p.handleConnect(w, r, allow)
 		return
 	}
-	p.handleHTTP(w, r)
+	p.handleHTTP(w, r, allow)
 }
 
 func (p *proxy) timeoutContext(r *http.Request) (context.CancelFunc, context.Context) {
@@ -209,13 +290,13 @@ func splitHostPortDefault(raw, defPort string) (host, port string, err error) {
 	return host, port, nil
 }
 
-func (p *proxy) handleConnect(w http.ResponseWriter, r *http.Request) {
+func (p *proxy) handleConnect(w http.ResponseWriter, r *http.Request, allow []string) {
 	host, port, err := splitHostPortDefault(r.Host, "443")
 	if err != nil {
 		http.Error(w, "bad connect target: "+err.Error(), http.StatusBadRequest)
 		return
 	}
-	if !p.hostAllowed(host) {
+	if !hostAllowedIn(allow, host) {
 		log.Printf("DENY CONNECT %s:%s", host, port)
 		http.Error(w, "host not in egress allowlist", http.StatusForbidden)
 		return
@@ -268,7 +349,7 @@ var hopHeaders = map[string]bool{
 	"Proxy-Authorization": true, "Te": true, "Trailer": true, "Transfer-Encoding": true, "Upgrade": true,
 }
 
-func (p *proxy) handleHTTP(w http.ResponseWriter, r *http.Request) {
+func (p *proxy) handleHTTP(w http.ResponseWriter, r *http.Request, allow []string) {
 	if !r.URL.IsAbs() {
 		http.Error(w, "absolute proxy request required", http.StatusBadRequest)
 		return
@@ -290,7 +371,7 @@ func (p *proxy) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "port not allowed", http.StatusForbidden)
 		return
 	}
-	if !p.hostAllowed(host) {
+	if !hostAllowedIn(allow, host) {
 		log.Printf("DENY HTTP %s", host)
 		http.Error(w, "host not in egress allowlist", http.StatusForbidden)
 		return
@@ -344,7 +425,17 @@ func main() {
 	if err != nil {
 		log.Fatalf("listen %s: %v", listen, err)
 	}
-	p := newProxy(allow)
+	secret := loadTokenSecretFromEnv()
+	if len(secret) > 0 {
+		if _, err := egressauth.NewSecret(secret); err != nil {
+			log.Printf("WARN egress task token secret ignored: %v", err)
+			secret = nil
+		}
+	}
+	if len(secret) == 0 {
+		log.Printf("WARN egress task token secret not configured; task-level allowlists are disabled")
+	}
+	p := newProxyWithSecret(allow, secret)
 	srv := &http.Server{Handler: p, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
 	go func() {
 		sig := make(chan os.Signal, 1)
@@ -354,7 +445,7 @@ func main() {
 		defer cancel()
 		_ = srv.Shutdown(ctx)
 	}()
-	log.Printf("xj-egress-proxy listening on %s with %d allowlist domains", listen, len(allow))
+	log.Printf("xj-egress-proxy listening on %s with %d allowlist domains (task tokens: %v)", listen, len(allow), len(secret) >= 16)
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}

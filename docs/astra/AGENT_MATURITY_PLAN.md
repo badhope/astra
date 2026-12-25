@@ -16,7 +16,7 @@
   - 注入 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` 及小写变量；直连网络仍被阻断
   - 提供 `scripts/install-egress-proxy.sh` 系统服务安装脚本与 `docs/astra/SANDBOX_NETWORK.md`
   - 验收：沙箱经代理访问 GitHub 返回 200，经代理访问内网返回 403/失败，不设代理直连内网与外网均失败
-  - 后续可补充依赖缓存（pip/npm/go）与任务级白名单
+  - [x] 依赖缓存与任务级白名单：按用户隔离 pip/npm/go/uv/yarn 缓存并限制总量自动清理；任务可配置最多 20 个额外出站域名，API 用 HMAC 令牌注入代理，代理校验签名/有效期后合并白名单，伪造或过期令牌直接 407；详见 `docs/astra/SANDBOX_NETWORK.md`
 - [x] **Agent 基准测试框架**
   - 新增 `cmd/xj-agent-eval`：批量提交任务、轮询结果、计算通过率/步数/耗时/成本
   - 支持登录令牌与项目 CI 令牌、Goal 模式验收、产物与结果断言

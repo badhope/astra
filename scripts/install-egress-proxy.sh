@@ -14,6 +14,13 @@ mkdir -p build "$BIN_DIR"
 go build -trimpath -ldflags "-s -w" -o build/xj-egress-proxy ./cmd/xj-egress-proxy
 install -o root -g root -m 0755 build/xj-egress-proxy "$BIN_DIR/xj-egress-proxy"
 id -u xjegress >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin xjegress
+SECRET_FILE="${ASTRA_EGRESS_SECRET_FILE:-/etc/astra-egress-secret}"
+if [ ! -s "$SECRET_FILE" ]; then
+  umask 077
+  od -An -tx1 -N32 /dev/urandom | tr -d ' \n' > "$SECRET_FILE"
+  chown root:xjegress "$SECRET_FILE"
+  chmod 0440 "$SECRET_FILE"
+fi
 cat > "$UNIT" <<UNIT_EOF
 [Unit]
 Description=Astra Agent Egress Proxy
@@ -26,6 +33,7 @@ User=xjegress
 Group=xjegress
 ExecStart=$BIN_DIR/xj-egress-proxy
 Environment=XJ_EGRESS_LISTEN=127.0.0.99:3128
+Environment=XJ_EGRESS_TOKEN_SECRET_FILE=$SECRET_FILE
 Restart=always
 RestartSec=2
 NoNewPrivileges=yes

@@ -19,6 +19,8 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"github.com/badhope/astra/model"
 )
 
 // 模块 12：对标 Codex 的工作区工具链。
@@ -579,21 +581,40 @@ const xjAgentEgressProxyURL = "http://127.0.0.99:3128"
 
 // xjAgentSandboxNetworkProps 让任务沙箱只能访问本机出站白名单代理：
 // 原生网络被 IPAddressDeny=any 拦截，只放行 127.0.0.99:3128；代理仅允许白名单域名、80/443 与公网 IP。
-func xjAgentSandboxNetworkProps() []string {
-	return []string{
+func xjAgentSandboxNetworkProps(taskId int) ([]string, error) {
+	proxyURL := xjAgentEgressProxyURL
+	var extraProps []string
+	if taskId > 0 {
+		if task, err := model.GetXjAgentTaskById(taskId); err == nil && task != nil {
+			if domains := xjAgentTaskAllowlist(task); len(domains) > 0 {
+				u, uerr := xjAgentTaskEgressProxyURL(task.Id, domains)
+				if uerr != nil {
+					return nil, uerr
+				}
+				proxyURL = u
+			}
+			// 依赖缓存按用户隔离并挂载为可写；环境/权限不满足时降级为无缓存，不阻断任务。
+			if cacheDir, cerr := xjAgentEnsureDependencyCacheDir(task.UserId); cerr == nil && cacheDir != "" {
+				extraProps = append(extraProps, "--property=ReadWritePaths="+cacheDir)
+				extraProps = append(extraProps, xjAgentDependencyCacheEnv(cacheDir)...)
+			}
+		}
+	}
+	props := []string{
 		"--property=PrivateNetwork=no",
 		"--property=RestrictAddressFamilies=AF_INET AF_INET6",
 		"--property=IPAddressDeny=any",
 		"--property=IPAddressAllow=127.0.0.99/32",
-		"--setenv=HTTP_PROXY=" + xjAgentEgressProxyURL,
-		"--setenv=HTTPS_PROXY=" + xjAgentEgressProxyURL,
-		"--setenv=ALL_PROXY=" + xjAgentEgressProxyURL,
-		"--setenv=http_proxy=" + xjAgentEgressProxyURL,
-		"--setenv=https_proxy=" + xjAgentEgressProxyURL,
-		"--setenv=all_proxy=" + xjAgentEgressProxyURL,
+		"--setenv=HTTP_PROXY=" + proxyURL,
+		"--setenv=HTTPS_PROXY=" + proxyURL,
+		"--setenv=ALL_PROXY=" + proxyURL,
+		"--setenv=http_proxy=" + proxyURL,
+		"--setenv=https_proxy=" + proxyURL,
+		"--setenv=all_proxy=" + proxyURL,
 		"--setenv=NO_PROXY=",
 		"--setenv=no_proxy=",
 	}
+	return append(props, extraProps...), nil
 }
 
 // xjAgentRunCommand 在系统级沙箱里执行 Shell 命令（对标 Codex shell 工具）：
@@ -659,7 +680,11 @@ func xjAgentRunCommand(ctx context.Context, taskId int, work string, step int, c
 		"--setenv=TMPDIR=" + work,
 		"--setenv=BASH_ENV=/dev/null",
 	}
-	props = append(props, xjAgentSandboxNetworkProps()...)
+	netProps, nerr := xjAgentSandboxNetworkProps(taskId)
+	if nerr != nil {
+		return "", nil, nerr
+	}
+	props = append(props, netProps...)
 	props = append(props, "/bin/bash", "-c", command)
 	cmd := exec.CommandContext(cctx, "systemd-run", props...)
 	cmd.Dir = work
@@ -799,7 +824,11 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 		"--setenv=TMPDIR=" + work,
 		"--setenv=BASH_ENV=/dev/null",
 	}
-	props = append(props, xjAgentSandboxNetworkProps()...)
+	netProps, nerr := xjAgentSandboxNetworkProps(taskId)
+	if nerr != nil {
+		return "", nerr
+	}
+	props = append(props, netProps...)
 	props = append(props, "/bin/bash", "-c", "exec /bin/bash "+xjAgentShellQuote(scriptPath)+" > "+xjAgentShellQuote(logPath)+" 2>&1")
 	startCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()

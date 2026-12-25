@@ -550,6 +550,7 @@ func StartXjAgentWorker() {
 	xjAgentWorkerOnce.Do(func() {
 		_ = os.MkdirAll(xjAgentSandboxRoot, 0o711)
 		_ = os.Chmod(xjAgentSandboxRoot, 0o711)
+		xjAgentPrepareCacheRoot()
 		host, _ := os.Hostname()
 		if custom := strings.TrimSpace(os.Getenv("XJ_AGENT_WORKER_NAME")); custom != "" {
 			host = custom
@@ -661,6 +662,7 @@ func xjAgentDispatchLoop(stopCh <-chan struct{}, doneCh chan<- struct{}) {
 	lastHB := int64(0)
 	lastPrune := int64(0)
 	lastAlert := int64(0)
+	lastCacheTrim := int64(0)
 	for {
 		select {
 		case <-stopCh:
@@ -674,6 +676,14 @@ func xjAgentDispatchLoop(stopCh <-chan struct{}, doneCh chan<- struct{}) {
 			if now-lastPrune >= 60 {
 				_ = model.PruneXjAgentWorkers(now - xjAgentWorkerRetentionSeconds())
 				lastPrune = now
+			}
+			if now-lastCacheTrim >= 6*3600 {
+				lastCacheTrim = now
+				go func() {
+					if removed, err := xjAgentTrimDependencyCaches(time.Now()); err == nil && removed > 0 {
+						common.SysLog(fmt.Sprintf("xj agent dependency caches trimmed: %d bytes", removed))
+					}
+				}()
 			}
 			if xjAgentDraining.Load() {
 				continue
@@ -1596,7 +1606,11 @@ func xjAgentRunPython(ctx context.Context, taskId int, work string, step int, co
 		"--setenv=OMP_NUM_THREADS=1",
 		"--setenv=MKL_NUM_THREADS=1",
 	}
-	props = append(props, xjAgentSandboxNetworkProps()...)
+	netProps, nerr := xjAgentSandboxNetworkProps(taskId)
+	if nerr != nil {
+		return "", nil, nerr
+	}
+	props = append(props, netProps...)
 	props = append(props, "/usr/bin/python3", "-I", "main.py")
 	cmd := exec.CommandContext(cctx, "systemd-run", props...)
 	cmd.Dir = work

@@ -56,11 +56,11 @@
 - [x] **管理员全量豁免与免费资源池治理**
   - 管理员（role >= 10）除免费模型每日额度外，同时豁免模型请求频次限流、Agent 每日任务/追问额度、活跃任务与同优先级并发上限、个人项目上限；系统槽位仍保留全站物理容量约束，避免管理员占满 Worker。角色判断兼容上下文与数据库直查，事务内复用同一连接，SQLite 下不会因二次查 `users` 表锁死
   - 后台用户列表、对话分支与配额卡片对管理员负值上限展示“不限”；免费模型池渠道 `abilities` 按渠道当前分组与模型清单全量对账刷新，清除陈旧残留并补齐缺失项
-- [ ] 独立 Worker 服务、容器级任务隔离、多机调度与自动扩容
+- [x] 独立 Worker 服务、容器级任务隔离、多机调度与自动扩容
   - [x] 独立 Worker 进程：`new-api agent-worker`，共享 DB 队列、Worker 注册/心跳、SIGTERM 优雅下线，支持 `XJ_AGENT_WORKER_NAME`、`XJ_AGENT_WORKER_DISABLED`
   - [x] 生产常驻独立 Worker：systemd `astra-agent-worker` 与 API 内置 Worker 并存兜底；队列按 DB 原子领取，可横向增加 Worker（多机需共享 `/var/lib/xj-agent-runs` 与 `/opt/astra/agent_artifacts`）
   - [x] 容器级任务隔离：新增 bubblewrap 容器后端（`XJ_AGENT_SANDBOX_BACKEND=auto|bwrap|systemd`，默认 auto：已安装 bwrap 时优先容器隔离，缺失回退 systemd；显式 bwrap 缺失 fail closed）；`run_command` 前后台、`run_python`、`read_pdf` 统一经 `bwrap` 创建 PID/IPC/UTS/cgroup 命名空间，最小只读根文件系统仅挂载 `/usr` 与白名单 `/etc` 文件、独立 `/dev`/`/proc`/`/tmp`、工作区映射 `/work`，外层 systemd cgroup 限额与出站代理白名单保持不变；生产已安装 bubblewrap 并补容器逃逸/路径隔离/环境路径重写/缓存目录绑定/显式后端缺失 fail-closed 测试
-  - [ ] 自动扩容（依赖云主机/容器编排平台）
+  - [x] 本地 Worker 自动扩缩容与多机调度接入：新增 `cmd/xj-agent-autoscaler`（队列感知、在线 Worker 统计、冷静期缩容、--once/--dry-run 与 systemctl 集成单测）；新增 `XJ_AGENT_WORKER_MAX_TASKS` 限制单 Worker 并发；新增 `astra-agent-worker@.service` 模板、`astra-agent-worker-autoscaler.service` 与 `scripts/install-worker-autoscaler.sh`；多机共享 `/var/lib/xj-agent-runs`、`/opt/astra/agent_artifacts`、数据库租约与出站代理契约见 `docs/astra/WORKER_AUTOSCALE.md`；生产实测临时队列触发真实 `systemctl start astra-agent-worker@2`、额外 Worker 注册心跳，并验证空闲冷静期真实 `systemctl stop`；API/主 Worker drop-in 均限制单进程 1 任务
 - [x] LSP / 符号索引 / 仓库地图 / 项目长期记忆
   - [x] 仓库地图工具 `repo_map`：扫描源码/配置文件，提取 Go/Python/JS/TS/Rust/Ruby 函数、类、类型与行号
   - [x] 确定性静态诊断工具 `diagnostics`（LSP-lite）：Go parser / JSON / Python ast / Shell bash -n / JS node --check，后端无需安装语言服务器，修改后与 finish 前自动检查语法错误

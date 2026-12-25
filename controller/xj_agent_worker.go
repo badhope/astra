@@ -715,6 +715,11 @@ func xjAgentDispatchOnce() {
 	}
 	// 每个 Worker 每个调度 tick 最多领取 1 个任务：多实例并行时避免单个 Worker 在同一 tick
 	// 抢空全局并发槽，让各在线 Worker 都能分担任务；单实例下 3 个并发槽会在约 3 秒内依次填满。
+	if maxTasks := xjAgentWorkerMaxTasks(); maxTasks > 0 {
+		if own, ownErr := model.CountRunningXjAgentTasksByWorker(xjAgentWorkerID); ownErr == nil && own >= int64(maxTasks) {
+			return
+		}
+	}
 	now = time.Now().Unix()
 	leaseUntil := now + xjAgentLeaseSeconds
 	paidRunning, _ := model.CountRunningXjAgentTasksByPriority(1)

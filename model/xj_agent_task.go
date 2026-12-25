@@ -544,6 +544,15 @@ func CountRunningXjAgentTasksByPriority(priority int) (int64, error) {
 	return n, err
 }
 
+func CountRunningXjAgentTasksByWorker(workerId string) (int64, error) {
+	var n int64
+	if DB == nil || strings.TrimSpace(workerId) == "" {
+		return 0, nil
+	}
+	err := DB.Model(&XjAgentTask{}).Where("status = ? AND worker_id = ?", "running", workerId).Count(&n).Error
+	return n, err
+}
+
 func CountQueuedXjAgentTasksByPriority(priority int) (int64, error) {
 	var n int64
 	err := DB.Model(&XjAgentTask{}).Where("status = ? AND priority = ?", "queued", priority).Count(&n).Error

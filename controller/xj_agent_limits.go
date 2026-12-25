@@ -79,6 +79,23 @@ func xjAgentDefaultTotalConcurrency() int {
 }
 
 // xjAgentTotalConcurrencyLimit 全站同时运行的 Agent 任务上限（付费 + 免费合计）。
+// xjAgentWorkerMaxTasks 单个 Worker 进程最多同时执行的任务数（0 表示不限制，兼容旧行为）。
+// 配置为正数时由本地/多机自动扩缩容组件按总并发上限增加 Worker 进程，把并发任务分散到多个进程。
+func xjAgentWorkerMaxTasks() int {
+	raw := strings.TrimSpace(os.Getenv("XJ_AGENT_WORKER_MAX_TASKS"))
+	if raw == "" {
+		return 0
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 {
+		return 0
+	}
+	if n > 16 {
+		n = 16
+	}
+	return n
+}
+
 // 优先级：管理台资源策略 > 环境变量 XJ_AGENT_TOTAL_CONCURRENCY > 宿主机自动估算。
 func xjAgentTotalConcurrencyLimit() int {
 	policy := model.GetXjAgentResourcePolicy()

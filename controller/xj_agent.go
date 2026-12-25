@@ -20,7 +20,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const xjAgentArtifactRoot = "/opt/xingji/agent_artifacts"
+const xjAgentArtifactRoot = "/opt/astra/agent_artifacts"
 
 type xjAgentStep struct {
 	Index            int      `json:"index"`

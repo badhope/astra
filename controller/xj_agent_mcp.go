@@ -962,7 +962,7 @@ func xjAgentMCPOAuthStoreDir() string {
 	if dir := strings.TrimSpace(os.Getenv("XJ_AGENT_MCP_OAUTH_DIR")); dir != "" {
 		return dir
 	}
-	return "/opt/xingji/agent_mcp_oauth"
+	return "/opt/astra/agent_mcp_oauth"
 }
 
 func xjAgentMCPOAuthStorePath(serverName string) string {

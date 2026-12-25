@@ -25,7 +25,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const xjAgentCLIDefaultPath = "/opt/xingji/bin/xj-agent"
+const xjAgentCLIDefaultPath = "/opt/astra/bin/xj-agent"
 
 var xjAgentWebhookAllowedEvents = []string{
 	"task.done",

@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/constant"
 	"github.com/badhope/astra/i18n"
@@ -27,7 +28,6 @@ import (
 	"github.com/badhope/astra/service"
 	"github.com/badhope/astra/setting"
 	"github.com/badhope/astra/setting/config"
-	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/go-redis/redis/v8"
 	"github.com/gorilla/websocket"

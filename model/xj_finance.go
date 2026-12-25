@@ -31,22 +31,22 @@ type XjUpstream struct {
 }
 
 type XjUpstreamTxn struct {
-	ID          int     `gorm:"primaryKey" json:"id"`
-	UpstreamID  int     `gorm:"index" json:"upstreamId"`
-	Kind        string  `gorm:"size:20;index" json:"kind"` // topup | adjust | seed_topup
-	Amount      float64 `json:"amount"`
+	ID           int     `gorm:"primaryKey" json:"id"`
+	UpstreamID   int     `gorm:"index" json:"upstreamId"`
+	Kind         string  `gorm:"size:20;index" json:"kind"` // topup | adjust | seed_topup
+	Amount       float64 `json:"amount"`
 	BalanceAfter float64 `json:"balanceAfter"`
-	Currency    string  `gorm:"size:8" json:"currency"`
-	Note        string  `gorm:"size:255" json:"note"`
-	Actor       string  `gorm:"size:64" json:"actor"`
-	CreatedAt   int64   `gorm:"index" json:"createdAt"`
+	Currency     string  `gorm:"size:8" json:"currency"`
+	Note         string  `gorm:"size:255" json:"note"`
+	Actor        string  `gorm:"size:64" json:"actor"`
+	CreatedAt    int64   `gorm:"index" json:"createdAt"`
 }
 
 type XjChannelCost struct {
 	ChannelID   int     `gorm:"primaryKey" json:"channelId"`
 	ChannelName string  `gorm:"size:120" json:"channelName"`
 	UpstreamID  int     `gorm:"index" json:"upstreamId"`
-	CostFactor  float64 `json:"costFactor"` // 相对官方价；负数表示未设置
+	CostFactor  float64 `json:"costFactor"`             // 相对官方价；负数表示未设置
 	Rules       string  `gorm:"type:text" json:"rules"` // JSON: 模型子串 -> 成本系数
 	Note        string  `gorm:"size:255" json:"note"`
 	UpdatedAt   int64   `json:"updatedAt"`
@@ -80,20 +80,20 @@ type xjBalanceSeed struct {
 }
 
 type xjTopupSeed struct {
-	Ts             int64   `json:"ts"`
-	Date           string  `json:"date"`
-	Provider       string  `json:"provider"`
-	Host           string  `json:"host"`
-	Amount         float64 `json:"amount"`
-	Currency       string  `json:"currency"`
-	BalanceBefore  float64 `json:"balance_before"`
-	BalanceAfter   float64 `json:"balance_after"`
-	Note           string  `json:"note"`
+	Ts            int64   `json:"ts"`
+	Date          string  `json:"date"`
+	Provider      string  `json:"provider"`
+	Host          string  `json:"host"`
+	Amount        float64 `json:"amount"`
+	Currency      string  `json:"currency"`
+	BalanceBefore float64 `json:"balance_before"`
+	BalanceAfter  float64 `json:"balance_after"`
+	Note          string  `json:"note"`
 }
 
 const (
-	XjBalanceSeedPath = "/opt/xingji/state/upstream_balances.json"
-	XjTopupSeedPath   = "/opt/xingji/state/upstream_topups.json"
+	XjBalanceSeedPath = "/opt/astra/state/upstream_balances.json"
+	XjTopupSeedPath   = "/opt/astra/state/upstream_topups.json"
 	XjCstOffset       = 8 * 3600
 )
 

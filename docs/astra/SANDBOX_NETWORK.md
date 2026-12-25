@@ -53,7 +53,7 @@ API/Worker 以 root 读取同一密钥文件，无需额外重启即可生效；
 ## 生产 systemd 配置要点
 
 - 代理服务：`Environment=XJ_EGRESS_TOKEN_SECRET_FILE=/etc/astra-egress-secret`，密钥文件 `root:xjegress` 且 `0440`。
-- API 与 Worker 服务：`ReadWritePaths=/opt/xingji /var/lib/astra-agent-cache`（Worker 还需保留 `/var/lib/xj-agent-runs`）。
+- API 与 Worker 服务：`ReadWritePaths=/opt/astra /var/lib/astra-agent-cache`（Worker 还需保留 `/var/lib/xj-agent-runs`）。
 - 沙箱内用 `task_allowlist` 验证示例：
 
 ```bash

@@ -78,7 +78,7 @@ func CleanupXjRetention() {
 	// 免费任务保留 30 天；付费任务与产物长期保留（按新方案：付费长期、免费 30 天）
 	DB.Where("priority = 0 AND updated_at < ?", cutoff).Delete(&XjAgentTask{})
 	DB.Where("created_at < ?", cutoff).Delete(&XjShare{})
-	root := "/opt/xingji/agent_artifacts"
+	root := "/opt/astra/agent_artifacts"
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return

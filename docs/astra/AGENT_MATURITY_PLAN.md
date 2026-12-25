@@ -34,6 +34,9 @@
 
 ## P1：平台深度与生态
 
+- [x] **运行目录、密钥文件与 systemd 单元去 Xingji 化**
+  - 代码默认路径统一迁移为 `/opt/astra`（产物、技能、MCP OAuth、CLI、active_port、静态行情、公益账号视图、备份、定价备份、财务种子数据），token 密钥默认路径迁移为 `/etc/astra-token.key`
+  - 生产服务器同步执行 `/opt/xingji` → `/opt/astra`、`/etc/xingji-*` → `/etc/astra-*`、systemd 单元 `xingji-*` → `astra-*` 与 nginx 静态/鉴权/stream 配置迁移；旧目录、旧单元与旧备份单元文件不保留
 - [x] **公开页面与客户端接入配置旧品牌清理**
   - 「客户端与接入工具」页眉 `XINGJI DOCS` 改为 `ASTRA DOCS`；Codex 配置修正 `model_provider` 与 `[model_providers.astra]` 不一致的问题（原值为 `xingji`，配置本身无法生效），并去掉 `XINGJI_API_KEY` 环境变量名
   - Bot/Webhook 页面默认提及、提交状态上下文、webhook 示例路径和 MCP 配置片段里的 `xingji` 全部改为 `astra`；审查规则说明改为 `.astra/review.json`，后端移除 `.xingji/review.json` 旧兼容读取
@@ -50,7 +53,7 @@
   - 后台用户列表、对话分支与配额卡片对管理员负值上限展示“不限”；免费模型池渠道 `abilities` 按渠道当前分组与模型清单全量对账刷新，清除陈旧残留并补齐缺失项
 - [ ] 独立 Worker 服务、容器级任务隔离、多机调度与自动扩容
   - [x] 独立 Worker 进程：`new-api agent-worker`，共享 DB 队列、Worker 注册/心跳、SIGTERM 优雅下线，支持 `XJ_AGENT_WORKER_NAME`、`XJ_AGENT_WORKER_DISABLED`
-  - [x] 生产常驻独立 Worker：systemd `xingji-agent-worker` 与 API 内置 Worker 并存兜底；队列按 DB 原子领取，可横向增加 Worker（多机需共享 `/var/lib/xj-agent-runs` 与 `/opt/xingji/agent_artifacts`）
+  - [x] 生产常驻独立 Worker：systemd `astra-agent-worker` 与 API 内置 Worker 并存兜底；队列按 DB 原子领取，可横向增加 Worker（多机需共享 `/var/lib/xj-agent-runs` 与 `/opt/astra/agent_artifacts`）
   - [ ] 容器级任务隔离（当前 systemd 沙箱）
   - [ ] 自动扩容（依赖云主机/容器编排平台）
 - [ ] LSP / 符号索引 / 仓库地图 / 项目长期记忆

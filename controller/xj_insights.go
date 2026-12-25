@@ -34,13 +34,13 @@ type xjInsightCell struct {
 }
 
 type xjInsightDaily struct {
-	Date        string `json:"date"`
-	Users       int64  `json:"users"`
-	Requests    int64  `json:"requests"`
-	Quota       int64  `json:"quota"`
-	TopupUsers  int64  `json:"topup_users"`
-	TopupQuota  int64  `json:"topup_quota"`
-	TopupCount  int64  `json:"topup_count"`
+	Date       string `json:"date"`
+	Users      int64  `json:"users"`
+	Requests   int64  `json:"requests"`
+	Quota      int64  `json:"quota"`
+	TopupUsers int64  `json:"topup_users"`
+	TopupQuota int64  `json:"topup_quota"`
+	TopupCount int64  `json:"topup_count"`
 }
 
 type xjInsightResp struct {
@@ -182,7 +182,7 @@ func GetXJInsights(c *gin.Context) {
 	model.LOG_DB.Raw(`
 		select r.used_user_id as user_id, min(r.redeemed_time) as first_at
 		from redemptions r inner join users u on u.id = r.used_user_id
-		where r.used_user_id > 0 and u.deleted_at is null `+topupFilter+`
+		where r.used_user_id > 0 and u.deleted_at is null ` + topupFilter + `
 		group by r.used_user_id`).Scan(&paying)
 	for _, p := range paying {
 		var used int64

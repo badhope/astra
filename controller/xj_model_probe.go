@@ -98,9 +98,9 @@ func ModelProbe(c *gin.Context) {
 		ms := time.Since(tik).Milliseconds()
 		if result.localErr == nil && result.newAPIError == nil {
 			c.JSON(http.StatusOK, gin.H{
-				"ok":      true,
-				"ms":      time.Since(start).Milliseconds(),
-				"channel": channel.Id,
+				"ok":          true,
+				"ms":          time.Since(start).Milliseconds(),
+				"channel":     channel.Id,
 				"upstream_ms": ms,
 			})
 			return

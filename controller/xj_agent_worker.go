@@ -797,7 +797,7 @@ func xjAgentHTTPBase() string {
 	if xjAgentHTTPBaseOverride != "" {
 		return strings.TrimRight(xjAgentHTTPBaseOverride, "/")
 	}
-	if b, err := os.ReadFile("/opt/xingji/deploy/active_port"); err == nil {
+	if b, err := os.ReadFile("/opt/astra/deploy/active_port"); err == nil {
 		if p := strings.TrimSpace(string(b)); p != "" {
 			return "http://127.0.0.1:" + p
 		}

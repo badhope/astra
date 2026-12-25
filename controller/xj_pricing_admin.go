@@ -54,7 +54,7 @@ type xjPricingBackupMeta struct {
 	Changes   []xjPricingChange `json:"changes"`
 }
 
-const xjPricingBackupDir = "/opt/xingji/state/pricing_backups"
+const xjPricingBackupDir = "/opt/astra/state/pricing_backups"
 
 var xjPricingMu sync.Mutex
 

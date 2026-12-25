@@ -123,7 +123,7 @@ The API process runs an in-process Agent worker by default. For isolated scaling
 NODE_TYPE=slave XJ_AGENT_WORKER_NAME=worker-a ./new-api agent-worker
 ```
 
-The worker shares the database queue, registers itself in the worker table, and drains gracefully on SIGTERM. Set `XJ_AGENT_WORKER_DISABLED=1` on API instances when all execution should move to standalone workers. For multi-host workers, mount the same workspace/artifact volumes (`/var/lib/xj-agent-runs` and `/opt/xingji/agent_artifacts`) on every host.
+The worker shares the database queue, registers itself in the worker table, and drains gracefully on SIGTERM. Set `XJ_AGENT_WORKER_DISABLED=1` on API instances when all execution should move to standalone workers. For multi-host workers, mount the same workspace/artifact volumes (`/var/lib/xj-agent-runs` and `/opt/astra/agent_artifacts`) on every host.
 
 ## Live demo
 

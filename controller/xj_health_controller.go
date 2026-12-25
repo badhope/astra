@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	xjBackupDir         = "/opt/xingji/backups"
-	xjRestoreReportPath = "/opt/xingji/backups/restore-drill.json"
+	xjBackupDir         = "/opt/astra/backups"
+	xjRestoreReportPath = "/opt/astra/backups/restore-drill.json"
 )
 
 type xjRestoreReport struct {

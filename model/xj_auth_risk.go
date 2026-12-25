@@ -30,11 +30,11 @@ type XjAuthBlock struct {
 }
 
 const (
-	XjLoginWindowSec  int64 = 15 * 60
-	XjLoginUserMax          = 8
-	XjLoginIPMax            = 30
-	XjRegisterWindow  int64 = 3600
-	XjRegisterIPMax         = 8
+	XjLoginWindowSec int64 = 15 * 60
+	XjLoginUserMax         = 8
+	XjLoginIPMax           = 30
+	XjRegisterWindow int64 = 3600
+	XjRegisterIPMax        = 8
 )
 
 func XjRecordAuthEvent(event, username string, userID int, ip, ua, detail string) {

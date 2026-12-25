@@ -18,13 +18,13 @@ import (
 
 // XJ 运营财务：利润看板、上游余额账本、渠道成本、自动调价护栏、登录注册风控。
 // 财务口径：售价 = ModelRatio × GroupRatio × $2/1M；成本 = 官方基准价 × 成本系数。
-// 官方基准价取 /opt/xingji/static/limits-data.json 的 oin（CNY/1M，按 7.3 折 USD）；
+// 官方基准价取 /opt/astra/static/limits-data.json 的 oin（CNY/1M，按 7.3 折 USD）；
 // 缺官方价时退回用 ModelRatio 当基准。成本系数均可人工校准。
 
 const (
-	xjFxCNY        = 7.3
-	xjQuotaPerUSD  = 500000.0
-	xjGuardrailOpt = "XjGuardrail"
+	xjFxCNY                  = 7.3
+	xjQuotaPerUSD            = 500000.0
+	xjGuardrailOpt           = "XjGuardrail"
 	xjMinGuardrailGroupRatio = 0.08 // 省钱/超低价促销分组不计入自动护栏
 )
 
@@ -99,7 +99,7 @@ type xjLimitRow struct {
 func xjLoadOfficialRatios() {
 	xjOfficialOnce.Do(func() {
 		xjOfficialRatios = map[string]float64{}
-		raw, err := os.ReadFile("/opt/xingji/static/limits-data.json")
+		raw, err := os.ReadFile("/opt/astra/static/limits-data.json")
 		if err != nil {
 			return
 		}
@@ -149,45 +149,45 @@ type xjLogLite struct {
 }
 
 type xjMarginRow struct {
-	Model            string  `json:"model"`
-	Group            string  `json:"group"`
-	ChannelID        int     `json:"channelId"`
-	ChannelName      string  `json:"channelName"`
-	ModelRatio       float64 `json:"modelRatio"`
-	OfficialRatio    float64 `json:"officialRatio"`
-	GroupRatio       float64 `json:"groupRatio"`
-	SaleDiscountPct  float64 `json:"saleDiscountPct"`
-	CostFactor       float64 `json:"costFactor"`
-	CostDiscountPct  float64 `json:"costDiscountPct"`
-	MarginPct        float64 `json:"marginPct"`
-	Status           string  `json:"status"` // loss | thin | ok
-}
-
-type xjGuardrailSuggestion struct {
 	Model           string  `json:"model"`
 	Group           string  `json:"group"`
 	ChannelID       int     `json:"channelId"`
 	ChannelName     string  `json:"channelName"`
-	CurrentMR       float64 `json:"currentMr"`
-	SuggestedMR     float64 `json:"suggestedMr"`
-	MarginPct       float64 `json:"marginPct"`
-	ProjectedMarginPct float64 `json:"projectedMarginPct"`
+	ModelRatio      float64 `json:"modelRatio"`
+	OfficialRatio   float64 `json:"officialRatio"`
+	GroupRatio      float64 `json:"groupRatio"`
 	SaleDiscountPct float64 `json:"saleDiscountPct"`
-	NewSaleDiscountPct float64 `json:"newSaleDiscountPct"`
 	CostFactor      float64 `json:"costFactor"`
-	Capped          bool    `json:"capped"`
-	Reason          string  `json:"reason"`
+	CostDiscountPct float64 `json:"costDiscountPct"`
+	MarginPct       float64 `json:"marginPct"`
+	Status          string  `json:"status"` // loss | thin | ok
+}
+
+type xjGuardrailSuggestion struct {
+	Model              string  `json:"model"`
+	Group              string  `json:"group"`
+	ChannelID          int     `json:"channelId"`
+	ChannelName        string  `json:"channelName"`
+	CurrentMR          float64 `json:"currentMr"`
+	SuggestedMR        float64 `json:"suggestedMr"`
+	MarginPct          float64 `json:"marginPct"`
+	ProjectedMarginPct float64 `json:"projectedMarginPct"`
+	SaleDiscountPct    float64 `json:"saleDiscountPct"`
+	NewSaleDiscountPct float64 `json:"newSaleDiscountPct"`
+	CostFactor         float64 `json:"costFactor"`
+	Capped             bool    `json:"capped"`
+	Reason             string  `json:"reason"`
 }
 
 type xjMarginReport struct {
-	Rows        []xjMarginRow          `json:"rows"`
-	Suggestions []xjGuardrailSuggestion `json:"suggestions"`
-	Counts      map[string]int         `json:"counts"`
-	TotalModels int                    `json:"totalModels"`
-	UnknownCost int                    `json:"unknownCost"`
-	FloorPct    float64                `json:"floorPct"`
-	TargetPct   float64                `json:"targetPct"`
-	OfficialCapPct float64             `json:"officialCapPct"`
+	Rows           []xjMarginRow           `json:"rows"`
+	Suggestions    []xjGuardrailSuggestion `json:"suggestions"`
+	Counts         map[string]int          `json:"counts"`
+	TotalModels    int                     `json:"totalModels"`
+	UnknownCost    int                     `json:"unknownCost"`
+	FloorPct       float64                 `json:"floorPct"`
+	TargetPct      float64                 `json:"targetPct"`
+	OfficialCapPct float64                 `json:"officialCapPct"`
 }
 
 type xjModelMarginAgg struct {
@@ -207,7 +207,7 @@ type xjModelMarginAgg struct {
 func xjComputeMarginReport(snap xjPricingSnapshot, cfg xjGuardrailConfig, rowLimit int) xjMarginReport {
 	rep := xjMarginReport{
 		Rows: []xjMarginRow{}, Suggestions: []xjGuardrailSuggestion{},
-		Counts: map[string]int{"loss": 0, "thin": 0, "ok": 0},
+		Counts:   map[string]int{"loss": 0, "thin": 0, "ok": 0},
 		FloorPct: cfg.FloorMarginPct, TargetPct: cfg.TargetMarginPct, OfficialCapPct: cfg.OfficialCapPct,
 	}
 	var costRows []model.XjChannelCost
@@ -474,20 +474,20 @@ func XjAdminFinanceOverview(c *gin.Context) {
 	upSpendUSD := map[int]float64{}
 	dayStart := now - int64(days)*86400
 	dayBuckets := map[string]*struct {
-		Date string `json:"date"`
+		Date       string  `json:"date"`
 		RevenueCny float64 `json:"revenueCny"`
-		CostCny float64 `json:"costCny"`
-		ProfitCny float64 `json:"profitCny"`
-		Requests int `json:"requests"`
+		CostCny    float64 `json:"costCny"`
+		ProfitCny  float64 `json:"profitCny"`
+		Requests   int     `json:"requests"`
 	}{}
 	for i := days - 1; i >= 0; i-- {
 		d := time.Unix(now, 0).In(cst).AddDate(0, 0, -i).Format("2006-01-02")
 		dayBuckets[d] = &struct {
-			Date string `json:"date"`
+			Date       string  `json:"date"`
 			RevenueCny float64 `json:"revenueCny"`
-			CostCny float64 `json:"costCny"`
-			ProfitCny float64 `json:"profitCny"`
-			Requests int `json:"requests"`
+			CostCny    float64 `json:"costCny"`
+			ProfitCny  float64 `json:"profitCny"`
+			Requests   int     `json:"requests"`
 		}{Date: d}
 	}
 	var periodRevenueUSD, periodCostUSD, periodUnknownRevenueUSD float64
@@ -584,8 +584,8 @@ func XjAdminFinanceOverview(c *gin.Context) {
 	}
 	if lowCount > 0 {
 		alerts = append(alerts, gin.H{
-			"level": "danger",
-			"title": fmt.Sprintf("%d 个上游余额偏低", lowCount),
+			"level":  "danger",
+			"title":  fmt.Sprintf("%d 个上游余额偏低", lowCount),
 			"detail": "估算剩余：" + strings.Join(lowDetails, "、") + "；低于提醒阈值，建议按需充值并在账本里记一笔。",
 		})
 	}
@@ -670,10 +670,10 @@ func XjAdminFinanceOverview(c *gin.Context) {
 		"data": gin.H{
 			"summary": summary, "upstreams": upViews, "channelCosts": costViews,
 			"alerts": alerts, "daily": daily, "ledger": ledger,
-			"margin": report,
-			"guardrail": gin.H{"config": cfg, "logs": glogs},
+			"margin":          report,
+			"guardrail":       gin.H{"config": cfg, "logs": glogs},
 			"totalBalanceCny": xjRound2(totalBalanceCNY),
-			"fxCny": xjFxCNY, "asOf": now,
+			"fxCny":           xjFxCNY, "asOf": now,
 		},
 	})
 }
@@ -864,7 +864,9 @@ func XjAdminUpdateChannelCost(c *gin.Context) {
 					return
 				}
 			}
-			if b, err := json.Marshal(rules); err == nil { raw = string(b) }
+			if b, err := json.Marshal(rules); err == nil {
+				raw = string(b)
+			}
 		}
 		cc.Rules = raw
 	}
@@ -956,10 +958,10 @@ type xjGuardrailApplyReq struct {
 }
 
 type xjGuardrailApplyResult struct {
-	BackupID    string                   `json:"backupId"`
-	Changes     []xjPricingChange        `json:"changes"`
-	Margin      xjMarginReport           `json:"margin"`
-	AppliedModels []string               `json:"appliedModels"`
+	BackupID      string            `json:"backupId"`
+	Changes       []xjPricingChange `json:"changes"`
+	Margin        xjMarginReport    `json:"margin"`
+	AppliedModels []string          `json:"appliedModels"`
 }
 
 func xjApplyGuardrailInternal(actor, trigger string, onlyModels []string, lock bool) (*xjGuardrailApplyResult, error) {
@@ -1132,9 +1134,9 @@ func XjAdminRiskOverview(c *gin.Context) {
 	_ = model.DB.Where("until > ?", now).Order("until desc").Find(&blocks).Error
 	// 自动锁定的用户名 / IP（15 分钟窗口内失败次数达阈值且之后没有成功）。
 	type lockRow struct {
-		Key string `gorm:"column:key"`
-		N   int64  `gorm:"column:n"`
-		Last int64 `gorm:"column:last"`
+		Key  string `gorm:"column:key"`
+		N    int64  `gorm:"column:n"`
+		Last int64  `gorm:"column:last"`
 	}
 	autoUsers := make([]gin.H, 0)
 	var urows []lockRow

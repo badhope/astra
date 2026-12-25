@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/i18n"
 	"github.com/badhope/astra/middleware"
@@ -20,7 +21,6 @@ import (
 	"github.com/badhope/astra/relaykit/dto"
 	"github.com/badhope/astra/service"
 	"github.com/badhope/astra/service/authz"
-	"github.com/alicebob/miniredis/v2"
 	"github.com/go-redis/redis/v8"
 
 	"github.com/gin-gonic/gin"

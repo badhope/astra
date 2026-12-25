@@ -120,7 +120,7 @@ func xjAgentReadSkillDirFiles(root, skillRel string) map[string]string {
 func xjAgentSkillsDir() string {
 	dir := strings.TrimSpace(os.Getenv("XJ_AGENT_SKILLS_DIR"))
 	if dir == "" {
-		dir = "/opt/xingji/agent_skills"
+		dir = "/opt/astra/agent_skills"
 	}
 	return dir
 }

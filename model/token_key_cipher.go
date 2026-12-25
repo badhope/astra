@@ -19,7 +19,7 @@ import (
 
 const (
 	tokenKeyEncPrefix   = "enc:v1:"
-	defaultTokenKeyFile = "/etc/xingji-token.key"
+	defaultTokenKeyFile = "/etc/astra-token.key"
 )
 
 var (

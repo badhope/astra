@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	cliVersion       = "1.1.0"
+	cliVersion       = "1.2.0"
 	defaultServerURL = "https://astra.badhope.top"
 )
 
@@ -1200,16 +1200,21 @@ func printHelp() {
 
 用法：
   xj-agent login [--base URL] [--username 用户]          登录并保存访问令牌
+  xj-agent tui [选项]                                    进入交互式终端会话
   xj-agent run [选项] "<任务描述>"                       创建任务并等待结果
   xj-agent exec [选项] "<任务描述>"                      非交互执行（脚本/CI，默认 JSON 输出）
   xj-agent status <任务ID> [--json]                      查看任务详情
   xj-agent tasks [--json]                                列出最近任务
   xj-agent stop <任务ID>                                 停止任务
+  xj-agent resume <任务ID> [--extra-steps 10]            断点续跑失败/已停止的任务
   xj-agent approve <任务ID> [--decision approve|deny]    审批任务中的写操作/命令
   xj-agent answer <任务ID> "<回答>"                      回答 Agent 的提问
   xj-agent projects                                       列出项目工作区
   xj-agent projects create --name 名称 [--repo URL]      创建项目
   xj-agent projects delete <项目ID>                      删除项目
+  xj-agent checkpoints <任务ID> [--json]                 列出任务检查点
+  xj-agent diff <任务ID> [--checkpoint ID] [--apply]     查看或应用检查点差异到本地仓库
+  xj-agent completion <bash|zsh|fish>                    输出 shell 自动补全脚本
   xj-agent ide init [--dir .] [--project ID]             生成 VS Code tasks.json
   xj-agent version                                       查看版本
 
@@ -1226,6 +1231,25 @@ run 常用选项：
   --goal "目标"         开启 Goal 目标模式并填写目标
   --acceptance "标准"   Goal 验收标准（分号或换行分隔）
   --allow-domain 域名   额外允许访问的公网域名，可重复指定（最多 20 个）
+
+diff 常用选项：
+  --checkpoint ID       基准检查点（默认任务开始时的检查点）
+  --against current|ID  对比目标（默认当前工作区）
+  --stat                只显示改动统计
+  --apply               应用到 --dir 指定的本地目录（默认当前目录）
+  --dir 目录            本地仓库目录
+  --json                输出完整 JSON
+
+tui 常用选项：
+  --project ID          启动时绑定项目工作区
+  --model / --group     覆盖默认模型与分组
+  --mode 模式           默认权限模式（默认 build）
+  --timeout 900         等待任务的最长秒数
+
+shell 自动补全：
+  bash:  xj-agent completion bash > ~/.local/share/bash-completion/completions/xj-agent
+  zsh:   xj-agent completion zsh  > "${fpath[1]}/_xj-agent"
+  fish:  xj-agent completion fish > ~/.config/fish/completions/xj-agent.fish
 
 环境变量：XJ_AGENT_BASE、XJ_AGENT_TOKEN、XJ_AGENT_USERNAME、XJ_AGENT_PASSWORD
 CI 令牌：XJ_AGENT_TOKEN 设为 xjci_ 开头时，会自动使用项目级 CI 接口（/api/xj/agent/ci/tasks）
@@ -1250,16 +1274,26 @@ func runMain() int {
 		return 0
 	case "login":
 		err = cmdLogin(args)
+	case "tui", "chat":
+		err = cmdTUI(args)
 	case "run":
 		err = cmdRun(args)
 	case "exec":
 		err = cmdExec(args)
+	case "checkpoints":
+		err = cmdCheckpoints(args)
+	case "diff":
+		err = cmdDiff(args)
+	case "completion":
+		err = cmdCompletion(args)
 	case "status":
 		err = cmdStatus(args)
 	case "tasks", "list":
 		err = cmdTasks(args)
 	case "stop":
 		err = cmdStop(args)
+	case "resume":
+		err = cmdResume(args)
 	case "approve":
 		err = cmdApprove(args)
 	case "answer":

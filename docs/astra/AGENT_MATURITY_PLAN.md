@@ -25,7 +25,7 @@
   - 后续补充真实仓库修复任务集
 - [x] **非交互 CLI `exec`**
   - 新增 `xj-agent exec`：脚本/CI 非交互执行，默认 JSON 输出，支持 stdin、Goal 参数
-  - 继续完善交互式 TUI、shell 补全与本地 diff 应用
+  - [x] 交互式 TUI、shell 补全与本地 diff 应用：新增 `xj-agent tui`（行编辑/历史/Tab 补全、会话内项目/模型/模式/白名单/Goal 设置、任务跟踪与审批、检查点 diff）、`completion bash|zsh|fish`，以及 `resume`（断点续跑）与 `checkpoints` / `diff` 命令（支持 `--checkpoint`、`--against`、`--stat`、`--json` 与 `--apply` 原子应用标准 git patch，拒绝二进制/截断/不安全路径）；详见 `docs/astra/CLI.md`
 - [x] **许可与安装体验**
   - 统一 README 中英文说明：AGPL-3.0 允许商业使用，保留上游署名与开源义务；商业支持/定制/品牌授权另行沟通
   - `docker-compose.yml` 改为本地构建 Astra 镜像，`docker compose up -d --build` 一键启动

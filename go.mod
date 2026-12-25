@@ -179,6 +179,7 @@ require (
 	github.com/beevik/etree v1.5.0
 	github.com/russellhaering/gosaml2 v0.10.0
 	github.com/russellhaering/goxmldsig v1.5.0
+	golang.org/x/term v0.43.0
 	gorm.io/driver/sqlite v1.6.0
 )
 

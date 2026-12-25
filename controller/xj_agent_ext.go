@@ -624,6 +624,10 @@ func xjAgentExecuteTool(env xjAgentToolEnv, action, inputStr string, tc *xjAgent
 		out, err = xjAgentSearchFilesTool(env.WorkspaceDir, inputStr)
 	case "repo_map":
 		out, err = xjAgentRepoMapTool(env.WorkspaceDir, inputStr)
+	case "find_symbol":
+		out, err = xjAgentFindSymbolTool(env.WorkspaceDir, inputStr)
+	case "find_references":
+		out, err = xjAgentFindReferencesTool(env.WorkspaceDir, inputStr)
 	case "remember_project":
 		out, err = xjAgentRememberProjectTool(env.TaskID, env.UserID, inputStr)
 	case "blackboard_write":

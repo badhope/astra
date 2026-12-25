@@ -1895,6 +1895,39 @@ var xjAgentToolRegistry = []xjAgentToolSpec{
 		},
 	},
 	{
+		Name:        "find_symbol",
+		Description: "按名称跨文件查找符号定义（Go/Python/JS/TS/Rust/Ruby 等函数、类、类型、方法），返回 path:line: 符号；支持 path、kind、exact、case_sensitive 与 max_results。先用它定位定义，再配合 read_file / find_references 精确阅读。",
+		Permission:  "read",
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"query":          map[string]any{"type": "string", "description": "符号名或名称片段，例如 AgentTask 或 handle"},
+				"path":           map[string]any{"type": "string", "description": "可选，限定搜索的工作区相对目录"},
+				"kind":           map[string]any{"type": "string", "description": "可选，限定符号类型，例如 func / class / type / def / fn"},
+				"exact":          map[string]any{"type": "boolean", "description": "是否精确匹配符号名，默认 false（子串匹配）"},
+				"case_sensitive": map[string]any{"type": "boolean", "description": "是否区分大小写，默认 false"},
+				"max_results":    map[string]any{"type": "integer", "description": "最多返回结果数 1-200，默认 80"},
+			},
+			"required": []string{"query"},
+		},
+	},
+	{
+		Name:        "find_references",
+		Description: "按标识符查找工作区内的引用位置（按完整单词边界匹配，避免 find 命中 finder），返回 path:line: 代码片段；支持 path、glob、case_sensitive 与 max_results。",
+		Permission:  "read",
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"query":          map[string]any{"type": "string", "description": "要查找引用的标识符，例如 XjAgentTask"},
+				"path":           map[string]any{"type": "string", "description": "可选，限定搜索的工作区相对目录"},
+				"glob":           map[string]any{"type": "string", "description": "可选，文件名通配符，例如 *.go 或 src/*.ts"},
+				"case_sensitive": map[string]any{"type": "boolean", "description": "是否区分大小写，默认 true"},
+				"max_results":    map[string]any{"type": "integer", "description": "最多返回条数 1-300，默认 100"},
+			},
+			"required": []string{"query"},
+		},
+	},
+	{
 		Name:        "remember_project",
 		Description: "把跨任务可复用的项目知识追加到当前项目长期记忆（例如测试命令、代码约定、架构要点、踩过的坑）。只记录稳定结论，不记录临时状态或密钥；单条最多 500 字，重复内容自动去重。",
 		Permission:  "meta",
@@ -2479,6 +2512,12 @@ func xjAgentNativeToolToCall(nc xjAgentNativeToolCall) (*xjAgentToolCall, error)
 	case "repo_map":
 		b, _ := json.Marshal(args)
 		tc.Input = string(b)
+	case "find_symbol", "find_references":
+		if strings.TrimSpace(xjAgentStringArg(args, "query", "symbol", "name", "q")) == "" {
+			return nil, fmt.Errorf("%s 需要 query 参数", name)
+		}
+		b, _ := json.Marshal(args)
+		tc.Input = string(b)
 	case "remember_project":
 		b, _ := json.Marshal(args)
 		tc.Input = string(b)
@@ -2806,11 +2845,11 @@ func xjAgentCallModelRaw(ctx context.Context, tokenKey, modelName, group, mode s
 const xjAgentSystemPrompt = `你是「Astra Agent」，可以像 Codex 一样在隔离工作区内分多步自主完成用户的复杂任务。
 
 系统优先为你提供原生工具（Function Calling）：
-web_search / fetch_url / browser_open / browser_snapshot / browser_click / browser_fill / browser_scroll / browser_screenshot / browser_close / load_skill / read_skill_file / list_files / read_file / search_files / repo_map / remember_project / blackboard_write / blackboard_read / diagnostics / read_pdf / read_image / run_python / run_command / task_output / task_stop / write_file / apply_patch / update_plan / spawn_subagent / subagent_output / subagent_wait / subagent_stop / run_workflow / finish（如管理员配置了 MCP，还会出现 mcp__* 工具或 mcp_search_tools / mcp_call_tool / mcp_resource）。
+web_search / fetch_url / browser_open / browser_snapshot / browser_click / browser_fill / browser_scroll / browser_screenshot / browser_close / load_skill / read_skill_file / list_files / read_file / search_files / repo_map / find_symbol / find_references / remember_project / blackboard_write / blackboard_read / diagnostics / read_pdf / read_image / run_python / run_command / task_output / task_stop / write_file / apply_patch / update_plan / spawn_subagent / subagent_output / subagent_wait / subagent_stop / run_workflow / finish（如管理员配置了 MCP，还会出现 mcp__* 工具或 mcp_search_tools / mcp_call_tool / mcp_resource）。
 - 请直接调用工具；相互独立的只读工具（例如同时搜索两个关键词或读取两个文件）可以在一次回复里并行调用多个，系统会执行并返回全部结果；有依赖关系的步骤仍按顺序执行。
 - thought 用简短说明写在工具前的自然语言或 reasoning 中。
 - 如果当前模型或上游不支持原生工具，则每次只输出一个 JSON 对象，不要输出 Markdown 代码块以外的其他文字：
-{"thought":"这一步的思路（简短）","action":"web_search|fetch_url|browser_open|browser_snapshot|browser_click|browser_fill|browser_scroll|browser_screenshot|browser_close|load_skill|read_skill_file|list_files|read_file|search_files|repo_map|remember_project|blackboard_write|blackboard_read|diagnostics|read_pdf|read_image|run_python|run_command|task_output|task_stop|write_file|apply_patch|update_plan|spawn_subagent|subagent_output|subagent_wait|subagent_stop|run_workflow|finish","input":"..."}
+{"thought":"这一步的思路（简短）","action":"web_search|fetch_url|browser_open|browser_snapshot|browser_click|browser_fill|browser_scroll|browser_screenshot|browser_close|load_skill|read_skill_file|list_files|read_file|search_files|repo_map|find_symbol|find_references|remember_project|blackboard_write|blackboard_read|diagnostics|read_pdf|read_image|run_python|run_command|task_output|task_stop|write_file|apply_patch|update_plan|spawn_subagent|subagent_output|subagent_wait|subagent_stop|run_workflow|finish","input":"..."}
 
 规则：
 - web_search：query 是搜索关键词，返回标题/链接/摘要。
@@ -2831,6 +2870,8 @@ web_search / fetch_url / browser_open / browser_snapshot / browser_click / brows
 - diagnostics：修改代码或配置后调用它做静态诊断（Go/JSON/Python/Shell/JS 语法检查），有错误先修复再继续；不要只凭肉眼声称代码可运行。
 - remember_project：如果本次任务发现跨任务可复用的测试命令、代码约定、架构要点或坑点，调用它写入项目长期记忆（单条最多 500 字，不写临时状态和密钥）。
 - repo_map：生成源码文件与关键符号（函数/类/类型及行号）地图，适合先看大型项目结构；支持 path、max_files、max_symbols。
+- find_symbol：按名称跨文件查找符号定义，输入 {"query":"AgentTask","kind":"type","exact":false}；返回 path:line: 符号，适合定位实现位置。
+- find_references：按完整标识符查找引用位置，输入 {"query":"AgentTask","glob":"*.go"}；返回 path:line: 代码片段，适合改接口前评估影响面。
 - search_files：query 是正则表达式（也可直接写要找的文本），path/glob 可选，case_sensitive 默认 true；用于快速定位代码或文本。
 - read_pdf：{"path":"paper.pdf","start_page":1,"end_page":5,"max_chars":8000} 在工作区读取 PDF 文本层（start_page/end_page 可选，默认全部页最多 8000 字）。扫描版 PDF 可能没有文本层，此时会明确提示。
 - read_image：{"name":"assets/shot.png"} 或 {"name":"browser-default-3.png"} 读取工作区图片或任务产物（截图）并真正附上图片给视觉模型看；适合验收界面截图、检查文案/布局/颜色、分析图表或图片。
@@ -2879,9 +2920,9 @@ func xjAgentBuildSystemPrompt(userId int, workDir, mode string, projectId int) s
 	b.WriteString(xjAgentSystemPrompt)
 	switch mode {
 	case xjAgentModePlan:
-		b.WriteString("\n\n当前权限模式：plan（只读分析）。只允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、repo_map、remember_project、blackboard_write、blackboard_read、diagnostics、read_pdf、read_image、task_output、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、write_file、apply_patch、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止（subagent_output / subagent_wait 可查看已有子任务）。请基于检索与工作区只读查看结果调用 finish 给出分析答复，不要声称已运行代码或生成文件。")
+		b.WriteString("\n\n当前权限模式：plan（只读分析）。只允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、repo_map、find_symbol、find_references、remember_project、blackboard_write、blackboard_read、diagnostics、read_pdf、read_image、task_output、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、write_file、apply_patch、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止（subagent_output / subagent_wait 可查看已有子任务）。请基于检索与工作区只读查看结果调用 finish 给出分析答复，不要声称已运行代码或生成文件。")
 	case xjAgentModeEdit:
-		b.WriteString("\n\n当前权限模式：edit（文件编辑）。允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、repo_map、remember_project、blackboard_write、blackboard_read、diagnostics、read_pdf、task_output、write_file、apply_patch、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止。可用 write_file 或 apply_patch 输出报告或代码文件，但不要声称已运行代码。")
+		b.WriteString("\n\n当前权限模式：edit（文件编辑）。允许 web_search、fetch_url、browser_open、browser_snapshot、browser_scroll、browser_screenshot、load_skill、read_skill_file、list_files、read_file、search_files、repo_map、find_symbol、find_references、remember_project、blackboard_write、blackboard_read、diagnostics、read_pdf、task_output、write_file、apply_patch、update_plan、finish；run_python、run_command、task_stop、browser_click、browser_fill、browser_close、spawn_subagent、run_workflow 和 MCP 执行类工具被禁止。可用 write_file 或 apply_patch 输出报告或代码文件，但不要声称已运行代码。")
 	case xjAgentModeGuarded:
 		b.WriteString("\n\n当前权限模式：guarded（受控审批）。所有工具可用，但 write_file / apply_patch 与 run_python / run_command / spawn_subagent / run_workflow / MCP 等执行类工具每一步都会暂停，等待用户在任务面板点击批准或拒绝；被拒绝时你会收到工具错误，请换方案继续或说明无法完成。")
 	case xjAgentModeYolo:

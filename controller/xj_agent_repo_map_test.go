@@ -48,3 +48,60 @@ func TestXjAgentRepoMapTool(t *testing.T) {
 		t.Fatalf("symbol limit truncation missing: err=%v out=%s", err, out2)
 	}
 }
+
+func TestXjAgentFindSymbolAndReferences(t *testing.T) {
+	dir := t.TempDir()
+	write := func(rel, content string) {
+		full := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("main.go", "package main\n\ntype Server struct{}\n\nfunc (s *Server) Start() error {\n\treturn nil\n}\n\nfunc helper() {}\n")
+	write("pkg/app.py", "class Worker:\n    pass\n\ndef run():\n    pass\n")
+	write("web/ui.ts", "export class Panel {}\nexport function render() {}\nexport const init = () => {}\n")
+	write("docs/note.md", "Server 启动说明\ninitialize 不应命中 init 引用\n")
+	write("node_modules/skip/index.js", "function skipped() {}\n")
+
+	out, err := xjAgentFindSymbolTool(dir, `{"query":"Server","exact":true}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "main.go:3: type Server") || strings.Contains(out, "skip") {
+		t.Fatalf("unexpected find_symbol result:\n%s", out)
+	}
+	out, err = xjAgentFindSymbolTool(dir, `{"query":"run","kind":"def"}`)
+	if err != nil || !strings.Contains(out, "pkg/app.py:4: def run") {
+		t.Fatalf("find_symbol with kind failed: err=%v out=%s", err, out)
+	}
+	out, err = xjAgentFindSymbolTool(dir, `{"query":"worker"}`)
+	if err != nil || !strings.Contains(out, "pkg/app.py:1: class Worker") {
+		t.Fatalf("case-insensitive find_symbol failed: err=%v out=%s", err, out)
+	}
+	if _, err := xjAgentFindSymbolTool(dir, `{"path":"../","query":"x"}`); err == nil {
+		t.Fatal("find_symbol path traversal must be rejected")
+	}
+
+	refs, err := xjAgentFindReferencesTool(dir, `{"query":"Server"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"main.go:3:", "main.go:5:", "docs/note.md:1:"} {
+		if !strings.Contains(refs, want) {
+			t.Fatalf("references missing %q:\n%s", want, refs)
+		}
+	}
+	if strings.Contains(refs, "skipped") {
+		t.Fatalf("references should skip node_modules:\n%s", refs)
+	}
+	refs, err = xjAgentFindReferencesTool(dir, `{"query":"init","glob":"*.ts"}`)
+	if err != nil || !strings.Contains(refs, "web/ui.ts:3:") || strings.Contains(refs, "note.md") {
+		t.Fatalf("glob/case find_references failed: err=%v out=%s", err, refs)
+	}
+	if _, err := xjAgentFindReferencesTool(dir, `{"path":"../","query":"Server"}`); err == nil {
+		t.Fatal("find_references path traversal must be rejected")
+	}
+}

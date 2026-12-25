@@ -61,11 +61,12 @@
   - [x] 生产常驻独立 Worker：systemd `astra-agent-worker` 与 API 内置 Worker 并存兜底；队列按 DB 原子领取，可横向增加 Worker（多机需共享 `/var/lib/xj-agent-runs` 与 `/opt/astra/agent_artifacts`）
   - [ ] 容器级任务隔离（当前 systemd 沙箱）
   - [ ] 自动扩容（依赖云主机/容器编排平台）
-- [ ] LSP / 符号索引 / 仓库地图 / 项目长期记忆
+- [x] LSP / 符号索引 / 仓库地图 / 项目长期记忆
   - [x] 仓库地图工具 `repo_map`：扫描源码/配置文件，提取 Go/Python/JS/TS/Rust/Ruby 函数、类、类型与行号
   - [x] 确定性静态诊断工具 `diagnostics`（LSP-lite）：Go parser / JSON / Python ast / Shell bash -n / JS node --check，后端无需安装语言服务器，修改后与 finish 前自动检查语法错误
   - [x] 结构化测试工具 `run_tests`：自动识别 go / npm / pytest / unittest，在沙箱执行并返回完整失败输出；system 提示要求改动后优先运行测试
   - [x] 项目长期记忆：项目系统提示注入长期约定 + 最近完成任务摘要 + `remember_project` 工具追加可复用知识（去重、500 字上限、写权限校验）
+  - [x] 跨文件符号索引与引用查找：新增只读工具 `find_symbol`（按名称/类型/kinds 精确或子串查找 Go/Python/JS/TS/Rust/Ruby 定义，返回 path:line）与 `find_references`（完整标识符单词边界查找引用，支持 path/glob/大小写/数量限制），纳入 plan/edit/build 工具集与系统提示，补路径穿越、符号跳过与引用边界单测
 - [ ] VSCode 插件、飞书/企微/钉钉 Inbound Bot Channel、GitHub App
   - [x] 入站 Bot Channel：飞书 / 企微 / 钉钉 / 通用 Webhook，独立通道 token、可选验签（飞书 verification token、钉钉 HMAC 签名）、事件去重、绑定项目/模型/权限模式/Goal，消息自动创建 Agent 任务
   - [ ] VSCode 插件（用户明确暂缓）

@@ -8,21 +8,24 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
+	"sort"
 	"strings"
 	"time"
 )
 
 type evalTask struct {
-	Name               string   `json:"name"`
-	Prompt             string   `json:"prompt"`
-	GoalMode           bool     `json:"goal_mode"`
-	Goal               string   `json:"goal"`
-	AcceptanceCriteria string   `json:"acceptance_criteria"`
-	PermissionMode     string   `json:"permission_mode"`
-	ProjectID          int      `json:"project_id"`
-	ExpectArtifacts    []string `json:"expect_artifacts"`
-	ExpectResultHas    []string `json:"expect_result_contains"`
+	Name               string              `json:"name"`
+	Prompt             string              `json:"prompt"`
+	GoalMode           bool                `json:"goal_mode"`
+	Goal               string              `json:"goal"`
+	AcceptanceCriteria string              `json:"acceptance_criteria"`
+	PermissionMode     string              `json:"permission_mode"`
+	ProjectID          int                 `json:"project_id"`
+	ExpectArtifacts    []string            `json:"expect_artifacts"`
+	ExpectArtifactHas  map[string][]string `json:"expect_artifact_contains"`
+	ExpectResultHas    []string            `json:"expect_result_contains"`
 }
 
 type evalResult struct {
@@ -152,6 +155,23 @@ func main() {
 		if reason == "" {
 			reason = evaluateTask(task, cur, goalMode)
 		}
+		if reason == "" && len(task.ExpectArtifactHas) > 0 {
+			if isCI {
+				reason = "项目 CI 令牌不支持产物内容断言，请使用登录令牌"
+			} else {
+				for _, name := range sortedMapKeys(task.ExpectArtifactHas) {
+					content, ferr := fetchArtifactContent(client, baseURL, *token, cur.ID, name)
+					if ferr != nil {
+						reason = "读取产物失败：" + ferr.Error()
+						break
+					}
+					if why := checkArtifactContent(name, content, task.ExpectArtifactHas[name]); why != "" {
+						reason = why
+						break
+					}
+				}
+			}
+		}
 		if reason == "" {
 			res.Passed = true
 			passedCount++
@@ -279,4 +299,48 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return string(r[:n]) + "…"
+}
+
+func sortedMapKeys(m map[string][]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func checkArtifactContent(name, content string, needles []string) string {
+	lower := strings.ToLower(content)
+	for _, needle := range needles {
+		if strings.TrimSpace(needle) == "" {
+			continue
+		}
+		if !strings.Contains(lower, strings.ToLower(needle)) {
+			return fmt.Sprintf("产物 %s 未包含预期文本：%s", name, needle)
+		}
+	}
+	return ""
+}
+
+func fetchArtifactContent(client *http.Client, baseURL, token string, taskID int, name string) (string, error) {
+	u := fmt.Sprintf("%s/api/xj/agent/tasks/%d/artifacts/%s", baseURL, taskID, url.PathEscape(name))
+	req, err := http.NewRequest(http.MethodGet, u, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		return "", err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("HTTP %d：%s", resp.StatusCode, truncate(strings.TrimSpace(string(raw)), 160))
+	}
+	return string(raw), nil
 }

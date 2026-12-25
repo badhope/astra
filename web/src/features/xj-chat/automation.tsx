@@ -976,7 +976,9 @@ export function AgentAutomationPanel({
           <div className='rounded-lg border border-dashed border-border px-3 py-4 text-center text-[11.5px] text-muted-foreground'>还没有仓库自动化配置。先创建项目，再新建一个 Git Webhook。</div>
         ) : (
           <div className='space-y-2'>
-            {hooks.map((h) => (
+            {hooks.map((h) => {
+              const verifyResult = verifyResults[h.id]
+              return (
               <div key={h.id} className='rounded-xl border border-border/70 px-3 py-2.5'>
                 <div className='flex items-start gap-2'>
                   <div className='min-w-0 flex-1'>
@@ -997,16 +999,16 @@ export function AgentAutomationPanel({
                       <span>{h.model} / {h.group}</span>
                       {h.creator_name && <span>创建者 {h.creator_name}</span>}
                     </div>
-                    {verifyResults[h.id] && (
-                      <div className={`mt-1.5 rounded-lg border px-2 py-1.5 text-[10.5px] leading-relaxed ${verifyResults[h.id].loading ? 'border-border bg-muted/30 text-muted-foreground' : verifyResults[h.id].ok ? 'border-emerald-500/40 bg-emerald-50 text-emerald-800' : 'border-red-300/60 bg-red-50 text-red-700'}`}>
-                        {verifyResults[h.id].loading ? '正在检测仓库连接与权限…' : verifyResults[h.id].ok && verifyResults[h.id].data ? (
+                    {verifyResult && (
+                      <div className={`mt-1.5 rounded-lg border px-2 py-1.5 text-[10.5px] leading-relaxed ${verifyResult.loading ? 'border-border bg-muted/30 text-muted-foreground' : verifyResult.ok ? 'border-emerald-500/40 bg-emerald-50 text-emerald-800' : 'border-red-300/60 bg-red-50 text-red-700'}`}>
+                        {verifyResult.loading ? '正在检测仓库连接与权限…' : verifyResult.ok && verifyResult.data ? (
                           <>
-                            连接正常 · {verifyResults[h.id].data.auth_mode === 'github_app' ? 'GitHub App' : verifyResults[h.id].data.auth_mode === 'pat' ? 'PAT' : '访问令牌'} · {verifyResults[h.id].data.can_push ? '可推送分支' : '无写权限'}{verifyResults[h.id].data.can_create_pr ? ' · 可创建 PR/MR' : ' · 不能创建 PR/MR'} · 审查{verifyResults[h.id].data.can_review ? '可用' : '不可用'}{verifyResults[h.id].data.provider === 'github' ? ` · Check Run ${verifyResults[h.id].data.can_check_run ? '可用' : '不可用'}` : ''}{verifyResults[h.id].data.default_branch ? ` · 默认分支 ${verifyResults[h.id].data.default_branch}` : ''}
-                            {(verifyResults[h.id].data.warnings || []).length > 0 && (
-                              <div className='mt-1 text-amber-700'>{(verifyResults[h.id].data.warnings || []).join('；')}</div>
+                            连接正常 · {verifyResult.data.auth_mode === 'github_app' ? 'GitHub App' : verifyResult.data.auth_mode === 'pat' ? 'PAT' : '访问令牌'} · {verifyResult.data.can_push ? '可推送分支' : '无写权限'}{verifyResult.data.can_create_pr ? ' · 可创建 PR/MR' : ' · 不能创建 PR/MR'} · 审查{verifyResult.data.can_review ? '可用' : '不可用'}{verifyResult.data.provider === 'github' ? ` · Check Run ${verifyResult.data.can_check_run ? '可用' : '不可用'}` : ''}{verifyResult.data.default_branch ? ` · 默认分支 ${verifyResult.data.default_branch}` : ''}
+                            {(verifyResult.data.warnings || []).length > 0 && (
+                              <div className='mt-1 text-amber-700'>{(verifyResult.data.warnings || []).join('；')}</div>
                             )}
                           </>
-                        ) : (verifyResults[h.id].message || '连接检测失败')}
+                        ) : (verifyResult.message || '连接检测失败')}
                       </div>
                     )}
                     <div className='mt-1 flex items-center gap-1.5'>
@@ -1033,7 +1035,8 @@ export function AgentAutomationPanel({
                   )}
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         )}
 

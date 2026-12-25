@@ -338,9 +338,6 @@ export function OAuthSection(props: OAuthSectionProps) {
   ).replace(/\/+$/, '')
   const samlAcsUrl = `${samlBaseUrl}/api/oauth/saml/acs`
   const samlMetadataUrl = `${samlBaseUrl}/api/oauth/saml/metadata`
-  const samlEffectiveSpEntityId =
-    form.watch('saml.sp_entity_id')?.trim() || samlMetadataUrl
-
   const formDefaults = useMemo(
     () => buildFormDefaults(props.defaultValues),
     [props.defaultValues]
@@ -350,6 +347,9 @@ export function OAuthSection(props: OAuthSectionProps) {
     resolver: zodResolver(oauthSchema),
     defaultValues: formDefaults,
   })
+
+  const samlEffectiveSpEntityId =
+    form.watch('saml.sp_entity_id')?.trim() || samlMetadataUrl
 
   const baselineRef = useRef<FlatOAuthDefaults>(props.defaultValues)
   const baselineSerializedRef = useRef<string>(

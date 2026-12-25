@@ -34,6 +34,9 @@
 
 ## P1：平台深度与生态
 
+- [x] **质量门禁与路由策略修补**
+  - 修复系统设置「认证与登录」页 `OAuthSection` 在 `form` 初始化前读取 `form.watch` 导致的运行时崩溃，并补齐全部 TypeScript 错误；前端 `typecheck` / `build:check` 原本调用不存在的 `bun check -b`，改为 `tsc -b` 并锁定 TypeScript 5.9.3，前端测试补齐缺失的 `src/test-setup.ts`
+  - 补齐 SAML 匿名登录路由的访问令牌豁免声明与管理员自检接口 `GET /api/option/saml/test` 的 `option:read` 作用域；同步插件保留键清单（admin/developer/notifications/points/settings），避免 JS 插件键与宿主控制台路由冲突
 - [x] **管理员全量豁免与免费资源池治理**
   - 管理员（role >= 10）除免费模型每日额度外，同时豁免模型请求频次限流、Agent 每日任务/追问额度、活跃任务与同优先级并发上限、个人项目上限；系统槽位仍保留全站物理容量约束，避免管理员占满 Worker。角色判断兼容上下文与数据库直查，事务内复用同一连接，SQLite 下不会因二次查 `users` 表锁死
   - 后台用户列表、对话分支与配额卡片对管理员负值上限展示“不限”；免费模型池渠道 `abilities` 按渠道当前分组与模型清单全量对账刷新，清除陈旧残留并补齐缺失项

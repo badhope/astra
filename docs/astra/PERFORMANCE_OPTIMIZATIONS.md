@@ -1,5 +1,10 @@
 # Astra 网站与程序优化记录
 
+## v1.8.3（2026-12-26）
+
+- **模型广场首屏渲染减负**：默认每页模型组从 20 降到 12，少渲染约 40% 卡片、线路行与图标，移动端 4x CPU 下的首屏长任务明显缩短；分页/筛选/详情抽屉/速度榜功能不变。
+- 验证：typecheck、build、28 项测试通过；公网 `/models` 桌面与 390px 手机正常渲染、分页可切换。
+
 ## v1.8.2（2026-12-26）
 
 - **拆掉布局巨无霸 barrel，页面首屏脚本大幅瘦身**：17 个页面原先从 `@/components/layout` 桶入口只取 `PublicLayout` / `SectionPageLayout` / `AuthenticatedLayout`，却把 `AppSidebar`、`SYSTEM_SETTINGS_VIEW`、`use-sidebar-view`、模型定价与系统设置注册表等整条后台依赖链一起打进公共 chunk；全部改为按需直引后，`/docs`、`/models`、`/developer` 及所有登录后内页不再加载约 336 KB（gzip）的后台布局/系统设置脚本，剩余公共补充 chunk 约 60–70 KB（gzip）。

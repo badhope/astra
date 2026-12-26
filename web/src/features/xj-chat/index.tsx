@@ -38,7 +38,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { LoadingState } from '@/components/loading-state'
-import { NAV_ITEMS, WorkspaceShell, AstraMark } from '@/components/layout/workspace-shell'
+import { NAV_GROUPS, WorkspaceShell, AstraMark } from '@/components/layout/workspace-shell'
 import { Markdown } from '@/components/ui/markdown'
 import { cn } from '@/lib/utils'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
@@ -1859,8 +1859,11 @@ export function AstraChatPage() {
     <div className='xjv-side'>
       <div className='xjv-side-brand'>
         <a href='/' className='xjv-brand-link'>
-          <AstraMark className='h-[21px] w-[21px]' />
-          <span>Astra</span>
+          <AstraMark className='h-[20px] w-[20px]' />
+          <span className='xjv-brand-text'>
+            <span>Astra</span>
+            <small className='xjv-brand-sub'>MODEL WORKSPACE</small>
+          </span>
         </a>
         <button
           type='button'
@@ -2025,20 +2028,32 @@ export function AstraChatPage() {
       </div>
 
       <nav className='xjv-nav' aria-label='站内导航'>
-        {NAV_ITEMS.filter((item) => item.key !== 'chat').map((item) => {
-          const Icon = item.icon
+        {NAV_GROUPS.map((group) => {
+          const items = group.items.filter((item) => item.key !== 'chat')
+          if (!items.length) return null
           return (
-            <a key={item.key} href={item.href} className='xjv-nav-item'>
-              <Icon className='h-4 w-4' />
-              {item.label}
-            </a>
+            <div className='xjv-nav-group' key={group.label}>
+              <div className='xjv-nav-label'>{group.label}</div>
+              {items.map((item) => {
+                const Icon = item.icon
+                return (
+                  <a key={item.key} href={item.href} className='xjv-nav-item'>
+                    <Icon className='h-4 w-4' />
+                    {item.label}
+                  </a>
+                )
+              })}
+            </div>
           )
         })}
         {isLoggedIn && (
-          <a href='/settings/profile' className='xjv-nav-item'>
-            <Settings2 className='h-4 w-4' />
-            设置
-          </a>
+          <div className='xjv-nav-group'>
+            <div className='xjv-nav-label'>账户设置</div>
+            <a href='/settings/profile' className='xjv-nav-item'>
+              <Settings2 className='h-4 w-4' />
+              设置
+            </a>
+          </div>
         )}
       </nav>
 

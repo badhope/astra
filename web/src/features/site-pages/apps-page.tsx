@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   Copy,
@@ -17,7 +16,7 @@ import { useState, type ReactNode } from 'react'
 import { PublicLayout } from '@/components/layout'
 import { PageTransition } from '@/components/page-transition'
 
-import { AppsToolDirectory, TOOL_DIRECTORY_CSS } from './apps-tool-directory'
+import { AppsToolDirectory, TOOL_COUNT, TOOL_DIRECTORY_CSS } from './apps-tool-directory'
 
 const API_ORIGIN = 'https://astra.badhope.top'
 const BASE_V1 = `${API_ORIGIN}/v1`
@@ -49,7 +48,7 @@ export ANTHROPIC_DEFAULT_OPUS_MODEL="claude-opus-5-5-CO"
 export ANTHROPIC_DEFAULT_HAIKU_MODEL="claude-haiku-5-5-CO"`
 
 const NAV = [
-  { id: 'tool-directory', label: '全部工具', meta: '80+ 客户端 / 平台' },
+  { id: 'tool-directory', label: '全部工具', meta: '86 客户端 / 平台' },
   { id: 'workbuddy', label: 'WorkBuddy', meta: 'OpenAI Chat' },
   { id: 'zcode', label: 'ZCode', meta: 'Anthropic / OpenAI' },
   { id: 'codex', label: 'Codex', meta: 'Responses' },
@@ -126,7 +125,7 @@ function PanelHead(props: { icon: ReactNode; title: string; desc: string; badge:
 export function AppsPage() {
   return (
     <PublicLayout showMainContainer={false}>
-      <PageTransition className='cosmic-card cosmic-doc-sheet mx-auto mt-2 w-full max-w-[1200px] px-4 pb-10 pt-20 sm:mt-6 sm:px-7 sm:pt-11 lg:px-9'>
+      <PageTransition className='xjapps-page'>
         <style>{APPS_CSS + TOOL_DIRECTORY_CSS}</style>
         <div className='xjapps'>
           <header className='xjapps-header'>
@@ -134,53 +133,67 @@ export function AppsPage() {
               <div className='xjapps-eyebrow'>
                 <span>ASTRA DOCS</span>
                 <span className='xjapps-dot' />
-                <span>CLIENTS & TOOLS</span>
+                <span>CLIENTS &amp; TOOLS</span>
               </div>
-              <h1>客户端与接入工具</h1>
+              <h1>客户端与工具</h1>
               <p className='xjapps-sub'>
-                把 WorkBuddy、ZCode、Codex、Claude Code，以及 Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 80+ 主流国内外工具接到Astra。应用共用同一个 API Key 和余额，模型名和协议别填错即可；目录可直接搜索、按类别筛选。
+                把 Astra 接进你已经在用的软件：桌面聊天、IDE 与编程 Agent、API 调试、自动化和知识库，都可以用同一个 Base URL 与 API Key。共 {TOOL_COUNT} 个接入入口，支持搜索、按类别与地区筛选。
               </p>
             </div>
-            <Link to='/' className='xjapps-back'>
-              <ArrowLeft className='h-4 w-4' />
-              返回首页
-            </Link>
+            <div className='xjapps-header-actions'>
+              <Link to='/docs' className='xjapps-btn'>
+                API 文档
+                <ExternalLink className='h-3.5 w-3.5' />
+              </Link>
+              <Link to='/developer/keys' className='xjapps-btn xjapps-btn-primary'>
+                去创建 API Key
+                <ArrowRight className='h-3.5 w-3.5' />
+              </Link>
+            </div>
           </header>
 
-          <section className='xjapps-hero'>
+          <section className='xjapps-hero xjapps-setup-band'>
             <div className='xjapps-hero-copy'>
               <span className='xjapps-kicker'>先拿通用参数</span>
-              <h2>三步接进任何主流客户端与平台</h2>
+              <h2>三步接入<br />任何主流客户端</h2>
               <p>
-                先在接入中心创建 Key，再按应用选择协议和地址。支持自定义 OpenAI 兼容地址的客户端可直接使用同一 Base URL；模型名必须从模型广场完整复制，带后缀的 ID 不能省略。
+                不用先记一堆地址。选协议、填地址、挑模型名，三件事对上就能跑通；不确定时优先用 OpenAI 兼容模式。
               </p>
+              <div className='xjapps-setup-points'>
+                <div className='xjapps-setup-point'><span className='num'>01</span><div><b>选协议</b>OpenAI 最通用；Claude Code / ZCode 走 Anthropic。</div></div>
+                <div className='xjapps-setup-point'><span className='num'>02</span><div><b>填地址</b>Base URL + 密钥，全站一个 Key 通用。</div></div>
+                <div className='xjapps-setup-point'><span className='num'>03</span><div><b>选模型</b>从模型广场复制带后缀的完整名字。</div></div>
+              </div>
               <div className='xjapps-actions'>
                 <Link to='/developer/keys' className='xjapps-btn xjapps-btn-primary'>
                   <KeyRound className='h-4 w-4' />
                   去取 API Key
                   <ArrowRight className='h-3.5 w-3.5' />
                 </Link>
-                <a
-                  href='https://ccswitch.io'
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='xjapps-btn'
-                >
-                  下载 CC Switch
-                  <ExternalLink className='h-3.5 w-3.5' />
-                </a>
                 <Link to='/tools' className='xjapps-btn'>
                   在线工具台
                   <ArrowRight className='h-3.5 w-3.5' />
                 </Link>
+                <a href='https://ccswitch.io' target='_blank' rel='noopener noreferrer' className='xjapps-btn'>
+                  下载 CC Switch
+                  <ExternalLink className='h-3.5 w-3.5' />
+                </a>
               </div>
               <p className='xjapps-hero-note'>
                 已经装了 CC Switch？在密钥页点<strong>「配置 → 导入 CC Switch」</strong>就能一键写入，不用手填。
               </p>
             </div>
-            <div className='xjapps-hero-endpoints'>
-              <ConfigRow label='OpenAI Base URL' value={BASE_V1} hint='Chat Completions / Responses 用这个' />
-              <ConfigRow label='Anthropic Base URL' value={API_ORIGIN} hint='Claude Code / ZCode 的 Anthropic 协议用这个' />
+            <div className='xjapps-proto-grid'>
+              <div className='xjapps-proto-card'>
+                <div className='xjapps-proto-head'>OpenAI 兼容 <span className='xjapps-badge'>最通用</span></div>
+                <div className='xjapps-proto-url'><code>{BASE_V1}</code><CopyButton value={BASE_V1} /></div>
+                <p>Chat Completions / Responses · 适用于 Cherry Studio、Chatbox、Cursor、Cline、Dify。</p>
+              </div>
+              <div className='xjapps-proto-card'>
+                <div className='xjapps-proto-head'>Anthropic / Gemini 原生 <span className='xjapps-badge xjapps-badge-amber'>原生</span></div>
+                <div className='xjapps-proto-url'><code>{API_ORIGIN}</code><CopyButton value={API_ORIGIN} /></div>
+                <p>Messages 路径由客户端自动拼接 · 适用于 Claude Code、ZCode、Claude 原生客户端。</p>
+              </div>
             </div>
           </section>
 
@@ -193,28 +206,7 @@ export function AppsPage() {
           </nav>
 
           <div className='xjapps-layout'>
-            <aside className='xjapps-side'>
-              <nav className='xjapps-side-nav' aria-label='客户端与接入工具目录'>
-                <div className='xjapps-side-title'>本页目录</div>
-                {NAV.map((item) => (
-                  <a key={item.id} href={`#${item.id}`} className='xjapps-side-link'>
-                    <span>
-                      <b>{item.label}</b>
-                      <small>{item.meta}</small>
-                    </span>
-                  </a>
-                ))}
-              </nav>
-              <div className='xjapps-side-note'>
-                <b>没找到你的客户端？</b>
-                <p>
-                  先在上面搜索工具名；只要支持自定义 OpenAI 兼容地址，填 <code>{BASE_V1}</code> 和 Key 就能用。
-                  底层接口看 <Link to='/docs'>API 文档</Link>，常见问题看 <Link to='/help'>帮助中心</Link>。
-                </p>
-              </div>
-            </aside>
-
-            <main className='xjapps-main'>
+            <div className='xjapps-main'>
               <AppsToolDirectory />
 
               <section id='workbuddy' className='xjapps-panel'>
@@ -512,10 +504,10 @@ export function AppsPage() {
                 </div>
                 <p className='xjapps-footnote'>
                   示例模型：<code>gpt-6.3-astra-A6</code>、<code>claude-sonnet-5-5-CO</code>。
-                  更多模型和计费见 <Link to='/models'>模型广场</Link>，底层参数和错误码见 <Link to='/docs'>API 文档</Link>，或直接搜索 <Link to='/apps'>客户端与工具目录</Link> 中的 80+ 工具。
+                  更多模型和计费见 <Link to='/models'>模型广场</Link>，底层参数和错误码见 <Link to='/docs'>API 文档</Link>，或直接搜索 <Link to='/apps'>客户端与工具目录</Link> 中的 86 个工具。
                 </p>
               </section>
-            </main>
+            </div>
           </div>
         </div>
       </PageTransition>
@@ -524,133 +516,136 @@ export function AppsPage() {
 }
 
 const APPS_CSS = `
-.xjapps { --ink:#0a1020; --muted:#5b667a; --line:rgba(10,16,32,.09); --card:rgba(255,255,255,.78); --soft:#f4f5f7; --code:#0b1220; --codeink:#dbe4f5; color:var(--ink); }
-.dark .xjapps { --ink:#e8eefc; --muted:#93a1bd; --line:rgba(148,172,226,.16); --card:rgba(20,28,44,.68); --soft:rgba(255,255,255,.05); }
+.xjapps-page { max-width: 1220px; margin: 0 auto; padding: 28px 36px 48px; }
+.xjapps { --ink:var(--xjv-ink); --muted:var(--xjv-sub); --line:var(--xjv-line); --card:var(--xjv-surface); --soft:var(--xjv-hover); --code:#1d1e18; --codeink:#e8e5db; color:var(--ink); }
 .xjapps * { box-sizing:border-box; }
 .xjapps a { color:inherit; }
-.xjapps-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; border-bottom:1px solid var(--line); padding-bottom:18px; margin-bottom:18px; }
-.xjapps-eyebrow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:11px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--xjv-accent, #4f6bff); }
+.xjapps-header { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:18px; }
+.xjapps-eyebrow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--aw-blue); }
 .xjapps-dot { width:4px; height:4px; border-radius:50%; background:currentColor; opacity:.4; }
-.xjapps-header h1 { margin:8px 0 7px; font-size:28px; line-height:1.2; font-weight:700; letter-spacing:-.015em; color:var(--ink); }
-.xjapps-sub { margin:0; max-width:760px; font-size:13.5px; line-height:1.75; color:var(--muted); }
-.xjapps-back { flex:none; display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border:1px solid var(--line); border-radius:999px; font-size:12px; color:var(--muted); text-decoration:none; background:var(--card); }
-.xjapps-back:hover { color:var(--ink); border-color:rgba(10,16,32,.22); }
-.xjapps-hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,.95fr); gap:24px; padding:22px 24px; border:1px solid var(--line); border-radius:20px; background:var(--card); }
-.xjapps-kicker { display:inline-block; font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; }
-.xjapps-hero h2 { margin:5px 0 8px; font-size:20px; line-height:1.35; font-weight:700; letter-spacing:-.01em; color:var(--ink); }
-.xjapps-hero-copy p { margin:0; font-size:13px; line-height:1.75; color:var(--muted); }
-.xjapps-hero-note { margin-top:14px !important; font-size:12px !important; }
+.xjapps-header h1 { margin:8px 0 7px; font-family:var(--aw-serif); font-size:clamp(30px,3vw,42px); line-height:1.15; font-weight:700; letter-spacing:-.04em; color:var(--ink); }
+.xjapps-sub { margin:0; max-width:680px; font-size:13px; line-height:1.75; color:var(--muted); }
+.xjapps-header-actions { flex:none; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.xjapps-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:8px 13px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink) !important; font-size:12px; font-weight:600; text-decoration:none; transition:border-color .16s ease, background .16s ease; }
+.xjapps-btn:hover { border-color:#c8c0b1; background:var(--soft); }
+.xjapps-btn-primary { background:var(--ink); color:var(--xjv-surface) !important; border-color:var(--ink); }
+.xjapps-btn-primary:hover { background:var(--ink); opacity:.92; }
+.xjapps-hero { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr); gap:24px; padding:22px 24px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(135deg,var(--card),color-mix(in oklab,var(--card) 86%,#ebe8f7)); box-shadow:var(--aw-card-shadow); }
+.xjapps-kicker { display:inline-block; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9.5px; font-weight:600; letter-spacing:.1em; color:var(--aw-blue); text-transform:uppercase; }
+.xjapps-hero h2 { margin:8px 0 9px; font-family:var(--aw-serif); font-size:27px; line-height:1.3; font-weight:700; letter-spacing:-.03em; color:var(--ink); }
+.xjapps-hero-copy p { margin:0; font-size:12px; line-height:1.75; color:var(--muted); max-width:480px; }
+.xjapps-setup-points { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:15px; }
+.xjapps-setup-point { display:flex; align-items:flex-start; gap:7px; font-size:10px; line-height:1.6; color:var(--muted); }
+.xjapps-setup-point b { display:block; font-size:10.5px; color:var(--ink); margin-bottom:2px; }
+.xjapps-setup-point .num { flex:none; margin-top:1px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9px; color:var(--aw-blue); font-weight:700; }
+.xjapps-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:15px; }
+.xjapps-hero-note { margin-top:11px !important; font-size:10.5px !important; }
 .xjapps-hero-note strong { color:var(--ink); font-weight:600; }
-.xjapps-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:16px; }
-.xjapps-btn { display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border:1px solid var(--line); border-radius:11px; background:var(--card); color:var(--ink) !important; font-size:12.5px; font-weight:600; text-decoration:none; transition:border-color .16s ease, background .16s ease; }
-.xjapps-btn:hover { border-color:rgba(10,16,32,.25); background:var(--soft); }
-.xjapps-btn-primary { background:var(--ink); color:var(--xjv-bg, #fff) !important; border-color:var(--ink); }
-.dark .xjapps-btn-primary { color:#0a1020 !important; }
-.xjapps-btn-primary:hover { background:var(--ink); opacity:.9; }
-.xjapps-hero-endpoints { min-width:0; display:flex; flex-direction:column; justify-content:center; border:1px solid var(--line); border-radius:14px; padding:4px 14px; background:color-mix(in oklab, var(--soft) 55%, transparent); }
-.xjapps-mobile-nav { display:none; }
-.xjapps-layout { display:grid; grid-template-columns:208px minmax(0,1fr); gap:18px; align-items:start; margin-top:18px; }
-.xjapps-side { position:sticky; top:84px; display:flex; flex-direction:column; gap:12px; }
-.xjapps-side-nav { padding:12px 10px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
-.xjapps-side-title { padding:2px 8px 8px; font-size:10.5px; font-weight:700; letter-spacing:.1em; color:var(--muted); text-transform:uppercase; }
-.xjapps-side-link { display:block; padding:8px 9px; border-radius:9px; text-decoration:none; }
-.xjapps-side-link:hover { background:var(--soft); }
-.xjapps-side-link b { display:block; font-size:12.5px; font-weight:600; color:var(--ink); }
-.xjapps-side-link small { display:block; margin-top:2px; font-size:10.5px; color:var(--muted); }
-.xjapps-side-note { padding:12px 13px; border:1px solid var(--line); border-radius:14px; background:var(--card); font-size:11.5px; line-height:1.7; color:var(--muted); }
-.xjapps-side-note b { display:block; margin-bottom:4px; font-size:12px; color:var(--ink); }
-.xjapps-side-note p { margin:0; }
-.xjapps-side-note code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10.5px; color:var(--ink); overflow-wrap:anywhere; }
-.xjapps-side-note a { color:var(--ink); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
-.xjapps-main { min-width:0; display:flex; flex-direction:column; gap:16px; }
-.xjapps-panel { scroll-margin-top:88px; padding:22px 24px; border:1px solid var(--line); border-radius:18px; background:var(--card); }
+.xjapps-proto-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-content:center; }
+.xjapps-proto-card { min-width:0; padding:13px; border:1px solid var(--line-soft); border-radius:12px; background:color-mix(in oklab,var(--card) 74%,transparent); }
+.xjapps-proto-head { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:10.5px; font-weight:700; }
+.xjapps-proto-card p { margin:7px 0 0; font-size:9.5px; line-height:1.6; color:var(--muted); }
+.xjapps-proto-url { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:8px; padding:6px 7px; border:1px solid var(--line-soft); border-radius:7px; background:var(--xjv-paper); min-width:0; }
+.xjapps-proto-url code { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9.5px; color:var(--ink); }
+.xjapps-copy { flex:none; display:inline-flex; align-items:center; gap:4px; min-height:28px; padding:4px 8px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--muted); font-size:10px; cursor:pointer; }
+.xjapps-copy:hover { color:var(--ink); border-color:#c8c0b1; }
+.xjapps-proto-url .xjapps-copy span { display:none; }
+.xjapps-mobile-nav { display:flex; gap:7px; overflow-x:auto; margin:0 0 14px; padding-bottom:2px; scrollbar-width:none; }
+.xjapps-mobile-nav::-webkit-scrollbar { display:none; }
+.xjapps-mobile-nav a { flex:none; display:inline-flex; align-items:center; min-height:32px; padding:6px 11px; border:1px solid var(--line); border-radius:999px; background:var(--card); font-size:11px; font-weight:600; color:var(--ink); text-decoration:none; }
+.xjapps-mobile-nav a:hover { background:var(--soft); }
+.xjapps-layout { display:block; margin-top:0; }
+.xjapps-main { min-width:0; display:flex; flex-direction:column; gap:14px; }
+.xjapps-panel { scroll-margin-top:88px; padding:22px 24px; border:1px solid var(--line); border-radius:16px; background:color-mix(in oklab,var(--card) 78%,transparent); box-shadow:var(--aw-card-shadow); }
 .xjapps-panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
 .xjapps-panel-title { display:flex; align-items:flex-start; gap:12px; min-width:0; }
-.xjapps-icon { flex:none; width:36px; height:36px; border-radius:10px; border:1px solid var(--line); background:var(--soft); display:flex; align-items:center; justify-content:center; color:var(--ink); }
-.xjapps-panel h2 { margin:1px 0 4px; font-size:18px; line-height:1.35; font-weight:700; letter-spacing:-.01em; color:var(--ink); }
-.xjapps-panel-title p { margin:0; font-size:12.5px; line-height:1.7; color:var(--muted); }
-.xjapps-badge { flex:none; padding:4px 8px; border:1px solid var(--line); border-radius:999px; font-size:10.5px; font-weight:600; color:var(--muted); background:var(--soft); white-space:nowrap; }
+.xjapps-icon { flex:none; width:36px; height:36px; border-radius:10px; border:1px solid var(--line-soft); background:var(--soft); display:flex; align-items:center; justify-content:center; color:var(--ink); }
+.xjapps-panel h2 { margin:1px 0 4px; font-family:var(--aw-serif); font-size:21px; line-height:1.3; font-weight:700; letter-spacing:-.025em; color:var(--ink); }
+.xjapps-panel-title p { margin:0; font-size:11.5px; line-height:1.7; color:var(--muted); }
+.xjapps-badge { flex:none; padding:3px 8px; border:1px solid var(--line); border-radius:999px; font-size:9.5px; font-weight:600; color:var(--muted); background:var(--soft); white-space:nowrap; }
+.xjapps-proto-head .xjapps-badge { color:var(--xjv-green); background:var(--xjv-green-soft); border-color:transparent; }
+.xjapps-proto-head .xjapps-badge-amber { color:#a65712; background:#fbf0e2; }
+.dark .xjapps-proto-head .xjapps-badge-amber { background:rgba(166,87,18,.18); color:#eebd7c; }
 .xjapps-steps { list-style:none; counter-reset:xjstep; padding:0; margin:16px 0 4px; display:grid; gap:9px; }
-.xjapps-steps li { counter-increment:xjstep; position:relative; padding-left:32px; font-size:12.8px; line-height:1.75; color:var(--muted); }
-.xjapps-steps li::before { content:counter(xjstep); position:absolute; left:0; top:2px; width:21px; height:21px; border-radius:50%; border:1px solid var(--line); background:var(--soft); color:var(--ink); font-size:10.5px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.xjapps-steps li { counter-increment:xjstep; position:relative; padding-left:32px; font-size:12px; line-height:1.75; color:var(--muted); }
+.xjapps-steps li::before { content:counter(xjstep); position:absolute; left:0; top:2px; width:21px; height:21px; border-radius:50%; border:1px solid var(--line); background:var(--soft); color:var(--ink); font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; }
 .xjapps-steps li b { color:var(--ink); font-weight:600; }
-.xjapps-steps code, .xjapps-callout code, .xjapps-inline-tip code, .xjapps-footnote code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px; padding:1px 4px; border-radius:4px; background:var(--soft); color:var(--ink); }
-.xjapps-config, .xjapps-hero-endpoints { }
-.xjapps-config { margin-top:14px; border:1px solid var(--line); border-radius:12px; padding:2px 13px; background:color-mix(in oklab, var(--soft) 50%, transparent); }
+.xjapps-steps code, .xjapps-callout code, .xjapps-inline-tip code, .xjapps-footnote code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; padding:1px 4px; border-radius:4px; background:var(--soft); color:var(--ink); }
+.xjapps-config { margin-top:14px; border:1px solid var(--line-soft); border-radius:12px; padding:2px 13px; background:color-mix(in oklab,var(--soft) 45%,transparent); }
 .xjapps-row { display:grid; grid-template-columns:92px minmax(0,1fr); gap:10px; padding:10px 0; align-items:start; }
-.xjapps-row + .xjapps-row { border-top:1px solid var(--line); }
-.xjapps-row-label { padding-top:4px; font-size:11px; font-weight:600; color:var(--muted); }
+.xjapps-row + .xjapps-row { border-top:1px solid var(--line-soft); }
+.xjapps-row-label { padding-top:4px; font-size:10.5px; font-weight:600; color:var(--muted); }
 .xjapps-row-body { min-width:0; }
 .xjapps-row-value { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
-.xjapps-row-value code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.8px; line-height:1.55; color:var(--ink); overflow-wrap:anywhere; }
-.xjapps-row-value > span { font-size:12.5px; line-height:1.55; color:var(--ink); }
-.xjapps-row-body p { margin:4px 0 0; font-size:11px; line-height:1.55; color:var(--muted); }
-.xjapps-copy { flex:none; display:inline-flex; align-items:center; gap:4px; padding:4px 7px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--muted); font-size:10.5px; cursor:pointer; }
-.xjapps-copy:hover { color:var(--ink); border-color:rgba(10,16,32,.22); }
+.xjapps-row-value code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; line-height:1.55; color:var(--ink); overflow-wrap:anywhere; }
+.xjapps-row-value > span { font-size:12px; line-height:1.55; color:var(--ink); }
+.xjapps-row-body p { margin:4px 0 0; font-size:10.5px; line-height:1.55; color:var(--muted); }
 .xjapps-options { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
-.xjapps-option { border:1px solid var(--line); border-radius:13px; padding:12px 13px 2px; background:color-mix(in oklab, var(--soft) 42%, transparent); }
-.xjapps-option-title { margin-bottom:4px; font-size:12px; font-weight:700; color:var(--ink); }
+.xjapps-option { border:1px solid var(--line-soft); border-radius:13px; padding:12px 13px 2px; background:color-mix(in oklab,var(--soft) 40%,transparent); }
+.xjapps-option-title { margin-bottom:4px; font-size:11.5px; font-weight:700; color:var(--ink); }
 .xjapps-option .xjapps-row { grid-template-columns:1fr; gap:3px; }
 .xjapps-option .xjapps-row-label { padding-top:0; }
 .xjapps-option .xjapps-row-value { align-items:flex-start; }
-.xjapps-callout { margin-top:14px; padding:11px 13px; border-left:2px solid #b45309; border-radius:0 10px 10px 0; background:rgba(180,83,9,.07); display:flex; flex-direction:column; gap:3px; font-size:12px; line-height:1.7; color:var(--muted); }
-.xjapps-callout strong { color:#92400e; font-size:11.5px; font-weight:700; }
+.xjapps-callout { margin-top:14px; padding:11px 13px; border-left:2px solid #b45309; border-radius:0 10px 10px 0; background:rgba(180,83,9,.07); display:flex; flex-direction:column; gap:3px; font-size:11.5px; line-height:1.7; color:var(--muted); }
+.xjapps-callout strong { color:#92400e; font-size:11px; font-weight:700; }
 .dark .xjapps-callout { background:rgba(240,196,100,.08); }
 .dark .xjapps-callout strong { color:#f0c464; }
-.xjapps-inline-tip { display:flex; align-items:flex-start; gap:6px; margin:12px 0 0; font-size:11.5px; line-height:1.65; color:var(--muted); }
+.xjapps-inline-tip { display:flex; align-items:flex-start; gap:6px; margin:12px 0 0; font-size:11px; line-height:1.65; color:var(--muted); }
 .xjapps-inline-tip svg { flex:none; margin-top:2px; }
-.xjapps-code { margin-top:14px; border-radius:13px; overflow:hidden; border:1px solid rgba(10,16,32,.12); background:var(--code); }
-.xjapps-code-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; border-bottom:1px solid rgba(255,255,255,.1); color:#aebbd3; font-size:11px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.xjapps-code { margin-top:14px; border-radius:13px; overflow:hidden; border:1px solid #282922; background:var(--code); }
+.xjapps-code-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; border-bottom:1px solid rgba(255,255,255,.1); color:#aebbd3; font-size:10.5px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
 .xjapps-code-head .xjapps-copy { background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.16); color:#dbe4f5; }
+.xjapps-code-head .xjapps-copy span { display:inline; }
 .xjapps-code pre { margin:0; padding:13px 14px; overflow-x:auto; }
-.xjapps-code code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.8px; line-height:1.7; color:var(--codeink); white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
+.xjapps-code code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px; line-height:1.7; color:var(--codeink); white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
 .xjapps-code-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .xjapps-code-grid .xjapps-code { margin-top:12px; }
-.xjapps-table-wrap { margin-top:14px; overflow-x:auto; border:1px solid var(--line); border-radius:12px; }
-.xjapps-table { width:100%; border-collapse:collapse; min-width:620px; font-size:12px; }
-.xjapps-table th, .xjapps-table td { padding:10px 12px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
-.xjapps-table th { font-size:10.5px; letter-spacing:.05em; color:var(--muted); font-weight:700; background:var(--soft); }
+.xjapps-table-wrap { margin-top:14px; overflow-x:auto; border:1px solid var(--line-soft); border-radius:12px; }
+.xjapps-table { width:100%; border-collapse:collapse; min-width:620px; font-size:11.5px; }
+.xjapps-table th, .xjapps-table td { padding:10px 12px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line-soft); }
+.xjapps-table th { font-size:10px; letter-spacing:.05em; color:var(--muted); font-weight:700; background:var(--soft); }
 .xjapps-table th:nth-child(2), .xjapps-table td:nth-child(2), .xjapps-table th:nth-child(3), .xjapps-table td:nth-child(3) { white-space:nowrap; }
 .xjapps-table tr:last-child td { border-bottom:none; }
 .xjapps-table td { color:var(--muted); line-height:1.65; }
-.xjapps-table code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; color:var(--ink); overflow-wrap:anywhere; }
-.xjapps-footnote { margin:12px 0 0; font-size:11.5px; line-height:1.75; color:var(--muted); }
+.xjapps-table code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10.5px; color:var(--ink); overflow-wrap:anywhere; }
+.xjapps-footnote { margin:12px 0 0; font-size:11px; line-height:1.75; color:var(--muted); }
 .xjapps-footnote a { color:var(--ink); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
-@media (max-width: 960px) {
-  .xjapps-hero { grid-template-columns:1fr; gap:16px; padding:18px 16px; }
-  .xjapps-layout { grid-template-columns:1fr; margin-top:12px; }
-  .xjapps-side { display:none; }
-  .xjapps-mobile-nav { display:flex; gap:8px; overflow-x:auto; margin:14px 0 2px; padding-bottom:2px; scrollbar-width:none; }
-  .xjapps-mobile-nav::-webkit-scrollbar { display:none; }
-  .xjapps-mobile-nav a { flex:none; padding:7px 11px; border:1px solid var(--line); border-radius:999px; background:var(--card); font-size:11.5px; font-weight:600; color:var(--ink); text-decoration:none; }
+@media (max-width: 1080px) {
+  .xjapps-page { padding:24px 24px 40px; }
+  .xjapps-hero { grid-template-columns:1fr; gap:18px; }
+  .xjapps-proto-grid { grid-template-columns:1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .xjapps-page { padding:18px 14px 90px; }
+  .xjapps-header { flex-direction:column; align-items:flex-start; gap:12px; margin-bottom:14px; }
+  .xjapps-header h1 { font-size:31px; }
+  .xjapps-header-actions { width:100%; }
+  .xjapps-header-actions .xjapps-btn { flex:1 1 auto; }
+  .xjapps-hero { gap:16px; padding:17px 15px; border-radius:15px; }
+  .xjapps-hero h2 { font-size:23px; }
+  .xjapps-setup-points { grid-template-columns:1fr; gap:8px; }
+  .xjapps-proto-grid { grid-template-columns:1fr; }
   .xjapps-options, .xjapps-code-grid { grid-template-columns:1fr; }
   .xjapps-code-grid .xjapps-code { margin-top:0; }
   .xjapps-code-grid { margin-top:12px; }
-}
-@media (max-width: 620px) {
-  .xjapps-copy { min-height:36px; padding:8px 10px; font-size:11px; }
-  .xjapps-mobile-nav a { min-height:40px; display:inline-flex; align-items:center; }
-  .xjapps-header { flex-direction:column-reverse; gap:10px; padding-bottom:14px; }
-  .xjapps-back { align-self:flex-start; }
-  .xjapps-header h1 { font-size:23px; }
-  .xjapps-panel { padding:18px 15px; border-radius:16px; }
+  .xjapps-copy { min-height:32px; padding:6px 9px; font-size:10.5px; }
+  .xjapps-panel { padding:17px 15px; border-radius:15px; }
   .xjapps-panel-head { flex-direction:column; gap:8px; }
   .xjapps-row { grid-template-columns:1fr; gap:3px; }
   .xjapps-row-label { padding-top:0; }
   .xjapps-row-value { align-items:flex-start; }
-  .xjapps-option .xjapps-row { grid-template-columns:1fr; }
   .xjapps-code pre { padding:11px 12px; }
   .xjapps-code code { font-size:11px; }
   .xjapps-table-wrap { overflow-x:visible; border-radius:12px; }
   .xjapps-table { min-width:0; display:block; }
   .xjapps-table thead { display:none; }
   .xjapps-table tbody { display:block; }
-  .xjapps-table tr { display:block; padding:10px 12px; border-bottom:1px solid var(--line); }
+  .xjapps-table tr { display:block; padding:10px 12px; border-bottom:1px solid var(--line-soft); }
   .xjapps-table tr:last-child { border-bottom:none; }
   .xjapps-table td { display:grid; grid-template-columns:82px minmax(0,1fr); gap:8px; padding:4px 0; border-bottom:none; line-height:1.6; white-space:normal; }
-  .xjapps-table td::before { content:attr(data-label); font-size:10.5px; font-weight:700; color:var(--muted); }
+  .xjapps-table td::before { content:attr(data-label); font-size:10px; font-weight:700; color:var(--muted); }
   .xjapps-table code { font-size:10px; overflow-wrap:normal; word-break:normal; }
-  .xjapps-hero h2 { font-size:18px; }
-  .xjapps-btn { flex:1 1 auto; justify-content:center; }
+  .xjapps-btn { flex:1 1 auto; }
+  .xjapps-actions .xjapps-btn { flex:1 1 auto; }
 }
 `

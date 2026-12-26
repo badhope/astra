@@ -279,12 +279,18 @@ export function Pricing() {
             </div>
           )}
 
-          <header className='xjv-page-head'>
+          <header className='xjv-page-head xjv-models-head'>
             <div>
-              <h1>{i18n.language?.startsWith('en') ? t('Models') : '模型'}</h1>
-              <p>
-                共 {totalModels} 个模型 · {paidCount} 个付费 · {freeCount} 个免费
+              <div className='xjv-models-eyebrow'>MODEL ATLAS · 实时价格与速度</div>
+              <h1>{i18n.language?.startsWith('en') ? 'Model Atlas' : '模型广场'}</h1>
+              <p className='xjv-models-lead'>
+                把同一条模型的不同线路摆在一起：输入 / 输出价、缓存命中率与实测速度一眼看清，再决定用哪条。
               </p>
+            </div>
+            <div className='xjv-models-stats' aria-label='模型数量概览'>
+              <div className='xjv-models-stat'><b>{totalModels}</b><span>个模型</span></div>
+              <div className='xjv-models-stat'><b>{freeCount}</b><span>免费模型</span></div>
+              <div className='xjv-models-stat'><b>{tierStats?.lines ?? models?.length ?? 0}</b><span>条线路</span></div>
             </div>
           </header>
           <div className='mb-4'>

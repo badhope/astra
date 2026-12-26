@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { Link } from '@tanstack/react-router'
 import {
-  ArrowUpRight,
+  ArrowRight,
   BookOpen,
   Check,
   ChevronRight,
@@ -20,19 +19,18 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { SectionPageLayout } from '@/components/layout'
-import { Button } from '@/components/ui/button'
 import { getApiKeys } from '@/features/keys/api'
 import { API_KEY_STATUS } from '@/features/keys/constants'
-import {
-  buildCurl,
-  buildJs,
-  buildPython,
-} from '@/features/keys/key-tools'
+import { buildCurl, buildJs, buildPython } from '@/features/keys/key-tools'
 import { ManualCopyDialog } from '@/features/keys/manual-copy-dialog'
 import { buildTierData } from '@/features/xj-chat/tiers'
-import { cn } from '@/lib/utils'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { formatQuota } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
+
+const API_ORIGIN = 'https://astra.badhope.top'
+const BASE_V1 = `${API_ORIGIN}/v1`
 
 type Entry = {
   title: string
@@ -47,7 +45,7 @@ const ENTRIES: Entry[] = [
   { title: 'API 调试台', desc: '填入密钥直接发一次真实请求，查看首字延迟和返回。', to: '/developer/playground', icon: PlayCircle },
   { title: '接口文档', desc: '含 4 步图文接入截图；鉴权、流式输出、兼容说明与错误码。', to: '/docs', icon: BookOpen },
   { title: '模型广场', desc: '对比模型价格、缓存命中、速度与可用线路。', to: '/models', icon: LayoutGrid },
-  { title: '客户端与工具', desc: '可搜索 80+ 国内外客户端、IDE、API 与自动化平台接入说明。', to: '/apps', icon: Plug },
+  { title: '客户端与工具', desc: '可搜索 86 个国内外客户端、IDE、API 与自动化平台接入说明。', to: '/apps', icon: Plug },
   { title: '速度榜', desc: '在模型广场里看真实输出速度排行，挑更快的线路。', to: '/models?board=speed', icon: Trophy },
 ]
 
@@ -57,8 +55,8 @@ const EXTRA_LINKS = [
   { title: '在线工具台', desc: '不装软件：文档解析、网页抓取、带密钥直接对话', to: '/tools', icon: Terminal },
 ]
 
-type CopyKind = 'base' | 'key' | 'config' | 'curl' | 'python' | 'js'
 type CodeTab = 'curl' | 'python' | 'js'
+type ProtocolTab = 'openai' | 'anthropic' | 'responses'
 
 const CODE_TABS: Array<{ key: CodeTab; label: string }> = [
   { key: 'curl', label: 'cURL' },
@@ -66,9 +64,24 @@ const CODE_TABS: Array<{ key: CodeTab; label: string }> = [
   { key: 'js', label: 'OpenAI JS' },
 ]
 
+const PROTOCOLS: Record<ProtocolTab, { label: string; url: string; hint: string }> = {
+  openai: { label: 'OpenAI', url: BASE_V1, hint: 'Chat Completions / Responses 用这个；只填到 /v1。' },
+  anthropic: { label: 'Anthropic', url: API_ORIGIN, hint: 'Claude Code / ZCode 的 Anthropic 协议用这个，不要带 /v1。' },
+  responses: { label: 'Responses', url: BASE_V1, hint: 'Codex / Responses 客户端用这个；不要写 /responses 路径。' },
+}
+
+function keyStatusLabel(status: number) {
+  if (status === API_KEY_STATUS.ENABLED) return '启用'
+  if (status === API_KEY_STATUS.EXPIRED) return '已过期'
+  if (status === API_KEY_STATUS.EXHAUSTED) return '额度用完'
+  return '停用'
+}
+
 export function AccessCenterBody({ embedded = false }: { embedded?: boolean }) {
   const user = useAuthStore((s) => s.auth.user)
-  const [copied, setCopied] = useState<CopyKind | null>(null)
+  const [copied, setCopied] = useState<CodeTab | null>(null)
+  const [copiedBase, setCopiedBase] = useState<ProtocolTab | null>(null)
+  const [protocol, setProtocol] = useState<ProtocolTab>('openai')
   const [codeTab, setCodeTab] = useState<CodeTab>('curl')
   const [manualOpen, setManualOpen] = useState(false)
   const [manualValue, setManualValue] = useState('')
@@ -109,7 +122,7 @@ export function AccessCenterBody({ embedded = false }: { embedded?: boolean }) {
         ? buildPython(exampleModel, snippetKey)
         : buildJs(exampleModel, snippetKey)
 
-  const flash = (kind: CopyKind) => {
+  const flash = (kind: CodeTab) => {
     setCopied(kind)
     window.setTimeout(() => setCopied((cur) => (cur === kind ? null : cur)), 1800)
   }
@@ -128,156 +141,254 @@ export function AccessCenterBody({ embedded = false }: { embedded?: boolean }) {
     }
   }
 
+  const copyProtocolUrl = async () => {
+    const url = PROTOCOLS[protocol].url
+    if (await copyToClipboard(url)) {
+      setCopiedBase(protocol)
+      toast.success('已复制 Base URL')
+      window.setTimeout(() => setCopiedBase((cur) => (cur === protocol ? null : cur)), 1800)
+    } else {
+      showManual(url)
+    }
+  }
+
   const activeKeyCount = enabledKeys.length
   const usedQuota = keys.reduce((sum, k) => sum + (k.used_quota || 0), 0)
+  const visibleKeys = keys.slice(0, 3)
 
   return (
-    <div className={cn('x6-page', embedded && 'x6-embedded')}>
+    <div className={cn('x6-page x6-dev-v2', embedded && 'x6-embedded')}>
       <header className='x6-page-head'>
         <div className='x6-page-head-main'>
-          <span className='x6-kicker'>模型 API 接入</span>
-          <h1>API 接入</h1>
-          <p>这里只汇总接入流程、代码示例、余额用量和常用入口；API 密钥的创建、复制与接入配置，统一在「API 密钥」页管理。</p>
+          <span className='x6-kicker'>DEVELOPER HUB · 一个地址接入全部模型</span>
+          <h1>接入中心</h1>
+          <p>
+            三步拿到密钥、填好 Base URL 并跑通第一条请求。兼容 OpenAI Chat / Responses、Anthropic Messages 与 Gemini 原生调用。
+          </p>
         </div>
         <div className='x6-page-head-actions'>
-          <Button type='button' className='x6-primary-btn' render={<Link to='/developer/keys' />}>
+          <Link to='/docs' className='x6-ghost-btn'>
+            <BookOpen className='h-4 w-4' />
+            API 文档
+          </Link>
+          <Link to='/developer/keys' className='x6-primary-btn'>
             <KeyRound className='h-4 w-4' />
             管理 API 密钥
-          </Button>
+          </Link>
         </div>
       </header>
 
-          <section className='x6-flow' aria-label='接入流程'>
-            {[
-              { n: 1, label: '充钱进去', hint: '账户余额里有钱，调用才会扣费', done: (user?.quota || 0) > 0, to: '/wallet', cta: '去钱包充值' },
-              { n: 2, label: '创建密钥', hint: '在 API 密钥页创建一把，就能调全部模型', done: keys.length > 0, to: '/developer/keys', cta: '管理密钥' },
-              { n: 3, label: '挑一个模型', hint: '去模型广场看价格、缓存与速度', done: keys.length > 0, to: '/models', cta: '去模型广场' },
-              { n: 4, label: '发第一次请求', hint: '调试台里填密钥点发送，看到回复就算通', done: (user?.request_count || 0) > 0, to: '/developer/playground', cta: '去调试台' },
-            ].map((step) => (
-              <Link key={step.n} to={step.to} className={cn('x6-flow-step', step.done && 'is-done')}>
-                <span className='x6-flow-n'>{step.done ? <Check className='h-3.5 w-3.5' /> : step.n}</span>
-                <span className='x6-flow-copy'>
-                  <b>{step.label}</b>
-                  <small>{step.hint}</small>
-                </span>
-              </Link>
-            ))}
-          </section>
-
-          <Link
-            to='/apps'
-            className='mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/70 px-4 py-3 text-xs text-muted-foreground shadow-sm transition-colors hover:border-primary/35 hover:text-foreground'
-          >
-            <span className='inline-flex items-center gap-2'>
-              <Plug className='h-3.5 w-3.5' />
-              想接进 WorkBuddy、ZCode、Codex、Claude Code、Cherry Studio、Cursor、Dify 等工具？
-            </span>
-            <span className='font-semibold text-foreground'>查看 80+ 客户端与工具接入 →</span>
-          </Link>
-
-          <section className='x6-stats' aria-label='账户概览'>
-            <div className='x6-stat'>
-              <span>账户余额</span>
-              <b>{formatQuota(user?.quota || 0)}</b>
-              <small><Link to='/wallet' className='x6-inline-link'>去钱包充值</Link></small>
-            </div>
-            <div className='x6-stat'>
-              <span>累计消耗</span>
-              <b>{formatQuota(user?.used_quota || 0)}</b>
-              <small>账号历史总用量</small>
-            </div>
-            <div className='x6-stat'>
-              <span>启用中的密钥</span>
-              <b>{keysQuery.isLoading ? '—' : activeKeyCount}</b>
-              <small>共 {keys.length} 个 · <Link to='/developer/keys' className='x6-inline-link'>管理</Link></small>
-            </div>
-            <div className='x6-stat'>
-              <span>密钥累计消耗</span>
-              <b>{formatQuota(usedQuota)}</b>
-              <small>模型调用累计请求 {user?.request_count?.toLocaleString('zh-CN') || 0} 次</small>
-            </div>
-          </section>
-
-          <section className='x6-card x6-quickstart'>
-            <div className='x6-card-head'>
-              <div>
-                <h2>快速开始</h2>
-                <p>示例里用占位密钥演示。去「API 密钥」页复制真实密钥，或在该页每行的「接入配置」里直接复制含完整密钥的代码。</p>
-              </div>
-              <div className='x6-quickstart-tools'>
-                <div className='x6-code-tabs' role='tablist' aria-label='代码示例语言'>
-                  {CODE_TABS.map((tab) => (
-                    <button
-                      key={tab.key}
-                      type='button'
-                      role='tab'
-                      aria-selected={codeTab === tab.key}
-                      className={cn(codeTab === tab.key && 'on')}
-                      onClick={() => setCodeTab(tab.key)}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-                <Button type='button' variant='outline' size='sm' onClick={() => void copySnippet()}>
-                  {copied === codeTab ? <Check className='h-3.5 w-3.5' /> : <Copy className='h-3.5 w-3.5' />}
-                  {copied === codeTab ? '已复制' : '复制示例代码'}
-                </Button>
-              </div>
-            </div>
-            <pre className='x6-code-block'><code>{snippetText}</code></pre>
-            <div className='x6-steps'>
-              <div><b>1</b><span>去 API 密钥页新建或复制密钥</span></div>
-              <div><b>2</b><span>从模型清单选一个模型名</span></div>
-              <div><b>3</b><span>Base URL 只填到 /v1，不需要自己拼路径</span></div>
-            </div>
-          </section>
-
-          <section className='x6-card x6-link-section'>
-            <div className='x6-card-head'>
-              <div>
-                <h2>常用入口</h2>
-                <p>管理密钥、查看日志、测试请求与查阅模型。</p>
-              </div>
-              <Link to='/developer/keys' className='x6-inline-link'>管理全部密钥 <ArrowUpRight className='inline h-3.5 w-3.5' /></Link>
-            </div>
-            <div className='x6-link-list'>
-              {ENTRIES.map((item) => {
-                const Icon = item.icon
-                return (
-                  <a key={item.to} href={item.to} className='x6-link-row'>
-                    <span className='x6-ico'><Icon className='h-[17px] w-[17px]' /></span>
-                    <span className='x6-link-copy'>
-                      <b>{item.title}</b>
-                      <small>{item.desc}</small>
-                    </span>
-                    <ChevronRight className='x6-chevron h-4 w-4' />
-                  </a>
-                )
-              })}
-            </div>
-          </section>
-
-          <div className='x6-foot-links'>
-            {EXTRA_LINKS.map((item) => {
-              const Icon = item.icon
-              return (
-                <Link key={item.to} to={item.to} className='x6-foot-link'>
-                  <Icon className='h-4 w-4' />
-                  <span><b>{item.title}</b><small>{item.desc}</small></span>
-                  <ChevronRight className='h-3.5 w-3.5' />
-                </Link>
-              )
-            })}
+      <div className='x6-dev-steps'>
+        <article className='x6-dev-step'>
+          <div className='n'>01 / CREATE KEY</div>
+          <div>
+            <h3>创建 API 密钥</h3>
+            <p style={{ marginTop: 7 }}>默认分组即可调用全部在售模型；模型限制可随时在密钥详情修改。</p>
           </div>
+          <div className='x6-dev-keypreview'>
+            <code>{keysQuery.isLoading ? '正在读取密钥…' : activeKeyCount ? `已启用 ${activeKeyCount} 个密钥` : '还没有 API 密钥'}</code>
+            <Link to='/developer/keys' className='x6-dev-copy'>
+              {activeKeyCount ? '管理' : '去创建'}
+            </Link>
+          </div>
+        </article>
 
-          <ManualCopyDialog
-            open={manualOpen}
-            onOpenChange={setManualOpen}
-            title='手动复制接入信息'
-            description='浏览器阻止了自动复制。内容已选中，请按 Ctrl/⌘ + C 复制，或点击下方按钮再试一次。'
-            value={manualValue}
-          />
+        <article className='x6-dev-step'>
+          <div className='n'>02 / PICK PROTOCOL</div>
+          <div>
+            <h3>选择协议与地址</h3>
+            <p style={{ marginTop: 7 }}>同一把密钥，按客户端要求填对应 Base URL，不用重复建 Key。</p>
+          </div>
+          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className='x6-dev-protocols' role='tablist' aria-label='协议选择'>
+              {(Object.keys(PROTOCOLS) as ProtocolTab[]).map((key) => (
+                <button
+                  key={key}
+                  type='button'
+                  role='tab'
+                  aria-selected={protocol === key}
+                  className={protocol === key ? 'on' : ''}
+                  onClick={() => setProtocol(key)}
+                >
+                  {PROTOCOLS[key].label}
+                </button>
+              ))}
+            </div>
+            <div className='x6-dev-keypreview'>
+              <code>{PROTOCOLS[protocol].url}</code>
+              <button type='button' className='x6-dev-copy' onClick={() => void copyProtocolUrl()}>
+                {copiedBase === protocol ? <Check className='h-3 w-3' /> : <Copy className='h-3 w-3' />}
+                {copiedBase === protocol ? '已复制' : '复制'}
+              </button>
+            </div>
+            <p style={{ fontSize: 10.5 }}>{PROTOCOLS[protocol].hint}</p>
+          </div>
+        </article>
+
+        <article className='x6-dev-step'>
+          <div className='n'>03 / VERIFY</div>
+          <div>
+            <h3>发一条请求验证</h3>
+            <p style={{ marginTop: 7 }}>用下面的代码或在调试台直接跑通，返回 200 就完成接入。</p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
+            <div className='x6-code-tabs' role='tablist' aria-label='代码示例语言' style={{ marginTop: 0 }}>
+              {CODE_TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  type='button'
+                  role='tab'
+                  aria-selected={codeTab === tab.key}
+                  className={cn(codeTab === tab.key && 'on')}
+                  onClick={() => setCodeTab(tab.key)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className='x6-dev-code-card'>
+            <button type='button' className='x6-dev-copy' onClick={() => void copySnippet()}>
+              {copied === codeTab ? <Check className='h-3 w-3' /> : <Copy className='h-3 w-3' />}
+              {copied === codeTab ? '已复制' : '复制'}
+            </button>
+            <pre><code>{snippetText}</code></pre>
+          </div>
+        </article>
+      </div>
+
+      <section className='x6-dev-stats' aria-label='账户概览'>
+        <div className='x6-dev-stat'>
+          <span>账户余额</span>
+          <b>{formatQuota(user?.quota || 0)}</b>
+          <small><Link to='/wallet' className='x6-inline-link'>去钱包充值</Link></small>
+        </div>
+        <div className='x6-dev-stat'>
+          <span>累计消耗</span>
+          <b>{formatQuota(user?.used_quota || 0)}</b>
+          <small>账号历史总用量</small>
+        </div>
+        <div className='x6-dev-stat'>
+          <span>启用中的密钥</span>
+          <b>{keysQuery.isLoading ? '—' : activeKeyCount}</b>
+          <small>共 {keys.length} 个 · <Link to='/developer/keys' className='x6-inline-link'>管理</Link></small>
+        </div>
+        <div className='x6-dev-stat'>
+          <span>密钥累计消耗</span>
+          <b>{formatQuota(usedQuota)}</b>
+          <small>模型调用累计请求 {user?.request_count?.toLocaleString('zh-CN') || 0} 次</small>
+        </div>
+      </section>
+
+      <div className='x6-dev-grid'>
+        <section className='x6-dev-panel'>
+          <div className='x6-dev-panel-head'>
+            <h2>我的 API 密钥</h2>
+            <Link to='/developer/keys'>管理全部密钥 <ArrowRight className='h-3.5 w-3.5' /></Link>
+          </div>
+          {keysQuery.isLoading ? (
+            <div className='x6-dev-key-sub' style={{ padding: '10px 0' }}>正在读取密钥…</div>
+          ) : visibleKeys.length ? (
+            visibleKeys.map((k) => {
+              const enabled = k.status === API_KEY_STATUS.ENABLED
+              return (
+                <div className='x6-dev-key-row' key={k.id}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className='x6-dev-key-name'>
+                      {k.name || '未命名密钥'}
+                      <span className={cn('x6-dev-pill', enabled ? 'on' : 'off')}>{keyStatusLabel(k.status)}</span>
+                    </div>
+                    <div className='x6-dev-key-sub'>sk-astra-•••••••• · 创建于 {k.created_time ? new Date(k.created_time * 1000).toLocaleDateString('zh-CN') : '—'}</div>
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className='x6-dev-key-group'>{k.group || '默认分组'}</div>
+                    <div className='x6-dev-key-sub'>{k.unlimited_quota ? '不限额度' : `剩余 ${formatQuota(k.remain_quota || 0)}`}</div>
+                  </div>
+                  <div className='x6-dev-key-usage'>
+                    已用 {formatQuota(k.used_quota || 0)}<br />{k.model_limits_enabled ? '已设模型限制' : '全部模型可用'}
+                  </div>
+                  <Link to='/developer/keys' className='x6-dev-copy'>查看</Link>
+                </div>
+              )
+            })
+          ) : (
+            <div style={{ padding: '8px 0 4px' }}>
+              <p style={{ fontSize: 11.5, lineHeight: 1.7, color: 'var(--xjv-sub)' }}>
+                还没有 API 密钥。创建一把默认分组密钥，就能调用模型广场里的全部在售模型。
+              </p>
+              <Link to='/developer/keys' className='x6-dev-copy' style={{ marginTop: 9, textDecoration: 'none' }}>
+                去创建第一把密钥 <ChevronRight className='h-3 w-3' />
+              </Link>
+            </div>
+          )}
+          <div className='x6-dev-note'>密钥仅在创建时完整显示一次，泄露后可立即重置。</div>
+        </section>
+
+        <aside className='x6-dev-panel'>
+          <div className='x6-dev-panel-head'>
+            <h2>端点速查</h2>
+            <span className='x6-dev-pill off'>Base URL 复制</span>
+          </div>
+          {[
+            { method: 'POST /v1/chat/completions', desc: 'OpenAI Chat 兼容 · 最通用', tone: 'on', label: 'OpenAI' },
+            { method: 'POST /v1/responses', desc: 'Codex / Responses 客户端', tone: 'blue', label: 'Responses' },
+            { method: 'POST /v1/messages', desc: 'Claude 原生客户端', tone: 'amber', label: 'Anthropic' },
+            { method: 'POST /v1/messages/count_tokens', desc: '本地 token 计数 · 不扣余额', tone: 'off', label: 'Anthropic' },
+            { method: 'GET /v1/models', desc: '列出当前可用模型', tone: 'off', label: '只读' },
+          ].map((item) => (
+            <div className='x6-dev-endpoint' key={item.method}>
+              <div style={{ minWidth: 0 }}>
+                <code>{item.method}</code>
+                <div className='d'>{item.desc}</div>
+              </div>
+              <span className={cn('x6-dev-pill', item.tone === 'on' ? 'on' : item.tone)}>{item.label}</span>
+            </div>
+          ))}
+          <div className='x6-dev-note'>
+            Claude 原生地址填 <code>{API_ORIGIN}</code>，不要带 <code>/v1</code>；OpenAI 客户端填 <code>/v1</code>。
+          </div>
+        </aside>
+      </div>
+
+      <section className='x6-dev-panel'>
+        <div className='x6-dev-panel-head'>
+          <h2>常用入口</h2>
+          <Link to='/developer/keys'>管理全部密钥 <ArrowRight className='h-3.5 w-3.5' /></Link>
+        </div>
+        <div className='x6-dev-links'>
+          {ENTRIES.map((item) => {
+            const Icon = item.icon
+            return (
+              <a key={item.to} href={item.to} className='x6-dev-link'>
+                <Icon className='h-[16px] w-[16px]' />
+                <span style={{ minWidth: 0 }}>
+                  <b>{item.title}</b>
+                  <small>{item.desc}</small>
+                </span>
+              </a>
+            )
+          })}
+        </div>
+        <div className='x6-dev-extra'>
+          {EXTRA_LINKS.map((item) => {
+            const Icon = item.icon
+            return (
+              <a key={item.to} href={item.to}>
+                <Icon className='h-3.5 w-3.5' />
+                {item.title}
+              </a>
+            )
+          })}
+        </div>
+      </section>
+
+      <ManualCopyDialog
+        open={manualOpen}
+        onOpenChange={setManualOpen}
+        title='手动复制接入信息'
+        description='浏览器阻止了自动复制。内容已选中，请按 Ctrl/⌘ + C 复制，或点击下方按钮再试一次。'
+        value={manualValue}
+      />
     </div>
   )
 }
@@ -285,7 +396,7 @@ export function AccessCenterBody({ embedded = false }: { embedded?: boolean }) {
 export function DeveloperCenter() {
   return (
     <SectionPageLayout>
-      <SectionPageLayout.Title>API 接入</SectionPageLayout.Title>
+      <SectionPageLayout.Title>接入中心</SectionPageLayout.Title>
       <SectionPageLayout.Content>
         <AccessCenterBody />
       </SectionPageLayout.Content>

@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CalendarCheck,
+  Home,
   Menu,
   MessageSquare,
   KeyRound,
@@ -48,15 +49,46 @@ export type WorkspaceNavKey =
   | 'admin'
   | 'doc'
 
-export const NAV_ITEMS: Array<{ key: WorkspaceNavKey; label: string; href: string; icon: typeof Layers }> = [
-  { key: 'chat', label: '对话', href: '/?view=chat', icon: MessageSquare },
-  { key: 'models', label: '模型广场', href: '/models', icon: Layers },
-  { key: 'points', label: '签到积分', href: '/points', icon: CalendarCheck },
-  { key: 'api', label: '接入中心', href: '/developer', icon: KeyRound },
-  { key: 'apps', label: '客户端工具', href: '/apps', icon: Plug },
-  { key: 'wallet', label: '钱包', href: '/wallet', icon: Wallet },
-  { key: 'doc', label: '文档', href: '/guide', icon: BookOpen },
+export type WorkspaceNavItem = {
+  key: WorkspaceNavKey
+  label: string
+  href: string
+  icon: typeof Layers
+  meta?: string
+}
+
+export const NAV_GROUPS: Array<{ label: string; items: WorkspaceNavItem[] }> = [
+  {
+    label: '工作台',
+    items: [
+      { key: 'home', label: '总览', href: '/', icon: Home },
+      { key: 'chat', label: '对话', href: '/?view=chat', icon: MessageSquare },
+    ],
+  },
+  {
+    label: '探索',
+    items: [
+      { key: 'models', label: '模型广场', href: '/models', icon: Layers },
+      { key: 'apps', label: '客户端工具', href: '/apps', icon: Plug, meta: '86' },
+    ],
+  },
+  {
+    label: '接入',
+    items: [
+      { key: 'api', label: '接入中心', href: '/developer', icon: KeyRound },
+      { key: 'doc', label: 'API 文档', href: '/docs', icon: BookOpen },
+    ],
+  },
+  {
+    label: '账户',
+    items: [
+      { key: 'wallet', label: '钱包与用量', href: '/wallet', icon: Wallet },
+      { key: 'points', label: '签到积分', href: '/points', icon: CalendarCheck },
+    ],
+  },
 ]
+
+export const NAV_ITEMS: WorkspaceNavItem[] = NAV_GROUPS.flatMap((g) => g.items)
 
 const PATH_META: Array<{ prefix: string; key: WorkspaceNavKey; title: string }> = [
   { prefix: '/models', key: 'models', title: '模型广场' },
@@ -78,6 +110,7 @@ const PATH_META: Array<{ prefix: string; key: WorkspaceNavKey; title: string }> 
 ]
 
 export function metaFromPath(pathname: string): { key: WorkspaceNavKey; title: string } {
+  if (pathname === '/' || pathname === '') return { key: 'home', title: '总览' }
   const hit = PATH_META.find((m) => pathname === m.prefix || pathname.startsWith(`${m.prefix}/`))
   return hit ? { key: hit.key, title: hit.title } : { key: 'chat', title: 'Astra' }
 }
@@ -142,8 +175,11 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
     <div className={cn('xjv-side', className)}>
       <div className='xjv-side-brand'>
         <a href='/' className='xjv-brand-link' onClick={onNavigate}>
-          <AstraMark className='h-[21px] w-[21px]' />
-          <span>Astra</span>
+          <AstraMark className='h-[20px] w-[20px]' />
+          <span className='xjv-brand-text'>
+            <span>Astra</span>
+            <small className='xjv-brand-sub'>MODEL WORKSPACE</small>
+          </span>
         </a>
         {closeButton ? (
           <button type='button' onClick={onClose} className='xjv-icon-btn md:hidden' aria-label='关闭侧栏'>
@@ -193,39 +229,50 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
       </div>
 
       <nav className='xjv-nav' aria-label='站内导航'>
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon
-          return (
-            <a
-              key={item.key}
-              href={item.href}
-              onClick={onNavigate}
-              className={cn('xjv-nav-item', active === item.key && 'on')}
-            >
-              <Icon className='h-4 w-4' />
-              {item.label}
-            </a>
-          )
-        })}
-        {user && Number(user.role) >= ROLE.ADMIN ? (
-          <a
-            href='/admin'
-            onClick={onNavigate}
-            className={cn('xjv-nav-item', active === 'admin' && 'on')}
-          >
-            <ShieldCheck className='h-4 w-4' />
-            管理后台
-          </a>
-        ) : null}
-        {user ? (
-          <a
-            href='/settings/profile'
-            onClick={onNavigate}
-            className={cn('xjv-nav-item', active === 'settings' && 'on')}
-          >
-            <Settings className='h-4 w-4' />
-            设置
-          </a>
+        {NAV_GROUPS.map((group) => (
+          <div className='xjv-nav-group' key={group.label}>
+            <div className='xjv-nav-label'>{group.label}</div>
+            {group.items.map((item) => {
+              const Icon = item.icon
+              return (
+                <a
+                  key={item.key}
+                  href={item.href}
+                  onClick={onNavigate}
+                  className={cn('xjv-nav-item', active === item.key && 'on')}
+                >
+                  <Icon className='h-4 w-4' />
+                  {item.label}
+                  {item.meta ? <span className='xjv-nav-count'>{item.meta}</span> : null}
+                </a>
+              )
+            })}
+          </div>
+        ))}
+        {(user && Number(user.role) >= ROLE.ADMIN) || user ? (
+          <div className='xjv-nav-group'>
+            <div className='xjv-nav-label'>账户设置</div>
+            {user && Number(user.role) >= ROLE.ADMIN ? (
+              <a
+                href='/admin'
+                onClick={onNavigate}
+                className={cn('xjv-nav-item', active === 'admin' && 'on')}
+              >
+                <ShieldCheck className='h-4 w-4' />
+                管理后台
+              </a>
+            ) : null}
+            {user ? (
+              <a
+                href='/settings/profile'
+                onClick={onNavigate}
+                className={cn('xjv-nav-item', active === 'settings' && 'on')}
+              >
+                <Settings className='h-4 w-4' />
+                设置
+              </a>
+            ) : null}
+          </div>
         ) : null}
       </nav>
 
@@ -303,7 +350,7 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className={cn('xjv-shell', className)}>
+    <div className={cn('xjv-shell', className)} data-active={activeKey}>
       <aside className='xjv-side-desktop'>
         {sidebar ?? <WorkspaceSidebar active={activeKey} compact={compactSidebar || activeKey !== 'chat'} />}
       </aside>
@@ -361,8 +408,16 @@ export function WorkspaceShell({
                   <button type='button' className='xjv-icon-btn xjv-mobile-menu' onClick={() => setShownDrawerOpen(true)} aria-label='打开导航'>
                     <Layers className='h-[17px] w-[17px]' />
                   </button>
-                  <span className='xjv-topbar-title'>{pageTitle}</span>
+                  <div className='xjv-topbar-crumb'>
+                    <span className='xjv-topbar-crumb-brand'>Astra</span>
+                    <span className='sep'>/</span>
+                    <span className='xjv-topbar-title'>{pageTitle}</span>
+                  </div>
                 </div>
+                <a className='xjv-topbar-brand-mobile' href='/' aria-label='回到首页'>
+                  <AstraMark className='h-[19px] w-[19px]' />
+                  <span>Astra</span>
+                </a>
                 <div className='xjv-topbar-actions'>
                   <NotificationBell />
                   <a href='/points' className='xjv-top-wallet xjv-top-checkin'>
@@ -388,14 +443,17 @@ export function WorkspaceShell({
       {active !== 'chat' && (
         <nav className='xjv-tabbar' aria-label='底部导航'>
           {[
-            { key: 'chat', label: '对话', href: '/?view=chat', icon: MessageSquare },
-            { key: 'models', label: '模型广场', href: '/models', icon: Layers },
-            { key: 'points', label: '签到', href: '/points', icon: CalendarCheck },
-            { key: 'wallet', label: '钱包', href: '/wallet', icon: Wallet },
+            { key: 'home', label: '首页', href: '/', icon: Home },
+            { key: 'models', label: '模型', href: '/models', icon: Layers },
+            { key: 'api', label: '接入', href: '/developer', icon: KeyRound },
+            { key: 'apps', label: '工具', href: '/apps', icon: Plug },
             { key: 'settings', label: '我的', href: '/settings/profile', icon: User },
           ].map((item) => {
             const Icon = item.icon
-            const on = active === item.key
+            const on =
+              active === item.key ||
+              (item.key === 'settings' &&
+                ['wallet', 'points', 'settings', 'notifications', 'admin'].includes(activeKey))
             return (
               <a key={item.key} href={item.href} className={cn('xjv-tabbar-item', on && 'is-on')}>
                 <Icon className='h-[19px] w-[19px]' />

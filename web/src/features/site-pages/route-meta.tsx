@@ -4,7 +4,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 const ORIGIN = 'https://astra.badhope.top'
-const DEFAULT_TITLE = 'Astra · 多模型对话与对比，也能调用全部模型 API'
+const DEFAULT_TITLE = 'Astra 工作台 · 模型、客户端与 API 统一入口'
 const DEFAULT_DESC =
   'Astra：打开就能和 Claude、GPT、Grok、DeepSeek、GLM、Kimi 等模型聊天，省钱/均衡/最强三档任选，还能多模型同屏对比；同一个账号也能拿密钥调用全部模型 API。'
 
@@ -15,7 +15,7 @@ const MAP: Record<string, { title: string; desc: string; noindex?: boolean }> = 
     desc: '全部模型的价格、分组与官方价对照：免费模型含每日免费额度，付费模型按实际用量从余额扣费。',
   },
   '/developer': {
-    title: 'API 接入 · Base URL、API 密钥、代码示例与用量 | Astra',
+    title: '接入中心 · Base URL、API 密钥、代码示例与用量 | Astra',
     desc: 'Astra API 接入：Base URL、全模型 API 密钥（模型调用）、模型清单、cURL / Python / OpenAI SDK 示例、余额与用量日志。',
   },
   '/about': {
@@ -23,8 +23,8 @@ const MAP: Record<string, { title: string; desc: string; noindex?: boolean }> = 
     desc: 'Astra做的事：把各家 AI 模型收进一个密钥、统一计费、按分组路由；价格透明，按量扣费。',
   },
   '/apps': {
-    title: '客户端与接入工具 · 80+ 国内外客户端/IDE/API 工具 | Astra',
-    desc: '把 WorkBuddy、ZCode、Codex、Claude Code、Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 80+ 国内外工具接到Astra：支持搜索筛选、协议、Base URL 与模型名说明。',
+    title: '客户端与工具 · 86 个国内外客户端/IDE/API 工具 | Astra',
+    desc: '把 WorkBuddy、ZCode、Codex、Claude Code、Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 86 个国内外工具接到 Astra：支持搜索筛选、协议、Base URL 与模型名说明。',
   },
   '/docs': {
     title: 'API 文档 · OpenAI 兼容接口接入 | Astra',

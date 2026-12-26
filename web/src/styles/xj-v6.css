@@ -3458,4 +3458,21 @@ a.xj-pill-tab { text-decoration: none; }
     padding-top: 9px;
     padding-bottom: 9px;
   }
+  .xjv-models-page .xj-chip-row button,
+  .xjv-models-page .group\/toggle-group button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .xjv-models-page button.h-full.w-7 {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .xjv-models-page div.h-8:has(> button.h-full.w-7) {
+    height: 44px;
+  }
+  .xjv-models-page .xjv-mcard-foot {
+    min-height: 40px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
 }

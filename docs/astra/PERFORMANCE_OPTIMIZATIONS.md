@@ -1,5 +1,12 @@
 # Astra 网站与程序优化记录
 
+## v1.4.0（2026-12-26）
+
+- 清理旧兼容与死代码：移除前端 `legacy-route.ts` 旧路由重定向解析（旧 `/console/*` 兼容表）；删除未使用的旧版 Footer、旧版模型卡片、模型性能徽标与 pricing barrel；Service Worker 缓存名从旧前缀刷新为 `astra-shell-v27`。
+- 用开源生态替换手写：对话流式 SSE 分帧从手写 `handleLine/dispatchEvent` 改用 `eventsource-parser`（MIT，v3.1.0），补齐分片/多行 data/注释/RETRY 标准解析，并新增 `stream.test.ts` 两个单测覆盖流式与 JSON 错误；移除从未使用的 `sse.js` 依赖。
+- 清理 package 旧依赖：移除 `@tanstack/react-virtual`、`ai`、`auto-skeleton-react`、`input-otp`、`nanoid`、`next-themes`、`react-resizable-panels`、`recharts`、`stream-markdown-parser`、`tokenlens`、`use-stick-to-bottom`、`yaml`、`@xyflow/react`、`embla-carousel-react` 等未使用依赖；补声明实际使用的 `jszip`。
+- 同步刷新版本/计划文档中的过期版本号与旧品牌描述。
+
 ## v1.3.2（2026-12-26）
 
 - 修复状态页「自动备份」长期误报：健康检查原先只扫 `/opt/astra/backups/*.db`，未识别 infra-ops 私人仓中的每日加密快照 `one-api-YYYYMMDD.db.gz.enc`；现同时按日期文件名识别明文/加密快照并取最新，新增两份单元测试覆盖新鲜与过期判断。

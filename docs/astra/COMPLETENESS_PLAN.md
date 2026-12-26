@@ -5,11 +5,11 @@ Astra = **模型中转网关（Gateway）** + **Agent Harness / 工作台**。�
 - 中转网关完整度：[`GATEWAY_COMPLETENESS_PLAN.md`](./GATEWAY_COMPLETENESS_PLAN.md)
 - Agent Harness 完整度：[`AGENT_MATURITY_PLAN.md`](./AGENT_MATURITY_PLAN.md)
 
-## 当前总状态（2026-12-26，v1.3.0）
+## 当前总状态（2026-12-26，v1.4.0）
 
 - 中转网关：协议入口、渠道适配、路由容错、计费配额、安全限流、运营后台、接入工具与文档均已复核；本轮补上 Anthropic `/v1/messages/count_tokens` 本地计数路由。
 - Agent Harness：容器级隔离、独立/多 Worker 与自动扩缩容、符号/引用索引、Goal 验收、MCP/Skills/市场、通知/推送、企业 SSO/成本中心/审计导出、公开基准等已完成；剩余见下方清单。
-- 版本号：已切换为正常语义化版本 **v1.3.2**，规则见 [`VERSIONING.md`](./VERSIONING.md)。
+- 版本号：已切换为正常语义化版本 **v1.4.0**，规则见 [`VERSIONING.md`](./VERSIONING.md)。
 - 网站与程序优化记录：[`PERFORMANCE_OPTIMIZATIONS.md`](./PERFORMANCE_OPTIMIZATIONS.md)。
 
 ## Agent 剩余收尾项

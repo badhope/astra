@@ -1,3 +1,5 @@
+import { createParser, type EventSourceMessage } from 'eventsource-parser'
+
 import { getFreshAuthHeaders } from '@/lib/api'
 
 import type { Usage } from './types'
@@ -384,12 +386,11 @@ export function streamChat(
       }
 
       const decoder = new TextDecoder()
-      let buf = ''
       let rawPrefix = ''
       let parsedAny = false
       let sawOutput = false
       let finishReason = ''
-      let eventData: string[] = []
+      let parserResult: StreamResult | null = null
 
       const appendRaw = (chunk: string) => {
         if (rawPrefix.length >= ERROR_BODY_LIMIT) return
@@ -397,11 +398,10 @@ export function streamChat(
         if (rawPrefix.length > ERROR_BODY_LIMIT) rawPrefix = rawPrefix.slice(0, ERROR_BODY_LIMIT)
       }
 
-      const dispatchEvent = (): StreamResult | null => {
-        if (eventData.length === 0) return null
-        const data = eventData.join('\n')
-        eventData = []
-        const trimmed = data.trim()
+      // Use the standard ecosystem SSE parser (eventsource-parser) for framing;
+      // only OpenAI-compatible payload handling stays app-specific.
+      const handleEvent = (message: EventSourceMessage): StreamResult | null => {
+        const trimmed = (message.data || '').trim()
         if (!trimmed) return null
         if (trimmed === '[DONE]') {
           if (sawOutput) return { ok: true }
@@ -468,19 +468,11 @@ export function streamChat(
         return null
       }
 
-      const handleLine = (rawLine: string): StreamResult | null => {
-        const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine
-        if (line === '') return dispatchEvent()
-        if (line.startsWith(':')) return null
-        if (line.startsWith('data:')) {
-          let value = line.slice(5)
-          if (value.startsWith(' ')) value = value.slice(1)
-          eventData.push(value)
-          return null
-        }
-        // event:/id:/retry: 等字段不影响 OpenAI 兼容格式的内容解析
-        return null
-      }
+      const parser = createParser({
+        onEvent: (message) => {
+          if (!parserResult) parserResult = handleEvent(message)
+        },
+      })
 
       armIdleTimer()
       for (;;) {
@@ -490,28 +482,16 @@ export function streamChat(
         if (!value) continue
         const chunk = decoder.decode(value, { stream: true })
         appendRaw(chunk)
-        buf += chunk
-        let nl = buf.indexOf('\n')
-        while (nl >= 0) {
-          const line = buf.slice(0, nl)
-          buf = buf.slice(nl + 1)
-          const r = handleLine(line)
-          if (r) return r
-          nl = buf.indexOf('\n')
-        }
+        parser.feed(chunk)
+        if (parserResult) return parserResult
       }
 
       const tail = decoder.decode()
       if (tail) {
         appendRaw(tail)
-        buf += tail
+        parser.feed(tail)
+        if (parserResult) return parserResult
       }
-      if (buf.trim()) {
-        const r = handleLine(buf)
-        if (r) return r
-      }
-      const finalEvent = dispatchEvent()
-      if (finalEvent) return finalEvent
 
       if (!parsedAny) {
         if (rawPrefix.trim()) {

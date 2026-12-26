@@ -34,10 +34,8 @@ import type { SVGProps } from 'react'
 /**
  * 轻量图标映射层。
  *
- * 旧实现按需动态加载 32 套 react-icons 全量图标包，生产构建因此多出
- * 40+ MB 异步 chunk；支付方式图标实际只需要“卡 / 钱包 / 银行 / 二维码”
- * 这几类语义。这里统一映射到按需打包的 Lucide 图标，保留旧图标名的
- * 兼容性，同时把无效或未知图标名安全地渲染为空。
+ * 支付方式图标只需要“卡 / 钱包 / 银行 / 二维码”这几类语义，
+ * 统一映射到按需打包的 Lucide 图标；未知或无效图标名安全返回空。
  */
 const EXACT_ICONS: Record<string, LucideIcon> = {
   SiAlipay: BadgeDollarSign,

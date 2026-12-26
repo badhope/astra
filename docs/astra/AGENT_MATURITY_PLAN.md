@@ -41,12 +41,12 @@
   - 后台 ID 改为 `<taskId>-<seq>` 跨任务隔离，启动前扫描元数据/日志/脚本避免重启后 systemd unit 重名；任务结束、失败、取消与 Worker 重启时按元数据清理所有遗留后台 unit
   - 加固 `.xj_bg` 目录与日志/元数据文件读取：拒绝符号链接目录、`O_NOFOLLOW` 打开、校验元数据字段，防止沙箱内替换目录后宿主读取或删除任意文件；补元数据恢复、跨任务隔离、篡改拒绝与符号链接拒绝单测
 
-- [x] **运行目录、密钥文件与 systemd 单元去 Xingji 化**
+- [x] **运行目录、密钥文件与 systemd 单元去旧品牌化**
   - 代码默认路径统一迁移为 `/opt/astra`（产物、技能、MCP OAuth、CLI、active_port、静态行情、公益账号视图、备份、定价备份、财务种子数据），token 密钥默认路径迁移为 `/etc/astra-token.key`
-  - 生产服务器同步执行 `/opt/xingji` → `/opt/astra`、`/etc/xingji-*` → `/etc/astra-*`、systemd 单元 `xingji-*` → `astra-*` 与 nginx 静态/鉴权/stream 配置迁移；旧目录、旧单元与旧备份单元文件不保留
+  - 生产服务器同步完成运行目录、`/etc` 配置、systemd 单元与 nginx 静态/鉴权/stream 配置向 `/opt/astra`、`/etc/astra-*`、`astra-*` 的迁移；旧目录、旧单元与旧备份单元文件不保留
 - [x] **公开页面与客户端接入配置旧品牌清理**
-  - 「客户端与接入工具」页眉 `XINGJI DOCS` 改为 `ASTRA DOCS`；Codex 配置修正 `model_provider` 与 `[model_providers.astra]` 不一致的问题（原值为 `xingji`，配置本身无法生效），并去掉 `XINGJI_API_KEY` 环境变量名
-  - Bot/Webhook 页面默认提及、提交状态上下文、webhook 示例路径和 MCP 配置片段里的 `xingji` 全部改为 `astra`；审查规则说明改为 `.astra/review.json`，后端移除 `.xingji/review.json` 旧兼容读取
+  - 「客户端与接入工具」页眉统一为 `ASTRA DOCS`；Codex 配置修正 `model_provider` 与 `[model_providers.astra]` 不一致的问题，并去掉旧 API Key 环境变量名
+  - Bot/Webhook 页面默认提及、提交状态上下文、webhook 示例路径和 MCP 配置片段里的旧名全部改为 `astra`；审查规则说明统一为 `.astra/review.json`，后端不再读取旧配置
   - `xj-agent init-ci` 生成的 GitHub Actions / GitLab CI 模板移除 `XINGJI_BASE_URL`、`XINGJI_CI_TOKEN`、`XINGJI_PROMPT` 旧变量回退，并修正 GitHub Actions 默认地址为合法单引号表达式
 - [x] **评测 CLI 与项目 CI 链路修补**
   - 修复 `xj-agent-eval` 使用 `xjci_` 项目 CI 令牌时创建任务走 `/api/xj/agent/ci/tasks`、轮询却仍访问 `/api/xj/agent/tasks/:id` 被仪表盘鉴权拒绝的问题；统一由 `taskDetailPath` 生成轮询路径，并补单测

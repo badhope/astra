@@ -47,7 +47,7 @@ const ENTRIES: Entry[] = [
   { title: 'API 调试台', desc: '填入密钥直接发一次真实请求，查看首字延迟和返回。', to: '/developer/playground', icon: PlayCircle },
   { title: '接口文档', desc: '含 4 步图文接入截图；鉴权、流式输出、兼容说明与错误码。', to: '/docs', icon: BookOpen },
   { title: '模型广场', desc: '对比模型价格、缓存命中、速度与可用线路。', to: '/models', icon: LayoutGrid },
-  { title: '客户端与工具', desc: '可搜索 50+ 国内外客户端、IDE、API 与自动化平台接入说明。', to: '/apps', icon: Plug },
+  { title: '客户端与工具', desc: '可搜索 80+ 国内外客户端、IDE、API 与自动化平台接入说明。', to: '/apps', icon: Plug },
   { title: '速度榜', desc: '在模型广场里看真实输出速度排行，挑更快的线路。', to: '/models?board=speed', icon: Trophy },
 ]
 
@@ -172,7 +172,7 @@ export function AccessCenterBody({ embedded = false }: { embedded?: boolean }) {
               <Plug className='h-3.5 w-3.5' />
               想接进 WorkBuddy、ZCode、Codex、Claude Code、Cherry Studio、Cursor、Dify 等工具？
             </span>
-            <span className='font-semibold text-foreground'>查看 50+ 客户端与工具接入 →</span>
+            <span className='font-semibold text-foreground'>查看 80+ 客户端与工具接入 →</span>
           </Link>
 
           <section className='x6-stats' aria-label='账户概览'>

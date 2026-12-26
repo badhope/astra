@@ -48,7 +48,7 @@ export ANTHROPIC_DEFAULT_OPUS_MODEL="claude-opus-5-5-CO"
 export ANTHROPIC_DEFAULT_HAIKU_MODEL="claude-haiku-5-5-CO"`
 
 const NAV = [
-  { id: 'tool-directory', label: '全部工具', meta: '50+ 客户端 / 平台' },
+  { id: 'tool-directory', label: '全部工具', meta: '80+ 客户端 / 平台' },
   { id: 'workbuddy', label: 'WorkBuddy', meta: 'OpenAI Chat' },
   { id: 'zcode', label: 'ZCode', meta: 'Anthropic / OpenAI' },
   { id: 'codex', label: 'Codex', meta: 'Responses' },
@@ -158,7 +158,7 @@ export function AppsPage() {
               </div>
               <h1>客户端与接入工具</h1>
               <p className='xjapps-sub'>
-                把 WorkBuddy、ZCode、Codex、Claude Code，以及 Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 50+ 主流国内外工具接到Astra。应用共用同一个 API Key 和余额，模型名和协议别填错即可；目录可直接搜索、按类别筛选。
+                把 WorkBuddy、ZCode、Codex、Claude Code，以及 Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 80+ 主流国内外工具接到Astra。应用共用同一个 API Key 和余额，模型名和协议别填错即可；目录可直接搜索、按类别筛选。
               </p>
             </div>
             <Link to='/' className='xjapps-back'>
@@ -532,7 +532,7 @@ export function AppsPage() {
                 </div>
                 <p className='xjapps-footnote'>
                   示例模型：<code>gpt-6.3-astra-A6</code>、<code>claude-sonnet-5-5-CO</code>。
-                  更多模型和计费见 <Link to='/models'>模型广场</Link>，底层参数和错误码见 <Link to='/docs'>API 文档</Link>，或直接搜索 <Link to='/apps'>客户端与工具目录</Link> 中的 50+ 工具。
+                  更多模型和计费见 <Link to='/models'>模型广场</Link>，底层参数和错误码见 <Link to='/docs'>API 文档</Link>，或直接搜索 <Link to='/apps'>客户端与工具目录</Link> 中的 80+ 工具。
                 </p>
               </section>
             </main>

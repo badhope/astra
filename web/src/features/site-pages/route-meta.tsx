@@ -23,8 +23,8 @@ const MAP: Record<string, { title: string; desc: string }> = {
     desc: 'Astra做的事：把各家 AI 模型收进一个密钥、统一计费、按分组路由；价格透明，按量扣费。',
   },
   '/apps': {
-    title: '客户端与接入工具 · 50+ 国内外客户端/IDE/API 工具 | Astra',
-    desc: '把 WorkBuddy、ZCode、Codex、Claude Code、Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 50+ 国内外工具接到Astra：支持搜索筛选、协议、Base URL 与模型名说明。',
+    title: '客户端与接入工具 · 80+ 国内外客户端/IDE/API 工具 | Astra',
+    desc: '把 WorkBuddy、ZCode、Codex、Claude Code、Cherry Studio、Chatbox、Cursor、Cline、Dify、Postman 等 80+ 国内外工具接到Astra：支持搜索筛选、协议、Base URL 与模型名说明。',
   },
   '/docs': {
     title: 'API 文档 · OpenAI 兼容接口接入 | Astra',

@@ -1,5 +1,11 @@
 # Astra 网站与程序优化记录
 
+## v1.3.0（2026-12-26）
+
+- 客户端与接入工具目录从 53 个扩充到 **86 个**，补齐更多国内外聊天客户端（TypingMind、BetterChatGPT、Chatbot UI、SillyTavern、沉浸式翻译、Bob）、编程 Agent（OpenHands、Goose、Kilo Code、Qwen Code）、API/SDK（Apidog、Reqable、Yaak、Thunder Client、HTTPie、OpenAI Go/Java SDK、Vercel AI SDK、LiteLLM）、自动化/知识库（FastGPT、MaxKB、RAGFlow、Langflow、LangBot、AstrBot）以及模型平台入口（DeepSeek、Moonshot/Kimi、MiniMax、OpenAI、Anthropic、Google AI Studio、Groq、Together AI）。
+- 全站相关入口文案由「50+」统一更新为「80+」，目录仍支持搜索、类别与国内外筛选。
+- 模型广场手机端「筛选」按钮触控高度提升至 40px。
+
 ## v1.2.1（2026-12-26）
 
 - 继续放大模型广场手机端筛选/排序/单位/视图切换与「展开线路」按钮的触控区域到 40px 以上，并让视图切换容器随之增高。

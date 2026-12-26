@@ -3475,4 +3475,8 @@ a.xj-pill-tab { text-decoration: none; }
     padding-top: 10px;
     padding-bottom: 10px;
   }
+  .xjv-models-page button.xl\:hidden {
+    min-height: 40px;
+    min-width: 40px;
+  }
 }

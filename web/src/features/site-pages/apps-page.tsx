@@ -648,6 +648,8 @@ const APPS_CSS = `
   .xjapps-code-grid { margin-top:12px; }
 }
 @media (max-width: 620px) {
+  .xjapps-copy { min-height:36px; padding:8px 10px; font-size:11px; }
+  .xjapps-mobile-nav a { min-height:40px; display:inline-flex; align-items:center; }
   .xjapps-header { flex-direction:column-reverse; gap:10px; padding-bottom:14px; }
   .xjapps-back { align-self:flex-start; }
   .xjapps-header h1 { font-size:23px; }

@@ -31,7 +31,7 @@ import {
   Timer,
   Copy,
 } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 
@@ -119,8 +119,15 @@ import type {
 import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
 import { GroupCostCalculator } from './cost-calculator'
 import { ModelBillingModeBadge } from './model-billing-mode-badge'
-import { ModelDetailsApi } from './model-details-api'
-import { ModelDetailsPerformance } from './model-details-performance'
+// Heavy tabs (CodeMirror / VChart) load only when the user opens that tab.
+const ModelDetailsApi = lazy(() =>
+  import('./model-details-api').then((m) => ({ default: m.ModelDetailsApi }))
+)
+const ModelDetailsPerformance = lazy(() =>
+  import('./model-details-performance').then((m) => ({
+    default: m.ModelDetailsPerformance,
+  }))
+)
 
 // ----------------------------------------------------------------------------
 // Local UI helpers
@@ -1740,14 +1747,18 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
         </TabsContent>
 
         <TabsContent value='performance' className='outline-none'>
-          <ModelDetailsPerformance model={props.model} />
+          <Suspense fallback={<Skeleton className='h-56 w-full rounded-xl' />}>
+            <ModelDetailsPerformance model={props.model} />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value='api' className='outline-none'>
-          <ModelDetailsApi
-            model={props.model}
-            endpointMap={props.endpointMap}
-          />
+          <Suspense fallback={<Skeleton className='h-56 w-full rounded-xl' />}>
+            <ModelDetailsApi
+              model={props.model}
+              endpointMap={props.endpointMap}
+            />
+          </Suspense>
         </TabsContent>
       </Tabs>
     </div>

@@ -3440,3 +3440,22 @@ a.xj-pill-tab { text-decoration: none; }
 /* Wallet stats: never truncate balances with ellipsis on any viewport */
 .x6-wallet .wallet-stat-value { overflow: visible; text-overflow: clip; white-space: normal; word-break: break-all; }
 .x6-wallet .wallet-stat-label { overflow: visible; text-overflow: clip; white-space: normal; }
+
+
+/* ---- Mobile touch-target floor (2026-12-26) ----
+   Keep header actions, filter pills and quick toggles comfortable to tap on phones. */
+@media (max-width: 767px) {
+  .xjv-mobile-menu {
+    width: 40px;
+    height: 40px;
+  }
+  .xjv-top-wallet {
+    height: 40px;
+    padding: 0 13px 0 11px;
+  }
+  .xj-pill-tab {
+    min-height: 40px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+}

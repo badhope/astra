@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import z from 'zod'
 
 import { Pricing } from '@/features/pricing'
+import { pricingQueryOptions } from '@/features/pricing/api'
 import { getModuleAccessForGuard } from '@/lib/nav-modules'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -23,6 +24,8 @@ const pricingSearchSchema = z.object({
 export const Route = createFileRoute('/models/')({
   validateSearch: pricingSearchSchema,
   beforeLoad: async ({ context, location }) => {
+    // Start /api/pricing in parallel with /api/status instead of waiting one extra RTT.
+    void context.queryClient.prefetchQuery(pricingQueryOptions)
     const access = await getModuleAccessForGuard(context.queryClient, 'pricing')
     if (!access.enabled) {
       throw redirect({ to: '/' })

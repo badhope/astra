@@ -17,26 +17,32 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
-import { RankingsBoard } from '@/features/rankings'
 import { ContributePanel, PointsCheckinQuick } from '@/features/site-pages/contribute-panel'
 import { FreeStats } from '@/features/site-pages/free-stats'
 import { PageTransition } from '@/components/page-transition'
 
-import {
-  LoadingSkeleton,
-  EmptyState,
-  SearchBar,
-  PricingTable,
-  PricingSidebar,
-  PricingToolbar,
-  ModelCardGrid,
-  ModelDetailsDrawer,
-} from './components'
+import { EmptyState } from './components/empty-state'
+import { LoadingSkeleton } from './components/loading-skeleton'
+import { ModelCardGrid } from './components/model-card-grid'
+import { PricingSidebar } from './components/pricing-sidebar'
+import { PricingTable } from './components/pricing-table'
+import { PricingToolbar } from './components/pricing-toolbar'
+import { SearchBar } from './components/search-bar'
+
+// Keep VChart / CodeMirror out of the initial /models payload; these chunks load on demand.
+const RankingsBoard = lazy(() =>
+  import('@/features/rankings').then((m) => ({ default: m.RankingsBoard }))
+)
+const ModelDetailsDrawer = lazy(() =>
+  import('./components/model-details').then((m) => ({
+    default: m.ModelDetailsDrawer,
+  }))
+)
 import { COST_TYPES, EXCLUDED_GROUPS, FILTER_ALL, SORT_OPTIONS, VIEW_MODES } from './constants'
 import { useFilters } from './hooks/use-filters'
 import { usePricingData } from './hooks/use-pricing-data'
@@ -249,7 +255,9 @@ export function Pricing() {
             <a href='/models' className='xj-pill-tab'>← 全部模型</a>
             <a href='/models?board=speed' data-active='true' className='xj-pill-tab'>速度榜</a>
           </div>
-          <RankingsBoard />
+          <Suspense fallback={<LoadingSkeleton viewMode='card' />}>
+            <RankingsBoard />
+          </Suspense>
         </PageTransition>
       </PublicLayout>
     )
@@ -484,26 +492,28 @@ export function Pricing() {
           </div>
 
           {selectedModel && (
-            <ModelDetailsDrawer
-              open={Boolean(selectedModel)}
-              onOpenChange={(open) => {
-                if (!open) setSelectedModelName(null)
-              }}
-              model={selectedModel}
-              groupRatio={groupRatio || {}}
-              usableGroup={usableGroup || {}}
-              endpointMap={
-                (endpointMap as Record<
-                  string,
-                  { path?: string; method?: string }
-                >) || {}
-              }
-              autoGroups={autoGroups || []}
-              priceRate={priceRate ?? 1}
-              usdExchangeRate={usdExchangeRate ?? 1}
-              tokenUnit={tokenUnit}
-              showRechargePrice={showRechargePrice}
-            />
+            <Suspense fallback={null}>
+              <ModelDetailsDrawer
+                open={Boolean(selectedModel)}
+                onOpenChange={(open) => {
+                  if (!open) setSelectedModelName(null)
+                }}
+                model={selectedModel}
+                groupRatio={groupRatio || {}}
+                usableGroup={usableGroup || {}}
+                endpointMap={
+                  (endpointMap as Record<
+                    string,
+                    { path?: string; method?: string }
+                  >) || {}
+                }
+                autoGroups={autoGroups || []}
+                priceRate={priceRate ?? 1}
+                usdExchangeRate={usdExchangeRate ?? 1}
+                tokenUnit={tokenUnit}
+                showRechargePrice={showRechargePrice}
+              />
+            </Suspense>
           )}
         </PageTransition>
       </div>

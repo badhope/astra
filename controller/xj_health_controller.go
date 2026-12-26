@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -16,8 +17,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+var xjBackupNameRe = regexp.MustCompile(`^one-api-\d{8}\.db(?:\.gz\.enc)?$`)
+
 const (
 	xjBackupDir         = "/opt/astra/backups"
+	xjVaultBackupDir    = "/opt/astra/infra-ops/astra/backups/daily"
 	xjRestoreReportPath = "/opt/astra/backups/restore-drill.json"
 )
 
@@ -29,6 +33,38 @@ type xjRestoreReport struct {
 	Counts     map[string]int64 `json:"counts"`
 	DurationMs int64            `json:"duration_ms"`
 	Error      string           `json:"error,omitempty"`
+}
+
+// xjLatestBackupSnapshot 同时识别本地明文快照和 infra-ops 私人仓里的加密快照。
+// 每日自动备份写入 /opt/astra/infra-ops/astra/backups/daily/one-api-*.db.gz.enc；
+// 旧逻辑只扫 /opt/astra/backups/*.db，导致状态页长期误报「自动备份需关注」。
+func xjLatestBackupSnapshot(now time.Time, dirs []string) (float64, float64, bool) {
+	var files []os.FileInfo
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			if e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			if !xjBackupNameRe.MatchString(name) {
+				continue
+			}
+			if info, err := e.Info(); err == nil && info.Mode().IsRegular() {
+				files = append(files, info)
+			}
+		}
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].ModTime().After(files[j].ModTime()) })
+	if len(files) == 0 {
+		return -1, 0, false
+	}
+	ageHours := now.Sub(files[0].ModTime()).Hours()
+	sizeMB := float64(files[0].Size()) / (1024 * 1024)
+	return ageHours, sizeMB, ageHours <= 30
 }
 
 // XjHealth 公开只读健康状态：只暴露聚合指标，不泄露路径、密钥或内部拓扑。
@@ -64,30 +100,7 @@ func XjHealth(c *gin.Context) {
 		diskUsedPct = (diskTotalGB - diskFreeGB) / diskTotalGB * 100
 	}
 
-	var backupOK bool
-	backupAgeHours := -1.0
-	backupSizeMB := 0.0
-	if entries, err := os.ReadDir(xjBackupDir); err == nil {
-		var files []os.FileInfo
-		for _, e := range entries {
-			if e.IsDir() {
-				continue
-			}
-			name := e.Name()
-			if !strings.HasPrefix(name, "one-api-") || !strings.HasSuffix(name, ".db") || strings.Contains(name, "prekey") || strings.Contains(name, ".bak-") {
-				continue
-			}
-			if info, err := e.Info(); err == nil && info.Mode().IsRegular() {
-				files = append(files, info)
-			}
-		}
-		sort.Slice(files, func(i, j int) bool { return files[i].ModTime().After(files[j].ModTime()) })
-		if len(files) > 0 {
-			backupAgeHours = now.Sub(files[0].ModTime()).Hours()
-			backupSizeMB = float64(files[0].Size()) / (1024 * 1024)
-			backupOK = backupAgeHours <= 30
-		}
-	}
+	backupAgeHours, backupSizeMB, backupOK := xjLatestBackupSnapshot(now, []string{xjBackupDir, xjVaultBackupDir})
 
 	restoreOK := false
 	restoreCheckedAt := int64(0)

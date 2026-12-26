@@ -1,5 +1,12 @@
 # Astra 网站与程序优化记录
 
+## v1.3.2（2026-12-26）
+
+- 修复状态页「自动备份」长期误报：健康检查原先只扫 `/opt/astra/backups/*.db`，未识别 infra-ops 私人仓中的每日加密快照 `one-api-YYYYMMDD.db.gz.enc`；现同时按日期文件名识别明文/加密快照并取最新，新增两份单元测试覆盖新鲜与过期判断。
+- 将库中最后 1 条遗留明文 API 令牌迁移为 `enc:v1:` AES-GCM 密文并补齐 key_hash，恢复演练 7 项检查全部通过（此前 API Key 全量加密为 false）。
+- 重新生成本日加密快照并实测 `/api/xj/health`：备份、恢复演练与整体状态恢复正常。
+- 修正 `service/text_quota_test.go` 固定计费测试数据的 aff_code 唯一值，减少 SQLite 测试误报（完整 service 测试仍需本机 `/etc/astra-token.key` 环境）。
+
 ## v1.3.1（2026-12-26）
 
 - 定位并拆掉公共页首屏的隐藏重量级依赖：`NotificationBell` 引入 `agent.tsx`（含 Markdown/KaTeX），导致所有公开页面都要下载约 201KB gzip 的公共 chunk。现已把请求工具 `agentJson` 抽到独立轻量模块 `agent-json.ts`，并让通知内容渲染与首页对话页按需加载。

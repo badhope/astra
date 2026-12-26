@@ -1,0 +1,26 @@
+# Astra · 多模型对话与 API 中转平台
+
+> Astra 是一个中文多模型对话与 API 中转平台：打开网页即可对话与同屏对比多家前沿模型，也可以通过一个 OpenAI 兼容密钥调用全部模型。
+
+## 核心能力
+- 网页对话：支持多模型同屏对比、联网搜索、文件与图片理解、Agent 后台任务。
+- 模型广场：公开对照官方参考价与本站实付、典型用量成本、缓存命中率与实测速度。
+- 开发者接入：OpenAI 兼容接口（同时兼容 Anthropic Messages 与 Gemini 风格调用），Base URL 为 https://astra.badhope.top/v1，一个密钥调用全部模型。
+- 计费透明：按量计费，不设月费；免费模型池每日提供免费额度。
+
+## 重要页面
+- [首页 · 对话](https://astra.badhope.top/)
+- [模型广场与价格](https://astra.badhope.top/models)
+- [模型速度榜（模型广场内）](https://astra.badhope.top/models?board=speed)
+- [客户端与接入工具目录](https://astra.badhope.top/apps)
+- [API 文档](https://astra.badhope.top/docs)
+- [新手指南](https://astra.badhope.top/guide)
+- [帮助中心](https://astra.badhope.top/help)
+- [关于 Astra](https://astra.badhope.top/about)
+- [服务条款](https://astra.badhope.top/terms)
+- [隐私政策](https://astra.badhope.top/privacy)
+
+## 说明
+- 模型名称包含渠道或线路后缀，请在模型广场复制完整名称。
+- 站内展示的官方价为对照参考，最终以模型广场实时价格为准。
+- Claude 原生客户端可调用 `/v1/messages` 与 `/v1/messages/count_tokens`；OpenAI 兼容客户端填写 `/v1` 作为 Base URL。

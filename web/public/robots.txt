@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /developer/
+Disallow: /wallet
+Disallow: /settings/
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /otp
+Disallow: /reset
+Disallow: /share/
+Disallow: /internal/
+Sitemap: https://astra.badhope.top/sitemap.xml

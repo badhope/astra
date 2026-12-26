@@ -383,6 +383,7 @@ export function ContributePanel() {
     rejected: '未通过',
     failed: '探测失败',
   }
+  const freeDailyLimit = points?.free_daily_limit ?? 20
 
   return (
     <div className='my-6 space-y-4'>
@@ -394,7 +395,7 @@ export function ContributePanel() {
               免费模型算力池
             </h2>
             <p className='mt-1 max-w-2xl text-sm leading-6 text-muted-foreground'>
-              每个账号每天免费合计 100 条（全部免费模型共享），注册即用，<b>不扣站内余额</b>；超出后可用积分继续调用：<b>1 积分/次</b>，每日签到 +5 积分。
+              每个账号每天免费合计 {freeDailyLimit} 条（全部免费模型共享），注册即用，<b>不扣站内余额</b>；超出后可用积分继续调用：<b>1 积分/次</b>，每日签到 +5 积分。
             </p>
             <p className='mt-2 max-w-2xl text-xs leading-5 text-emerald-700/90 dark:text-emerald-400'>
               提交免费 Key，审核通过后全站可调；奖励 100 积分 + 50 万站内额度。连续失败或被上游封禁的资源会自动下架。
@@ -406,7 +407,7 @@ export function ContributePanel() {
               <div className='text-[11px] text-muted-foreground'>免费模型</div>
             </div>
             <div className='rounded-lg border bg-background/70 px-3 py-2'>
-              <div className='text-lg font-semibold'>100</div>
+              <div className='text-lg font-semibold'>{freeDailyLimit}</div>
               <div className='text-[11px] text-muted-foreground'>次 / 账号 / 天</div>
             </div>
             <div className='rounded-lg border bg-background/70 px-3 py-2'>
@@ -700,7 +701,7 @@ export function ContributePanel() {
                 <Coins className='size-8 text-amber-500/70' />
               </div>
               <div className='mt-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2 text-[11px] leading-5 text-amber-700 dark:text-amber-400'>
-                每日签到 +5 积分；免费模型每日 100 次用完后，自动按 1 积分/次抵扣。积分也可来自提交免费 Key。
+                每日签到 +5 积分；免费模型每日 {freeDailyLimit} 次用完后，自动按 1 积分/次抵扣。积分也可来自提交免费 Key。
               </div>
               <div className='mt-3 flex flex-wrap gap-2'>
                 <Button
@@ -743,7 +744,7 @@ export function ContributePanel() {
         <div className='mt-3 space-y-2 text-muted-foreground'>
           <p><b>免费 Key：</b>审核通过后自动建渠道，进入免费池；奖励 100 积分 + 500,000 站内消费额度（按站内汇率约 ¥7，仅限本站调用模型，不可提现、不可转让，不是现金）。</p>
           <p><b>稳定性：</b>提交时自动测上游；连续失败或超时的资源会下架，不占用免费池名额。</p>
-          <p><b>积分：</b>每日登录签到 +5；免费模型每天 100 次免费额度用完后，按 1 积分/次继续调用。积分不可提现、不可转让。</p>
+          <p><b>积分：</b>每日登录签到 +5；免费模型每天 {freeDailyLimit} 次免费额度用完后，按 1 积分/次继续调用。积分不可提现、不可转让。</p>
         </div>
       </details>
     </div>

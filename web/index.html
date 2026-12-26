@@ -26,7 +26,7 @@
     <meta property="og:title" content="Astra · 多模型对话与对比，也能调用全部模型 API" />
     <meta
       property="og:description"
-      content="免费模型每天 100 次免费用；Claude、GPT、Grok、DeepSeek、GLM、Kimi 一个密钥全部可调。"
+      content="免费模型每天 20 次免费用；Claude、GPT、Grok、DeepSeek、GLM、Kimi 一个密钥全部可调。"
     />
     <meta property="og:image" content="https://astra.badhope.top/brand/share.png" />
     <meta property="og:image:width" content="1200" />
@@ -36,7 +36,7 @@
     <meta name="twitter:title" content="Astra · 多模型对话与对比，也能调用全部模型 API" />
     <meta
       name="twitter:description"
-      content="免费模型每天 100 次免费用；Claude、GPT、Grok、DeepSeek、GLM、Kimi 一个密钥全部可调。"
+      content="免费模型每天 20 次免费用；Claude、GPT、Grok、DeepSeek、GLM、Kimi 一个密钥全部可调。"
     />
 
     <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)" />
@@ -88,7 +88,7 @@
       ;(function () {
         var theme = 'system'
         try {
-          theme = localStorage.getItem('newapi:theme:v1:mode') || 'system'
+          theme = localStorage.getItem('astra:theme:v1:mode') || 'system'
         } catch (e) {}
         if (theme !== 'dark' && theme !== 'light') {
           theme = window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -184,14 +184,9 @@
     </style>
     <script>
       try {
-        var xjKeys = ['newapi:theme:v1:mode', 'newapi:theme', 'theme', 'vite-ui-theme']
-        var xjTheme = null
-        for (var i = 0; i < xjKeys.length; i++) {
-          var v = localStorage.getItem(xjKeys[i])
-          if (v) { xjTheme = v; break }
-        }
-        var xjDark = (xjTheme && xjTheme.indexOf('dark') > -1) ||
-          (!xjTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        var xjTheme = localStorage.getItem('astra:theme:v1:mode')
+        var xjDark = xjTheme === 'dark' ||
+          (xjTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
         if (xjDark) document.documentElement.classList.add('xj-boot-dark')
       } catch (e) {}
     </script>

@@ -350,7 +350,7 @@ export function Pricing() {
             <div className='border-border/60 bg-card/60 mb-2.5 rounded-2xl border px-3 py-2.5 text-[11px] leading-5 backdrop-blur-sm'>
               <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
                 <p className='text-muted-foreground min-w-0 flex-1'>
-                  免费模型不扣余额：游客每 IP 每天 20 条，登录用户每天所有免费模型合计 20 条免费（全站共享 200 条/天）；超出后可用积分继续调用（1 积分/次），每日签到 +5 积分。免费池来自公开免费额度与用户共建 Key，存在全站总量上限，高峰期可能提前用完。
+                  免费模型不扣余额：游客每 IP 每天 20 条，登录用户每天所有免费模型合计 20 条免费（单个模型全站共享 200 条/天）；超出后可用积分继续调用（1 积分/次），每日签到 +5 积分。免费池来自公开免费额度与用户共建 Key，存在全站总量上限，高峰期可能提前用完。
                 </p>
                 <div className='flex flex-wrap items-center justify-start gap-2 sm:shrink-0 sm:justify-end'>
                   <PointsCheckinQuick />
@@ -374,7 +374,7 @@ export function Pricing() {
           )}
 
           <details className='border-border/60 bg-card/45 mb-2.5 rounded-2xl border px-3 py-2 text-[11px] leading-5 backdrop-blur-sm'>
-            <summary className='text-muted-foreground cursor-pointer select-none'>
+            <summary className='text-muted-foreground flex min-h-8 cursor-pointer list-none items-center select-none'>
               价格口径 / 例子
             </summary>
             <p className='text-muted-foreground mt-1.5'>

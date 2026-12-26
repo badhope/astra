@@ -8,7 +8,7 @@ const DEFAULT_TITLE = 'Astra · 多模型对话与对比，也能调用全部模
 const DEFAULT_DESC =
   'Astra：打开就能和 Claude、GPT、Grok、DeepSeek、GLM、Kimi 等模型聊天，省钱/均衡/最强三档任选，还能多模型同屏对比；同一个账号也能拿密钥调用全部模型 API。'
 
-const MAP: Record<string, { title: string; desc: string }> = {
+const MAP: Record<string, { title: string; desc: string; noindex?: boolean }> = {
   '/': { title: DEFAULT_TITLE, desc: DEFAULT_DESC },
   '/models': {
     title: '模型广场 · 全部模型价格与分组对比 | Astra',
@@ -43,6 +43,8 @@ const MAP: Record<string, { title: string; desc: string }> = {
   '/aup': { title: '可接受使用政策 | Astra', desc: '禁止用途清单：违法内容、色情暴力、侵权、欺诈、攻击探测等，违规处理方式。' },
   '/tools': { title: '在线工具台 · 文档解析/网页抓取/对话 | Astra', desc: '不用装软件：上传文档提取正文、抓网页正文、直接用密钥开对话；解析在服务端完成，文件不落盘。' },
   '/wallet': { title: '钱包 · 余额、购买卡密与兑换 | Astra', desc: '查看余额、从第三方发卡平台购买卡密、兑换卡密、找回卡密与查看用量记录。' },
+  '/support': { title: '客服工单 · 充值、订单与接口问题 | Astra', desc: '充值到账、订单查询、Key 与接口异常都可以在这里提交工单，管理员回复会直接出现在工单里。' },
+  '/status': { title: '服务状态 · API 网关、数据库与备份演练 | Astra', desc: '实时查看 Astra API 网关、数据库可读写、自动备份与恢复演练状态。', noindex: true },
 }
 
 const OG_IMAGE = ORIGIN + '/brand/share.png'
@@ -80,7 +82,7 @@ export function RouteMeta() {
     const hit = MAP[pathname] || (pathname !== base ? MAP[base] : undefined)
     const m = hit || { title: DEFAULT_TITLE, desc: DEFAULT_DESC }
     // 未登记的路径走前端 404 页，HTTP 仍是 200，用 noindex 避免被当成软 404 收录
-    setTag('name', 'robots', hit ? 'index, follow' : 'noindex, follow')
+    setTag('name', 'robots', hit && !hit.noindex ? 'index, follow' : 'noindex, follow')
     document.title = m.title
     setTag('name', 'description', m.desc)
     setTag('property', 'og:title', m.title)

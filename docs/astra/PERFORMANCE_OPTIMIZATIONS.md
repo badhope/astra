@@ -1,5 +1,15 @@
 # Astra 网站与程序优化记录
 
+## v1.6.0（2026-12-26）
+
+- **公开内容准确性全面刷新**：全站文档/帮助/新手指南/关于页把过期「登录用户每天免费 100 条」统一改为线上真实值 20 条（游客 20 条、单模型全站 200 条/天），积分中心与算力池组件读取 `free_daily_limit` 并同步文案；首页 OG/Twitter 描述由 100 次改为 20 次；i18n 中文文案同步。
+- **文档 API 示例校准到在售模型**：`deepseek-v4-flash-DR`→`deepseek-v4-flash-A6`、`gpt-image-2.6-TO`→`gpt-image-2.6-BI`、`claude-sonnet-5-5-HP`→`claude-sonnet-5-5-CO`；补充 `/v1/messages/count_tokens` 说明与 curl 示例（本地计数、不扣余额、不占每日额度）。
+- **SEO/AI 抓取入口清理**：服务器 `robots.txt` 的 Sitemap 仍是旧 xingji 域名、`llms.txt` 仍是「星际」旧品牌文案；现将 `robots.txt` 与新版 `llms.txt` 纳入 `web/public` 并加入部署同步白名单，`robots.txt` 指向 `https://astra.badhope.top/sitemap.xml`，`llms.txt` 更新为 Astra 并补充 `/apps`、Messages / count_tokens 说明；服务器 sitemap 生成器增加 `/apps`。
+- **主题首屏键修正**：`index.html` 两段首屏主题脚本仍读取旧 `newapi:theme:v1:mode` / 旧多键兼容，统一改为 Astra 的 `astra:theme:v1:mode`，与 `theme-storage.ts` 及主题 Provider 对齐，避免首屏闪错主题。
+- **UX/可读性**：客户端工具目录（/apps）放大说明、卡片、标签、搜索与复制/链接触控区域（移动端复制与链接 ≥34px），价格口径 summary 增加点击热区；`route-meta` 为 `/support` 补标题并允许收录、`/status` 补标题并标记 noindex。
+- **死代码与缓存**：删除 12 个未使用的旧品牌图标（Docker/Facebook/Figma/GitLab/Gmail/Medium/Notion/Skype/Slack/Trello/WhatsApp/Zoom）及其 barrel 导出；Service Worker 缓存名 `astra-shell-v28`。
+- 前端 typecheck、build 与 28 项测试通过；公开仓 GitHub/Gitee/GitCode v1.6.0 同步。
+
 ## v1.5.1（2026-12-26）
 
 - **剪贴板实现彻底统一**：把 `key-tools`、管理后台、公益账号、对话流、自动化任务、任务内联卡片、密钥页、调试台、钱包与模型详情里剩余的 8 套手写复制逻辑全部收敛到共享的 `copy-to-clipboard` 封装，前端不再存在任何 `document.execCommand('copy')` 手写降级路径。

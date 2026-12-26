@@ -357,7 +357,7 @@ export function PointsCenter() {
                   <span className='xjp-tag'>1 积分 / 次</span>
                 </div>
                 <p className='xjp-benefit-desc'>
-                  登录用户每天所有免费模型合计 {data?.free_daily_limit ?? 100} 次免费；用完后自动用积分继续调用（每天最多加量 100 条），不扣余额。
+                  登录用户每天所有免费模型合计 {data?.free_daily_limit ?? 20} 次免费；用完后自动用积分继续调用（每天最多加量 100 条），不扣余额。
                 </p>
                 <div className='xjp-benefit-actions'>
                   <a href='/models?costType=free' className='xjp-link'>

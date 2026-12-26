@@ -966,36 +966,36 @@ export function AppsToolDirectory() {
 export const TOOL_DIRECTORY_CSS = `
 .xjapps-dir-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
 .xjapps-dir-head h2 { margin:5px 0 7px; }
-.xjapps-dir-head p { margin:0; max-width:760px; font-size:12.8px; line-height:1.8; color:var(--muted); }
+.xjapps-dir-head p { margin:0; max-width:760px; font-size:13.2px; line-height:1.8; color:var(--muted); }
 .xjapps-dir-head p a, .xjapps-dir-empty a, .xjapps-dir-foot p a { color:var(--ink); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
 .xjapps-dir-count { flex:none; min-width:82px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--soft); text-align:center; }
 .xjapps-dir-count b { display:block; font-size:22px; line-height:1.1; color:var(--ink); }
 .xjapps-dir-count span { display:block; margin-top:4px; font-size:10.5px; color:var(--muted); }
 .xjapps-dir-toolbar { display:flex; flex-direction:column; gap:9px; margin-top:16px; padding:12px; border:1px solid var(--line); border-radius:14px; background:color-mix(in oklab, var(--soft) 45%, transparent); }
-.xjapps-dir-search { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--muted); }
-.xjapps-dir-search input { flex:1; min-width:0; border:0; outline:none; background:transparent; color:var(--ink); font-size:12.5px; }
+.xjapps-dir-search { display:flex; align-items:center; gap:8px; min-height:40px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--muted); }
+.xjapps-dir-search input { flex:1; min-width:0; border:0; outline:none; background:transparent; color:var(--ink); font-size:13.2px; }
 .xjapps-dir-search input::placeholder { color:var(--muted); opacity:.75; }
-.xjapps-dir-search button { flex:none; border:0; background:transparent; color:var(--muted); font-size:11px; cursor:pointer; }
+.xjapps-dir-search button { flex:none; min-height:30px; border:0; background:transparent; color:var(--muted); font-size:11.5px; cursor:pointer; }
 .xjapps-dir-filters { display:flex; flex-wrap:wrap; gap:6px; }
-.xjapps-dir-filters button { display:inline-flex; align-items:center; gap:5px; padding:5px 9px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--muted); font-size:11px; font-weight:600; cursor:pointer; transition:all .15s ease; }
+.xjapps-dir-filters button { display:inline-flex; align-items:center; gap:5px; min-height:32px; padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--muted); font-size:12px; font-weight:600; cursor:pointer; transition:all .15s ease; }
 .xjapps-dir-filters button:hover { color:var(--ink); border-color:rgba(10,16,32,.22); }
 .xjapps-dir-filters button.is-active { background:var(--ink); color:var(--xjv-bg, #fff); border-color:var(--ink); }
 .dark .xjapps-dir-filters button.is-active { color:#0a1020; }
-.xjapps-dir-filters button span { font-size:10px; opacity:.65; }
+.xjapps-dir-filters button span { font-size:10.5px; opacity:.65; }
 .xjapps-dir-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-top:14px; }
 .xjapps-dir-card { display:flex; flex-direction:column; min-width:0; padding:13px 13px 11px; border:1px solid var(--line); border-radius:13px; background:color-mix(in oklab, var(--soft) 35%, transparent); }
 .xjapps-dir-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
-.xjapps-dir-card h3 { margin:0; font-size:13px; line-height:1.4; font-weight:700; color:var(--ink); }
+.xjapps-dir-card h3 { margin:0; font-size:13.5px; line-height:1.45; font-weight:700; color:var(--ink); }
 .xjapps-dir-tags { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
-.xjapps-dir-tags span { padding:2px 6px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--muted); font-size:9.8px; font-weight:600; white-space:nowrap; }
-.xjapps-dir-card p { flex:1; margin:7px 0 0; font-size:11.8px; line-height:1.7; color:var(--muted); }
+.xjapps-dir-tags span { padding:2px 6px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--muted); font-size:10.5px; font-weight:600; white-space:nowrap; }
+.xjapps-dir-card p { flex:1; margin:7px 0 0; font-size:12.4px; line-height:1.7; color:var(--muted); }
 .xjapps-dir-base { display:flex; align-items:center; gap:6px; margin-top:9px; padding:6px 7px; border:1px solid var(--line); border-radius:8px; background:var(--card); min-width:0; }
-.xjapps-dir-base > span { flex:none; font-size:9.8px; font-weight:700; color:var(--muted); }
-.xjapps-dir-base code { flex:1; min-width:0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; color:var(--ink); overflow-wrap:anywhere; }
-.xjapps-dir-copy { flex:none; display:inline-flex; align-items:center; gap:3px; padding:3px 6px; border:1px solid var(--line); border-radius:6px; background:var(--soft); color:var(--muted); font-size:9.8px; cursor:pointer; }
+.xjapps-dir-base > span { flex:none; font-size:10.5px; font-weight:700; color:var(--muted); }
+.xjapps-dir-base code { flex:1; min-width:0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10.8px; color:var(--ink); overflow-wrap:anywhere; }
+.xjapps-dir-copy { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:3px; min-height:30px; padding:4px 8px; border:1px solid var(--line); border-radius:7px; background:var(--soft); color:var(--muted); font-size:11px; line-height:1; cursor:pointer; }
 .xjapps-dir-copy:hover { color:var(--ink); }
-.xjapps-dir-links { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; font-size:11px; }
-.xjapps-dir-links a { color:var(--ink); font-weight:600; text-decoration:none; }
+.xjapps-dir-links { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; font-size:11.5px; }
+.xjapps-dir-links a { display:inline-flex; align-items:center; min-height:30px; color:var(--ink); font-weight:600; text-decoration:none; }
 .xjapps-dir-links a:hover { text-decoration:underline; }
 .xjapps-dir-links a:last-child { color:var(--muted); font-weight:500; }
 .xjapps-dir-muted { color:var(--muted); font-size:10.5px; }
@@ -1012,6 +1012,9 @@ export const TOOL_DIRECTORY_CSS = `
   .xjapps-dir-count b { font-size:16px; }
   .xjapps-dir-count span { margin-top:0; }
   .xjapps-dir-grid { grid-template-columns:1fr; }
+  .xjapps-dir-copy { min-height:34px; padding:5px 10px; font-size:11.5px; }
+  .xjapps-dir-links a { min-height:34px; }
+  .xjapps-dir-filters button { min-height:34px; }
   .xjapps-dir-foot { flex-direction:column; align-items:flex-start; }
 }
 `

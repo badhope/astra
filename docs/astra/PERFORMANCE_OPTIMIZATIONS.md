@@ -1,5 +1,10 @@
 # Astra 网站与程序优化记录
 
+## v1.3.1（2026-12-26）
+
+- 定位并拆掉公共页首屏的隐藏重量级依赖：`NotificationBell` 引入 `agent.tsx`（含 Markdown/KaTeX），导致所有公开页面都要下载约 201KB gzip 的公共 chunk。现已把请求工具 `agentJson` 抽到独立轻量模块 `agent-json.ts`，并让通知内容渲染与首页对话页按需加载。
+- 公共页初始脚本从约 `xq9 201KB + index 244KB` 降到 `zk 99KB + index 231KB`（gzip 传输量约减少 115KB / 26%），KaTeX、marked、DOMPurify 只在打开公告、分享页或对话页时加载。
+
 ## v1.3.0（2026-12-26）
 
 - 客户端与接入工具目录从 53 个扩充到 **86 个**，补齐更多国内外聊天客户端（TypingMind、BetterChatGPT、Chatbot UI、SillyTavern、沉浸式翻译、Bob）、编程 Agent（OpenHands、Goose、Kilo Code、Qwen Code）、API/SDK（Apidog、Reqable、Yaak、Thunder Client、HTTPie、OpenAI Go/Java SDK、Vercel AI SDK、LiteLLM）、自动化/知识库（FastGPT、MaxKB、RAGFlow、Langflow、LangBot、AstrBot）以及模型平台入口（DeepSeek、Moonshot/Kimi、MiniMax、OpenAI、Anthropic、Google AI Studio、Groq、Together AI）。

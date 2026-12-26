@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { agentJson } from '@/features/xj-chat/agent'
+import { agentJson } from '@/features/xj-chat/agent-json'
 
 type PushConfig = {
   enabled: boolean

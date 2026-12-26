@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { agentJson } from '@/features/xj-chat/agent'
+import { agentJson } from '@/features/xj-chat/agent-json'
 
 import { PushToggle } from './push-toggle'
 

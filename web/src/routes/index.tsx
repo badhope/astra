@@ -16,11 +16,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { lazy, Suspense } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import z from 'zod'
 
-import { AstraChatPage } from '@/features/xj-chat'
 import { AstraHomePage } from '@/features/xj-home'
+
+const AstraChatPage = lazy(() =>
+  import('@/features/xj-chat').then((m) => ({ default: m.AstraChatPage }))
+)
 
 const rootSearchSchema = z.object({
   // 前置入口：不带 view 时是入口页，?view=chat 进入对话
@@ -33,7 +37,18 @@ const rootSearchSchema = z.object({
 
 function RootEntry() {
   const { view } = Route.useSearch()
-  return view === 'chat' ? <AstraChatPage /> : <AstraHomePage />
+  if (view !== 'chat') return <AstraHomePage />
+  return (
+    <Suspense
+      fallback={
+        <div className='flex h-dvh items-center justify-center text-sm text-muted-foreground'>
+          正在进入对话…
+        </div>
+      }
+    >
+      <AstraChatPage />
+    </Suspense>
+  )
 }
 
 export const Route = createFileRoute('/')({

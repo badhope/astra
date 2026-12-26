@@ -8,7 +8,7 @@ import { SiteDocPage } from './site-doc-page'
 
 
 const DOC_QUICK_LINKS = [
-  { href: '/apps', label: '客户端与工具接入', desc: '80+ 国内外客户端、IDE、API 与自动化平台' },
+  { href: '/apps', label: '客户端与工具接入', desc: '86 国内外客户端、IDE、API 与自动化平台' },
   { href: '/developer/keys', label: 'API 密钥', desc: '创建、复制或重置密钥' },
   { href: '/models', label: '模型广场', desc: '查看价格、分组与完整模型 ID' },
   { href: '/tools', label: '在线工具台', desc: '不用装软件：解析文档、抓网页、直接对话' },
@@ -74,7 +74,7 @@ export function DocsPage() {
               href='/apps'
               className='inline-flex items-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-foreground transition-colors hover:bg-accent'
             >
-              客户端与工具接入（80+ 工具）→
+              客户端与工具接入（86 工具）→
             </a>
           </div>
           <DocQuickLinks />
@@ -90,7 +90,7 @@ export function GuidePage() {
     <SiteDocPage
       pageKey='guide'
       title='新手指南'
-      subtitle='不用会写代码 · 五分钟左右能跑通 · 全程中文 · 含 80+ 客户端与工具入口'
+      subtitle='不用会写代码 · 五分钟左右能跑通 · 全程中文 · 含 86 客户端与工具入口'
       nodes={docPages.guide}
       extra={
         <>

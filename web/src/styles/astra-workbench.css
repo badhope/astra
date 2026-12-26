@@ -331,3 +331,232 @@
 .dark .xjh-api-entry .xjh-step-title { color: #f7f4ec; }
 .dark .xjh-api-entry .xjh-step-desc { color: #aaa89e; }
 .dark .xjh-api-entry .xjh-step-n { color: #c9c7bc; }
+
+/* ---------------- 公开内容页：文档 / 新手指南 / 帮助 / 关于 / 条款 / 状态 ---------------- */
+.xjv-shell[data-active='doc'] .xjv-content {
+  background:
+    radial-gradient(circle at 1px 1px, rgba(24, 25, 20, .035) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--xjv-paper);
+}
+.dark .xjv-shell[data-active='doc'] .xjv-content {
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--xjv-paper);
+}
+.xjv-shell[data-active='doc'] .cosmic-doc-sheet {
+  max-width: 1240px !important;
+  margin: 0 auto !important;
+  padding: 30px 36px 48px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.xjv-shell[data-active='doc'] .cosmic-doc-sheet > header {
+  border-color: var(--xjv-line) !important;
+  padding-bottom: 18px !important;
+  margin-bottom: 20px !important;
+}
+.xjv-shell[data-active='doc'] .cosmic-doc-sheet > header h1 {
+  font-family: var(--aw-serif);
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  font-weight: 700;
+}
+.xjv-shell[data-active='doc'] .cosmic-doc-sheet > header .text-primary {
+  color: var(--aw-blue) !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: .16em;
+}
+.xjv-shell[data-active='doc'] .cosmic-doc-sheet .rounded-2xl,
+.xjv-shell[data-active='doc'] .cosmic-doc-sheet .rounded-xl {
+  border-color: var(--xjv-line-soft) !important;
+}
+.xjv-shell[data-active='doc'] .site-doc {
+  --text: var(--xjv-ink);
+  --muted: var(--xjv-sub);
+  --accent: var(--aw-blue);
+  --line: var(--xjv-line-soft);
+  --card: color-mix(in oklab, var(--xjv-surface) 78%, transparent);
+  --card-line: var(--xjv-line-soft);
+  --code-bg: #1d1e18;
+  --code-text: #e8e5db;
+  font-family: var(--xjv-sans, 'Noto Sans CJK SC', sans-serif);
+  font-size: 13.5px;
+  line-height: 1.85;
+}
+.dark .xjv-shell[data-active='doc'] .site-doc {
+  --text: var(--xjv-ink);
+  --muted: var(--xjv-sub);
+  --accent: var(--aw-blue);
+  --line: var(--xjv-line-soft);
+  --card: color-mix(in oklab, var(--xjv-surface) 78%, transparent);
+  --card-line: var(--xjv-line-soft);
+  --code-bg: #11120e;
+  --code-text: #e8e5db;
+}
+.xjv-shell[data-active='doc'] .site-doc .lead,
+.xjv-shell[data-active='doc'] .site-doc section {
+  border-radius: 16px;
+  padding: 20px 22px;
+  border-color: var(--xjv-line-soft);
+  background: color-mix(in oklab, var(--xjv-surface) 78%, transparent);
+  box-shadow: 0 12px 28px rgba(24, 25, 20, .035);
+  backdrop-filter: none;
+}
+.dark .xjv-shell[data-active='doc'] .site-doc .lead,
+.dark .xjv-shell[data-active='doc'] .site-doc section {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .16);
+}
+.xjv-shell[data-active='doc'] .site-doc section { margin: 12px 0; }
+.xjv-shell[data-active='doc'] .site-doc section h2 {
+  font-family: var(--aw-serif);
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+}
+.xjv-shell[data-active='doc'] .site-doc p,
+.xjv-shell[data-active='doc'] .site-doc li { font-size: 13.4px; }
+.xjv-shell[data-active='doc'] .site-doc pre { border-radius: 12px; border-color: #2a2b24; background: #1d1e18; }
+.xjv-shell[data-active='doc'] .site-doc code { font-size: 12px; }
+.xjv-shell[data-active='doc'] .xj-doc-toc { background: color-mix(in oklab, var(--xjv-surface) 65%, transparent); border-color: var(--xjv-line-soft); border-radius: 14px; }
+.xjv-shell[data-active='doc'] .xj-doc-layout { gap: 20px; }
+
+@media (max-width: 760px) {
+  .xjv-shell[data-active='doc'] .cosmic-doc-sheet { padding: 18px 14px 90px !important; }
+  .xjv-shell[data-active='doc'] .cosmic-doc-sheet > header h1 { font-size: 31px; }
+  .xjv-shell[data-active='doc'] .site-doc .lead,
+  .xjv-shell[data-active='doc'] .site-doc section { padding: 16px 15px; border-radius: 14px; }
+}
+
+/* ---------------- 账户 / 接入 / 设置等内页统一到暖纸工作台 ---------------- */
+.xjv-shell[data-active='wallet'] .xjv-content,
+.xjv-shell[data-active='points'] .xjv-content,
+.xjv-shell[data-active='settings'] .xjv-content,
+.xjv-shell[data-active='notifications'] .xjv-content,
+.xjv-shell[data-active='admin'] .xjv-content,
+.xjv-content:has(.xjv-section-main) {
+  background:
+    radial-gradient(circle at 1px 1px, rgba(24, 25, 20, .035) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--xjv-paper);
+}
+.dark .xjv-shell[data-active='wallet'] .xjv-content,
+.dark .xjv-shell[data-active='points'] .xjv-content,
+.dark .xjv-shell[data-active='settings'] .xjv-content,
+.dark .xjv-shell[data-active='notifications'] .xjv-content,
+.dark .xjv-shell[data-active='admin'] .xjv-content,
+.dark .xjv-content:has(.xjv-section-main) {
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--xjv-paper);
+}
+.xjv-section-main, .xjv-section-body { background: transparent !important; }
+.x6-page:not(.x6-dev-v2) {
+  max-width: 1240px;
+  padding: 30px 36px 46px;
+  background: transparent !important;
+  gap: 16px;
+}
+.x6-page:not(.x6-dev-v2) .x6-page-head { align-items: flex-end; }
+.x6-page:not(.x6-dev-v2) .x6-kicker {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: .16em;
+  color: var(--aw-blue);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.x6-page:not(.x6-dev-v2) .x6-page-head h1 {
+  font-family: var(--aw-serif);
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  font-weight: 700;
+}
+.x6-page:not(.x6-dev-v2) .x6-page-head p { max-width: 640px; font-size: 13px; line-height: 1.75; margin-top: 8px; }
+.x6-card {
+  border-color: var(--xjv-line);
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--xjv-surface) 78%, transparent);
+  box-shadow: var(--aw-card-shadow);
+}
+.x6-card-head h2 { font-family: var(--aw-serif); font-size: 21px; font-weight: 700; letter-spacing: -.025em; }
+.x6-inline-link { color: var(--aw-blue); }
+.x6-code-block { border-radius: 12px; background: #1d1e18; }
+
+/* 登录积分 */
+.xjp-page {
+  --xjp-gold: var(--aw-blue);
+  --xjp-gold-ink: var(--aw-blue);
+  --xjp-gold-soft: var(--aw-blue-soft);
+  --xjp-gold-line: color-mix(in oklab, var(--aw-blue) 22%, transparent);
+  max-width: 1240px;
+  padding: 30px 36px 46px;
+}
+.dark .xjp-page {
+  --xjp-gold: var(--aw-blue);
+  --xjp-gold-ink: var(--aw-blue);
+  --xjp-gold-soft: var(--aw-blue-soft);
+  --xjp-gold-line: color-mix(in oklab, var(--aw-blue) 28%, transparent);
+}
+.xjp-hero {
+  border-radius: 18px;
+  background: linear-gradient(120deg, var(--xjv-surface), color-mix(in oklab, var(--xjv-surface) 84%, #eef1ff));
+  box-shadow: var(--aw-card-shadow);
+}
+.xjp-hero::before { background: radial-gradient(circle, color-mix(in oklab, var(--aw-blue) 16%, transparent) 0%, transparent 68%); }
+.xjp-hero h1 { font-family: var(--aw-serif); letter-spacing: -.04em; }
+.xjp-card, .xjp-wallet, .xjp-benefit { border-color: var(--xjv-line); background: color-mix(in oklab, var(--xjv-surface) 80%, transparent); box-shadow: var(--aw-card-shadow); }
+.xjp-card-head h2, .xjp-section-head h2 { font-family: var(--aw-serif); letter-spacing: -.025em; }
+
+/* 设置页 */
+.xjv-settings-wrap { max-width: 980px !important; padding: 30px 36px 48px; }
+.xjv-settings-wrap h1, .xjv-settings-wrap .text-2xl, .xjv-settings-wrap .text-xl { font-family: var(--aw-serif); letter-spacing: -.03em; }
+.xjv-settings-wrap [data-slot='card'],
+.xjv-settings-wrap .cosmic-card,
+.xjv-settings-wrap .rounded-2xl.bg-card {
+  border-color: var(--xjv-line) !important;
+  border-radius: 16px !important;
+  background: color-mix(in oklab, var(--xjv-surface) 80%, transparent) !important;
+  box-shadow: var(--aw-card-shadow);
+}
+@media (max-width: 760px) {
+  .x6-page:not(.x6-dev-v2) { padding: 18px 14px 90px; }
+  .x6-page:not(.x6-dev-v2) .x6-page-head { flex-direction: column; align-items: flex-start; }
+  .x6-page:not(.x6-dev-v2) .x6-page-head h1 { font-size: 31px; }
+  .xjp-page { padding: 14px 14px 90px; }
+  .xjv-settings-wrap { padding: 18px 14px 90px; }
+}
+
+/* 图文教程组件统一到暖纸卡片 */
+.xjv-shell[data-active='doc'] .xvg {
+  --xvg-bg: color-mix(in oklab, var(--xjv-surface) 72%, transparent);
+  --xvg-card: var(--xjv-surface);
+  --xvg-ink: var(--xjv-ink);
+  --xvg-sub: var(--xjv-sub);
+  --xvg-faint: var(--xjv-faint);
+  --xvg-line: var(--xjv-line-soft);
+  --xvg-line-strong: var(--xjv-line);
+  --xvg-accent: var(--aw-blue);
+  --xvg-accent-soft: var(--aw-blue-soft);
+  border-radius: 16px;
+  box-shadow: var(--aw-card-shadow);
+  background: color-mix(in oklab, var(--xjv-surface) 72%, transparent);
+}
+.dark .xjv-shell[data-active='doc'] .xvg {
+  --xvg-bg: color-mix(in oklab, var(--xjv-surface) 72%, transparent);
+  --xvg-card: var(--xjv-surface);
+  --xvg-ink: var(--xjv-ink);
+  --xvg-sub: var(--xjv-sub);
+  --xvg-faint: var(--xjv-faint);
+  --xvg-line: var(--xjv-line-soft);
+  --xvg-line-strong: var(--xjv-line);
+  --xvg-accent: var(--aw-blue);
+  --xvg-accent-soft: var(--aw-blue-soft);
+}
+.xjv-shell[data-active='doc'] .xvg-title { font-family: var(--aw-serif); letter-spacing: -.025em; }
+.xjv-shell[data-active='doc'] .xvg-kicker { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.5px; letter-spacing: .12em; color: var(--aw-blue); }

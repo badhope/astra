@@ -169,7 +169,7 @@ export function ToolsPage() {
             <h1 className='text-xl font-semibold'>在线工具台</h1>
             <div className='flex flex-wrap items-center gap-2 text-xs'>
               <a className='text-primary font-medium hover:underline' href='/apps'>
-                客户端与工具接入（80+）→
+                客户端与工具接入（86）→
               </a>
               <a className='text-muted-foreground hover:text-foreground' href='/developer/keys'>
                 获取 API 密钥 →

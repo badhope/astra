@@ -1,4 +1,5 @@
 import { Check, Copy, ExternalLink, Search } from 'lucide-react'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { useMemo, useState } from 'react'
 
 const BASE_V1 = 'https://astra.badhope.top/v1'
@@ -801,21 +802,6 @@ const TOOLS: ToolItem[] = [
   },
 ]
 
-function fallbackCopy(text: string) {
-  try {
-    const el = document.createElement('textarea')
-    el.value = text
-    el.setAttribute('readonly', '')
-    el.style.position = 'fixed'
-    el.style.opacity = '0'
-    document.body.appendChild(el)
-    el.select()
-    document.execCommand('copy')
-    document.body.removeChild(el)
-  } catch {
-    /* ignore */
-  }
-}
 
 function CopyBaseButton() {
   const [copied, setCopied] = useState(false)
@@ -824,15 +810,9 @@ function CopyBaseButton() {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
     }
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(BASE_V1).then(done).catch(() => {
-        fallbackCopy(BASE_V1)
-        done()
-      })
-    } else {
-      fallbackCopy(BASE_V1)
-      done()
-    }
+    void copyToClipboard(BASE_V1).then((ok) => {
+      if (ok) done()
+    })
   }
   return (
     <button type='button' className='xjapps-dir-copy' onClick={onCopy}>

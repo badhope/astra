@@ -1,5 +1,12 @@
 # Astra 网站与程序优化记录
 
+## v1.5.0（2026-12-26）
+
+- **Markdown 图表改用 Mermaid 生态**：删除 `markdown.tsx` 里手写的 flowchart / sequence 解析器与 SVG 排版引擎（约 410 行），支持标准 ` ```mermaid ` 代码块，按需懒加载 Mermaid（securityLevel: strict），仅在消息含图表时下载图表 chunk；支持明暗主题、出错时自动保留原始代码块。
+- **XLSX 附件解析改用 `read-excel-file`**：替换手写的 SheetJS/XML 单元格解析（约 75 行），支持多工作表、日期单元格与文本截断。
+- **剪贴板复制统一到 `copy-to-clipboard`**：`copy-to-clipboard.ts` 只保留薄封装，接入页与工具目录移除重复的 `execCommand` 手写降级逻辑。
+- 新增依赖彼此隔离在懒加载 chunk 中，公共首屏脚本不变；前端类型检查、构建与 SSE 单测通过。
+
 ## v1.4.0（2026-12-26）
 
 - 清理旧兼容与死代码：移除前端 `legacy-route.ts` 旧路由重定向解析（旧 `/console/*` 兼容表）；删除未使用的旧版 Footer、旧版模型卡片、模型性能徽标与 pricing barrel；Service Worker 缓存名从旧前缀刷新为 `astra-shell-v27`。

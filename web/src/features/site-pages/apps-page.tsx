@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import {
   ArrowLeft,
   ArrowRight,
@@ -57,21 +58,6 @@ const NAV = [
   { id: 'protocols', label: '参数速查', meta: 'Base URL' },
 ]
 
-function fallbackCopy(text: string) {
-  try {
-    const el = document.createElement('textarea')
-    el.value = text
-    el.setAttribute('readonly', '')
-    el.style.position = 'fixed'
-    el.style.opacity = '0'
-    document.body.appendChild(el)
-    el.select()
-    document.execCommand('copy')
-    document.body.removeChild(el)
-  } catch {
-    /* ignore */
-  }
-}
 
 function CopyButton(props: { value: string }) {
   const [copied, setCopied] = useState(false)
@@ -80,15 +66,9 @@ function CopyButton(props: { value: string }) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
     }
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(props.value).then(done).catch(() => {
-        fallbackCopy(props.value)
-        done()
-      })
-    } else {
-      fallbackCopy(props.value)
-      done()
-    }
+    void copyToClipboard(props.value).then((ok) => {
+      if (ok) done()
+    })
   }
   return (
     <button type='button' className='xjapps-copy' onClick={onCopy} aria-label='复制'>

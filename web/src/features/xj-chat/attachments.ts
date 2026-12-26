@@ -71,64 +71,27 @@ async function parsePdf(buf: ArrayBuffer): Promise<string> {
   return out.join('\n\n')
 }
 
-function colToIndex(ref: string): number {
-  let n = 0
-  for (const ch of ref.toUpperCase()) {
-    if (ch < 'A' || ch > 'Z') break
-    n = n * 26 + (ch.charCodeAt(0) - 64)
-  }
-  return Math.max(0, n - 1)
-}
-
 async function parseXlsx(buf: ArrayBuffer): Promise<string> {
-  const JSZipMod = (await import('jszip')) as unknown as { default?: unknown }
-  const JSZip = (JSZipMod.default || JSZipMod) as { loadAsync: (b: ArrayBuffer) => Promise<{ files: Record<string, unknown>; file: (n: string) => { async: (t: string) => Promise<string> } | null }> }
-  const zip = await JSZip.loadAsync(buf)
-  const sharedXml = zip.file('xl/sharedStrings.xml')
-  const shared: string[] = []
-  if (sharedXml) {
-    const sx = xmlDoc(await sharedXml.async('string'))
-    for (const si of Array.from(sx.getElementsByTagName('si'))) {
-      shared.push(Array.from(si.getElementsByTagName('t')).map((t) => t.textContent || '').join(''))
-    }
+  const mod = (await import('read-excel-file/browser')) as unknown as {
+    default: (input: ArrayBuffer) => Promise<Array<{ sheet: string; data: unknown[][] }>>
   }
-  const names = Object.keys(zip.files)
-  const sheets = names
-    .filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n))
-    .sort((a, b) => Number((a.match(/sheet(\d+)/) || [])[1] || 0) - Number((b.match(/sheet(\d+)/) || [])[1] || 0))
+  const sheets = await mod.default(buf)
   let total = 0
   const parts: string[] = []
-  for (const name of sheets) {
-    const f = zip.file(name)
-    if (!f) continue
-    const doc = xmlDoc(await f.async('string'))
+  for (const [index, sheet] of sheets.entries()) {
     const lines: string[] = []
-    for (const row of Array.from(doc.getElementsByTagName('row'))) {
-      const cells = Array.from(row.getElementsByTagName('c'))
-      if (!cells.length) continue
-      const vals: string[] = []
-      for (const c of cells) {
-        const idx = colToIndex(c.getAttribute('r') || '')
-        const t = c.getAttribute('t') || ''
-        let val = ''
-        if (t === 'inlineStr') {
-          val = Array.from(c.getElementsByTagName('t')).map((x) => x.textContent || '').join('')
-        } else {
-          const v = c.getElementsByTagName('v')[0]
-          val = v?.textContent || ''
-          if (t === 's') val = shared[Number(val)] ?? ''
-        }
-        if (val === '') continue
-        while (vals.length < idx) vals.push('')
-        vals[idx] = val.replace(/\s+/g, ' ').trim()
-      }
+    for (const row of sheet.data || []) {
+      const vals = (row || []).map((value) => {
+        if (value == null) return ''
+        if (value instanceof Date) return value.toISOString().slice(0, 10)
+        return String(value).replace(/\s+/g, ' ').trim()
+      })
       const line = vals.join('\t').replace(/\t+$/, '')
       if (line.trim()) lines.push(line)
       if (lines.join('\n').length > MAX_TEXT) break
     }
     if (!lines.length) continue
-    const sheetNo = (name.match(/sheet(\d+)/) || [])[1] || '?'
-    const chunk = `【工作表 ${sheetNo}】\n${lines.join('\n')}`
+    const chunk = `【工作表 ${sheet.sheet || index + 1}】\n${lines.join('\n')}`
     parts.push(chunk)
     total += chunk.length
     if (total > MAX_TEXT) break

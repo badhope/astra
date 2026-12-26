@@ -560,3 +560,22 @@
 }
 .xjv-shell[data-active='doc'] .xvg-title { font-family: var(--aw-serif); letter-spacing: -.025em; }
 .xjv-shell[data-active='doc'] .xvg-kicker { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.5px; letter-spacing: .12em; color: var(--aw-blue); }
+
+/* 页面切换：纯 CSS opacity/transform，避免整页 filter: blur 合成层导致滚动卡顿 */
+@keyframes astra-page-enter-kf {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes astra-fade-in-kf {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.astra-page-enter {
+  animation: astra-page-enter-kf .2s cubic-bezier(.33, 1, .68, 1) both;
+}
+.astra-fade-in {
+  animation: astra-fade-in-kf .18s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .astra-page-enter, .astra-fade-in { animation: none; }
+}

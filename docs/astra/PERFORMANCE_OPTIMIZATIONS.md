@@ -1,5 +1,11 @@
 # Astra 网站与程序优化记录
 
+## v1.8.1（2026-12-26）
+
+- **9 张图文教程截图全部换新**：`web/src/assets/tutorial/{home,models,access,keys,playground,wallet,support,mobile-home,mobile-keys}.webp` 全部替换为暖纸「纸面工作台」新界面线上实拍（1280×800 桌面 / 390×844 手机）；教程卡片不再展示旧侧栏、旧版首页和旧白底页面。
+- 截图覆盖：总览、模型广场、接入中心、API 密钥、API 调试台、钱包、客服工单、手机首页与手机密钥页；体积保持 26–69 KB/张，不拖慢文档首屏。
+- 验证：线上 `/docs`、`/help`、`/guide` 教程图回读已换成新界面，公网版本 `/api/status` 返回 v1.8.1。
+
 ## v1.8.0（2026-12-26）
 
 - **旧页面全量刷成新视觉**：在 `astra-workbench.css` 为公开内容页（`.xjv-shell[data-active='doc']` 下的文档、指南、帮助、关于、协议、隐私、工单、服务状态）追加暖纸点阵底、透明化 `cosmic-doc-sheet`、宋体大标题、卡片/代码块/目录统一变量；图文教程组件 `.xvg` 也用一套暖纸卡片 token，并补齐深色适配。

@@ -1,5 +1,11 @@
 # Astra 网站与程序优化记录
 
+## v1.8.5（2026-12-27）
+
+- **首屏不再等整包 CSS 才绘制**：构建后处理 `web/scripts/optimize-boot-css.mjs` 把主样式表从渲染阻塞的 `<link rel="stylesheet">` 改为 `rel="preload"` + onload 切样式表，并保留 `<noscript>` 回退；`data-astra-css-ready` 属性就绪前 `#root` 保持隐藏、内联暖纸启动屏保持显示，避免未样式化闪屏或主题 class 被覆盖导致内容不显示。
+- 效果：慢速移动网络下 88 KB gzip 的主 CSS 不再和 500 KB+ JS 抢首绘时机，HTML 到达即可先画出品牌启动屏；等 CSS 就绪后 React 正常接管，无 FOUC。
+- 验证：本地与公网 `/`、`/docs`、`/models` 均确认 `data-astra-css-ready` 已置位、`#root` 可见、启动屏在 React 挂载后隐藏、无报错。
+
 ## v1.8.4（2026-12-26）
 
 - **页面切换改纯 CSS，去掉整页模糊动画**：`page-transition.tsx` 不再依赖 `motion/react`，`PageTransition` / `AnimatedOutlet` / `FadeIn` 改用 opacity + transform 的 CSS keyframes，保留 `prefers-reduced-motion` 降级。公开页与模型广场/文档/接入中心不再加载约 94 KB 原始体积的 motion 运行时，也不再在每次进入页面时对整页做 `filter: blur(4px)` 合成动画，降低中低端手机切换与滚动时的重绘开销。

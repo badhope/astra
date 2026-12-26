@@ -50,7 +50,6 @@ import {
   buildAccessText,
   buildCurl,
   buildPython,
-  copyText,
   resolveKey,
 } from '@/features/keys/key-tools'
 import { ManualCopyDialog } from '@/features/keys/manual-copy-dialog'
@@ -59,6 +58,7 @@ import { buildTierData } from '@/features/xj-chat/tiers'
 import { groupHint, groupLabel, groupOptionLabel } from '@/features/pricing/lib/group-meta'
 import { api } from '@/lib/api'
 import { formatQuota, parseQuotaFromDollars, quotaUnitsToDollars } from '@/lib/format'
+import { copyToClipboard as copyText } from '@/lib/copy-to-clipboard'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 

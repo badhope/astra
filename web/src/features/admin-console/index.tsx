@@ -3,6 +3,7 @@
 // overview -> channels -> users -> card codes -> models, plus links to the
 // legacy pages only for advanced editing (channel secrets, model metadata...).
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 
 import { SectionPageLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
@@ -1010,10 +1011,9 @@ function CardsTab() {
   }
 
   const copyText = async (text: string, label = '已复制') => {
-    try {
-      await navigator.clipboard.writeText(text)
+    if (await copyToClipboard(text)) {
       toast.success(label)
-    } catch {
+    } else {
       toast.error('复制失败，请手动选择复制')
     }
   }

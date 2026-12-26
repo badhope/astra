@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { copyText } from './key-tools'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 
 type ManualCopyDialogProps = {
   open: boolean
@@ -43,7 +43,7 @@ export function ManualCopyDialog({
   }, [open, value])
 
   const handleCopy = async () => {
-    const ok = await copyText(value)
+    const ok = await copyToClipboard(value)
     if (ok) {
       setCopied(true)
       onCopied?.()

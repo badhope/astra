@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Input } from '@/components/ui/input'
-import { copyText } from '@/features/keys/key-tools'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { api, getSelf } from '@/lib/api'
 import { formatQuota } from '@/lib/format'
 
@@ -158,7 +158,7 @@ export function Wallet() {
   }
 
   const handleCopyQQ = async () => {
-    const ok = await copyText(QQ_GROUP)
+    const ok = await copyToClipboard(QQ_GROUP)
     if (ok) {
       toast.success(`QQ 群号已复制：${QQ_GROUP}`)
     } else {

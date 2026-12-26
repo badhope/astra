@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowUpRight,
@@ -26,7 +27,6 @@ import {
   buildCurl,
   buildJs,
   buildPython,
-  copyText,
 } from '@/features/keys/key-tools'
 import { ManualCopyDialog } from '@/features/keys/manual-copy-dialog'
 import { buildTierData } from '@/features/xj-chat/tiers'
@@ -120,7 +120,7 @@ export function AccessCenterBody({ embedded = false }: { embedded?: boolean }) {
   }
 
   const copySnippet = async () => {
-    if (await copyText(snippetText)) {
+    if (await copyToClipboard(snippetText)) {
       flash(codeTab)
       toast.success('已复制示例代码，请把 sk-你的API密钥 替换成你的 API 密钥')
     } else {

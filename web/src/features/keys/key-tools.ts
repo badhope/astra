@@ -52,50 +52,6 @@ export async function resolveKey(id: number): Promise<ResolveKeyResult> {
   }
 }
 
-/**
- * Clipboard writes can hang when a browser keeps a permission prompt open.
- * Race a short timeout against the async API, then fall back to the legacy
- * synchronous path so the copy action never leaves the button spinning.
- */
-export async function copyText(text: string): Promise<boolean> {
-  if (typeof document === 'undefined') return false
-  let copied = false
-  try {
-    if (navigator.clipboard?.writeText && window.isSecureContext) {
-      copied = await Promise.race<boolean>([
-        navigator.clipboard.writeText(text).then(
-          () => true,
-          () => false
-        ),
-        new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 1200)),
-      ])
-    }
-  } catch {
-    copied = false
-  }
-  if (copied) return true
-
-  try {
-    const ta = document.createElement('textarea')
-    ta.value = text
-    ta.setAttribute('readonly', '')
-    ta.style.position = 'fixed'
-    ta.style.top = '0'
-    ta.style.left = '0'
-    ta.style.opacity = '0'
-    ta.style.pointerEvents = 'none'
-    document.body.appendChild(ta)
-    ta.focus()
-    ta.select()
-    ta.setSelectionRange(0, text.length)
-    const ok = document.execCommand('copy')
-    document.body.removeChild(ta)
-    return ok
-  } catch {
-    return false
-  }
-}
-
 export function buildCurl(model: string, key: string) {
   const modelName = model.trim() || '从模型广场复制的完整模型名'
   return `curl ${API_BASE_URL}/chat/completions \\

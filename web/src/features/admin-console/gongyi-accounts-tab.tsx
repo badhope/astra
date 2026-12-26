@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -180,21 +181,9 @@ function Pill(props: { className?: string; children: ReactNode }) {
 }
 
 async function copyText(text: string, label: string) {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-    } else {
-      const ta = document.createElement('textarea')
-      ta.value = text
-      ta.style.position = 'fixed'
-      ta.style.opacity = '0'
-      document.body.appendChild(ta)
-      ta.select()
-      document.execCommand('copy')
-      document.body.removeChild(ta)
-    }
+  if (await copyToClipboard(text)) {
     toast.success(`已复制${label}`)
-  } catch {
+  } else {
     toast.error('复制失败，请手动选择文本')
   }
 }

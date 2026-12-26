@@ -40,7 +40,7 @@ import { StaticDataTable } from '@/components/data-table'
 import { sideDrawerContentClassName } from '@/components/drawer-layout'
 import { GroupBadge } from '@/components/group-badge'
 import { groupLabel, groupRatioText } from '@/features/pricing/lib/group-meta'
-import { copyText } from '@/features/keys/key-tools'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { PublicLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import {
@@ -704,7 +704,7 @@ function ModelHeader(props: { model: PricingModel }) {
           size='sm'
           className='h-9 rounded-xl bg-foreground px-3.5 text-background hover:opacity-90'
           onClick={() => {
-            void copyText(model.model_name || '').then((ok) => {
+            void copyToClipboard(model.model_name || '').then((ok) => {
               toast(ok ? '已复制模型名，填到接入中心或调试台就能用' : '复制失败，请手动选中模型名复制')
             })
           }}

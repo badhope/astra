@@ -41,6 +41,7 @@ import { LoadingState } from '@/components/loading-state'
 import { NAV_ITEMS, WorkspaceShell, AstraMark } from '@/components/layout/workspace-shell'
 import { Markdown } from '@/components/ui/markdown'
 import { cn } from '@/lib/utils'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { getFreshAuthHeaders } from '@/lib/api'
@@ -95,7 +96,7 @@ function readAccessMode(scopeKey: string): AgentAccessMode {
 }
 
 function uid(): string {
-  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+  return crypto.randomUUID()
 }
 
 function quotaToCNY(q?: number | null): number {
@@ -193,27 +194,6 @@ function getReplyMetrics(reply: Reply): ReplyMetrics {
     cachedTokens,
     cacheRate,
     cost: reply.costCNY ?? null,
-  }
-}
-
-async function copyText(t: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(t)
-    return true
-  } catch {
-    try {
-      const ta = document.createElement('textarea')
-      ta.value = t
-      ta.style.position = 'fixed'
-      ta.style.opacity = '0'
-      document.body.appendChild(ta)
-      ta.select()
-      const ok = document.execCommand('copy')
-      document.body.removeChild(ta)
-      return ok
-    } catch {
-      return false
-    }
   }
 }
 
@@ -1263,7 +1243,7 @@ export function AstraChatPage() {
         return
       }
       const url = window.location.origin + '/share/' + j.data.slug
-      await copyText(url)
+      await copyToClipboard(url)
       showToast('只读分享链接已复制：' + url)
     } catch {
       showToast('生成分享链接失败，请稍后再试')
@@ -3478,7 +3458,7 @@ function ReplyContent({
                 title={copied ? '已复制' : '复制回答'}
                 aria-label={copied ? '已复制' : '复制回答'}
                 onClick={() => {
-                  void copyText(reply.content).then((ok) => {
+                  void copyToClipboard(reply.content).then((ok) => {
                     if (!ok) return
                     setCopied(true)
                     window.setTimeout(() => setCopied(false), 1600)

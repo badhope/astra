@@ -31,6 +31,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Markdown } from '@/components/ui/markdown'
 import { cn } from '@/lib/utils'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 
 import { ATTACHMENT_ACCEPT, readAttachment } from './attachments'
 import { TaskCommentsPanel } from './task-comments'
@@ -620,26 +621,6 @@ function DiffLines({ diff }: { diff: string }) {
 }
 
 /** 对话流内的 Agent 任务：与普通助手消息融为一体的过程视图，详细内容收进右侧工作区。 */
-function copyTextToClipboard(text: string): Promise<boolean> {
-  if (!text) return Promise.resolve(false)
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    return navigator.clipboard.writeText(text).then(() => true).catch(() => false)
-  }
-  try {
-    const ta = document.createElement('textarea')
-    ta.value = text
-    ta.style.position = 'fixed'
-    ta.style.opacity = '0'
-    document.body.appendChild(ta)
-    ta.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(ta)
-    return Promise.resolve(ok)
-  } catch {
-    return Promise.resolve(false)
-  }
-}
-
 function agentCommandText(step: AgentStep): string {
   try {
     const parsed = JSON.parse(step.input || '{}')
@@ -683,7 +664,7 @@ function AgentTerminalPanel({ steps, onToast }: { steps: AgentStep[]; onToast: (
                 type='button'
                 className='xjv-agent-term-copy'
                 onClick={() => {
-                  void copyTextToClipboard(cmd).then((ok) => onToast(ok ? '已复制命令' : '复制失败，请手动选择'))
+                  void copyToClipboard(cmd).then((ok) => onToast(ok ? '已复制命令' : '复制失败，请手动选择'))
                 }}
               >
                 <Copy className='h-3 w-3' />
@@ -1097,7 +1078,7 @@ export function AgentTurnCard({
   }
 
   const copyText = async (text: string, label = '内容') => {
-    const ok = await copyTextToClipboard(text)
+    const ok = await copyToClipboard(text)
     onToast(ok ? `已复制${label}` : '复制失败，请手动选择文本')
   }
 

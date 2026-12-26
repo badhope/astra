@@ -33,12 +33,7 @@ export function readThemePreference<T extends string>(
   if (typeof window === 'undefined') return fallback
 
   try {
-    // Legacy cookies are shared across ports, so importing them would restore
-    // preferences that may belong to another local instance.
-    const legacyKey = key.replace('astra:theme:v1:', 'newapi:theme:v1:')
-    const value =
-      window.localStorage.getItem(key) ??
-      window.localStorage.getItem(legacyKey)
+    const value = window.localStorage.getItem(key)
     return value && allowed.has(value as T) ? (value as T) : fallback
   } catch {
     return fallback
@@ -53,7 +48,6 @@ export function writeThemePreference(key: string, value: string | null): void {
       window.localStorage.removeItem(key)
     } else {
       window.localStorage.setItem(key, value)
-      window.localStorage.removeItem(key.replace('astra:theme:v1:', 'newapi:theme:v1:'))
     }
   } catch {
     // Keep theme controls usable when storage is blocked or full.

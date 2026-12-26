@@ -1,6 +1,7 @@
 import { Check, Clock, Copy, KeyRound, Loader2, Play, Plus, RefreshCw, Rocket, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { agentJson } from './agent'
 import type { AgentProject } from './projects'
 
@@ -85,16 +86,7 @@ function runStatusClass(status: string) {
 function SmallCopy({ text, label, onDone }: { text: string; label?: string; onDone: (msg: string) => void }) {
   const [ok, setOk] = useState(false)
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      const el = document.createElement('textarea')
-      el.value = text
-      document.body.appendChild(el)
-      el.select()
-      try { document.execCommand('copy') } catch { /* ignore */ }
-      document.body.removeChild(el)
-    }
+    if (!(await copyToClipboard(text))) return
     setOk(true)
     onDone('已复制到剪贴板')
     window.setTimeout(() => setOk(false), 1600)

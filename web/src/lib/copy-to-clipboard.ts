@@ -27,7 +27,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     return false
   }
   try {
-    return copy(text, { format: 'text/plain' })
+    return copy(text)
   } catch {
     return false
   }

@@ -1,5 +1,13 @@
 # Astra 网站与程序优化记录
 
+## v1.5.1（2026-12-26）
+
+- **剪贴板实现彻底统一**：把 `key-tools`、管理后台、公益账号、对话流、自动化任务、任务内联卡片、密钥页、调试台、钱包与模型详情里剩余的 8 套手写复制逻辑全部收敛到共享的 `copy-to-clipboard` 封装，前端不再存在任何 `document.execCommand('copy')` 手写降级路径。
+- **移除旧主题存储兼容**：`theme-storage.ts` 不再读取/清理 `newapi:theme:v1:*` 旧键，只保留 Astra 自己的 `astra:theme:v1:*` 主题偏好。
+- **删除废弃默认导出**：移除 `use-dialog` 的旧默认导出，相关调用方统一改为具名导入 `useDialogState`。
+- 附件、对话与线程的本地 id 统一改用浏览器标准 `crypto.randomUUID()`，去除剩余 `Math.random()` 手写 id。
+- 前端 `npm run typecheck`、`npm run build` 与 SSE 单测通过；版本推进为 `v1.5.1`。
+
 ## v1.5.0（2026-12-26）
 
 - **Markdown 图表改用 Mermaid 生态**：删除 `markdown.tsx` 里手写的 flowchart / sequence 解析器与 SVG 排版引擎（约 410 行），支持标准 ` ```mermaid ` 代码块，按需懒加载 Mermaid（securityLevel: strict），仅在消息含图表时下载图表 chunk；支持明暗主题、出错时自动保留原始代码块。

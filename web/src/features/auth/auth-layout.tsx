@@ -1,6 +1,6 @@
 import { Sparkles } from 'lucide-react'
 
-import { PublicLayout } from '@/components/layout'
+import { PublicLayout } from '@/components/layout/components/public-layout'
 
 type AuthLayoutProps = {
   children: React.ReactNode

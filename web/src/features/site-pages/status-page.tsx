@@ -14,7 +14,7 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 
-import { PublicLayout } from '@/components/layout'
+import { PublicLayout } from '@/components/layout/components/public-layout'
 import { PageTransition } from '@/components/page-transition'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'

@@ -41,7 +41,7 @@ import { sideDrawerContentClassName } from '@/components/drawer-layout'
 import { GroupBadge } from '@/components/group-badge'
 import { groupLabel, groupRatioText } from '@/features/pricing/lib/group-meta'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
-import { PublicLayout } from '@/components/layout'
+import { PublicLayout } from '@/components/layout/components/public-layout'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,

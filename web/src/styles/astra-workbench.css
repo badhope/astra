@@ -63,7 +63,7 @@
 .xjv-login-row { background: color-mix(in oklab, var(--xjv-surface) 72%, transparent); border-radius: 10px; }
 
 .xjv-main { background: var(--xjv-surface); }
-.xjv-topbar { height: 58px; background: color-mix(in oklab, var(--xjv-paper) 86%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--xjv-line-soft); padding: 0 32px; }
+.xjv-topbar { height: 58px; background: color-mix(in oklab, var(--xjv-paper) 97%, transparent); border-bottom: 1px solid var(--xjv-line-soft); padding: 0 32px; }
 .xjv-topbar-left { gap: 8px; }
 .xjv-topbar-crumb { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: var(--xjv-sub); }
 .xjv-topbar-crumb-brand { color: var(--xjv-ink); font-weight: 600; }

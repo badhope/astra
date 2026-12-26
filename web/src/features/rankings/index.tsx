@@ -1,4 +1,4 @@
-import { PublicLayout } from '@/components/layout'
+import { PublicLayout } from '@/components/layout/components/public-layout'
 import { PageTransition } from '@/components/page-transition'
 
 import { SpeedRankSection } from './components'

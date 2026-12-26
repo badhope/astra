@@ -1,5 +1,12 @@
 # Astra 网站与程序优化记录
 
+## v1.8.2（2026-12-26）
+
+- **拆掉布局巨无霸 barrel，页面首屏脚本大幅瘦身**：17 个页面原先从 `@/components/layout` 桶入口只取 `PublicLayout` / `SectionPageLayout` / `AuthenticatedLayout`，却把 `AppSidebar`、`SYSTEM_SETTINGS_VIEW`、`use-sidebar-view`、模型定价与系统设置注册表等整条后台依赖链一起打进公共 chunk；全部改为按需直引后，`/docs`、`/models`、`/developer` 及所有登录后内页不再加载约 336 KB（gzip）的后台布局/系统设置脚本，剩余公共补充 chunk 约 60–70 KB（gzip）。
+- **教程截图延迟加载**：`doc-visual-guide.tsx` 的步骤截图与手机截图补上 `width/height` 与 `loading="lazy"`、`decoding="async"`，首屏不抢带宽且减少布局抖动；放大图保留实际尺寸属性。
+- **滚动降负载**：顶部粘性栏去掉 `backdrop-filter: blur(10px)`，改为 97% 不透明暖纸底，避免滚动时持续合成模糊层。
+- 验证：typecheck、build、28 项测试通过；公网 `/docs`、`/models` 首屏脚本传输体积与加载耗时对比见发布报告。
+
 ## v1.8.1（2026-12-26）
 
 - **9 张图文教程截图全部换新**：`web/src/assets/tutorial/{home,models,access,keys,playground,wallet,support,mobile-home,mobile-keys}.webp` 全部替换为暖纸「纸面工作台」新界面线上实拍（1280×800 桌面 / 390×844 手机）；教程卡片不再展示旧侧栏、旧版首页和旧白底页面。

@@ -4,7 +4,7 @@ import { createElement, type MouseEvent, type ReactNode, useEffect, useMemo, use
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { PublicLayout } from '@/components/layout'
+import { PublicLayout } from '@/components/layout/components/public-layout'
 import { PageTransition } from '@/components/page-transition'
 
 import './site-doc.css'

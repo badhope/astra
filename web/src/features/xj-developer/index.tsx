@@ -18,7 +18,7 @@ import {
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
-import { SectionPageLayout } from '@/components/layout'
+import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
 import { getApiKeys } from '@/features/keys/api'
 import { API_KEY_STATUS } from '@/features/keys/constants'
 import { buildCurl, buildJs, buildPython } from '@/features/keys/key-tools'

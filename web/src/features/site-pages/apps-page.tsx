@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
-import { PublicLayout } from '@/components/layout'
+import { PublicLayout } from '@/components/layout/components/public-layout'
 import { PageTransition } from '@/components/page-transition'
 
 import { AppsToolDirectory, TOOL_COUNT, TOOL_DIRECTORY_CSS } from './apps-tool-directory'

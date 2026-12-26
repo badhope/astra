@@ -271,7 +271,7 @@ export function DocVisualGuide({ kind }: { kind: GuideKind }) {
                   onClick={() => setZoomIndex(i)}
                   aria-label={`放大查看截图：${step.alt}`}
                 >
-                  <img src={step.img} alt={step.alt} decoding='async' />
+                  <img src={step.img} alt={step.alt} width={1280} height={800} loading='lazy' decoding='async' />
                   <span className='xvg-zoom-hint' aria-hidden='true'>
                     <ZoomIn className='h-3.5 w-3.5' />
                     点击放大
@@ -320,7 +320,7 @@ export function DocVisualGuide({ kind }: { kind: GuideKind }) {
                     onClick={() => setZoomIndex(meta.steps.length + idx)}
                     aria-label={`放大查看手机端截图：${shot.label}`}
                   >
-                    <img src={shot.img} alt={shot.alt} decoding='async' />
+                    <img src={shot.img} alt={shot.alt} width={390} height={844} loading='lazy' decoding='async' />
                     <span className='xvg-phone-label'>{shot.label}</span>
                   </button>
                 ))}
@@ -366,6 +366,9 @@ export function DocVisualGuide({ kind }: { kind: GuideKind }) {
               key={active.img}
               src={active.img}
               alt={active.alt}
+              width={active.phone ? 390 : 1280}
+              height={active.phone ? 844 : 800}
+              decoding='async'
               className={active.phone ? 'is-phone' : ''}
             />
             <figcaption>{active.caption}</figcaption>

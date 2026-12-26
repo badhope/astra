@@ -21,7 +21,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
-import { PublicLayout } from '@/components/layout'
+import { PublicLayout } from '@/components/layout/components/public-layout'
 import { ContributePanel, PointsCheckinQuick } from '@/features/site-pages/contribute-panel'
 import { FreeStats } from '@/features/site-pages/free-stats'
 import { PageTransition } from '@/components/page-transition'

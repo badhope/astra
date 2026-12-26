@@ -7,7 +7,7 @@ import {
   Search,
 } from 'lucide-react'
 
-import { SectionPageLayout } from '@/components/layout'
+import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { getFreshAuthHeaders } from '@/lib/api'

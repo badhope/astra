@@ -2,7 +2,7 @@
 import { FileText, Globe, Link2, Send, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 
-import { PublicLayout } from '@/components/layout'
+import { PublicLayout } from '@/components/layout/components/public-layout'
 import { PageTransition } from '@/components/page-transition'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'

@@ -25,7 +25,7 @@ The gateway side and the Agent side are intentionally decoupled. A user can brin
 ## What makes Astra different
 
 - **Gateway plus Agent, not a relay with a chat box bolted on.** Routing, quotas, billing, cache accounting, channel health checks and the Agent runtime live in the same project. They share accounts and records, but their model endpoints are configured separately.
-- **A marketplace backed by real traffic.** Every model and route shows pricing, cache-hit behavior and measured output speed. The live instance currently compares 70 models across 317 routes, with a throughput board computed from successful requests rather than vendor claims.
+- **A marketplace backed by real traffic.** Every model and route shows pricing, cache-hit behavior and measured output speed. The live instance currently compares 200+ models across 200+ routes, with a throughput board computed from successful requests rather than vendor claims.
 - **An Agent that can carry a task through.** The engine supports planning, configurable step limits, loop detection, sandboxed file and shell tools, web search/fetch, browser automation, skills, MCP servers, subagents and agent teams, project workspaces, checkpoints, artifacts, approval prompts, context compaction, scheduled tasks, and GitHub/CI hooks.
 - **Built for day-two operations.** One-click API key setup, request logs, quota and finance views, channel probes, customer tickets, alert notifications, and an admin view that traces each channel to its upstream and remaining balance.
 - **Not locked to one business model.** Keep the relay as a gateway, or disable the relay channel and run the Agent as a subscription workspace. The codebase does not tie the Agent to a single billing mode.

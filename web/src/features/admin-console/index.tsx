@@ -2532,7 +2532,7 @@ export function AdminConsole() {
             </div>
           </div>
 
-          <div className='rounded-xl border bg-muted/30 p-3.5 text-xs leading-relaxed'>
+          <div className='hidden rounded-xl border bg-muted/30 p-3.5 text-xs leading-relaxed md:block'>
             <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
               <span className='font-semibold text-foreground'>操作引导</span>
               <span className='text-muted-foreground'>
@@ -2554,25 +2554,28 @@ export function AdminConsole() {
             </div>
           </div>
 
-          <div className='flex flex-col gap-2 rounded-xl border p-2.5'>
+          <div
+            className='flex flex-col gap-2 rounded-xl border p-2.5 max-md:flex-row max-md:items-center max-md:gap-1.5 max-md:overflow-x-auto max-md:py-2 max-md:[scrollbar-width:none]'
+            aria-label='管理后台分区'
+          >
             {visibleGroups.map((group) => (
               <div
                 key={group.id}
-                className='flex flex-col gap-1.5 border-b pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-start'
+                className='flex flex-col gap-1.5 border-b pb-2 last:border-b-0 last:pb-0 md:flex-row md:items-start max-md:shrink-0 max-md:border-0 max-md:pb-0'
               >
-                <div className='flex shrink-0 items-baseline gap-1.5 px-1 pt-1.5 sm:w-32 sm:flex-col sm:gap-0'>
+                <div className='flex shrink-0 items-baseline gap-1.5 px-1 pt-1.5 md:w-32 md:flex-col md:gap-0 max-md:hidden'>
                   <span className='text-[11px] font-semibold tracking-wider text-foreground'>
                     {group.label}
                   </span>
                   <span className='text-[10px] text-muted-foreground'>{group.desc}</span>
                 </div>
-                <div className='flex flex-wrap gap-1.5'>
+                <div className='flex flex-wrap gap-1.5 max-md:flex-nowrap'>
                   {group.tabs.map((t) => (
                     <button
                       key={t.id}
                       type='button'
                       onClick={() => changeTab(t.id)}
-                      className={`flex min-w-[112px] flex-col items-start rounded-lg px-3 py-2 text-left transition-colors ${
+                      className={`flex min-w-[112px] flex-col items-start rounded-lg px-3 py-2 text-left transition-colors max-md:min-w-0 max-md:flex-row max-md:items-center max-md:gap-1.5 max-md:whitespace-nowrap max-md:rounded-full max-md:px-3 max-md:py-1.5 ${
                         activeTab === t.id
                           ? 'bg-foreground text-background'
                           : 'hover:bg-muted text-muted-foreground'
@@ -2586,7 +2589,7 @@ export function AdminConsole() {
                           </span>
                         ) : null}
                       </span>
-                      <span className='text-[10px] opacity-70'>{t.hint}</span>
+                      <span className='text-[10px] opacity-70 max-md:hidden'>{t.hint}</span>
                     </button>
                   ))}
                 </div>

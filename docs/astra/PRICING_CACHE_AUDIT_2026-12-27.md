@@ -100,3 +100,15 @@
   - `gpt-6.3-astra-XDG01`（xdcn #162）：首次仅 29.39%，复测新前缀连续 4 次均为 0% → 按单线路下架（同族其他 `XDG01` 线路不受影响）
   - `gpt-6.3-astra-CH`（ChatAnywhere #217）：长上下文请求连续返回上游 403 `insufficient_quota` → 单线路下架并暂停渠道，待补货/签到后恢复
 - 同步把剩余 3 条 6.3 的实测缓存值写入探针兜底数据（页面上明确标记「探针缓存」，不冒充真实用户流量），并将 CO 加入 `cache-first`；默认渠道优先级按实测最优固定在 #46 / #79。当前 6.3 在售保留 3 条：CO、HUB、YZG01。
+
+## v1.12.6 实测毛利审计与亏损线路下架（2026-12-27）
+
+- 用上游 `/api/log/self` 实际扣费核对每个公开别名收入（`ModelRatio × 0.145`），发现上游使用 `tiered_expr` 或 CNY 倍率（model_ratio 约为官方基准 7.3 倍）时，此前按「官方基准 × 分组倍率」重定价的假设低估了成本，部分别名实收低于成本：
+  - dragon3 #155 国模：`glm-5.2-DRG08`、`kimi-k3.1-pro-DRG08`（成本≈收入 5.8 倍）、`deepseek-v4.1-flash-DRG08`、`MiniMax-M3-DRG08`（≈2.5 倍）
+  - dragon3 #148：`gpt-6-luna-DRG01`（≈7.1 倍）；#149：`codex-auto-review-DRG02`（≈1.6 倍）
+  - yunzhou #161 国模【稳定】：`kimi-k3.1-pro-YZG06`（3.2 倍）、`minimax-m4-YZG06`（4.4 倍）、`deepseek-v4-flash-YZG06`（4.5 倍）、`deepseek-v4.1-flash-YZG06`（2.8 倍）
+  - xdcn #181 国模：`MiniMax-M4-XDG07`（4.9 倍）、`deepseek-v4.1-flash-XDG07`（6.3 倍）
+- 处理：脚本 `scripts/ops/fix_loss_lines_20261227.py`（备份 `backups/one-api.db.bak-lossfix-20261227-231759`）下架上述 12 个别名（abilities/models/options/channel models 同步清理），空渠道 #149/#155/#161/#181 置 status=2 保留 Key 与余额；其余渠道/线路不动。
+- 新增两条实测正毛利线路：`grok-4.6-DRG07`（#154，MR 1.724138，CR 3，缓存 0.25；实测一次 1255/269 tokens 上游扣 240 quota，本站实扣 300，约 20% 毛利）与 `deepseek-v4-pro-OLG12`（#177，MR 1.594237，CR 3，缓存 0.033333；实测 734/3 tokens 上游 147 quota、本站 172，约 14% 毛利），公网 `/v1/chat/completions` 均 200。
+- 另修 `scripts/ops/upstream_discovery.py` 的新模型探测端点（`root` 已含 `/v1` 时不再拼接 `/v1/v1/chat/completions`）。
+- 结果：`/api/pricing` 160 条线路、82 个模型卡片；`/api/status` v1.12.5；健康检查 operational。

@@ -210,8 +210,10 @@ def probe_one(root: str, key: str, model: str, timeout: int = 20) -> dict:
         "max_tokens": 8,
         "stream": False,
     }).encode()
+    base = root.rstrip("/")
+    endpoint = base + ("/chat/completions" if base.endswith(("/v1", "/v4")) else "/v1/chat/completions")
     req = urllib.request.Request(
-        root.rstrip("/") + "/v1/chat/completions",
+        endpoint,
         data=body,
         headers={
             "Content-Type": "application/json",

@@ -64,3 +64,8 @@
 ## v1.10.2 修复
 
 - 任务详情执行步骤编号直接使用后端 1 起始的 `step.index`，避免步骤显示从 2 开始。
+
+## v1.11.0 模块补充（2026-12-27）
+
+- 管理后台系统配置中心：新增 `web/src/features/admin-console/settings-tab.tsx`，将配置分为站点与文案、登录与安全、邮件发送、第三方登录（GitHub/OIDC/Discord）、企业 SSO（SAML）、额度与限流、在线支付 7 类；`GetOptions` 为 SMTPToken/EpayKey/GitHubClientSecret/TurnstileSecretKey/ResendApiKey/OIDC/Discord secret/epay 私钥附加只读 `...Configured` 标记，避免返回明文同时可显示配置状态；保存时普通字段先于启停开关，保证同次填密钥再启用可通过后端校验。
+- Agent 任务中心二期：详情弹窗接入审批/提问交互，支持工具批准、记住本任务、拒绝，以及输入或选择选项回答用户问题；终态任务支持「再次运行」。

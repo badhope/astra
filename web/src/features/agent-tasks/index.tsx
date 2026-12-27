@@ -144,6 +144,7 @@ export function AgentTasksPage() {
   const [detailId, setDetailId] = useState<number | null>(null)
   const [detailError, setDetailError] = useState('')
   const [downloading, setDownloading] = useState<string | null>(null)
+  const [actionBusy, setActionBusy] = useState<string | null>(null)
 
   const load = useCallback(
     async (silent = false) => {
@@ -264,6 +265,84 @@ export function AgentTasksPage() {
     setDetail(null)
     setDetailError('')
     setDetailLoading(false)
+    setActionBusy(null)
+  }
+
+  const replaceTask = (task: AgentTask) => {
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, ...task } : t)))
+    setDetail((cur) => (cur && cur.id === task.id ? { ...cur, ...task } : cur))
+  }
+
+  const handleDecision = async (taskId: number, decision: 'approve' | 'deny', remember = false) => {
+    const busyKey = remember ? 'remember' : decision
+    setActionBusy(busyKey)
+    const r = await agentJson<AgentTask>(`/api/xj/agent/tasks/${taskId}/approval`, {
+      method: 'POST',
+      body: JSON.stringify({ decision, remember }),
+    })
+    setActionBusy(null)
+    if (!r.ok || !r.data) {
+      toast.error(r.message || '审批失败')
+      return
+    }
+    replaceTask(r.data)
+    toast.success(decision === 'approve' ? (remember ? '已批准，本任务后续同类工具将自动放行' : '已批准，任务继续执行') : '已拒绝，模型将调整方案')
+  }
+
+  const handleAnswer = async (taskId: number, answer: string) => {
+    const text = answer.trim()
+    if (!text) {
+      toast.info('请先填写回答')
+      return
+    }
+    setActionBusy('answer')
+    const r = await agentJson<AgentTask>(`/api/xj/agent/tasks/${taskId}/answer`, {
+      method: 'POST',
+      body: JSON.stringify({ answer: text }),
+    })
+    setActionBusy(null)
+    if (!r.ok || !r.data) {
+      toast.error(r.message || '提交回答失败')
+      return
+    }
+    replaceTask(r.data)
+    toast.success('已回答，任务继续执行')
+  }
+
+  const handleRerun = async (task: AgentTask) => {
+    setActionBusy('rerun')
+    const maxCost = task.max_cost_quota && task.max_cost_quota > 0 ? Math.round((task.max_cost_quota / 68493) * 100) / 100 : 0
+    const body: Record<string, unknown> = {
+      prompt: task.prompt,
+      model: task.model,
+      group: task.group,
+      title: task.title || undefined,
+      confirmed: true,
+      max_cost: maxCost,
+      permission_mode: task.permission_mode || 'build',
+      project_id: task.project_id || 0,
+    }
+    if (task.group === 'provider') body.access_mode = 'provider'
+    if (task.goal_mode) {
+      body.goal_mode = true
+      body.goal = task.goal || ''
+      body.acceptance_criteria = task.acceptance_criteria || ''
+    }
+    if (task.network_allowlist && task.network_allowlist.length > 0) body.network_allowlist = task.network_allowlist
+    const r = await agentJson<AgentTask>('/api/xj/agent/tasks', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+    setActionBusy(null)
+    if (!r.ok || !r.data) {
+      toast.error(r.message || '再次运行失败')
+      return
+    }
+    const fresh = r.data
+    setTasks((prev) => [fresh, ...prev.filter((t) => t.id !== fresh.id)])
+    setDetail(fresh)
+    setDetailId(fresh.id)
+    toast.success(`已创建新任务 #${fresh.id}`)
   }
 
   const handleDownload = async (taskId: number, name: string) => {
@@ -516,7 +595,15 @@ export function AgentTasksPage() {
                 {detailError}
               </div>
             ) : detail ? (
-              <TaskDetail task={detail} onDownload={handleDownload} downloading={downloading} />
+              <TaskDetail
+                task={detail}
+                onDownload={handleDownload}
+                downloading={downloading}
+                actionBusy={actionBusy}
+                onDecision={(decision, remember) => void handleDecision(detail.id, decision, remember)}
+                onAnswer={(answer) => void handleAnswer(detail.id, answer)}
+                onRerun={() => void handleRerun(detail)}
+              />
             ) : null}
           </div>
           </DialogContent>
@@ -531,14 +618,25 @@ function TaskDetail({
   task,
   onDownload,
   downloading,
+  actionBusy,
+  onDecision,
+  onAnswer,
+  onRerun,
 }: {
   task: AgentTask
   onDownload: (taskId: number, name: string) => void
   downloading: string | null
+  actionBusy: string | null
+  onDecision: (decision: 'approve' | 'deny', remember?: boolean) => void
+  onAnswer: (answer: string) => void
+  onRerun: () => void
 }) {
   const meta = statusMeta(task.status)
   const steps = Array.isArray(task.steps) ? task.steps : []
   const artifacts = Array.isArray(task.artifacts) ? task.artifacts : []
+  const [answer, setAnswer] = useState('')
+  const pending = task.pending_approval
+  const isQuestion = pending?.kind === 'question' || pending?.action === 'ask_user_question'
   return (
     <div className='space-y-4'>
       <div className='flex flex-wrap items-center gap-2'>
@@ -559,7 +657,94 @@ function TaskDetail({
         </div>
       </div>
 
-      {task.status === 'waiting_approval' ? (
+      {task.status === 'waiting_approval' && pending ? (
+        isQuestion ? (
+          <div className='space-y-2.5 rounded-2xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-3'>
+            <div className='text-xs font-semibold text-sky-900'>任务在等你补充信息</div>
+            {pending.question ? <div className='text-sm leading-6'>{pending.question}</div> : null}
+            {pending.options && pending.options.length > 0 ? (
+              <div className='flex flex-wrap gap-1.5'>
+                {pending.options.map((option) => (
+                  <Button
+                    key={option}
+                    size='sm'
+                    variant='outline'
+                    className='h-7 rounded-full bg-background/70 px-3 text-xs'
+                    disabled={actionBusy === 'answer'}
+                    onClick={() => onAnswer(option)}
+                  >
+                    {option}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
+            <textarea
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+              rows={2}
+              placeholder='填写你的回答…'
+              className='bg-background w-full rounded-xl border px-3 py-2 text-sm leading-relaxed'
+            />
+            <Button
+              size='sm'
+              className='h-8 rounded-full px-3 text-xs'
+              disabled={actionBusy === 'answer' || !answer.trim()}
+              onClick={() => {
+                onAnswer(answer)
+                setAnswer('')
+              }}
+            >
+              {actionBusy === 'answer' ? <Loader2 className='size-3.5 animate-spin' /> : null}
+              提交回答
+            </Button>
+          </div>
+        ) : (
+          <div className='space-y-2.5 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-3'>
+            <div className='text-xs font-semibold text-amber-900'>任务等待你的工具审批</div>
+            <div className='text-xs leading-5 text-amber-950'>
+              工具：<span className='font-mono font-semibold'>{pending.name || pending.action || '未知工具'}</span>
+              {pending.step ? ` · 步骤 ${pending.step}` : ''}
+            </div>
+            {pending.thought ? <div className='text-xs leading-5 text-amber-950/80'>说明：{pending.thought}</div> : null}
+            {pending.input ? (
+              <pre className='bg-background/70 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-amber-500/20 px-3 py-2 font-mono text-[11px] leading-5'>
+                {pending.input}
+              </pre>
+            ) : null}
+            <div className='flex flex-wrap gap-1.5'>
+              <Button
+                size='sm'
+                className='h-8 rounded-full px-3 text-xs'
+                disabled={Boolean(actionBusy)}
+                onClick={() => onDecision('approve', false)}
+              >
+                {actionBusy === 'approve' ? <Loader2 className='size-3.5 animate-spin' /> : null}
+                批准并继续
+              </Button>
+              <Button
+                size='sm'
+                variant='outline'
+                className='h-8 rounded-full bg-background/70 px-3 text-xs'
+                disabled={Boolean(actionBusy)}
+                onClick={() => onDecision('approve', true)}
+              >
+                {actionBusy === 'remember' ? <Loader2 className='size-3.5 animate-spin' /> : null}
+                批准并记住本任务
+              </Button>
+              <Button
+                size='sm'
+                variant='destructive'
+                className='h-8 rounded-full px-3 text-xs'
+                disabled={Boolean(actionBusy)}
+                onClick={() => onDecision('deny', false)}
+              >
+                {actionBusy === 'deny' ? <Loader2 className='size-3.5 animate-spin' /> : null}
+                拒绝
+              </Button>
+            </div>
+          </div>
+        )
+      ) : task.status === 'waiting_approval' ? (
         <div className='rounded-2xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-3 text-xs leading-5 text-amber-900'>
           任务正在等待你的确认或补充。打开任务所在对话即可处理审批，或查看下方最近步骤了解上下文。
         </div>
@@ -623,6 +808,17 @@ function TaskDetail({
           打开任务所在对话
           <ExternalLink className='size-3' />
         </Button>
+        {['failed', 'stopped', 'done'].includes(task.status) && !isActive(task.status) ? (
+          <Button
+            size='sm'
+            className='h-8 rounded-full px-3 text-xs'
+            disabled={Boolean(actionBusy)}
+            onClick={onRerun}
+          >
+            {actionBusy === 'rerun' ? <Loader2 className='size-3.5 animate-spin' /> : <RefreshCw className='size-3' />}
+            再次运行
+          </Button>
+        ) : null}
         <span className='text-[11px] text-muted-foreground'>
           创建于 {fullTime(task.created_at)}
           {task.finished_at ? ` · 结束于 ${fullTime(task.finished_at)}` : ''}

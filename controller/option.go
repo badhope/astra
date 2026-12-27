@@ -36,6 +36,22 @@ var completionRatioMetaOptionKeys = []string{
 	"AudioCompletionRatio",
 }
 
+// secretOptionConfiguredFlags exposes only "configured or not" for sensitive
+// options that GetOptions otherwise omits. Never return the secret itself.
+var secretOptionConfiguredFlags = []struct {
+	Secret string
+	Flag   string
+}{
+	{Secret: "SMTPToken", Flag: "SMTPTokenConfigured"},
+	{Secret: "EpayKey", Flag: "EpayKeyConfigured"},
+	{Secret: "GitHubClientSecret", Flag: "GitHubClientSecretConfigured"},
+	{Secret: "TurnstileSecretKey", Flag: "TurnstileSecretKeyConfigured"},
+	{Secret: "ResendApiKey", Flag: "ResendKeyConfigured"},
+	{Secret: "oidc.client_secret", Flag: "oidc.client_secret_configured"},
+	{Secret: "discord.client_secret", Flag: "discord.client_secret_configured"},
+	{Secret: "payment_setting.epay_merchant_private_key", Flag: "payment_setting.epay_merchant_private_key_configured"},
+}
+
 func isPaymentComplianceOptionKey(key string) bool {
 	return strings.HasPrefix(key, "payment_setting.compliance_")
 }
@@ -85,6 +101,7 @@ func buildCompletionRatioMetaValue(optionValues map[string]string) string {
 func GetOptions(c *gin.Context) {
 	var options []*model.Option
 	optionValues := make(map[string]string)
+	configuredFlags := make(map[string]bool, len(secretOptionConfiguredFlags))
 	common.OptionMapRWMutex.Lock()
 	for k, v := range common.OptionMap {
 		if k == "theme.frontend" || k == "billing_setting.billing_mode" || k == "billing_setting.billing_expr" || k == "ResendKeyConfigured" {
@@ -108,10 +125,16 @@ func GetOptions(c *gin.Context) {
 			optionValues[k] = value
 		}
 	}
-	options = append(options, &model.Option{
-		Key: "ResendKeyConfigured", Value: strconv.FormatBool(strings.TrimSpace(common.OptionMap["ResendApiKey"]) != ""),
-	})
+	for _, item := range secretOptionConfiguredFlags {
+		configuredFlags[item.Flag] = strings.TrimSpace(common.Interface2String(common.OptionMap[item.Secret])) != ""
+	}
 	common.OptionMapRWMutex.Unlock()
+	for _, item := range secretOptionConfiguredFlags {
+		options = append(options, &model.Option{
+			Key:   item.Flag,
+			Value: strconv.FormatBool(configuredFlags[item.Flag]),
+		})
+	}
 	// Display the same effective expressions used by pricing and settlement,
 	// including built-in defaults absent from persisted administrator options.
 	for key, values := range map[string]map[string]string{

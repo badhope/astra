@@ -69,3 +69,8 @@
 
 - 管理后台系统配置中心：新增 `web/src/features/admin-console/settings-tab.tsx`，将配置分为站点与文案、登录与安全、邮件发送、第三方登录（GitHub/OIDC/Discord）、企业 SSO（SAML）、额度与限流、在线支付 7 类；`GetOptions` 为 SMTPToken/EpayKey/GitHubClientSecret/TurnstileSecretKey/ResendApiKey/OIDC/Discord secret/epay 私钥附加只读 `...Configured` 标记，避免返回明文同时可显示配置状态；保存时普通字段先于启停开关，保证同次填密钥再启用可通过后端校验。
 - Agent 任务中心二期：详情弹窗接入审批/提问交互，支持工具批准、记住本任务、拒绝，以及输入或选择选项回答用户问题；终态任务支持「再次运行」。
+
+## v1.11.1 / v1.11.2 全站界面巡检修复（2026-12-27）
+
+- 全量截图巡检桌面 1440 / 手机 390 共 92 个页面状态，补扫 320/360/768 宽度、移动登录后 31 个页面、模型详情/密钥/工单/密码/系统设置等弹窗与深色关键页；截图目录 `astra-mockups/ui-audit-20261227/`。
+- 修复：手机顶栏品牌与通知/钱包按钮在 ≤360px 重叠；移动抽屉「最近对话」与导航标签重叠；个人资料页余额/总用量统计在手机端被省略号截断；管理后台移动端改为横向胶囊导航并隐藏操作引导；模型广场工具栏窄屏换行（v1.11.2 修正 `.xj-chip-row` 选择器并清除旧横滑负边距）。详见 `docs/astra/UI_AUDIT_2026-12-27.md`。

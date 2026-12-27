@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27 22:37",
+ "updated": "2026-12-27 23:15",
  "models": {
   "MiniMax-M4-RN": {
    "hit": 0.978,
@@ -8,18 +8,6 @@
   "claude-fable-5-1-DRG03": {
    "hit": 0.9479,
    "pct": 95
-  },
-  "claude-fable-5-1-OLG05": {
-   "hit": 0.9978,
-   "pct": 100
-  },
-  "claude-fable-5-1-TOG05": {
-   "hit": 0.9193,
-   "pct": 92
-  },
-  "claude-fable-5-1-TOG06": {
-   "hit": 0.9293,
-   "pct": 93
   },
   "claude-fable-5-2-CO": {
    "hit": 0.94,
@@ -33,25 +21,9 @@
    "hit": 0.9493,
    "pct": 95
   },
-  "claude-fable-5-2-TOG05": {
-   "hit": 0.9394,
-   "pct": 94
-  },
   "claude-fable-5-DRG03": {
    "hit": 0.8981,
    "pct": 90
-  },
-  "claude-fable-5-OLG05": {
-   "hit": 0.9983,
-   "pct": 100
-  },
-  "claude-fable-5-TOG05": {
-   "hit": 0.9996,
-   "pct": 100
-  },
-  "claude-fable-5-TOG06": {
-   "hit": 0.9996,
-   "pct": 100
   },
   "claude-haiku-5-5-CO": {
    "hit": 0.95,
@@ -112,10 +84,6 @@
   "claude-opus-5-TOG05": {
    "hit": 0.9097,
    "pct": 91
-  },
-  "claude-opus-5-TOG06": {
-   "hit": 0.9397,
-   "pct": 94
   },
   "claude-opus-5-YZG04": {
    "hit": 0.9996,
@@ -237,22 +205,6 @@
    "hit": 0.9171,
    "pct": 92
   },
-  "gpt-6-astra-RC": {
-   "hit": 1.0,
-   "pct": 100
-  },
-  "gpt-6-astra-RP": {
-   "hit": 0.9399,
-   "pct": 94
-  },
-  "gpt-6-astra-RR": {
-   "hit": 1.0,
-   "pct": 100
-  },
-  "gpt-6-astra-TOG03": {
-   "hit": 0.9996,
-   "pct": 100
-  },
   "gpt-6-astra-XDG01": {
    "hit": 0.9494,
    "pct": 95
@@ -260,10 +212,6 @@
   "gpt-6-astra-YZG01": {
    "hit": 0.9996,
    "pct": 100
-  },
-  "gpt-6-astra-YZG02": {
-   "hit": 0.856,
-   "pct": 86
   },
   "gpt-6-sol-CM": {
    "hit": 0.9799,
@@ -361,28 +309,12 @@
    "hit": 0.9993,
    "pct": 100
   },
-  "gpt-6.2-astra-RC": {
-   "hit": 1.0,
-   "pct": 100
-  },
-  "gpt-6.2-astra-RP": {
-   "hit": 0.917,
-   "pct": 92
-  },
-  "gpt-6.2-astra-TOG02": {
-   "hit": 0.9979,
-   "pct": 100
-  },
   "gpt-6.2-astra-XDG01": {
    "hit": 0.9592,
    "pct": 96
   },
   "gpt-6.2-astra-YZG01": {
    "hit": 0.9996,
-   "pct": 100
-  },
-  "gpt-6.2-astra-YZG02": {
-   "hit": 0.9993,
    "pct": 100
   },
   "gpt-6.2-sol-CM": {
@@ -417,37 +349,13 @@
    "hit": 0.9996,
    "pct": 100
   },
-  "gpt-6.3-astra-CH": {
-   "hit": 0.999,
-   "pct": 100
-  },
   "gpt-6.3-astra-HUB": {
-   "hit": 0.869,
-   "pct": 87
-  },
-  "gpt-6.3-astra-RP": {
-   "hit": 0.9996,
-   "pct": 100
-  },
-  "gpt-6.3-astra-RR": {
-   "hit": 1.0,
-   "pct": 100
-  },
-  "gpt-6.3-astra-TOG03": {
-   "hit": 0.8541,
-   "pct": 85
-  },
-  "gpt-6.3-astra-XDG01": {
-   "hit": 0.9088,
-   "pct": 91
+   "hit": 0.9381,
+   "pct": 94
   },
   "gpt-6.3-astra-YZG01": {
-   "hit": 0.9359,
-   "pct": 94
-  },
-  "gpt-6.3-astra-YZG02": {
-   "hit": 0.9359,
-   "pct": 94
+   "hit": 0.9995,
+   "pct": 100
   },
   "grok-4.7-RK": {
    "hit": 0.992,
@@ -472,6 +380,10 @@
   "kimi-k3.1-pro-RN": {
    "hit": 0.9522,
    "pct": 95
+  },
+  "gpt-6.3-astra-CO": {
+   "hit": 0.9995,
+   "pct": 100
   }
  }
 }

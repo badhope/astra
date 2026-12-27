@@ -117,3 +117,10 @@
 
 - 2026-12-27 23:25：按用户要求恢复 `gpt-6.3-astra-CH` 原线路、原能力、原定价（默认分组 ¥1.32/M 输入、¥6.6/M 输出，探针缓存 99.9%）与渠道 #217；同族其他 6.3 不受影响。
 - 上游为 ChatAnywhere 免费点数 Key（个人非商业，7 天窗口），点数不足时冷请求会返回 403；实测短请求可命中约 3,480 个隐藏预设提示词缓存（99.7%–100%）。保留使用但随时可能因上游免费点数耗尽而不可用。
+
+## v1.12.6 追加：CaMeL 公益池实际成本=官方价，已下架
+
+- 用 CaMeL（#211）Cookie 会话读取 `/api/user/self` 与 `/api/log/self`：账户组 `default`，`group_ratio=1`，`model_ratio` 即官方价（gpt-6.3-astra=4、gpt-6.2-sol/6.1-sol/6-sol=1、qwen3.8-flash=0.4、deepseek-v4.1-flash=0.5），即成本≈官方标价，并非低价公益池。此前 `-CM` 公开别名按约 2–3% 官方价出售，实测成本是收入的 9–71 倍。
+- 处理：脚本 `scripts/ops/fix_camel_loss_20261227.py`（备份 `backups/one-api.db.bak-camel-20261227-232901`）下架 6 个 `-CM` 别名并暂停 #211，保留 Key 与 ≈$6 余额。`/api/pricing` 160 条、健康检查 operational。
+- 同批核对：Leo Studio（#210）实测 `gpt 福利分组` 成本/收入 0.29–0.67，毛利 33–70%，保留；VectorGate（#215）备注为 3 折成本 / 35% 官方价，约 14% 毛利，保留。
+- hubcodex（枢码）控制台 API 为 `/api/v1/auth/login`，但登录强制 Turnstile 人机验证，无法脚本登录；余额仍待人工登录后读取。

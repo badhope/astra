@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { Loader2, LogIn, KeyRound } from 'lucide-react'
+import { AlertCircle, Loader2, LogIn, KeyRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -57,8 +57,61 @@ import { useStatus } from '@/hooks/use-status'
 import { handleServerError } from '@/lib/handle-server-error'
 import { isPasskeySupported as detectPasskeySupport } from '@/lib/passkey'
 import { AuthOperationError } from '@/lib/secure-verification'
-import { createServerError } from '@/lib/server-error-message'
+import {
+  createServerError,
+  getServerErrorMessage,
+  getServerErrorSources,
+} from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
+
+
+type LoginFormError = {
+  message: string
+  link?: { to: string; label: string }
+}
+
+function describeLoginError(error: unknown, fallback: string): LoginFormError {
+  let code = ''
+  let status: number | undefined
+  for (const source of getServerErrorSources(error)) {
+    if (!code && typeof source['code'] === 'string') code = source['code']
+    const response = source['response']
+    if (response && typeof response === 'object') {
+      const responseStatus = (response as { status?: unknown }).status
+      if (typeof responseStatus === 'number') status = responseStatus
+    }
+    if (typeof source['status'] === 'number') status = source['status']
+  }
+  if (code === 'AUTH_SESSION_LIMIT') {
+    return {
+      message:
+        '这个账号的活跃登录会话已经达到上限，暂时无法新开登录。请先重置密码退出全部设备，再回来登录。',
+      link: { to: '/forgot-password', label: '去重置密码并退出全部设备' },
+    }
+  }
+  if (code === 'AUTH_SESSION_ISSUANCE_LIMIT') {
+    return {
+      message:
+        '短时间内创建了过多登录会话，请稍等一会儿再试；如果着急登录，可以先重置密码退出全部会话。',
+      link: { to: '/forgot-password', label: '去重置密码并退出全部设备' },
+    }
+  }
+  const message = getServerErrorMessage(error, fallback)
+  if (/用户名或密码错误|Username or password is incorrect/i.test(message)) {
+    return {
+      message:
+        '用户名/邮箱或密码不正确。请检查大小写与空格；管理员账号请填写完整登录邮箱（不是昵称），忘记密码可点下方链接重置。',
+      link: { to: '/forgot-password', label: '忘记密码？' },
+    }
+  }
+  if (status === 429 && !message) {
+    return { message: '尝试次数过多，请稍等几分钟后再试。' }
+  }
+  if (!message || /^Login failed$/i.test(message)) {
+    return { message: '登录失败，请检查账号和密码后重试。' }
+  }
+  return { message }
+}
 
 export function UserAuthForm({
   className,
@@ -69,6 +122,7 @@ export function UserAuthForm({
   const [isLoading, setIsLoading] = useState(false)
   const [wechatCode, setWeChatCode] = useState('')
   const [agreedToLegal, setAgreedToLegal] = useState(false)
+  const [formError, setFormError] = useState<LoginFormError | null>(null)
   const [passkeySupported, setPasskeySupported] = useState(false)
   const [isPasskeyLoading, setIsPasskeyLoading] = useState(false)
   const [passkeyDomains, setPasskeyDomains] = useState<PasskeyDomains | null>(
@@ -162,7 +216,9 @@ export function UserAuthForm({
 
   async function onSubmit(data: z.infer<typeof loginFormSchema>) {
     if (requiresLegalConsent && !agreedToLegal) {
-      toast.error(legalConsentErrorMessage)
+      setFormError({
+        message: '请先勾选“我已阅读并同意 用户协议 和 隐私政策”再登录。',
+      })
       return
     }
 
@@ -174,6 +230,7 @@ export function UserAuthForm({
       setTurnstileWidgetKey((current) => current + 1)
     }
 
+    setFormError(null)
     setIsLoading(true)
     try {
       const res = await login({
@@ -189,10 +246,20 @@ export function UserAuthForm({
           toast.success(t('Welcome back!'))
         }
       } else {
-        handleServerError(createServerError(res, loginFailedMessage))
+        setFormError(
+          describeLoginError(
+            createServerError(res, loginFailedMessage),
+            loginFailedMessage
+          )
+        )
       }
     } catch (error: unknown) {
-      handleServerError(AuthOperationError.from(error, loginFailedMessage))
+      setFormError(
+        describeLoginError(
+          AuthOperationError.from(error, loginFailedMessage),
+          loginFailedMessage
+        )
+      )
     } finally {
       setIsLoading(false)
     }
@@ -365,8 +432,15 @@ export function UserAuthForm({
                     <Input
                       placeholder={t('Enter your username or email')}
                       {...field}
+                      onChange={(event) => {
+                        field.onChange(event)
+                        if (formError) setFormError(null)
+                      }}
                     />
                   </FormControl>
+                  <p className='text-muted-foreground text-[11px] leading-relaxed'>
+                    填写用户名或注册邮箱，不是显示名称/昵称。
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}
@@ -383,6 +457,10 @@ export function UserAuthForm({
                     <PasswordInput
                       placeholder={t('Enter password')}
                       {...field}
+                      onChange={(event) => {
+                        field.onChange(event)
+                        if (formError) setFormError(null)
+                      }}
                     />
                   </FormControl>
                   <FormMessage />
@@ -395,6 +473,30 @@ export function UserAuthForm({
                 </FormItem>
               )}
             />
+
+            {formError && (
+              <div
+                role='alert'
+                aria-live='assertive'
+                className='astra-auth-alert'
+              >
+                <AlertCircle
+                  className='mt-0.5 size-4 shrink-0'
+                  aria-hidden='true'
+                />
+                <div className='min-w-0 space-y-1'>
+                  <p>{formError.message}</p>
+                  {formError.link && (
+                    <Link
+                      to={formError.link.to as never}
+                      className='astra-auth-alert-link'
+                    >
+                      {formError.link.label} →
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Submit Button */}
             <Button

@@ -782,7 +782,6 @@
 }
 @media (max-width: 640px) {
   .x6-config-code { white-space: pre; word-break: normal; max-height: 220px; font-size: 10.5px; -webkit-overflow-scrolling: touch; }
-  [data-sonner-toaster][data-y-position='top'] { top: auto !important; bottom: 18px !important; }
   .x6-access-tokens [data-slot='card-header'] {
     display: flex;
     flex-direction: column;

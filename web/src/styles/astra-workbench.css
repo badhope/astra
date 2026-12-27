@@ -579,3 +579,62 @@
 @media (prefers-reduced-motion: reduce) {
   .astra-page-enter, .astra-fade-in { animation: none; }
 }
+
+/* Toast 定位修复：移动端不再被底部导航裁出屏幕，关闭按钮固定在卡片右上角内 */
+[data-sonner-toaster] { z-index: 10060 !important; }
+[data-sonner-toaster][data-y-position='top'] {
+  top: calc(16px + env(safe-area-inset-top)) !important;
+  bottom: auto !important;
+}
+[data-sonner-toast] [data-close-button] {
+  left: auto !important;
+  right: 8px !important;
+  top: 8px !important;
+  transform: none !important;
+}
+[data-sonner-toast] [data-content] { padding-right: 18px; }
+@media (max-width: 640px) {
+  [data-sonner-toaster][data-y-position='top'] {
+    top: calc(12px + env(safe-area-inset-top)) !important;
+    bottom: auto !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    transform: none !important;
+  }
+  [data-sonner-toaster][data-y-position='top'] [data-sonner-toast] {
+    width: 100% !important;
+    max-width: none !important;
+  }
+}
+
+/* 登录等认证表单的内联错误提示：紧贴表单、完整展示失败原因与下一步动作 */
+.astra-auth-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 10px 12px;
+  border: 1px solid #e8b6ad;
+  border-radius: 12px;
+  background: #fdf1ee;
+  color: #9b2c20;
+  font-size: 12.5px;
+  line-height: 1.65;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.dark .astra-auth-alert {
+  border-color: rgba(239, 138, 124, 0.32);
+  background: rgba(172, 54, 42, 0.16);
+  color: #ffb3a7;
+}
+.astra-auth-alert-link {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2f55f5;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dark .astra-auth-alert-link { color: #9db2ff; }

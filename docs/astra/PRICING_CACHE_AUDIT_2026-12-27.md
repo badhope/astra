@@ -149,3 +149,12 @@
   - hubcodex：`/v1/usage` 分组倍率 #79 GPT-B 0.40、#80 GPT-C 0.80、#81 GPT-D 0.80；余额 $32.60。gpt-6.3-astra-HUB 成本 ¥3.2/M（B）/¥6.4/M（C、D），售价 ¥7.56/M（毛利 58% / 15%），保留；#80/#81 毛利偏薄，后续可只留 #79 做默认。
   - BMCCA（#105）：`account_cost` 4.43 刀 × 0.13 元/刀 = ¥0.58 / 96 张图，收入 ¥0.54 / 40 次 → 毛利约 55%；余额 88.06 刀（≈¥11.45）。
   - CodeKey：其余 `-CO` 别名（#45 0.06x）成本 6% 官方价，现价 14.5% 官方价，毛利约 59%；gpt-6.3-astra-CO 已在经济组 ¥0.64（毛利 25%）、默认组 ¥1.16（毛利 59%）。
+
+## v1.12.8 按次聊天别名 1:1 修正与清理（2026-12-28 00:45）
+
+- 问题：玖观 #220 上游模型名带 `[次][X]`（X 为按次成本，1 刀=1 元），此前 ModelPrice 按 `X×7.3×1.5` 定价（把刀当 USD），实测 ¥0.27–0.88/次 ≈ 官方 4–14 倍、比同款按 token 线路贵 22–117 倍；DoCode/狸猫/GEN202 的按次池同样贵 6–72 倍 → 没人买单。
+- 处理 `scripts/ops/fix_percall_overprice_20261228.py`（备份 `backups/one-api.db.bak-percall-20261228-004210`）：
+  - 保留并重定价（成本×1.5，1:1）：`gemini-4-neon-JG` ¥0.12/次、`grok-4.5-JG` ¥0.04/次、`qwen3.8-flash-JG` ¥0.08/次、`gemini-3.8-flash-LM` ¥0.05/次（官方约 1.8 倍）。
+  - 下架 12 条按次聊天别名：玖观 6（claude-opus-5-JG、claude-sonnet-5-JG、kimi-k3-JG、glm-5.3-JG、grok-4.7-JG、gemini-3.8-flash-JG）、DoCode 3 条全下、狸猫 `deepseek-v4-flash-LM`、GEN202 2 条全下；清理孤儿 option `claude-opus-4.6-thinking-FK`、`deepseek-v3.2-pro-FK`。
+  - 空池渠道 #231 DoCode、#234 GEN202 置 status=2（保留 Key/余额）；#220 留 3 条、#232 留 1 条。图片按次（BMCCA ¥0.013/张、RelayCore ¥0.19/张）不动。
+- `/api/pricing` 165 → 154 条；按次聊天仅剩 4 条。充值建议同步更新：Leo Studio（¥0.026，约 2 天，2.3–2.7% 官方价、正毛利）值得续；DoCode / GEN202 不充（已停池）；玖观 ¥4.02 约 11 天，暂不用充。

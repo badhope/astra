@@ -96,7 +96,7 @@ export function usePricingColumns(
       cell: ({ row }) => (
         <ModelBillingModeBadge model={row.original} className='-ml-1.5' />
       ),
-      size: 110,
+      size: 120,
       enableSorting: false,
     },
 
@@ -108,9 +108,12 @@ export function usePricingColumns(
         <DataTableColumnHeader column={column} title={t('Price')} />
       ),
       cell: ({ row }) => (
-        <ModelPriceCell model={row.original} options={options} />
+        <ModelPriceCell
+          model={row.original}
+          options={{ ...options, compact: true }}
+        />
       ),
-      size: 180,
+      size: 150,
       enableSorting: false,
     },
 
@@ -121,7 +124,7 @@ export function usePricingColumns(
       cell: ({ row }) => (
         <CachedPriceCell model={row.original} options={options} />
       ),
-      size: 110,
+      size: 100,
       enableSorting: false,
     },
 
@@ -149,7 +152,7 @@ export function usePricingColumns(
           </BadgeCell>
         )
       },
-      size: 130,
+      size: 110,
       enableSorting: false,
     },
 
@@ -173,7 +176,7 @@ export function usePricingColumns(
           />
         )
       },
-      size: 140,
+      size: 120,
       enableSorting: false,
     },
 

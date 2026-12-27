@@ -184,3 +184,9 @@
   - `gpt-default` / `cache-first`：约 ¥0.91/¥4.53（×1.8125），缓存读 ¥0.0906、写 ¥1.133；各项毛利率约 55.9%。
   - 典型高缓存场景（5M input，95% cache hit，0.2M output）：economy 成本 ¥0.595、收入 ¥0.8625、毛利 ¥0.2675（31.0%）；default/cache-first 收入约 ¥1.563，毛利约 ¥0.968（61.9%）。无缓存场景 economy 毛利率 20%。
 - **结论**：保持经济组 ¥0.50/¥2.50 作为公开最低价引流（仍为正毛利），默认/缓存优先组按 1.8125× 作为主要利润区；不建议把经济组降到 0.50 以下（会侵蚀毛利）。其他低价站（鑫旺 0.045x 余额 0 且未测缓存、tk.8t.chat 0.05x 余额 0、Velunqi 0.05x 但输出成本 ¥5/M 不具价格竞争力）暂无法验证/不值得上架，本轮只上线 LGD。
+
+## v1.12.10 模型广场表格视图修复（2026-12-28 02:20）
+
+- 问题（`/models?view=table` 表格视图）：`ModelPriceCell` 把整段「官方原价 / 输入约官方% · 输出约官方% / 1亿典型 + 纯输入 + 纯输出 / 分组说明 / CNY / 1M Token」全部塞进「价格」列（列宽 180），行高被撑到 ~500px；同时 `DataTableView` 外框 `overflow-hidden`、没有横向滚动，右侧「分组」列被裁掉看不到。
+- 处理：`ModelPriceCellOptions` 增 `compact`，表格列用 compact 渲染（只留 输入 / 输出 两行 + `约官方 x%`）；`PricingTable` 的 `DataTableView` 加 `tableContainerClassName='overflow-x-auto'`；列宽微调（类型 120、价格 150、缓存 100、供应商 110、标签 120）。
+- 实测：table 宽 1235 / 容器 818 → 出现横向滚动条，可滑到「分组」列；24 行/页，无 pageerror，桌面无溢出。提交见 git log。

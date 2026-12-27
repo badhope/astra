@@ -45,6 +45,8 @@ export type ModelPriceCellOptions = {
   usdExchangeRate?: number
   showRechargePrice?: boolean
   selectedGroup?: string
+  /** Condensed layout for the pricing table: price lines + discount only. */
+  compact?: boolean
 }
 
 export function ModelPriceCell(props: {
@@ -247,6 +249,38 @@ export function ModelPriceCell(props: {
       caption = `${currencyLabel} / ${t('request')}`
     }
   }
+  if (options.compact) {
+    const compactDiscount =
+      officialDiscount &&
+      Number.isFinite(officialDiscount.inputPct) &&
+      officialDiscount.inputPct > 0 &&
+      officialDiscount.inputPct < 999
+        ? formatPercent(officialDiscount.inputPct)
+        : null
+    return (
+      <span className='block min-w-0 space-y-0.5'>
+        {metrics.map((metric) => (
+          <span
+            key={metric.label}
+            className='flex items-baseline gap-1.5 text-sm'
+          >
+            <span className='text-muted-foreground shrink-0 text-xs'>
+              {metric.label}
+            </span>
+            <span className='min-w-0 font-mono break-words tabular-nums'>
+              {metric.value}
+            </span>
+          </span>
+        ))}
+        {compactDiscount ? (
+          <span className='text-muted-foreground block text-xs'>
+            约官方 {compactDiscount}
+          </span>
+        ) : null}
+      </span>
+    )
+  }
+
   return (
     <span className='block w-full max-w-full min-w-0 space-y-1.5'>
       <span

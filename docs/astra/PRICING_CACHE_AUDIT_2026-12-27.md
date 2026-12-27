@@ -137,3 +137,15 @@
   - `ai.qiqiapi.top`：注册赠 $0.10，`gpt-特惠` 0.05x 约 ¥0.40/¥2.00/M；实测 6.3 响应 200，但重复 6.5k/9.9k prompt 缓存命中 **0%**、prompt 数异常增长且输出异常，**因缓存不达标拒绝接入**。
   - 其他问卷/公益站（ChatflowsAI、OmniAI、12ZX、OpenMinds）仍被邀请码 / Turnstile 阻挡；不绕过。
 - **后续更低成本**：如能取得 CodeKey **Codex.特惠分组 0.04x** key（需控制台创建，注册有 Turnstile），成本可降至约 ¥0.32/¥1.60，售价可再降至约 ¥0.42/¥2.10（25% 毛利）。
+
+## v1.12.7 更正：1:1 额度口径下 12 条「亏损」线路复测全部为正毛利，已恢复
+
+- **错误原因**：`fix_loss_lines_20261227.py` 用上游 `/api/log/self` 的 quota 直接除以 500000 当作 USD，再与本站按 USD 计的收入比较。实际这批上游（Dragon3 / 云舟 / xdcn，与 CodeKey、RelayCore 相同）都是 **1 元 = 1 刀** 的 1:1 额度口径（充值 1R 到账 1 刀），不是 7.3 倍的真实美元。少乘了 7.3 的汇率系数，导致 12 条线路被误判为亏损并下架。
+- **复测（quota ÷ 500000 = 元，收入 × 7.3 换算为元）**：kimi-k3.1-pro-DRG08 20.0%、glm-5.2-DRG08 20.0%、deepseek-v4.1-flash-DRG08 65.7%、MiniMax-M3-DRG08 66.1%、gpt-6-luna-DRG01 30–36%、codex-auto-review-DRG02 78.4%、kimi-k3.1-pro-YZG06 55.8%、minimax-m4-YZG06 40.1%、deepseek-v4-flash-YZG06 36.6%、deepseek-v4.1-flash-YZG06 58.4%、MiniMax-M4-XDG07 33.4%、deepseek-v4.1-flash-XDG07 14.3%。全部为正，无需下架；其中 8 条 delist 前原本就只在 internal 组、不公开（恢复后保持原样），公开的 4 条（codex-auto-review-DRG02、MiniMax-M3-DRG08、glm-5.2-DRG08、kimi-k3.1-pro-DRG08）已回到 `/api/pricing`。
+- **处理**：`scripts/ops/undo_loss_fix_20261228.py --apply`（备份 `backups/one-api.db.bak-undolossfix-20261228-003156`）按备份 `one-api.db.bak-lossfix-20261227-231759` 恢复 12 条别名的 abilities / models / options（ModelRatio、CompletionRatio、CacheRatio、CreateCacheRatio、billing_expr、billing_mode）与 5 个渠道的 models / model_mapping / status=1。`/api/pricing` 165 条线路。
+- **CaMeL 结论不变**：同口径重算（quota/500000 元 vs 收入×7.3）仍是负毛利（gpt-6.2-sol −47.5%、gpt-6-sol −302.6%、qwen3.8-flash −332.7%、gpt-6.1-sol −506.1%、deepseek-v4.1-flash −877.9%），维持 #211 暂停与 6 个 `-CM` 别名下架。
+- **其余上游复核（1:1 口径）**：
+  - RelayCore：`/v1/usage` 分组倍率 #32 Kimi 0.25、#33 DeepSeek 0.20、#39/#89 0.05、#90 0.08、#91 0.25、#93 0.14、#95 0.055、#97 0.1513、#101/#112 0.07；余额 $95.41。按 1:1 口径 gpt-6.3-astra-RC（0.07x）成本 ≈¥0.56/M、售价 ¥5.11/M（毛利 ~89%）；#32 kimi-k3.1-pro 成本 ¥0.44/M、售价 ¥2.29/M（毛利 ~81%）；#91 gpt-6-sol 成本 ¥0.50/M、售价 ¥2.75/M（毛利 ~82%）；原先担心的负毛利均为 USD 口径误判。
+  - hubcodex：`/v1/usage` 分组倍率 #79 GPT-B 0.40、#80 GPT-C 0.80、#81 GPT-D 0.80；余额 $32.60。gpt-6.3-astra-HUB 成本 ¥3.2/M（B）/¥6.4/M（C、D），售价 ¥7.56/M（毛利 58% / 15%），保留；#80/#81 毛利偏薄，后续可只留 #79 做默认。
+  - BMCCA（#105）：`account_cost` 4.43 刀 × 0.13 元/刀 = ¥0.58 / 96 张图，收入 ¥0.54 / 40 次 → 毛利约 55%；余额 88.06 刀（≈¥11.45）。
+  - CodeKey：其余 `-CO` 别名（#45 0.06x）成本 6% 官方价，现价 14.5% 官方价，毛利约 59%；gpt-6.3-astra-CO 已在经济组 ¥0.64（毛利 25%）、默认组 ¥1.16（毛利 59%）。

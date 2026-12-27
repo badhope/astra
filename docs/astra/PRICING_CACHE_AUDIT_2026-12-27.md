@@ -111,4 +111,4 @@
 - 处理：脚本 `scripts/ops/fix_loss_lines_20261227.py`（备份 `backups/one-api.db.bak-lossfix-20261227-231759`）下架上述 12 个别名（abilities/models/options/channel models 同步清理），空渠道 #149/#155/#161/#181 置 status=2 保留 Key 与余额；其余渠道/线路不动。
 - 新增两条实测正毛利线路：`grok-4.6-DRG07`（#154，MR 1.724138，CR 3，缓存 0.25；实测一次 1255/269 tokens 上游扣 240 quota，本站实扣 300，约 20% 毛利）与 `deepseek-v4-pro-OLG12`（#177，MR 1.594237，CR 3，缓存 0.033333；实测 734/3 tokens 上游 147 quota、本站 172，约 14% 毛利），公网 `/v1/chat/completions` 均 200。
 - 另修 `scripts/ops/upstream_discovery.py` 的新模型探测端点（`root` 已含 `/v1` 时不再拼接 `/v1/v1/chat/completions`）。
-- 结果：`/api/pricing` 160 条线路、82 个模型卡片；`/api/status` v1.12.5；健康检查 operational。
+- 结果：`/api/pricing` 162 条线路、82 个模型卡片；`/api/status` v1.12.5；健康检查 operational。

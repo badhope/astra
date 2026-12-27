@@ -124,7 +124,8 @@ export const ModelCardGrid = memo(function ModelCardGrid(
   const cacheQuery = useQuery({
     queryKey: ['cache-probe-map'],
     queryFn: fetchCacheProbe,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchInterval: 30 * 1000,
     retry: false,
   })
 

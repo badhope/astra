@@ -36,7 +36,7 @@ export async function getPricing(): Promise<PricingData> {
 export const pricingQueryOptions = queryOptions({
   queryKey: ['pricing'],
   queryFn: async (): Promise<PricingData> => requireServerSuccess(await getPricing()),
-  staleTime: 60 * 1000,
-  refetchInterval: 60 * 1000,
+  staleTime: 15 * 1000,
+  refetchInterval: 15 * 1000,
   refetchIntervalInBackground: false,
 })

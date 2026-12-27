@@ -128,7 +128,8 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
   const cacheProbeQuery = useQuery({
     queryKey: ['cache-probe-map'],
     queryFn: fetchCacheProbe,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchInterval: 30 * 1000,
     retry: false,
   })
   const cacheHit = resolveCacheHit(

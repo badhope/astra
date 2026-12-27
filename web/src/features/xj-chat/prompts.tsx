@@ -205,6 +205,14 @@ export function AgentPromptsPanel({ state }: { state: AgentPromptsState }) {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [viewId, setViewId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, setOpen])
   if (!open) return null
 
   const userTemplates = items.filter((t) => t.source === 'user')
@@ -243,7 +251,7 @@ export function AgentPromptsPanel({ state }: { state: AgentPromptsState }) {
   return (
     <>
       <div className='fixed inset-0 z-40 bg-black/20 md:bg-black/10' onClick={() => setOpen(false)} />
-      <aside className='fixed inset-y-0 right-0 z-50 flex w-full max-w-[460px] flex-col border-l border-border bg-card shadow-2xl'>
+      <aside role='dialog' aria-modal='true' aria-label='斜杠指令' className='fixed inset-y-0 right-0 z-50 flex w-full max-w-[460px] flex-col border-l border-border bg-card shadow-2xl'>
         <div className='flex h-12 shrink-0 items-center gap-2 border-b border-border px-4'>
           <div className='flex items-center gap-2 text-sm font-semibold text-foreground'>
             <Command className='h-4 w-4' />
@@ -343,7 +351,8 @@ export function AgentPromptsPanel({ state }: { state: AgentPromptsState }) {
               type='button'
               onClick={startCreate}
               disabled={Boolean(limits && userTemplates.length >= limits.max_count)}
-              className='inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40'
+              title={limits && userTemplates.length >= limits.max_count ? `最多创建 ${limits.max_count} 条自定义指令` : ''}
+              className='inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40'
             >
               <Plus className='h-3 w-3' />
               新建指令

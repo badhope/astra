@@ -271,26 +271,26 @@ export function AgentProjectModal({ state, onClose }: { state: AgentProjectsStat
           </button>
         </div>
 
-        <div className='flex shrink-0 items-center gap-1 border-b border-border/70 px-4'>
-          <button type='button' onClick={() => setTab('projects')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'projects' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+        <div className='flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border/70 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+          <button type='button' onClick={() => setTab('projects')} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[12px] font-medium transition-colors min-h-10 ${tab === 'projects' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <Folder className='h-3.5 w-3.5' /> 项目工作区
           </button>
-          <button type='button' onClick={() => setTab('specs')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'specs' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <button type='button' onClick={() => setTab('specs')} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[12px] font-medium transition-colors min-h-10 ${tab === 'specs' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <FileText className='h-3.5 w-3.5' /> Spec
           </button>
-          <button type='button' onClick={() => setTab('automation')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'automation' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <button type='button' onClick={() => setTab('automation')} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[12px] font-medium transition-colors min-h-10 ${tab === 'automation' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <Terminal className='h-3.5 w-3.5' /> 自动化与 CLI
           </button>
-          <button type='button' onClick={() => setTab('inbound')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'inbound' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <button type='button' onClick={() => setTab('inbound')} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[12px] font-medium transition-colors min-h-10 ${tab === 'inbound' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <Bot className='h-3.5 w-3.5' /> 入站
           </button>
-          <button type='button' onClick={() => setTab('market')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'market' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <button type='button' onClick={() => setTab('market')} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[12px] font-medium transition-colors min-h-10 ${tab === 'market' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <Boxes className='h-3.5 w-3.5' /> 市场
           </button>
-          <button type='button' onClick={() => setTab('branches')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'branches' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <button type='button' onClick={() => setTab('branches')} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[12px] font-medium transition-colors min-h-10 ${tab === 'branches' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <GitBranch className='h-3.5 w-3.5' /> 分支与合并
           </button>
-          <button type='button' onClick={() => setTab('teams')} className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[12px] font-medium transition-colors ${tab === 'teams' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <button type='button' onClick={() => setTab('teams')} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[12px] font-medium transition-colors min-h-10 ${tab === 'teams' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <Users className='h-3.5 w-3.5' /> 团队协作{teams.length > 0 ? ` (${teams.length})` : ''}
           </button>
         </div>

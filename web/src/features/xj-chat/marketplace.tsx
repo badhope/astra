@@ -159,7 +159,7 @@ export function AgentMarketplacePanel({
       window.setTimeout(() => setCopiedTemplate((cur) => (cur === tpl.id ? '' : cur)), 1800)
       showToast('已复制模板提示词，可直接粘贴到对话中发起任务')
     } catch {
-      showToast('复制失败，请展开模板后手动选择文案')
+      showToast('复制失败，请展开「查看提示词与验收标准」后手动选择文案')
     }
   }
 
@@ -192,7 +192,11 @@ export function AgentMarketplacePanel({
       <section>
         <div className='mb-1 flex items-center gap-1.5 text-[12px] font-semibold'><Sparkles className='h-3.5 w-3.5' /> 行业模板</div>
         <div className='mb-2 text-[11px] leading-relaxed text-muted-foreground'>覆盖研发、排障、安全、数据、运维与调研场景。可复制提示词发起任务，或一键写入项目 Spec 走审批与验收流程。</div>
-        {projectsWithAccess.length > 0 && (
+        {projectsWithAccess.length === 0 ? (
+          <div className='mb-2.5 rounded-xl border border-dashed border-border/80 bg-muted/20 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground'>
+            还没有持久化项目：可直接「复制提示词」发起对话，或先在「项目工作区」新建项目，再回来一键写入 Spec。
+          </div>
+        ) : (
           <div className='mb-2.5 flex items-center gap-2 rounded-xl border border-border/70 bg-muted/20 px-2.5 py-2'>
             <span className='shrink-0 text-[11px] text-muted-foreground'>写入项目</span>
             <select
@@ -219,21 +223,18 @@ export function AgentMarketplacePanel({
               </div>
               <div className='mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground'>{tpl.description}</div>
               <details className='mt-2 text-[11px] text-muted-foreground'>
-                <summary className='cursor-pointer select-none text-foreground/70'>查看要求与验收标准</summary>
-                <div className='mt-1.5 space-y-1.5 rounded-lg bg-muted/30 p-2 leading-relaxed'>
-                  <div className='whitespace-pre-line'>{tpl.requirements}</div>
-                  <div className='border-t border-border/60 pt-1.5'>
-                    <span className='font-medium text-foreground/75'>验收标准</span>
-                    <div className='mt-0.5 whitespace-pre-line'>{tpl.acceptance}</div>
-                  </div>
+                <summary className='cursor-pointer select-none py-0.5 text-foreground/70'>查看提示词与验收标准</summary>
+                <div className='mt-1.5 rounded-lg bg-muted/30 p-2 leading-relaxed'>
+                  <div className='whitespace-pre-line'>{tpl.prompt}</div>
                 </div>
               </details>
               <div className='mt-2.5 flex flex-wrap gap-1.5'>
                 <button
                   type='button'
                   disabled={!templateProjectId || writingTemplate === tpl.id}
+                  title={!templateProjectId ? '先在「项目工作区」新建项目并选择，或直接复制提示词发起对话' : ''}
                   onClick={() => void writeSpec(tpl)}
-                  className='inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-[11px] font-medium text-background disabled:opacity-40'
+                  className='inline-flex min-h-9 items-center gap-1 rounded-lg bg-foreground px-3 py-2 text-[11px] font-medium text-background disabled:opacity-40'
                 >
                   {writingTemplate === tpl.id ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Sparkles className='h-3.5 w-3.5' />}
                   写入 Spec
@@ -241,7 +242,7 @@ export function AgentMarketplacePanel({
                 <button
                   type='button'
                   onClick={() => void copyTemplate(tpl)}
-                  className='inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] hover:bg-muted/50'
+                  className='inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-3 py-2 text-[11px] hover:bg-muted/50'
                 >
                   {copiedTemplate === tpl.id ? <Check className='h-3.5 w-3.5 text-emerald-600' /> : <Copy className='h-3.5 w-3.5' />}
                   {copiedTemplate === tpl.id ? '已复制' : '复制提示词'}

@@ -166,3 +166,10 @@
 - **按次模型卡片价格显示 "- / 1M 输入"**：`ModelGroupCard` 对 quota_type=1 的线路走 `formatPrice('input')` 返回 `-`。改为 `formatRequestPrice` 并格式化为 `¥0.12 / 次`（gemini-4-neon-JG 等 4 条按次聊天 + 图片按次统一生效）。
 - **翻页太长**：`DEFAULT_PRICING_PAGE_SIZE` 12 → 24，共 4 页（原 7 页）；桌面 1440 / 手机 390 无横向溢出、无 pageerror。
 - 部署：`bun run build` 后把 `web/dist` 覆盖到 `/opt/astra/static`（index、icons、js/css/font/image/svg）；实测公网 `/models` 首卡 `gpt-6.3-astra · OpenAI · 7 条线路`，按次卡显示 `¥0.12 / 次`。
+
+
+## v1.12.10 新低价标的落地：lgdfort 0.05x（2026-12-28 01:30）
+
+- **标的与实测**：`ai.lgdfort.com` `gpt-codex` 分组 0.05x，约 **¥0.40/M 输入、¥2.00/M 输出、缓存读 ¥0.02/M**；支付宝充值 ¥5.00 后实测 `gpt-6.3-astra` 连续 3 次 200，固定前缀 1938 tokens 的第 2/3 次 `cached_tokens=1938`（**100%**），扣费 410/41/41 quota。账号 `badhope2026`（uid 2405），余额约 ¥5；注意未绑定 email/oidc，宽限期至 2026-12-31，到期前需绑定，否则 API relay 受限。
+- **Astra 接入**：新增渠道 **#236 [LGD01] lgdfort Codex 0.05x**（`https://ai.lgdfort.com/v1/chat/completions`，status=1，priority=700，模型 `gpt-6.3-astra-LGD`）；abilities 覆盖 `gpt-economy/gpt-standard/gpt-default/cache-first/internal/universal-*`，`models` 表设置 ModelRatio=0.428082192、CompletionRatio=5、CacheRatio=0.1、CreateCacheRatio=1.25；gpt-economy 定价 **¥0.50/¥2.50**（约官方 0.9%，较 CO ¥0.64/¥3.20 再降 22%，成本 ¥0.40/¥2.00，毛利约 20%），`gpt-default/cache-first` 约 ¥0.91/¥4.53；description 已同步。
+- **公网验收**：`GET https://astra.badhope.top/api/pricing` 出现 `gpt-6.3-astra-LGD`，描述 `本站 ¥0.50/¥2.50 · 约官方 0.9%`；临时测试令牌通过公网调用 2 次均成功（日志 channel_id=236，prompt 1277，quota 45/5，缓存命中生效），临时令牌已过期清理；未改其他线路/价格。

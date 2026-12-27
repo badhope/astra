@@ -124,3 +124,16 @@
 - 处理：脚本 `scripts/ops/fix_camel_loss_20261227.py`（备份 `backups/one-api.db.bak-camel-20261227-232901`）下架 6 个 `-CM` 别名并暂停 #211，保留 Key 与 ≈$6 余额。`/api/pricing` 160 条、健康检查 operational。
 - 同批核对：Leo Studio（#210）实测 `gpt 福利分组` 成本/收入 0.29–0.67，毛利 33–70%，保留；VectorGate（#215）备注为 3 折成本 / 35% 官方价，约 14% 毛利，保留。
 - hubcodex（枢码）控制台 API 为 `/api/v1/auth/login`，但登录强制 Turnstile 人机验证，无法脚本登录；余额仍待人工登录后读取。
+
+## v1.12.6 追加：低价上游深挖与 CodeKey 真实成本重定价（2026-12-27 23:55）
+
+- **CodeKey 真实成本核验**：用现有 key 调用上游 `GET /v1/usage`，按 `actual_cost / cost` 得到分组倍率：#44 Claude = 0.08x、**#45 Codex 备用1 = 0.06x**、#46 备用2 = 0.10x、#47 备用3 = 0.13x、#113 极速 CodeKey GPT = 0.13x；钱包余额 $16.96。CodeKey 官方充值店（`https://catfk.com/shop/3YA5HL9Q`，CodeKey-余额）1R = ¥1，TokenPrice 亦标注 ¥1=1刀；故 0.06x 实际成本为 **¥0.48/M 输入、¥2.40/M 输出、¥0.024/M 缓存读、¥0.60/M 缓存写**。
+- **路由纠偏**：原 #46（0.10x，#46/#47/#113 中最高优）在降价后成本会高于售价，已将 `gpt-6.3-astra-CO` 从 #46/#47/#113 的 abilities 与渠道 `models/model_mapping` 移除，只保留 0.06x 的 #45，并给 #45 补 `cache-first` 能力；其他模型不动。备份 `backups/one-api.db.bak-codekey-co-prune-20261227-235518`。
+- **重定价**：`gpt-6.3-astra-CO` 设为 ModelRatio=0.547945、CompletionRatio=5、CacheRatio=0.1、CreateCacheRatio=1.25；gpt-economy 组 **¥0.64/¥3.20（毛利 25%）**、缓存读 ¥0.064、缓存写 ¥0.80，gpt-default/cache-first 组 ¥1.16/¥5.80；`/api/pricing` 描述更新为 `本站 ¥0.64/¥3.20 · 约官方 1.1%`。备份 `backups/one-api.db.bak-codekey63-20261227-235248`。
+- **缓存与实扣验证**：直连 #45 以 4.2k 字符固定前缀 3 连发，prompt 6348，第 2/3 次 cached 5911 = **93.12%**（≥85%）。通过公网 #45 小请求（3465 prompt / 5 completion，cached 3334）实测成功：日志 `model=gpt-6.3-astra-CO channel_id=45`，实扣 16 quota，测试用户已清理；`cache-probe.json` 中该线路兜底值由旧 #46 的 99.95% 改为保守 93.12%。
+- **其他低价站实测（本轮真实注册）**：
+  - `tk.8t.chat`：已注册 `badhope2026`，`openai-plus` 0.05x 约 ¥0.40/¥2.00/M（缓存 ¥0.02），无签到/无注册赠额，最小充值 ¥1，在线支付关闭（外部 `pay.ldxp.cn/shop/8token`），未充值未实测；若用户支付 ¥1 后可接入测试。
+  - `ai.lgdfort.com`：已注册 `badhope2026`，`gpt-codex` 0.05x 约 ¥0.40/¥2.00/M，但签到赠额仅限 `Free` 组（gpt-6.3 不可用），需充值才能调用。
+  - `ai.qiqiapi.top`：注册赠 $0.10，`gpt-特惠` 0.05x 约 ¥0.40/¥2.00/M；实测 6.3 响应 200，但重复 6.5k/9.9k prompt 缓存命中 **0%**、prompt 数异常增长且输出异常，**因缓存不达标拒绝接入**。
+  - 其他问卷/公益站（ChatflowsAI、OmniAI、12ZX、OpenMinds）仍被邀请码 / Turnstile 阻挡；不绕过。
+- **后续更低成本**：如能取得 CodeKey **Codex.特惠分组 0.04x** key（需控制台创建，注册有 Turnstile），成本可降至约 ¥0.32/¥1.60，售价可再降至约 ¥0.42/¥2.10（25% 毛利）。

@@ -173,3 +173,14 @@
 - **标的与实测**：`ai.lgdfort.com` `gpt-codex` 分组 0.05x，约 **¥0.40/M 输入、¥2.00/M 输出、缓存读 ¥0.02/M**；支付宝充值 ¥5.00 后实测 `gpt-6.3-astra` 连续 3 次 200，固定前缀 1938 tokens 的第 2/3 次 `cached_tokens=1938`（**100%**），扣费 410/41/41 quota。账号 `badhope2026`（uid 2405），余额约 ¥5；注意未绑定 email/oidc，宽限期至 2026-12-31，到期前需绑定，否则 API relay 受限。
 - **Astra 接入**：新增渠道 **#236 [LGD01] lgdfort Codex 0.05x**（`https://ai.lgdfort.com/v1/chat/completions`，status=1，priority=700，模型 `gpt-6.3-astra-LGD`）；abilities 覆盖 `gpt-economy/gpt-standard/gpt-default/cache-first/internal/universal-*`，`models` 表设置 ModelRatio=0.428082192、CompletionRatio=5、CacheRatio=0.1、CreateCacheRatio=1.25；gpt-economy 定价 **¥0.50/¥2.50**（约官方 0.9%，较 CO ¥0.64/¥3.20 再降 22%，成本 ¥0.40/¥2.00，毛利约 20%），`gpt-default/cache-first` 约 ¥0.91/¥4.53；description 已同步。
 - **公网验收**：`GET https://astra.badhope.top/api/pricing` 出现 `gpt-6.3-astra-LGD`，描述 `本站 ¥0.50/¥2.50 · 约官方 0.9%`；临时测试令牌通过公网调用 2 次均成功（日志 channel_id=236，prompt 1277，quota 45/5，缓存命中生效），临时令牌已过期清理；未改其他线路/价格。
+
+
+### LGD 接续：邮箱绑定与毛利测算（2026-12-28）
+
+- **绑定已完成**：LGD 账号通过 `POST /api/verify`（scope `account.binding.bind` → proof_token）→ `POST /api/oauth/email/bind/start` → 邮箱验证码 → `POST /api/oauth/email/bind` 绑定 `3383432254@qq.com`；`/api/user/self` 返回 `binding_compliance.ok=true`，宽限期限制解除，账户余额约 ¥5（quota 2,499,223）。
+- **单位成本**：LGD 0.05x，输入 **¥0.40/M**、输出 **¥2.00/M**、缓存读 **¥0.02/M**、缓存写约 **¥0.20/M**（上游 0.05x + cache 0.05）。
+- **本站售价与毛利**（当前）：
+  - `gpt-economy`：¥0.50/¥2.50，缓存读 ¥0.05、写 ¥0.625；输入/输出毛利率 20%，缓存读/写毛利率 60%/68%。
+  - `gpt-default` / `cache-first`：约 ¥0.91/¥4.53（×1.8125），缓存读 ¥0.0906、写 ¥1.133；各项毛利率约 55.9%。
+  - 典型高缓存场景（5M input，95% cache hit，0.2M output）：economy 成本 ¥0.595、收入 ¥0.8625、毛利 ¥0.2675（31.0%）；default/cache-first 收入约 ¥1.563，毛利约 ¥0.968（61.9%）。无缓存场景 economy 毛利率 20%。
+- **结论**：保持经济组 ¥0.50/¥2.50 作为公开最低价引流（仍为正毛利），默认/缓存优先组按 1.8125× 作为主要利润区；不建议把经济组降到 0.50 以下（会侵蚀毛利）。其他低价站（鑫旺 0.045x 余额 0 且未测缓存、tk.8t.chat 0.05x 余额 0、Velunqi 0.05x 但输出成本 ¥5/M 不具价格竞争力）暂无法验证/不值得上架，本轮只上线 LGD。

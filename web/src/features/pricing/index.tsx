@@ -303,7 +303,7 @@ export function Pricing() {
             />
           </div>
 
-          <div className='xjv-filter-row mb-3 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible'>
+          <div className='xjv-filter-row mb-3 flex flex-wrap items-center gap-2 pb-1'>
             {[
               { value: COST_TYPES.ALL, label: t('All Models'), count: totalModels },
               { value: COST_TYPES.FREE, label: t('Free Models'), count: freeCount },

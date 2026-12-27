@@ -658,7 +658,14 @@
   }
   .xjv-topbar-actions { gap: 8px; margin-left: 6px; }
   .xjv-notify-btn { width: 38px; height: 38px; }
-  .xjv-notify-badge { top: -4px; right: -4px; }
+  .xjv-notify-badge {
+    top: -9px;
+    right: -6px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 9.5px;
+  }
   .xjv-top-wallet { max-width: 146px; overflow: hidden; white-space: nowrap; }
   .xjv-side { overflow-y: auto; overscroll-behavior: contain; }
   .xjv-side-scroll {

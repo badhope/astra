@@ -446,11 +446,12 @@ def discover_channel(ch: sqlite3.Row, burn: dict, probe_new: bool, external: tup
 
     flags = []
     if usd is not None:
-        if usd < 2 or (runway is not None and runway < 3):
+        if usd < 1 or (runway is not None and runway < 3):
             flags.append("critical")
-        elif usd < 5 or (runway is not None and runway < 7):
+        elif usd < 3 or (runway is not None and runway < 14):
             flags.append("warning")
-    if any(("insufficient" in e.lower() or "余额" in e or "quota" in e.lower() or "402" in e) for e in result["errors"]):
+    daily_burn = (result["burn_7d"] or {}).get("daily_usd") or 0
+    if daily_burn > 0.05 and any(("insufficient" in e.lower() or "余额" in e or "quota" in e.lower() or "402" in e) for e in result["errors"]):
         flags.append("balance_error")
     if not bal and result["burn_7d"] and result["burn_7d"].get("daily_usd", 0) > 0.2:
         flags.append("balance_unknown_paid_traffic")

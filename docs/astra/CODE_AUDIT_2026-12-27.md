@@ -1,0 +1,51 @@
+# Astra 全仓代码审计与清理记录（2026-12-27，v1.9.0）
+
+## 范围与方法
+
+- 后端：`go vet ./...`、`go build .`、`go vet ./controller ./router`、Telegram 认证相关单测；检索旧品牌与兼容垫片。
+- 前端：`tsc -b`、`npm run build`、`vitest run`、`knip`、自建 import 可达性图（从 `main.tsx`、`routeTree.gen.ts`、`routes/**` 出发）、组件/依赖引用检查。
+- 公网：首页、文档、模型广场、登录页桌面与移动端冒烟；版本与健康检查。
+
+## 清理结果
+
+| 项目 | 清理前 | 清理后 |
+|---|---|---|
+| `web/src` 源文件 | 734 | **522（-212 个无消费者文件）** |
+| 删除源码体积 | — | **约 1.7 MB、55,942 行** |
+| 未使用依赖 | `yace` | **已移除**（`bun.lock` 同步） |
+| 主 CSS | 565.7 KB / 89.4 KB gzip | **523.0 KB / 83.5 KB gzip** |
+| 前端构建产物体积 | 31,042.7 KB | **30,993.4 KB** |
+| `knip` 未使用文件 | 205 | **0** |
+
+### 删除的无意义旧代码
+
+- 旧的后台系统设置页面整棵目录 `web/src/features/system-settings/**`（旧的 OAuth/Passkey/支付/模型倍率/渠道亲和等独立后台页，已被新版 `admin-console` 取代且无入口）。
+- 旧 `model-pricing` 独立转换/货币选择目录、`channels`、`users`、`chat` 无消费者辅助模块。
+- 旧布局壳组件：`app-header`、`app-sidebar`、`mobile-drawer`、`nav-group`、`nav-link-item`、`public-navigation`、`system-brand`、`top-nav`、旧的 `layout` 桶入口与 `system-settings.config`。
+- 未使用的 `assets/custom` 布局/主题图标、`data-table` 旧 UI 套件里无消费者的导出、未使用的 `hooks/use-mobile`/`use-sidebar-*`、`context/layout-provider`/`search-provider`、`stores/pricing-preferences-store`、`json-editor/config-drawer` 等。
+- `web/src/components/ui/combobox.tsx` 的旧 `options + allowCustomValue` 兼容分支及 `combobox-input.tsx` 整套已删除，只保留当前 Base UI Combobox 实现。
+- `features/system-settings/request-policies/api.ts` 只保留被日志页实际用到的 `PolicyEvent`/`PolicyDecision` 类型，迁入 `features/usage-logs/types.ts` 后整目录删除。
+- 根 README 中英两版的 Workbench 历史沿革段落删除，仓库不再保留旧桌面品牌叙事。
+- 后端删除已退役的 Telegram 旧流程 410 垫片（`controller/telegram.go`、3 条旧路由、对应测试断言与前端错误码映射），统一走新的 OAuth 提供商流程。
+- 删除远古一次性迁移脚本 `bin/migration_v0.2-v0.3.sql`、`bin/migration_v0.3-v0.4.sql`。
+- Service Worker 缓存名从 `astra-shell-v28` 升级为 `astra-shell-v29`，清理旧静态缓存。
+
+## 保留的“真实兼容”（不是垃圾）
+
+- 上游模型中转协议的 OpenAI / Anthropic / Gemini / Responses 等多协议兼容与参数转换。
+- 模型后缀历史别名解析（`-thinking` / `-nothinking` 等）与管理员已有渠道配置。
+- 旧明文访问令牌的查看/撤销接口（安全迁移需要）。
+- 用量日志里的旧字段/旧计费快照解析（历史账单核对需要）。
+- 数据库旧列与 SQLite 持久化结构（线上已有数据，不做破坏性迁移）。
+
+## 验证
+
+- `go vet ./...`、`go build .`、`go vet ./controller ./router` 均通过；`go test ./controller -run TestTelegram -count=1` 通过。
+- `tsc -b`、`npm run build`、`vitest run`（28 项）通过；公网冒烟无 pageerror/console error。
+- 线上 `/api/status` 返回 **v1.9.0**，`/api/xj/health` 为 `operational`，GitHub / Gitee / GitCode 三端同步 tag `v1.9.0`。
+
+## 仍可继续优化的后续项
+
+- `knip` 仍报告约 329 个未使用的 export / 129 个未使用类型（多数为 UI 组件库的预留导出）；运行时不打包，暂不影响体积，可按页面逐步收敛。
+- `web/src/i18n/locales/zh.json` 仍有 7,800+ 条翻译键（约 528 KB 源文件），其中不少对应老后台页面；后续可按当前页面拆分按需加载，进一步压首屏。
+- 旧的 `xj-v4.css` / `xj-v6.css` 仍承担部分页面样式，未做整文件删除；后续可用视觉基线回归后逐步并入 `astra-workbench.css`。

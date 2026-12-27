@@ -30,8 +30,6 @@ const serverErrorMessageKeys = {
   TELEGRAM_OAUTH_FAILED: 'Telegram authorization failed. Please try again.',
   TELEGRAM_ACCOUNT_NOT_BOUND:
     'This Telegram account is not linked. Sign in using another method and link it first.',
-  TELEGRAM_LEGACY_AUTH_REMOVED:
-    'Telegram login has changed. Reload the page and start Telegram OAuth again.',
   AUTH_INTERNAL_ERROR: 'Please try again later.',
   SECURITY_VERIFICATION_FAILED: 'Verification failed. Please try again.',
   PASSKEY_RP_ID_UNAVAILABLE:

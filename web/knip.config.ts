@@ -1,8 +1,8 @@
 import type { KnipConfig } from 'knip'
 
 const config: KnipConfig = {
-  ignore: ['src/components/ui/**', 'src/routeTree.gen.ts'],
-  ignoreDependencies: ['tailwindcss', 'tw-animate-css'],
+  entry: ['src/main.tsx', 'public/sw.js'],
+  ignore: ['src/components/ui/**'],
 }
 
 export default config

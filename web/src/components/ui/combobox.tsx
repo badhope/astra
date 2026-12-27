@@ -28,10 +28,6 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import {
-  ComboboxInput as LegacyComboboxInput,
-  type ComboboxInputOption,
-} from '@/components/ui/combobox-input'
-import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
@@ -40,14 +36,21 @@ import {
 import { usePortalContainer } from '@/components/ui/portal-container'
 import { cn } from '@/lib/utils'
 
-type LegacyComboboxProps = {
-  options: readonly ComboboxInputOption[]
+export type ComboboxOption = {
+  value: string
+  label: string
+  description?: string
+  icon?: React.ReactNode
+  disabled?: boolean
+}
+
+type OptionComboboxProps = {
+  options: readonly ComboboxOption[]
   value?: string | null
   onValueChange?: (value: string | null) => void
   placeholder?: string
   searchPlaceholder?: string
   emptyText?: string
-  allowCustomValue?: boolean
   showSelectedIcon?: boolean
   className?: string
   popupClassName?: string
@@ -64,41 +67,20 @@ type LegacyComboboxProps = {
   'aria-invalid'?: React.AriaAttributes['aria-invalid']
 }
 
-function Combobox(props: LegacyComboboxProps): React.ReactElement
+function Combobox(props: OptionComboboxProps): React.ReactElement
 function Combobox<Value, Multiple extends boolean | undefined = false>(
   props: ComboboxPrimitive.Root.Props<Value, Multiple>
 ): React.ReactElement
 function Combobox(
   props:
     | ComboboxPrimitive.Root.Props<unknown, boolean | undefined>
-    | LegacyComboboxProps
+    | OptionComboboxProps
 ) {
-  if ('options' in props) {
-    if (!props.allowCustomValue) return <OptionCombobox {...props} />
-    return (
-      <LegacyComboboxInput
-        id={props.id}
-        aria-label={props['aria-label']}
-        aria-labelledby={props['aria-labelledby']}
-        aria-invalid={props['aria-invalid']}
-        onKeyDown={props.onKeyDown}
-        options={props.options}
-        value={props.value ?? ''}
-        onValueChange={(value) => props.onValueChange?.(value)}
-        placeholder={props.searchPlaceholder ?? props.placeholder}
-        emptyText={props.emptyText}
-        className={props.className}
-        popupClassName={props.popupClassName}
-        allowCustomValue={props.allowCustomValue}
-        openOnFocus={props.openOnFocus}
-      />
-    )
-  }
-
+  if ('options' in props) return <OptionCombobox {...props} />
   return <ComboboxPrimitive.Root {...props} />
 }
 
-function OptionCombobox(props: LegacyComboboxProps) {
+function OptionCombobox(props: OptionComboboxProps) {
   const { t } = useTranslation()
   const [open, setOpen] = React.useState(false)
   const [search, setSearch] = React.useState('')
@@ -165,7 +147,7 @@ function OptionCombobox(props: LegacyComboboxProps) {
           {props.emptyText ?? t('No results found')}
         </ComboboxEmpty>
         <ComboboxList>
-          {(option: ComboboxInputOption) => (
+          {(option: ComboboxOption) => (
             <ComboboxItem
               key={option.value}
               value={option}

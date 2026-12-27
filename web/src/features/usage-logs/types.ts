@@ -20,10 +20,23 @@ For commercial licensing, please contact support@quantumnous.com
  * Type definitions for usage logs
  */
 import type { RequestRuleTrace } from '@/features/pricing/lib/billing-expr'
-import type { PolicyEvent } from '@/features/system-settings/request-policies/api'
 import type { LocalizedTextValue } from '@/lib/localized-text'
 
 import type { UsageLog } from './data/schema'
+
+export type PolicyDecision = { action: string; reason: string; source: string }
+export type PolicyEvent = {
+  attempt: number
+  channel_id?: number
+  group?: string
+  rule?: string
+  status?: number
+  error_code?: string
+  error_source?: string
+  elapsed_ms: number
+  decision: PolicyDecision
+  health?: string
+}
 // ============================================================================
 // Log Category Types
 // ============================================================================

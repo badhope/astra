@@ -29,17 +29,18 @@ export function resolveCacheHit(
   probe?: Record<string, CacheProbeEntry> | null,
   fallback?: number | null
 ): { pct: number; source: 'probe' | 'logs' } | null {
+  // Real customer billing logs always win; the fixed-prefix probe is only a fallback.
+  if (fallback != null && Number.isFinite(Number(fallback))) {
+    return {
+      pct: Math.max(0, Math.min(100, Math.round(Number(fallback) * 100))),
+      source: 'logs',
+    }
+  }
   const p = probe?.[model]
   if (p) {
     const hit = p.hit != null ? Number(p.hit) : p.pct != null ? Number(p.pct) / 100 : NaN
     if (Number.isFinite(hit)) {
       return { pct: Math.max(0, Math.min(100, Math.round(hit * 100))), source: 'probe' }
-    }
-  }
-  if (fallback != null && Number.isFinite(Number(fallback))) {
-    return {
-      pct: Math.max(0, Math.min(100, Math.round(Number(fallback) * 100))),
-      source: 'logs',
     }
   }
   return null

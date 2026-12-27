@@ -5,13 +5,14 @@ Astra = **模型中转网关（Gateway）** + **Agent Harness / 工作台**。�
 - 中转网关完整度：[`GATEWAY_COMPLETENESS_PLAN.md`](./GATEWAY_COMPLETENESS_PLAN.md)
 - Agent Harness 完整度：[`AGENT_MATURITY_PLAN.md`](./AGENT_MATURITY_PLAN.md)
 
-## 当前总状态（2026-12-27，v1.12.2）
+## 当前总状态（2026-12-27，v1.12.3）
 
 - 中转网关：协议入口、渠道适配、路由容错、计费配额、安全限流、运营后台、接入工具与文档均已复核；本轮补上 Anthropic `/v1/messages/count_tokens` 本地计数路由。
 - Agent Harness：容器级隔离、独立/多 Worker 与自动扩缩容、符号/引用索引、Goal 验收、MCP/Skills/市场、通知/推送、企业 SSO/成本中心/审计导出、公开基准等已完成；剩余见下方清单。
 - 全站视觉：入口页（v1.7.0）之外，公开内容页（文档/指南/帮助/关于/状态/协议/隐私）、登录后内页（密钥/钱包/积分/设置/工单/通知/管理后台）与 9 张图文教程截图全部统一到暖纸「纸面工作台」视觉体系，不再保留旧版页面样式。
 - 性能与代码体检：v1.8.2 拆掉 `@/components/layout` 桶入口导致的整链打包；v1.8.4 页面切换改纯 CSS；v1.8.5 主样式表 preload + 启动屏即时绘制，慢速 4G 首屏约 3.0s→0.5s；v1.8.6 修复移动端 Toast 越界与登录错误提示；v1.9.0 全仓清理 212 个无消费者文件与未使用依赖，详情见 [`CODE_AUDIT_2026-12-27.md`](./CODE_AUDIT_2026-12-27.md)。
-- 版本号：已切换为正常语义化版本 **v1.12.2**，规则见 [`VERSIONING.md`](./VERSIONING.md)。
+- 版本号：已切换为正常语义化版本 **v1.12.3**，规则见 [`VERSIONING.md`](./VERSIONING.md)。
+- v1.12.3 真实缓存口径修复：真实流量显示 `gpt-6.3-astra-TOG01` 命中仅 36.5%，虽固定前缀探针 98.6% 但不可作为真实指标；已将唯一在售 6.3 模型及其缓存池条目下架，公开模型 96（免费 40 / 付费 token 46 / 按次 10）、`cache-first` 46；历史其他 6.3 线路真实命中同样 <85%，暂无可售 6.3 高缓存线路；`/api/pricing` 缓存命中改为仅真实日志口径，探针严格标注「固定前缀探针」，卡片文案改为「近30天真实缓存」/「暂无真实样本」。
 - v1.12.2 定价与缓存上线审计：公开模型收敛为 97 个（免费 40 / 付费 token 47 / 按次 10）；修正「上游分组倍率被当成本倍率」与阶梯模型展示价/实扣不一致；所有付费 token 线路按可核验成本保 20% 毛利、默认价 ≤ 官方 40%；47 个付费 token 模型全部进入实测命中 ≥88.66% 的 `cache-first` 池；清理 27 个不可核验付费渠道、59 个旧内部模型与 123 条旧模型记录；普通用户登录/建密钥/免费与付费调用链路实测通过；详见 [`PRICING_CACHE_AUDIT_2026-12-27.md`](./PRICING_CACHE_AUDIT_2026-12-27.md)。
 - v1.12.1 模板与项目面板打磨：修复项目工作区弹窗在 390px 手机端 7 个页签被挤成竖排文字的布局问题（改为单行横向滚动、触控高度 40px）；「行业模板」补齐无项目提示、完整提示词预览与复制失败兜底文案，按钮触控区放大；斜杠指令面板补 Escape 关闭与 aria dialog；详见 [`UI_TEMPLATE_POLISH_2026-12-27.md`](./UI_TEMPLATE_POLISH_2026-12-27.md)。
 - v1.12.0 模型中转能力刷新：接入 Agnes 免费图片（`agnes-image-2.5-flash` / `agnes-image-2.1-flash`）与免费视频（`agnes-video-2.5-flash`，任务插件 `plugins/tasks/agnes/plugin.js`）；清理失效渠道/模型别名，完成 269 个付费模型实测与全量毛利修复（含 `billing_expr` 模型 10% 毛利补足），新增 `claude-sonnet-5-6` / `claude-opus-5-6` 等上游新模型；详见 [`RESOURCE_REFRESH_2026-12-27.md`](./RESOURCE_REFRESH_2026-12-27.md)。

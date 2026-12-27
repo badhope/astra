@@ -178,7 +178,7 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
                   <span className='xjv-line-meta'>
                     {spd?.tps ? <span>{spd.tps >= 100 ? Math.round(spd.tps) : Number(spd.tps).toFixed(1)} tok/s</span> : null}
                     {spd?.tps && cache ? <span className='xjv-dot' /> : null}
-                    {cache ? <span className='cg'>缓存 {cache.pct}%</span> : null}
+                    {cache ? <span className='cg' title={cache.source === 'probe' ? '固定前缀探针，不代表真实用户流量' : '近 30 天真实用户日志'}>{cache.source === 'probe' ? '探针缓存' : '真实缓存'} {cache.pct}%</span> : null}
                     {(spd?.tps || cache) && probe?.ts ? <span className='xjv-dot' /> : null}
                     {probe?.ts ? (
                       <span

@@ -403,7 +403,7 @@ export function Pricing() {
                 <span className='font-mono'>
                   {formatCny(priceExample.cost.output100M)}
                 </span>{' '}
-                · {priceExample.hitRate != null ? `实测缓存${Math.round(priceExample.hitRate * 100)}%` : '缓存优先池'}
+                · {priceExample.hitRate != null ? `近30天真实缓存${Math.round(priceExample.hitRate * 100)}%` : '暂无真实样本'}
                 {priceExample.cost.cachePerM != null ? (
                   <>
                     {' '}

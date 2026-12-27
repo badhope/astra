@@ -14,7 +14,7 @@ import { ModelGroupCard, type ProbeRecord, type TierRow } from './model-group-ca
 function fallbackBase(name: string) {
   let x = name.trim()
   x = x.replace(/-A6$/, "")
-  x = x.replace(/-(?:[A-Z]{2,4})(?:G\d{2})?$/, "")
+  x = x.replace(/-(?:[A-Z]{2,4}\d{0,2})(?:G\d{2})?$/, "")
   return x.toLowerCase()
 }
 

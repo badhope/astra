@@ -158,3 +158,11 @@
   - 下架 12 条按次聊天别名：玖观 6（claude-opus-5-JG、claude-sonnet-5-JG、kimi-k3-JG、glm-5.3-JG、grok-4.7-JG、gemini-3.8-flash-JG）、DoCode 3 条全下、狸猫 `deepseek-v4-flash-LM`、GEN202 2 条全下；清理孤儿 option `claude-opus-4.6-thinking-FK`、`deepseek-v3.2-pro-FK`。
   - 空池渠道 #231 DoCode、#234 GEN202 置 status=2（保留 Key/余额）；#220 留 3 条、#232 留 1 条。图片按次（BMCCA ¥0.013/张、RelayCore ¥0.19/张）不动。
 - `/api/pricing` 165 → 154 条；按次聊天仅剩 4 条。充值建议同步更新：Leo Studio（¥0.026，约 2 天，2.3–2.7% 官方价、正毛利）值得续；DoCode / GEN202 不充（已停池）；玖观 ¥4.02 约 11 天，暂不用充。
+
+## v1.12.9 模型广场修复（2026-12-28 01:10）
+
+- **新增线路被拆成独立模型**：新渠道 #235 openlux Codex-Gpt-2 的别名 `gpt-6.3-astra-CG2` 因 `gen_tiers.py` 的 `normalize_base` 正则只认 `[A-Z]{2,4}` 后缀、不认 `CG2`（字母+数字），被当成 `gpt-6.3-astra-cg2` 独立模型排在广场第一张卡（价格 ¥4.29 显得突兀）。已修正则 `-(?:[A-Z]{2,4}\d{0,2})(?:G\d{2})?$`（前端 `fallbackBase` 同步），重新生成 tiers.json：`gpt-6.3-astra` 归并为 7 条线路（经济 CO、标准 CH、优选 CG2、…）；商品数 80 → 79。
+- **供应商显示 "AI"**：30 个分组无 vendor（models 表 vendor_id=0 或无该行）→ 在 `gen_tiers.py` 增 `infer_vendor` 按前缀兜底（claude→Anthropic、gpt/codex→OpenAI、gemini→Google、grok→xAI、glm→智谱AI、qwen→阿里云、deepseek→DeepSeek、kimi→月之暗面、minimax→MiniMax、agnes→Agnes 等），无名 vendor 的分组 30 → 9（余下为免费小众模型）。
+- **按次模型卡片价格显示 "- / 1M 输入"**：`ModelGroupCard` 对 quota_type=1 的线路走 `formatPrice('input')` 返回 `-`。改为 `formatRequestPrice` 并格式化为 `¥0.12 / 次`（gemini-4-neon-JG 等 4 条按次聊天 + 图片按次统一生效）。
+- **翻页太长**：`DEFAULT_PRICING_PAGE_SIZE` 12 → 24，共 4 页（原 7 页）；桌面 1440 / 手机 390 无横向溢出、无 pageerror。
+- 部署：`bun run build` 后把 `web/dist` 覆盖到 `/opt/astra/static`（index、icons、js/css/font/image/svg）；实测公网 `/models` 首卡 `gpt-6.3-astra · OpenAI · 7 条线路`，按次卡显示 `¥0.12 / 次`。

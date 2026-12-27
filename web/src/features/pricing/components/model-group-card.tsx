@@ -5,11 +5,11 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { cn } from '@/lib/utils'
 
-import { DEFAULT_TOKEN_UNIT } from '../constants'
+import { DEFAULT_TOKEN_UNIT, QUOTA_TYPE_VALUES } from '../constants'
 import { formatPercent, getOfficialDiscount } from '../lib/official-discount'
 import { formatCny, getTokenCostSummary, getTypical100M } from '../lib/token-cost'
 import { groupLabel } from '../lib/group-meta'
-import { formatPrice } from '../lib/price'
+import { formatPrice, formatRequestPrice } from '../lib/price'
 import { resolveCacheHit, type CacheProbeEntry } from '../lib/cache-probe'
 import type { PricingModel, TokenUnit } from '../types'
 
@@ -134,6 +134,21 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
           )
           const spd = props.speed?.[name]
           const isFree = row.pm.model_ratio === 0 && row.pm.model_price === 0
+          const isRequestPrice =
+            row.pm.quota_type === QUOTA_TYPE_VALUES.REQUEST && !isFree
+          const requestPrice = isRequestPrice
+            ? formatCny(
+                Number(
+                  formatRequestPrice(
+                    row.pm,
+                    props.showRechargePrice,
+                    props.priceRate ?? 1,
+                    props.usdExchangeRate ?? 1,
+                    props.selectedGroup
+                  ).replace(/[^\d.]/g, '')
+                )
+              )
+            : ''
           const tokenCostSummary = getTokenCostSummary(
             row.pm,
             row.pm.group_ratio || {},
@@ -201,6 +216,11 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
                 <span className='xjv-pricerow-r'>
                   {isFree ? (
                     <b className='free'>免费</b>
+                  ) : isRequestPrice ? (
+                    <>
+                      <b>{requestPrice}</b>
+                      <small>/ 次</small>
+                    </>
                   ) : (
                     <>
                       <b>{price}</b>

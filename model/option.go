@@ -240,6 +240,9 @@ func SyncOptions(frequency int) {
 	}
 }
 
+// retiredThemeOptionKey is a removed frontend option that is never published into OptionMap.
+const retiredThemeOptionKey = "theme.frontend"
+
 func validateOptionValue(key string, value string) error {
 	if key == legacyAccessTokenRetireAtKey {
 		return errLegacyRetireAtReadOnly

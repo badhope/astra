@@ -49,3 +49,9 @@
 - `knip` 仍报告约 329 个未使用的 export / 129 个未使用类型（多数为 UI 组件库的预留导出）；运行时不打包，暂不影响体积，可按页面逐步收敛。
 - `web/src/i18n/locales/zh.json` 仍有 7,800+ 条翻译键（约 528 KB 源文件），其中不少对应老后台页面；后续可按当前页面拆分按需加载，进一步压首屏。
 - 旧的 `xj-v4.css` / `xj-v6.css` 仍承担部分页面样式，未做整文件删除；后续可用视觉基线回归后逐步并入 `astra-workbench.css`。
+
+## v1.10.0 继续深挖（2026-12-27）
+
+- 继续按「没有老用户、不保留历史迁移壳」清理：删除 `model/frontend_option_migration.go` 与 `model/sensitive_word_migration.go` 及两份测试，移除 `main.go` 启动时的 `MigrateRetiredFrontendOptions` / `MigrateSensitiveWords` 调用；保留 `retiredThemeOptionKey` 跳过发布常量，当前选项表直接由当前版本读写。
+- 模块完整度补充：新增 Agent 任务中心 `/tasks`，把原先散落在通知/对话里的任务状态提升为全局运营视图；后端任务列表接口增加 `limit`（1–100）。详见 [`AGENT_MATURITY_PLAN.md`](./AGENT_MATURITY_PLAN.md)。
+- 已知下一批缺口（待排期）：管理后台「系统设置」目前只覆盖站点/文案/支付基础字段，OAuth/SAML、邮件、限流等高级配置仍只有 API，没有新版后台 UI；Agent 任务中心下一阶段可补服务端分页、审批直接处理、失败重试与批量操作。

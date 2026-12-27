@@ -667,7 +667,16 @@ func XjAgentCreateTask(c *gin.Context) {
 // XjAgentListTasks 列出当前用户的 Agent 任务。
 func XjAgentListTasks(c *gin.Context) {
 	userId := c.GetInt("id")
-	list, err := model.ListXjAgentTasksAccessible(userId, 30)
+	limit := 30
+	if raw := c.Query("limit"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+			if n > 100 {
+				n = 100
+			}
+			limit = n
+		}
+	}
+	list, err := model.ListXjAgentTasksAccessible(userId, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "读取任务列表失败"})
 		return

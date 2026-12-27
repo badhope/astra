@@ -390,14 +390,6 @@ func InitResources() error {
 	model.CheckSetup()
 
 	// Initialize options, should after model.InitDB()
-	if common.IsMasterNode {
-		if err := model.MigrateRetiredFrontendOptions(); err != nil {
-			common.SysError(common.LogText("failed to migrate retired frontend options: %s", err.Error()))
-		}
-		if err := model.MigrateSensitiveWords(); err != nil {
-			common.SysError(common.LogText("failed to migrate sensitive words: %s", err.Error()))
-		}
-	}
 	model.InitOptionMap()
 
 	// 清理旧的磁盘缓存文件

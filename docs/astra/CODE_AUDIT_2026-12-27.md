@@ -60,3 +60,7 @@
 
 - 将 Agent 任务详情 `Dialog` 移入 `SectionPageLayout.Content` 内（该布局只渲染插槽内容，直接作为顶层兄弟节点会被忽略）。
 - 生产 nginx 站点 SPA 路由白名单补充 `tasks`，直接访问 `https://astra.badhope.top/tasks` 不再 404。
+
+## v1.10.2 修复
+
+- 任务详情执行步骤编号直接使用后端 1 起始的 `step.index`，避免步骤显示从 2 开始。

@@ -638,7 +638,7 @@ function StepItem({ step }: { step: AgentStep }) {
     <div className='rounded-xl border border-border/55 bg-card/70 px-3 py-2 text-xs'>
       <button type='button' onClick={() => setOpen((v) => !v)} className='flex w-full items-center gap-2 text-left'>
         <span className='inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground'>
-          {step.index + 1}
+          {step.index > 0 ? step.index : '·'}
         </span>
         <span className='min-w-0 flex-1 truncate font-medium'>{step.action || step.thought || '步骤'}</span>
         <span className='shrink-0 text-[10px] text-muted-foreground'>{step.duration_ms ? `${Math.round(step.duration_ms)} ms` : ''}</span>

@@ -50,6 +50,7 @@ import { isFreeModel } from './lib/filters'
 import { groupLabel } from './lib/group-meta'
 import { formatCny, getTokenCostSummary, getTypical100M } from './lib/token-cost'
 import { fetchTiers } from './lib/tiers'
+import { fetchCacheProbe, resolveCacheHit } from './lib/cache-probe'
 
 export function Pricing() {
   const { t, i18n } = useTranslation()
@@ -84,6 +85,13 @@ export function Pricing() {
     queryKey: ['pricing-tiers'],
     queryFn: fetchTiers,
     staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+
+  const cacheProbeQuery = useQuery({
+    queryKey: ['pricing-cache-probe'],
+    queryFn: fetchCacheProbe,
+    staleTime: 30 * 1000,
     retry: false,
   })
 
@@ -142,9 +150,13 @@ export function Pricing() {
   const paidCount = tierStats?.paid_models ?? Math.max(totalModels - freeCount, 0)
 
   const priceExample = useMemo(() => {
-    const preferred = (models || []).find(
-      (model) => model.model_name === 'gpt-6.3-astra-AS'
-    )
+    const preferred =
+      (models || []).find(
+        (model) => model.model_name === 'gpt-6.3-astra-CO'
+      ) ||
+      (models || []).find(
+        (model) => model.model_name === 'gpt-6.3-astra-AS'
+      )
     const model =
       preferred ||
       (models || []).find(
@@ -162,13 +174,19 @@ export function Pricing() {
       usdExchangeRate
     )
     if (!summary?.cost) return null
+    const hit = resolveCacheHit(
+      model.model_name || '',
+      cacheProbeQuery.data,
+      model.cache_hit_rate
+    )
     return {
       name: model.model_name,
       group: groupLabel(summary.group ?? ''),
       cost: summary.cost,
-      hitRate: model.cache_hit_rate,
+      hitRate: hit ? hit.pct / 100 : null,
+      hitSource: hit?.source ?? null,
     }
-  }, [models, groupRatio, usdExchangeRate])
+  }, [models, groupRatio, usdExchangeRate, cacheProbeQuery.data])
 
   const handleCostTab = useCallback(
     (value: string) => {
@@ -403,7 +421,11 @@ export function Pricing() {
                 <span className='font-mono'>
                   {formatCny(priceExample.cost.output100M)}
                 </span>{' '}
-                · {priceExample.hitRate != null ? `近30天真实缓存${Math.round(priceExample.hitRate * 100)}%` : '暂无真实样本'}
+                · {priceExample.hitRate != null
+                  ? priceExample.hitSource === 'probe'
+                    ? `探针缓存${Math.round(priceExample.hitRate * 100)}%`
+                    : `近30天真实缓存${Math.round(priceExample.hitRate * 100)}%`
+                  : '暂无真实样本'}
                 {priceExample.cost.cachePerM != null ? (
                   <>
                     {' '}

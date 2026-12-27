@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27 23:15",
+ "updated": "2026-12-27 23:23",
  "models": {
   "MiniMax-M4-RN": {
    "hit": 0.978,
@@ -383,6 +383,18 @@
   },
   "gpt-6.3-astra-CO": {
    "hit": 0.9995,
+   "pct": 100
+  },
+  "gpt-6.3-astra-OLG02": {
+   "hit": 0.999,
+   "pct": 99.9
+  },
+  "gpt-6.3-astra-RC": {
+   "hit": 1.0,
+   "pct": 100
+  },
+  "gpt-6.3-astra-CH": {
+   "hit": 0.999,
    "pct": 100
   }
  }

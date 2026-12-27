@@ -491,11 +491,9 @@ export function AgentTasksPage() {
               </p>
             </div>
           )}
-        </div>
-      </SectionPageLayout.Content>
 
-      <Dialog open={detailId !== null} onOpenChange={(open) => { if (!open) closeDetail() }}>
-        <DialogContent className='gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-2xl'>
+        <Dialog open={detailId !== null} onOpenChange={(open) => { if (!open) closeDetail() }}>
+          <DialogContent className='gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-2xl'>
           <DialogHeader className='border-b border-border px-5 py-4 sm:px-6'>
             <DialogTitle className='flex items-center gap-2 text-base font-semibold'>
               {detail ? taskTitle(detail) : detailLoading ? '加载任务详情…' : '任务详情'}
@@ -521,8 +519,10 @@ export function AgentTasksPage() {
               <TaskDetail task={detail} onDownload={handleDownload} downloading={downloading} />
             ) : null}
           </div>
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+        </div>
+      </SectionPageLayout.Content>
     </SectionPageLayout>
   )
 }

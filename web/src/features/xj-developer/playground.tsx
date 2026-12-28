@@ -25,8 +25,7 @@ import { getApiKeys } from '@/features/keys/api'
 import { API_KEY_STATUS } from '@/features/keys/constants'
 import { resolveKey } from '@/features/keys/key-tools'
 import { copyToClipboard as robustCopyText } from '@/lib/copy-to-clipboard'
-import { buildTierData } from '@/features/xj-chat/tiers'
-import type { TierData } from '@/features/xj-chat/tiers'
+import { buildTierData,type TierData } from '@/features/xj-chat/tiers'
 import { cn } from '@/lib/utils'
 
 const BASE_URL = 'https://astra.badhope.top/v1'
@@ -198,7 +197,7 @@ export function DeveloperPlayground() {
         try {
           json = JSON.parse(text) as Record<string, unknown>
         } catch {
-          setResult({ ok: false, error: '接口返回不是合法 JSON：' + text.slice(0, 300), ms: Math.round(performance.now() - started), status: res.status })
+          setResult({ ok: false, error: `接口返回不是合法 JSON：${  text.slice(0, 300)}`, ms: Math.round(performance.now() - started), status: res.status })
           return
         }
         const choices = json.choices as Array<{ message?: { content?: string; reasoning_content?: string } }> | undefined
@@ -310,14 +309,14 @@ export function DeveloperPlayground() {
   }
 
   const snippets = useMemo<Record<Lang, string>>(() => {
-    const keyMask = apiKey.trim() ? apiKey.trim().slice(0, 7) + '…' : 'sk-你的密钥'
+    const keyMask = apiKey.trim() ? `${apiKey.trim().slice(0, 7)  }…` : 'sk-你的密钥'
     const safeModel = model || '模型名'
     const safeMessages = messages.map((m) => ({ role: m.role, content: m.content.slice(0, 120) }))
     const body = JSON.stringify({ model: safeModel, messages: safeMessages, stream: streamMode })
     const curl = `curl ${BASE_URL}/chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ${keyMask}" \\
-  -d '${body.replace(/'/g, "'\\\\''")}'`
+  -d '${body.replaceAll("'", "'\\\\''")}'`
     const pyMessages = safeMessages
       .map((m) => `        {"role": "${m.role}", "content": ${JSON.stringify(m.content)}}`)
       .join(',\n')
@@ -366,7 +365,7 @@ for await (const chunk of stream) {
   const copySnippet = async (which: Lang) => {
     const typedKey = apiKey.trim()
     const text = typedKey
-      ? snippets[which].replaceAll(typedKey.slice(0, 7) + '…', typedKey)
+      ? snippets[which].replaceAll(`${typedKey.slice(0, 7)  }…`, typedKey)
       : snippets[which]
     const ok = await robustCopyText(text)
     if (!ok) {

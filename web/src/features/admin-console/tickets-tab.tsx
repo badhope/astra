@@ -66,7 +66,7 @@ export function TicketsTab() {
       const data = unwrap(res)
       setList(Array.isArray(data) ? data : [])
     } catch (e) {
-      toast.error('读取工单失败：' + errText(e, '请求失败'))
+      toast.error(`读取工单失败：${  errText(e, '请求失败')}`)
     } finally {
       setLoading(false)
     }
@@ -84,7 +84,7 @@ export function TicketsTab() {
       setDetail(unwrap(res) as Ticket)
       setReply('')
     } catch (e) {
-      toast.error('读取工单详情失败：' + errText(e, '请求失败'))
+      toast.error(`读取工单详情失败：${  errText(e, '请求失败')}`)
     } finally {
       setDetailLoading(false)
     }
@@ -110,7 +110,7 @@ export function TicketsTab() {
       toast.success('已回复')
       void load()
     } catch (e) {
-      toast.error('回复失败：' + errText(e, '请求失败'))
+      toast.error(`回复失败：${  errText(e, '请求失败')}`)
     } finally {
       setSending(false)
     }
@@ -130,7 +130,7 @@ export function TicketsTab() {
       toast.success(`工单已标记为「${STATUS_LABEL[next] || next}」`)
       void load()
     } catch (e) {
-      toast.error('更新状态失败：' + errText(e, '请求失败'))
+      toast.error(`更新状态失败：${  errText(e, '请求失败')}`)
     } finally {
       setUpdating(false)
     }

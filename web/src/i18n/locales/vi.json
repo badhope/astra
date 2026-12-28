@@ -7818,6 +7818,13 @@
     "Zoom": "Zoom",
     "Plugin routes": "Tuyến của plugin",
     "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "Siêu dữ liệu plugin chứa trường không xác định \"{{field}}\". Nếu plugin được tải từ chợ chính thức, có thể cần phiên bản Astra mới hơn. Hãy cập nhật Astra rồi cài đặt lại plugin."
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "Siêu dữ liệu plugin chứa trường không xác định \"{{field}}\". Nếu plugin được tải từ chợ chính thức, có thể cần phiên bản Astra mới hơn. Hãy cập nhật Astra rồi cài đặt lại plugin.",
+    "Default (all groups)": "Mặc định (tất cả nhóm)",
+    "Rate limit window": "Cửa sổ giới hạn",
+    "Total request limit": "Giới hạn tổng yêu cầu",
+    "Successful request limit": "Giới hạn yêu cầu thành công",
+    "Per {{minutes}} minutes": "Mỗi {{minutes}} phút",
+    "Current site has rate limiting disabled for model requests.": "Trang hiện tại chưa bật giới hạn tần suất yêu cầu mô hình.",
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Giới hạn được tính theo người dùng trong cửa sổ; quản trị viên được miễn. “Không giới hạn” nghĩa là chiều đó không có trần."
   }
 }

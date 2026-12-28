@@ -23,9 +23,10 @@ const (
 )
 
 var (
-	tokenKeyAEADOnce sync.Once
-	tokenKeyAEAD     cipher.AEAD
-	tokenKeyErr      error
+	tokenKeyMu   sync.Mutex
+	tokenKeyPath string
+	tokenKeyAEAD cipher.AEAD
+	tokenKeyErr  error
 )
 
 // TokenKeyHash 返回 API Key 明文对应的 SHA-256 十六进制摘要，用于数据库索引查询。
@@ -35,45 +36,51 @@ func TokenKeyHash(key string) string {
 }
 
 func loadTokenKeyAEAD() (cipher.AEAD, error) {
-	tokenKeyAEADOnce.Do(func() {
-		path := os.Getenv("XJ_TOKEN_KEY_FILE")
-		if path == "" {
-			path = defaultTokenKeyFile
+	path := os.Getenv("XJ_TOKEN_KEY_FILE")
+	if path == "" {
+		path = defaultTokenKeyFile
+	}
+	tokenKeyMu.Lock()
+	defer tokenKeyMu.Unlock()
+	if tokenKeyPath == path && (tokenKeyAEAD != nil || tokenKeyErr != nil) {
+		return tokenKeyAEAD, tokenKeyErr
+	}
+	tokenKeyPath = path
+	tokenKeyAEAD = nil
+	tokenKeyErr = nil
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		tokenKeyErr = fmt.Errorf("read token encryption key: %w", err)
+		return nil, tokenKeyErr
+	}
+	text := strings.TrimSpace(string(raw))
+	key, err := base64.StdEncoding.DecodeString(text)
+	if err != nil {
+		key, err = base64.RawStdEncoding.DecodeString(text)
+	}
+	if err != nil {
+		key, err = base64.RawURLEncoding.DecodeString(text)
+	}
+	if err != nil || len(key) != 32 {
+		if hexKey, hexErr := hex.DecodeString(text); hexErr == nil && len(hexKey) == 32 {
+			key = hexKey
+		} else {
+			tokenKeyErr = errors.New("token encryption key must be 32-byte base64 or hex")
+			return nil, tokenKeyErr
 		}
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			tokenKeyErr = fmt.Errorf("read token encryption key: %w", err)
-			return
-		}
-		text := strings.TrimSpace(string(raw))
-		key, err := base64.StdEncoding.DecodeString(text)
-		if err != nil {
-			key, err = base64.RawStdEncoding.DecodeString(text)
-		}
-		if err != nil {
-			key, err = base64.RawURLEncoding.DecodeString(text)
-		}
-		if err != nil || len(key) != 32 {
-			if hexKey, hexErr := hex.DecodeString(text); hexErr == nil && len(hexKey) == 32 {
-				key = hexKey
-			} else {
-				tokenKeyErr = errors.New("token encryption key must be 32-byte base64 or hex")
-				return
-			}
-		}
-		block, err := aes.NewCipher(key)
-		if err != nil {
-			tokenKeyErr = fmt.Errorf("create token cipher: %w", err)
-			return
-		}
-		aead, err := cipher.NewGCM(block)
-		if err != nil {
-			tokenKeyErr = fmt.Errorf("create token gcm: %w", err)
-			return
-		}
-		tokenKeyAEAD = aead
-	})
-	return tokenKeyAEAD, tokenKeyErr
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		tokenKeyErr = fmt.Errorf("create token cipher: %w", err)
+		return nil, tokenKeyErr
+	}
+	aead, err := cipher.NewGCM(block)
+	if err != nil {
+		tokenKeyErr = fmt.Errorf("create token gcm: %w", err)
+		return nil, tokenKeyErr
+	}
+	tokenKeyAEAD = aead
+	return tokenKeyAEAD, nil
 }
 
 func encryptTokenKey(plain string) (string, error) {

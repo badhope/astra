@@ -38,11 +38,11 @@ code --install-extension astra-vscode-<version>.vsix
 
 ```bash
 npm install
-npm test        # 编译 + Node 单元测试（SSE 解析、模型列表、流式输出、错误脱敏）
+npm test        # tsc 类型编译 + esbuild 打包 + Node 单元测试（SSE、模型列表、流式输出、错误脱敏）
 npm run package # 生成 astra-vscode-*.vsix
 ```
 
-扩展仅使用 Node 内置能力与 VSCode API，无运行时第三方依赖，安装包小、启动快。
+扩展使用 `eventsource-parser` 解析 OpenAI 兼容 SSE，使用 `marked` + `DOMPurify` 渲染并净化 Markdown，Webview 脚本和扩展宿主代码由 `esbuild` 打包为自包含文件（不打包 `node_modules`）；外部链接只允许 http/https/mailto 并交给系统浏览器打开。
 
 ## License
 

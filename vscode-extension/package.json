@@ -2,7 +2,7 @@
   "name": "astra-vscode",
   "displayName": "Astra AI",
   "description": "Astra 模型网关与 Agent 工作台的 VSCode 插件：侧边栏流式对话、选区提问/解释/审查。",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "publisher": "badhope",
   "license": "AGPL-3.0-only",
   "repository": {
@@ -157,16 +157,23 @@
     }
   },
   "scripts": {
-    "compile": "tsc -p ./",
+    "compile": "tsc -p ./ && node scripts/build.mjs",
     "watch": "tsc -watch -p ./",
     "test": "npm run compile && node --test out/test/client.test.js",
     "package": "vsce package --no-dependencies",
-    "vscode:prepublish": "npm run compile"
+    "vscode:prepublish": "npm run compile",
+    "typecheck": "tsc -p ./ --noEmit"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
     "@types/vscode": "1.95.0",
     "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.25.12",
     "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.2",
+    "eventsource-parser": "^3.1.2",
+    "marked": "^18.4.4"
   }
 }

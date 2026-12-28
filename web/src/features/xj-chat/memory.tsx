@@ -19,7 +19,7 @@ async function memJson<T>(path: string, init?: RequestInit): Promise<{ ok: boole
       // ignore
     }
     const headers = init?.body ? { ...h, 'Content-Type': 'application/json' } : h
-    const res = await fetch(path, { ...init, headers: { ...headers, ...(init?.headers || {}) } })
+    const res = await fetch(path, { ...init, headers: { ...headers, ...init?.headers } })
     let j: Record<string, unknown> = {}
     try {
       j = (await res.json()) as Record<string, unknown>

@@ -14,7 +14,7 @@ async function fetchFreeStats() {
   const token = r?.data?.access_token || r?.access_token
   if (!token) return null
   const res = await fetch('/api/free/stats', {
-    headers: { Authorization: 'Bearer ' + token },
+    headers: { Authorization: `Bearer ${  token}` },
   })
   if (!res.ok) return null
   return res.json()

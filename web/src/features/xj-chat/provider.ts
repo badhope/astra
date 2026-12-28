@@ -31,7 +31,7 @@ async function providerJson<T>(path: string, init?: RequestInit): Promise<{ ok: 
     // fallthrough: backend returns a clear 401
   }
   try {
-    const res = await fetch(path, { ...init, headers: { ...headers, ...(init?.headers || {}) } })
+    const res = await fetch(path, { ...init, headers: { ...headers, ...init?.headers } })
     let json: { success?: boolean; data?: T; message?: string } | null = null
     try {
       json = await res.json()

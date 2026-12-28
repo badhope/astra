@@ -367,6 +367,8 @@ func xjAgentReviewFetchDiff(h *model.XjAgentGitHook, number int) (string, error)
 
 var xjAgentReviewHunkRe = regexp.MustCompile(`^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@`)
 
+var xjAgentReviewFenceJSONRe = regexp.MustCompile("(?s)```(?:json)?\\s*(\\{.*?\\})\\s*\\s*```")
+
 // xjAgentReviewParseDiff 解析统一 diff，记录每个文件新增了哪些行号，用来校验行级评论是否落在 diff 新增行上。
 func xjAgentReviewParseDiff(diff string) xjAgentReviewDiffInfo {
 	info := xjAgentReviewDiffInfo{AddedLines: map[string]map[int]bool{}}
@@ -658,8 +660,7 @@ func xjAgentReviewExtractJSON(raw string) (summary string, findings []xjAgentRev
 		}
 	}
 	// 处理 markdown 代码块中的 JSON
-	re := regexp.MustCompile("(?s)```(?:json)?\\s*(\\{.*?\\})\\s*```")
-	for _, m := range re.FindAllStringSubmatch(raw, -1) {
+	for _, m := range xjAgentReviewFenceJSONRe.FindAllStringSubmatch(raw, -1) {
 		if len(m) == 2 {
 			candidates = append(candidates, m[1])
 		}

@@ -16,6 +16,7 @@ import (
 )
 
 func TestXjAgentCheckpointCaptureDiffAndDedupe(t *testing.T) {
+	requireSandboxPrivileges(t)
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("one\ntwo\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -84,6 +85,7 @@ func TestXjAgentCheckpointCaptureDiffAndDedupe(t *testing.T) {
 }
 
 func TestXjAgentCheckpointsDiffRestoreHTTP(t *testing.T) {
+	requireSandboxPrivileges(t)
 	gin.SetMode(gin.TestMode)
 	tmp := t.TempDir()
 	db, err := gorm.Open(sqlite.Open(filepath.Join(tmp, "m13.db")), &gorm.Config{})

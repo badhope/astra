@@ -31,13 +31,13 @@ export function ToolsPage() {
     if (!key.trim()) return
     setStatus('连接中…')
     try {
-      const r = await fetch('/v1/models', { headers: { Authorization: 'Bearer ' + key.trim() } })
+      const r = await fetch('/v1/models', { headers: { Authorization: `Bearer ${  key.trim()}` } })
       if (!r.ok) throw new Error('密钥无效')
       const j = await r.json()
       const list: string[] = (j.data || []).map((m: { id: string }) => m.id)
       setModels(list)
       setModel((prev) => prev || list[0] || '')
-      setStatus('已连接 · ' + list.length + ' 个模型')
+      setStatus(`已连接 · ${  list.length  } 个模型`)
     } catch (e) {
       setStatus(e instanceof Error ? e.message : '连接失败')
     }
@@ -65,7 +65,7 @@ export function ToolsPage() {
       const j = await r.json()
       if (!j.ok) throw new Error(j.error || '解析失败')
       setAttaches((prev) => [...prev, { id: crypto.randomUUID(), name: f.name, text: j.text, kind: 'file' }])
-      setStatus('已读取 ' + j.chars + ' 字')
+      setStatus(`已读取 ${  j.chars  } 字`)
     } catch (e) {
       setStatus(e instanceof Error ? e.message : '解析失败')
     }
@@ -75,16 +75,16 @@ export function ToolsPage() {
     if (!urlInput.trim()) return
     setStatus('抓取中…')
     try {
-      const r = await fetch('/api/tools/fetch?url=' + encodeURIComponent(urlInput.trim()))
+      const r = await fetch(`/api/tools/fetch?url=${  encodeURIComponent(urlInput.trim())}`)
       const j = await r.json()
       if (!j.ok) throw new Error(j.error || '抓取失败')
       setAttaches((prev) => [
         ...prev,
-        { id: crypto.randomUUID(), name: urlInput.slice(0, 40), text: '【网页：' + urlInput + '】\n' + j.text, kind: 'web' },
+        { id: crypto.randomUUID(), name: urlInput.slice(0, 40), text: `【网页：${  urlInput  }】\n${  j.text}`, kind: 'web' },
       ])
       setUrlInput('')
       setShowUrl(false)
-      setStatus('已抓取 ' + j.chars + ' 字')
+      setStatus(`已抓取 ${  j.chars  } 字`)
     } catch (e) {
       setStatus(e instanceof Error ? e.message : '抓取失败')
     }
@@ -97,8 +97,8 @@ export function ToolsPage() {
       setStatus('请先连接并选择模型')
       return
     }
-    const ctx = attaches.map((a) => '【' + (a.kind === 'web' ? '网页' : '文件') + '：' + a.name + '】\n' + a.text).join('\n\n')
-    const userContent = ctx ? ctx + '\n\n---\n用户问题：' + (text || '请阅读以上内容并总结') : text
+    const ctx = attaches.map((a) => `【${  a.kind === 'web' ? '网页' : '文件'  }：${  a.name  }】\n${  a.text}`).join('\n\n')
+    const userContent = ctx ? `${ctx  }\n\n---\n用户问题：${  text || '请阅读以上内容并总结'}` : text
     const next: Msg[] = [...messages, { role: 'user', content: userContent }]
     setMessages(next)
     setInput('')
@@ -110,11 +110,11 @@ export function ToolsPage() {
       const body = { model, messages: next, stream: true }
       const r = await fetch('/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key.trim() },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${  key.trim()}` },
         body: JSON.stringify(body),
       })
       if (!r.ok) {
-        let msg = 'HTTP ' + r.status
+        let msg = `HTTP ${  r.status}`
         try {
           const j = await r.json()
           msg = j?.error?.message || msg
@@ -154,7 +154,7 @@ export function ToolsPage() {
       }
       setStatus('就绪')
     } catch (e) {
-      setMessages((prev) => [...prev, { role: 'assistant', content: '出错：' + (e instanceof Error ? e.message : '请求失败') }])
+      setMessages((prev) => [...prev, { role: 'assistant', content: `出错：${  e instanceof Error ? e.message : '请求失败'}` }])
       setStatus('出错')
     } finally {
       setBusy(false)
@@ -220,6 +220,7 @@ export function ToolsPage() {
                 {a.kind === 'web' ? <Globe className='size-3' /> : <FileText className='size-3' />}
                 {a.name}
                 <button
+                  type='button'
                   className='text-muted-foreground hover:text-foreground ml-1'
                   onClick={() => setAttaches((prev) => prev.filter((x) => x.id !== a.id))}
                 >
@@ -239,10 +240,7 @@ export function ToolsPage() {
             messages.map((m, i) => (
               <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
                 <div
-                  className={
-                    'max-w-[85%] rounded-xl px-3 py-2 text-sm whitespace-pre-wrap ' +
-                    (m.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted')
-                  }
+                  className={`max-w-[85%] rounded-xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
                 >
                   {m.content || '…'}
                 </div>

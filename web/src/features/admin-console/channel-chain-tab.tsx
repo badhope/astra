@@ -174,7 +174,7 @@ export function ChannelChainTab() {
       if (!payload?.channels) throw new Error('返回数据格式不正确')
       setData(payload as Inventory)
     } catch (e) {
-      toast.error('加载渠道链路失败：' + errMsg(e))
+      toast.error(`加载渠道链路失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }

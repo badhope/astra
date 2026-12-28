@@ -101,10 +101,11 @@ export function SpeedRankSection() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([
-      fetch('/api/pricing', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch('/brand/cache-probe.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    ]).then(([pricing, probe]) => {
+    void (async () => {
+      const [pricing, probe] = await Promise.all([
+        fetch('/api/pricing', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(`/brand/cache-probe.json?t=${  Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ])
       if (cancelled) return
       const groupRatio: Record<string, number> = pricing?.group_ratio || {}
       const next: Record<string, PriceInfo> = {}
@@ -120,7 +121,7 @@ export function SpeedRankSection() {
         const ratios = (m.enable_groups || [])
           .filter((g: string) => g !== 'free' && Number(groupRatio[g]) > 0)
           .map((g: string) => Number(groupRatio[g]))
-        const minRatio = ratios.length ? Math.min(...ratios) : NaN
+        const minRatio = ratios.length ? Math.min(...ratios) : Number.NaN
         next[name] = {
           free: false,
           input: Number.isFinite(minRatio) ? m.model_ratio * 2 * 7.3 * minRatio : undefined,
@@ -129,7 +130,7 @@ export function SpeedRankSection() {
       }
       setPriceMap(next)
       setCacheProbe(probe?.models || null)
-    })
+    })()
     return () => {
       cancelled = true
     }

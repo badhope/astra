@@ -82,7 +82,7 @@ async function authedFetch(path: string, token: string, init?: RequestInit) {
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
-      ...(init?.headers || {}),
+      ...init?.headers,
     },
   })
 }

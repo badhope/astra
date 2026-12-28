@@ -15,8 +15,8 @@ function newId(): string {
 }
 
 function capText(text: string): string {
-  const clean = text.replace(/\u0000/g, '').replace(/\r\n/g, '\n').trim()
-  return clean.length > MAX_TEXT ? clean.slice(0, MAX_TEXT) + '\n…（内容过长已截断）' : clean
+  const clean = text.replaceAll('\u0000', '').replaceAll('\r\n', '\n').trim()
+  return clean.length > MAX_TEXT ? `${clean.slice(0, MAX_TEXT)  }\n…（内容过长已截断）` : clean
 }
 
 function xmlDoc(text: string): Document {
@@ -84,7 +84,7 @@ async function parseXlsx(buf: ArrayBuffer): Promise<string> {
       const vals = (row || []).map((value) => {
         if (value == null) return ''
         if (value instanceof Date) return value.toISOString().slice(0, 10)
-        return String(value).replace(/\s+/g, ' ').trim()
+        return String(value).replaceAll(/\s+/g, ' ').trim()
       })
       const line = vals.join('\t').replace(/\t+$/, '')
       if (line.trim()) lines.push(line)
@@ -114,7 +114,7 @@ async function parsePptx(buf: ArrayBuffer): Promise<string> {
     const f = zip.file(name)
     if (!f) continue
     const doc = xmlDoc(await f.async('string'))
-    const texts = Array.from(doc.getElementsByTagName('a:t')).map((t) => (t.textContent || '').trim()).filter(Boolean)
+    const texts = [...doc.querySelectorAll('a:t')].map((t) => (t.textContent || '').trim()).filter(Boolean)
     if (!texts.length) continue
     const chunk = `【第 ${idx} 页】\n${texts.join('\n')}`
     out.push(chunk)

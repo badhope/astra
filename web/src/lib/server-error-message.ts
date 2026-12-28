@@ -158,7 +158,7 @@ const REQUEST_ID_RE = /\s*\(request id: [^)]*\)/gi
 
 /** 把后端直出的技术文本翻成人话：去掉 request id、把校验报错说清楚。 */
 function humanizeMessage(text: string): string {
-  let s = text.replace(REQUEST_ID_RE, '').trim()
+  const s = text.replace(REQUEST_ID_RE, '').trim()
   const m = s.match(/^field (\w+) is required/i)
   if (m) {
     return `缺少必填参数：${m[1]}`
@@ -168,9 +168,9 @@ function humanizeMessage(text: string): string {
   if (/^EOF$/i.test(s)) return '请求体为空，请检查提交内容'
   if (/^unexpected end of JSON input/i.test(s)) return '请求数据不是合法 JSON，请刷新页面重试'
   if (/^context deadline exceeded|timeout|timed out/i.test(s))
-    return '上游响应超时，已自动重试，请稍后再试一次'
+    {return '上游响应超时，已自动重试，请稍后再试一次'}
   if (/^(dial tcp|connection refused|no such host|network is unreachable)/i.test(s))
-    return '连不上上游服务（域名或网络异常），请稍后再试或联系管理员'
+    {return '连不上上游服务（域名或网络异常），请稍后再试或联系管理员'}
   if (/^rate limit|too many requests/i.test(s)) return '请求太频繁，请降低频率后再试'
   return s
 }
@@ -240,12 +240,12 @@ export function getServerErrorMessage(
   }
   const status = getServerErrorStatus(value)
   if (status === 401)
-    return i18next.t('登录状态已失效，请重新登录后再操作。')
+    {return i18next.t('登录状态已失效，请重新登录后再操作。')}
   if (status === 403) return i18next.t('没有权限执行这个操作，请检查账号权限或联系管理员。')
   if (status === 404) return i18next.t('接口或资源不存在，可能是版本不一致，刷新页面重试。')
   if (status === 429) return i18next.t('请求太频繁，请稍等一会儿再试。')
   if (status === 502 || status === 503 || status === 504)
-    return i18next.t('服务暂时不可用（上游波动），已自动重试过，请稍后再试。')
+    {return i18next.t('服务暂时不可用（上游波动），已自动重试过，请稍后再试。')}
   if (status === 304) return i18next.t('Content not modified!')
   if (status === 204) return i18next.t('Content not found.')
   for (const source of sources) {

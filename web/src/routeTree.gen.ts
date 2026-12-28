@@ -23,9 +23,9 @@ import { Route as errors403RouteImport } from './routes/(errors)/403'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
+import { Route as AuthenticatedAgentTasksRouteImport } from './routes/_authenticated/agent-tasks'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
-import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as AppsIndexRouteImport } from './routes/apps/index'
 import { Route as AupIndexRouteImport } from './routes/aup/index'
@@ -124,6 +124,11 @@ const errors503Route = errors503RouteImport.update({
   path: '/503',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAgentTasksRoute = AuthenticatedAgentTasksRouteImport.update({
+  id: '/agent-tasks',
+  path: '/agent-tasks',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedNotificationsRoute =
   AuthenticatedNotificationsRouteImport.update({
     id: '/notifications',
@@ -133,11 +138,6 @@ const AuthenticatedNotificationsRoute =
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedTasksRoute = AuthenticatedTasksRouteImport.update({
-  id: '/tasks',
-  path: '/tasks',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AboutIndexRoute = AboutIndexRouteImport.update({
@@ -311,9 +311,9 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/agent-tasks': typeof AuthenticatedAgentTasksRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRouteWithChildren
-  '/tasks': typeof AuthenticatedTasksRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
   '/apps/': typeof AppsIndexRoute
@@ -357,8 +357,8 @@ export interface FileRoutesByTo {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/agent-tasks': typeof AuthenticatedAgentTasksRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
-  '/tasks': typeof AuthenticatedTasksRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about': typeof AboutIndexRoute
   '/apps': typeof AppsIndexRoute
@@ -405,9 +405,9 @@ export interface FileRoutesById {
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
+  '/_authenticated/agent-tasks': typeof AuthenticatedAgentTasksRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteWithChildren
-  '/_authenticated/tasks': typeof AuthenticatedTasksRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
   '/apps/': typeof AppsIndexRoute
@@ -453,9 +453,9 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/agent-tasks'
     | '/notifications'
     | '/settings'
-    | '/tasks'
     | '/oauth/$provider'
     | '/about/'
     | '/apps/'
@@ -499,8 +499,8 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/agent-tasks'
     | '/notifications'
-    | '/tasks'
     | '/oauth/$provider'
     | '/about'
     | '/apps'
@@ -546,9 +546,9 @@ export interface FileRouteTypes {
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
+    | '/_authenticated/agent-tasks'
     | '/_authenticated/notifications'
     | '/_authenticated/settings'
-    | '/_authenticated/tasks'
     | '/oauth/$provider'
     | '/about/'
     | '/apps/'
@@ -706,6 +706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof errors503RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/agent-tasks': {
+      id: '/_authenticated/agent-tasks'
+      path: '/agent-tasks'
+      fullPath: '/agent-tasks'
+      preLoaderRoute: typeof AuthenticatedAgentTasksRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/notifications': {
       id: '/_authenticated/notifications'
       path: '/notifications'
@@ -718,13 +725,6 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/tasks': {
-      id: '/_authenticated/tasks'
-      path: '/tasks'
-      fullPath: '/tasks'
-      preLoaderRoute: typeof AuthenticatedTasksRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/about/': {
@@ -982,9 +982,9 @@ const AuthenticatedSettingsRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAgentTasksRoute: typeof AuthenticatedAgentTasksRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRouteWithChildren
-  AuthenticatedTasksRoute: typeof AuthenticatedTasksRoute
   AuthenticatedDeveloperKeysRoute: typeof AuthenticatedDeveloperKeysRoute
   AuthenticatedDeveloperPlaygroundRoute: typeof AuthenticatedDeveloperPlaygroundRoute
   AuthenticatedDeveloperUsageRoute: typeof AuthenticatedDeveloperUsageRoute
@@ -995,9 +995,9 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAgentTasksRoute: AuthenticatedAgentTasksRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRouteWithChildren,
-  AuthenticatedTasksRoute: AuthenticatedTasksRoute,
   AuthenticatedDeveloperKeysRoute: AuthenticatedDeveloperKeysRoute,
   AuthenticatedDeveloperPlaygroundRoute: AuthenticatedDeveloperPlaygroundRoute,
   AuthenticatedDeveloperUsageRoute: AuthenticatedDeveloperUsageRoute,

@@ -62,6 +62,7 @@ func TestXjAgentSubagentRolesAndToolSchema(t *testing.T) {
 }
 
 func TestXjAgentSubagentCopyAndMerge(t *testing.T) {
+	requireSandboxPrivileges(t)
 	tmp := t.TempDir()
 	parent := filepath.Join(tmp, "parent")
 	shadow := filepath.Join(tmp, "shadow")
@@ -258,6 +259,7 @@ func TestXjAgentSubagentReserveLimit(t *testing.T) {
 }
 
 func TestXjAgentSubagentPrepareShadowInSandboxRoot(t *testing.T) {
+	requireSandboxPrivileges(t)
 	parent := t.TempDir()
 	if err := os.WriteFile(filepath.Join(parent, "hello.txt"), []byte("hi\n"), 0o644); err != nil {
 		t.Fatal(err)

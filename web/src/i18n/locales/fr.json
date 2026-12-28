@@ -7818,6 +7818,13 @@
     "Zoom": "Zoom",
     "Plugin routes": "Routes du plugin",
     "{{on}} of {{total}} on": "{{on}} sur {{total}} activées",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "Les métadonnées du plugin contiennent un champ inconnu « {{field}} ». Si ce plugin provient de la marketplace officielle, il peut nécessiter une version plus récente de Astra. Mettez à jour Astra puis réinstallez le plugin."
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "Les métadonnées du plugin contiennent un champ inconnu « {{field}} ». Si ce plugin provient de la marketplace officielle, il peut nécessiter une version plus récente de Astra. Mettez à jour Astra puis réinstallez le plugin.",
+    "Default (all groups)": "Par défaut (tous les groupes)",
+    "Rate limit window": "Fenêtre de limitation",
+    "Total request limit": "Limite totale de requêtes",
+    "Successful request limit": "Limite de requêtes réussies",
+    "Per {{minutes}} minutes": "Par {{minutes}} minutes",
+    "Current site has rate limiting disabled for model requests.": "La limitation de débit des requêtes de modèle est désactivée sur ce site.",
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Les limites s’appliquent par utilisateur dans la fenêtre ; les administrateurs en sont exemptés. « Illimité » signifie qu’aucun plafond n’est défini pour cette dimension."
   }
 }

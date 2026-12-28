@@ -304,7 +304,7 @@ export function SettingsTab(props: { canEdit: boolean }) {
       setOriginal({ ...next })
       setConfigured(flags)
     } catch (e) {
-      toast.error('读取设置失败：' + errMsg(e))
+      toast.error(`读取设置失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }
@@ -365,7 +365,7 @@ export function SettingsTab(props: { canEdit: boolean }) {
       }
       toast.success(`已保存 ${saved.length} 项设置`)
     } catch (e) {
-      toast.error(`保存失败${saved.length ? `（已保存 ${saved.length} 项）` : ''}：` + errMsg(e))
+      toast.error(`保存失败${saved.length ? `（已保存 ${saved.length} 项）` : ''}：${  errMsg(e)}`)
     } finally {
       setSaving(false)
       if (saved.length > 0) {

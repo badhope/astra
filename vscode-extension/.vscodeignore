@@ -6,3 +6,7 @@ tsconfig.json
 **/*.map
 node_modules/**
 .gitignore
+out/chatProvider.js
+out/client.js
+out/markdown.js
+out/webview.js

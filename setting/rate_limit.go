@@ -43,11 +43,42 @@ func ModelRequestRateLimitGroup2JSONString() string {
 }
 
 func UpdateModelRequestRateLimitGroupByJSONString(jsonStr string) error {
+	var next map[string][2]int
+	if err := common.Unmarshal([]byte(jsonStr), &next); err != nil {
+		return err
+	}
+	ModelRequestRateLimitMutex.Lock()
+	defer ModelRequestRateLimitMutex.Unlock()
+	ModelRequestRateLimitGroup = next
+	return nil
+}
+
+// ModelRequestRateLimitSnapshot is the public, read-only view of the site
+// request rate-limit settings exposed on the pricing endpoint.
+type ModelRequestRateLimitSnapshot struct {
+	Enabled         bool              `json:"enabled"`
+	DurationMinutes int               `json:"duration_minutes"`
+	RequestCount    int               `json:"request_count"`
+	SuccessCount    int               `json:"success_count"`
+	Groups          map[string][2]int `json:"groups"`
+}
+
+// GetModelRequestRateLimitSnapshot returns a copy of the active rate-limit
+// configuration so callers never share the mutable group map.
+func GetModelRequestRateLimitSnapshot() ModelRequestRateLimitSnapshot {
 	ModelRequestRateLimitMutex.RLock()
 	defer ModelRequestRateLimitMutex.RUnlock()
-
-	ModelRequestRateLimitGroup = make(map[string][2]int)
-	return common.Unmarshal([]byte(jsonStr), &ModelRequestRateLimitGroup)
+	groups := make(map[string][2]int, len(ModelRequestRateLimitGroup))
+	for group, limits := range ModelRequestRateLimitGroup {
+		groups[group] = limits
+	}
+	return ModelRequestRateLimitSnapshot{
+		Enabled:         ModelRequestRateLimitEnabled,
+		DurationMinutes: ModelRequestRateLimitDurationMinutes,
+		RequestCount:    ModelRequestRateLimitCount,
+		SuccessCount:    ModelRequestRateLimitSuccessCount,
+		Groups:          groups,
+	}
 }
 
 func GetGroupRateLimit(group string) (totalCount, successCount int, found bool) {

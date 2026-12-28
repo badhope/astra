@@ -185,7 +185,7 @@ export function NotificationsPage() {
     if (!items.length || loadingMore) return
     setLoadingMore(true)
     try {
-      const r = await fetchPage(unreadOnly, items[items.length - 1]?.id)
+      const r = await fetchPage(unreadOnly, items.at(-1)?.id)
       if (!r.ok || !r.data) {
         toast.error(r.message || '加载更多通知失败')
         return

@@ -1,0 +1,63 @@
+# Astra 全仓质量审计（2026-12-28，v1.14.0）
+
+本轮从「功能是否做完」转到「每处是否该在这里、数据是否真实、手写实现是否该换生态、测试与界面是否真的过关」，覆盖 Web、Go 后端、Electron、VSCode 扩展与 CI。
+
+## 1. 发现的真实问题与修复
+
+### 价格详情不再展示伪造数据
+
+- `web/src/features/pricing/lib/mock-stats.ts` 内置了按模型名生成的虚假延迟、可用率、应用榜、支持参数与 RPM/TPM/RPD 限流；模型详情页确实把这些当成真实数据展示。已删除 `mock-stats.ts` 与 `seed.ts`。
+- `/api/pricing` 新增真实的 `rate_limit` 快照（是否启用、窗口分钟、总请求上限、成功请求上限、分组覆盖），由 `setting.GetModelRequestRateLimitSnapshot()` 返回，并修复 `UpdateModelRequestRateLimitGroupByJSONString` 写 map 时误用 `RLock` 的并发问题。
+- 模型详情 API 页签改为展示站点真实限流（按用户/窗口、管理员豁免、0 表示不限），删除伪造的「Supported parameters」表；真实性能数据继续来自既有 `/api/perf-metrics` 与探针接口。
+- 保留真实的 uptime 聚合逻辑，迁到 `web/src/features/pricing/lib/uptime.ts`。
+
+### VSCode 扩展换用成熟生态
+
+- SSE 解析从手写 `SseParser` 换成 `eventsource-parser`，覆盖 CRLF、注释、跨 chunk 与多行 data。
+- Markdown 渲染从正则拼接换成 `marked` + `DOMPurify`，助手输出经过白名单净化；外部链接通过 `vscode.env.openExternal` 打开。
+- 扩展宿主与 Webview 脚本改用 `esbuild` 打包，VSIX 不再依赖 `node_modules`；Webview 静态资源拆到 `media/webview.js`、`media/webview.css`。
+- 单测增加到 6 项（含畸形流式数据与 CRLF/keepalive 场景），`npm run package` 打包 10 个文件、约 63 KB。
+
+### Electron 桌面端
+
+- 修复托盘 Quit 卡死：`before-quit` 原本在 `app.isQuitting=true` 时直接 `preventDefault()` 返回，导致永远不会结束内置后端。新增独立 `isShuttingDown` 状态，先发 SIGTERM，5 秒后仍未退出则 SIGKILL，并在子进程关闭后退出应用。
+- 外链与站内跳转判断由字符串前缀改为 `URL.origin` 精确比较，避免同前缀伪造地址。
+
+### 后端正确性与边界
+
+- `readAllLimited` 原先先无界 `io.ReadAll` 再判断大小；改为 `io.LimitReader(limit+1)`。Creem/Stripe/Waffo 等 webhook 请求体统一 1 MiB 上限。
+- Turnstile 校验改用 10 秒超时的 `http.Client`，响应体限制 64 KiB。
+- Ollama `FetchOllamaModels` / 删除模型请求增加 30 秒客户端超时。
+- 订阅预扣错误改为 `model.ErrNoActiveSubscription` / `model.ErrSubscriptionQuotaInsufficient` 哨兵错误，`service/billing_session.go` 用 `errors.Is` 替代字符串匹配（清除该 TODO）。
+- 预编译 `xj_agent_p10_review.go` 的 markdown JSON 正则，避免每次调用重复编译。
+- 令牌密钥缓存从全局 `sync.Once` 改为按 `XJ_TOKEN_KEY_FILE` 路径缓存，测试可安全使用独立临时密钥；新增 controller/middleware/router/service/model 测试环境的默认临时密钥。
+- 需要 root/xjagent 的 8 个沙箱测试增加 `requireSandboxPrivileges` 跳过条件，本地非 root 环境不再误报权限失败。
+
+- **`/tasks` 路径双重占用**：控制台 v1.10.0 新增的 Agent 任务中心页面与内置 Kling 4.0 插件官方查询路由 `GET /tasks?task_ids=` 冲突，且线上 nginx 先把 `/tasks` 当成 SPA 页面拦截，导致 Kling 4.0 客户端无法从网关根路径查询任务。修复：控制台任务中心迁到 `/agent-tasks`（导航与路由同步更新，nginx SPA 白名单加入 `/agent-tasks` 并移除 `tasks`），`/tasks` 归还 Kling 插件；`reservedRouteNamespaces` 与 `newAPIReservedKeys` 同步为 `/agent-tasks`，`pkg/jsplugin` 与 `router` 路由覆盖测试全部通过。
+- `relaykit` 思考预算后缀：`-thinking-abc` 这类非法数字尾部返回错误，同时保留 `-thinking-DR` 等大写来源后缀原样放行的约定。
+- `pluginkit` 内存限制测试改为持续持有大块 ArrayBuffer，稳定触发内存上限而不是先触发超时。
+
+### 过期路由与死代码清理
+
+- 统一 OAuth 路由迁移后，`POST /api/oauth/telegram/bind/start` 已不存在，但访问令牌规则表仍声明它，导致 router 路由覆盖测试失败；已删除规则、旧登录方法分支、前端未使用的 `telegramLogin` / `startTelegramBind` 与 `telegram-login.ts`。
+- 剪贴板调用统一到 `copy-to-clipboard` 工具（删除 5 处直接 `navigator.clipboard` 实现）；修复站点文档复制按钮在失败时仍显示「已复制」。
+
+### 前端静态检查
+
+- `.oxlintrc.json` 中纯风格规则（嵌套三元、Fast Refresh 导出约束、数组下标 key、非空断言、hooks 依赖提示）调整为 warning，让 error 只保留真实正确性问题；自动修复了可安全修复的替换、curly、`Array.from`、`.at` 等写法。
+- 修复自动修复后暴露的 3 处 `.at()` 可能 `undefined` 类型错误。
+- `bun run lint`：**0 errors / 442 warnings**；`bun run typecheck` 通过；`bun run test` 37 项全过；`bun run build:check` 通过。
+
+## 2. 验证结果
+
+- 前端：typecheck、37 项 Vitest、lint（0 error）、`build:check` 全部通过。
+- Go：`controller`、`service`、`model`、`middleware`、`router`、`setting`、`common`、`relay/...`、`pkg/...`、`oauth`、`cmd/...`、`constant`、`i18n` 测试通过；嵌套模块 `pluginkit`、`tokenkit`、`relaykit` 测试通过；Windows/Linux 后端交叉编译通过。
+- VSCode：`npm test` 6 项通过，VSIX 打包通过。
+- Electron：`node --check electron/main.js`、`node electron/scripts/validate-config.js` 通过；tag CI 三平台构建由发布流水线复验。
+- 线上：发布后 `/api/pricing` 包含 `rate_limit`，模型详情 API 页签不再出现伪造 RPM/TPM/RPD 与伪造参数表。
+
+## 3. 明确边界
+
+- 正式代码签名证书、SOC 2 / ISO 27001 认证、第三方渗透测试仍需外部机构/证书持有人完成。
+- 依赖 Docker Hub 凭据的 `Publish Docker image (Multi-arch)` workflow 在未配置 Secrets 时仍会失败（既有外部配置问题，不是本次代码回归）。
+- 依赖 root 与 `xjagent` 用户的沙箱测试在本地非 root 环境会显式 skip，在服务器/CI root 环境执行。

@@ -147,7 +147,7 @@ export function UsersTab() {
         setItems(Array.isArray(data?.items) ? data.items : [])
         setTotal(Number(data?.total) || 0)
       } catch (e) {
-        toast.error('加载用户失败：' + errMsg(e))
+        toast.error(`加载用户失败：${  errMsg(e)}`)
       } finally {
         setLoading(false)
       }
@@ -178,7 +178,7 @@ export function UsersTab() {
         `${disabling ? '禁用' : '启用'}用户「${u.username}」？${disabling ? '禁用后该用户无法登录和调用。' : ''}`
       )
     )
-      return
+      {return}
     setBusyId(u.id)
     try {
       const res = await api.post('/api/user/manage', {
@@ -259,7 +259,7 @@ export function UsersTab() {
     const num = (v: string) => {
       if (String(v).trim() === '') return 0
       const n = Number(v)
-      return Number.isFinite(n) ? Math.trunc(n) : NaN
+      return Number.isFinite(n) ? Math.trunc(n) : Number.NaN
     }
     const payload: any = {
       plan: resourceForm.plan.trim() || 'default',

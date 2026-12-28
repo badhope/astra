@@ -299,7 +299,7 @@ export function AgentPromptsPanel({ state }: { state: AgentPromptsState }) {
                 <span className='text-xs font-medium text-muted-foreground'>/</span>
                 <input
                   value={draft.name}
-                  onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '') }))}
+                  onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value.toLowerCase().replaceAll(/[^a-z0-9_-]/g, '') }))}
                   placeholder='指令名，例如 weekly'
                   maxLength={limits?.max_name || 30}
                   className='w-full bg-transparent py-2 text-xs text-foreground outline-none placeholder:text-muted-foreground/50'

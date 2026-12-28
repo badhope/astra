@@ -46,7 +46,7 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone()
-            caches.open(CACHE).then((c) => c.put(req, copy))
+            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {})
           }
           return res
         })
@@ -63,7 +63,7 @@ self.addEventListener('fetch', (event) => {
         return fetch(req).then((res) => {
           if (res && res.ok) {
             const copy = res.clone()
-            caches.open(CACHE).then((c) => c.put(req, copy))
+            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {})
           }
           return res
         })

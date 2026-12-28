@@ -83,7 +83,7 @@
 
 
 - [x] **Agent 任务中心（跨项目运营视图）**
-  - 新增登录后 `/tasks` 页面与侧栏「Agent 任务」入口，支持最近 100 条本人/团队可访问任务、状态筛选、关键词搜索、运行中/待审批/已完成/累计消耗概览
+  - 新增登录后 `/agent-tasks` 页面与侧栏「Agent 任务」入口（原 `/tasks` 让位给 Kling 4.0 官方任务查询路由），支持最近 100 条本人/团队可访问任务、状态筛选、关键词搜索、运行中/待审批/已完成/累计消耗概览
   - 任务详情弹窗直接读取 `GET /api/xj/agent/tasks/:id`，展示完整任务描述、结果/错误、执行步骤与产物下载；支持二次确认停止排队/运行/待审批任务，并可跳转到所在对话
   - `GET /api/xj/agent/tasks` 新增 `limit` 查询参数（默认 30，上限 100），保持旧调用兼容
   - 二期补齐：任务详情弹窗直接处理工具审批（批准 / 记住本任务 / 拒绝）与 `ask_user_question` 提问回答；失败/停止/已完成任务支持「再次运行」（沿用原模型、分组、权限模式、项目、Goal 与白名单创建新任务）
@@ -132,3 +132,11 @@
 
 - Windows 使用 `xj_agent_platform_windows.go` 提供 `O_NOFOLLOW` 空实现、无操作 `os.Chown` 包装、`GetDiskFreeSpaceEx` 磁盘统计和 `LocalAppData/Astra/agent-runs` 沙箱目录；Unix 继续使用 `xj_agent_platform_unix.go` 保持原行为。
 - `electron-build.yml` 与 `release.yml` 的 Windows 后端构建显式设置 `CGO_ENABLED=0`；本地已交叉编译 Windows amd64 与 Linux amd64 后端验证。
+
+## 2026-12-28 质量审计（v1.14.0）
+
+- 移除模型详情页伪造统计与参数/限流数据，接入 `/api/pricing.rate_limit` 真实限流快照；修复限流分组配置写锁。
+- VSCode 扩展切换 `eventsource-parser`、`marked` + `DOMPurify` 与 esbuild 自包含打包，6 项单测通过。
+- Electron 修复托盘退出不结束后端的问题与外链来源判断。
+- 后端补请求体上限、外部校验/模型列表超时、订阅哨兵错误、令牌密钥按路径缓存、测试密钥初始化、沙箱测试跳过条件、`/agent-tasks` 保留命名空间、思考预算后缀校验。
+- 清理 Telegram 迁移遗留路由规则/前端死函数与直接剪贴板调用；前端 lint 0 error、typecheck、37 项测试与构建通过。详见 [`QUALITY_AUDIT_2026-12-28.md`](./QUALITY_AUDIT_2026-12-28.md)。

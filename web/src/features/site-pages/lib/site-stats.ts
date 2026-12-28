@@ -73,7 +73,7 @@ export function useSiteStats(): SiteStats {
     let alive = true
     load().then((s) => {
       if (alive && s) setStats(s)
-    })
+    }).catch(() => {})
     const fn = (s: SiteStats) => {
       if (alive) setStats(s)
     }

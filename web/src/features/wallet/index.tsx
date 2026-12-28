@@ -67,7 +67,7 @@ const TIERS = TIER_PRICES.map((tier) => {
   return {
     ...tier,
     quota:
-      (wan >= 100 ? Math.round(wan).toLocaleString() : wan.toFixed(1)) + ' 万',
+      `${wan >= 100 ? Math.round(wan).toLocaleString() : wan.toFixed(1)  } 万`,
   }
 })
 
@@ -123,7 +123,7 @@ export function Wallet() {
 
   useEffect(() => {
     let alive = true
-    fetch('/brand/pay-channels.json?v=' + Date.now())
+    fetch(`/brand/pay-channels.json?v=${  Date.now()}`)
       .then((r) => r.json())
       .then((d) => {
         if (alive && Array.isArray(d?.channels) && d.channels.length > 0) {
@@ -139,7 +139,7 @@ export function Wallet() {
   const primary = channels[0] ?? DEFAULT_CHANNELS[0]
   let recoveryUrl = ''
   try {
-    recoveryUrl = primary.order_url || new URL(primary.url).origin + '/order'
+    recoveryUrl = primary.order_url || `${new URL(primary.url).origin  }/order`
   } catch {
     recoveryUrl = primary.order_url || ''
   }

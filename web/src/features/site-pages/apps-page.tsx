@@ -60,14 +60,11 @@ const NAV = [
 
 function CopyButton(props: { value: string }) {
   const [copied, setCopied] = useState(false)
-  const onCopy = () => {
-    const done = () => {
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1500)
-    }
-    void copyToClipboard(props.value).then((ok) => {
-      if (ok) done()
-    })
+  const onCopy = async () => {
+    const ok = await copyToClipboard(props.value)
+    if (!ok) return
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1500)
   }
   return (
     <button type='button' className='xjapps-copy' onClick={onCopy} aria-label='复制'>

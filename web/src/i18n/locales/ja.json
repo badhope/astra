@@ -7818,6 +7818,13 @@
     "Zoom": "ズーム",
     "Plugin routes": "プラグインルート",
     "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "プラグインのメタデータに不明なフィールド「{{field}}」が含まれています。公式マーケットプレイスから入手したプラグインの場合、より新しいバージョンの Astra が必要な可能性があります。Astra を更新してから、プラグインを再インストールしてください。"
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "プラグインのメタデータに不明なフィールド「{{field}}」が含まれています。公式マーケットプレイスから入手したプラグインの場合、より新しいバージョンの Astra が必要な可能性があります。Astra を更新してから、プラグインを再インストールしてください。",
+    "Default (all groups)": "デフォルト（全グループ）",
+    "Rate limit window": "レート制限ウィンドウ",
+    "Total request limit": "総リクエスト上限",
+    "Successful request limit": "成功リクエスト上限",
+    "Per {{minutes}} minutes": "{{minutes}} 分ごと",
+    "Current site has rate limiting disabled for model requests.": "現在のサイトではモデルリクエストのレート制限が無効です。",
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "レート制限はウィンドウ内のユーザー単位で適用され、管理者は免除されます。「無制限」はその次元に上限がないことを意味します。"
   }
 }

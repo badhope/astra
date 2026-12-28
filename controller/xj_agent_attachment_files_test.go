@@ -9,6 +9,7 @@ import (
 )
 
 func TestXjAgentWorkspaceAttachmentPathsAndMaterialize(t *testing.T) {
+	requireSandboxPrivileges(t)
 	atts := []xjAgentAttachment{
 		{ID: "1", Kind: "text", Name: "data.csv", Text: "a,b\n1,2\n"},
 		{ID: "2", Kind: "text", Name: "data.csv", Text: "second"},

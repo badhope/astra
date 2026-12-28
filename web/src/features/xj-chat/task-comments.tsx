@@ -51,7 +51,7 @@ const ROLE_LABEL: Record<string, string> = {
 function initialOf(name: string) {
   const trimmed = (name || '').trim()
   if (!trimmed) return '?'
-  return Array.from(trimmed)[0].toUpperCase()
+  return [...trimmed][0].toUpperCase()
 }
 
 export function TaskCommentsPanel({
@@ -90,7 +90,7 @@ export function TaskCommentsPanel({
     (incoming: CommentItem[]) => {
       setItems((prev) => {
         if (!prev.length) return incoming
-        const newest = incoming[incoming.length - 1]?.id || 0
+        const newest = incoming.at(-1)?.id || 0
         const oldest = incoming[0]?.id || 0
         const untouchedNewer = prev.filter((p) => p.id > newest)
         const older = prev.filter((p) => p.id < oldest)

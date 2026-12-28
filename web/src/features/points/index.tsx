@@ -82,7 +82,7 @@ async function authedFetch(path: string, token: string, init?: RequestInit) {
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
-      ...(init?.headers || {}),
+      ...init?.headers,
     },
   })
 }
@@ -174,7 +174,7 @@ export function PointsCenter() {
           total_checkins: Number(d?.total_checkins ?? prev.total_checkins ?? dates.size),
           checkin_dates: Array.isArray(d?.checkin_dates)
             ? d.checkin_dates
-            : Array.from(dates).sort(),
+            : [...dates].sort(),
         }
       })
       setNote({

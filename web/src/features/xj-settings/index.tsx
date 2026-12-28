@@ -402,7 +402,7 @@ export function SettingsPreferences() {
         </CardHeader>
         <CardContent className='flex items-center justify-between gap-3 p-4'>
           <div className='text-sm text-muted-foreground'>
-            {loading ? <Skeleton className='h-4 w-32' /> : '当前登录：' + (profile?.display_name || profile?.username || '')}
+            {loading ? <Skeleton className='h-4 w-32' /> : `当前登录：${  profile?.display_name || profile?.username || ''}`}
           </div>
           <ThemeSwitch />
         </CardContent>

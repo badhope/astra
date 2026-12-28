@@ -28,7 +28,7 @@ export function SharedConversation({ slug }: { slug: string }) {
 
   useEffect(() => {
     let cancelled = false
-    fetch('/api/xj/share/' + encodeURIComponent(slug))
+    fetch(`/api/xj/share/${  encodeURIComponent(slug)}`)
       .then((r) => r.json())
       .then((j) => {
         if (cancelled) return

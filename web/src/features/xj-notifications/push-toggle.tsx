@@ -19,7 +19,7 @@ type PushListData = {
 
 function urlBase64ToArrayBuffer(base64: string): ArrayBuffer {
   const padding = '='.repeat((4 - (base64.length % 4)) % 4)
-  const normalized = (base64 + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const normalized = (base64 + padding).replaceAll('-', '+').replaceAll('_', '/')
   const raw = window.atob(normalized)
   const bytes = new Uint8Array(raw.length)
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
@@ -31,7 +31,7 @@ function arrayBufferToBase64Url(buf: ArrayBuffer | null): string {
   const bytes = new Uint8Array(buf)
   let binary = ''
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
-  return window.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return window.btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 
 function pushSupported() {
@@ -134,7 +134,7 @@ export function PushToggle() {
       setCount(Number(r.data.subscriptions || 0))
       toast.success('浏览器推送已开启，任务完成和审批等待会实时提醒')
     } catch (e) {
-      toast.error('开启失败：' + (e instanceof Error ? e.message : '浏览器不支持或权限被拒绝'))
+      toast.error(`开启失败：${  e instanceof Error ? e.message : '浏览器不支持或权限被拒绝'}`)
     } finally {
       setBusy('')
     }
@@ -157,7 +157,7 @@ export function PushToggle() {
       await refreshList()
       toast.success('已关闭当前浏览器的推送通知')
     } catch (e) {
-      toast.error('关闭失败：' + (e instanceof Error ? e.message : '未知错误'))
+      toast.error(`关闭失败：${  e instanceof Error ? e.message : '未知错误'}`)
     } finally {
       setBusy('')
     }

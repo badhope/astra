@@ -34,8 +34,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { Link, useSearch } from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState,type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/loading-state'
 import { NAV_GROUPS, WorkspaceShell, AstraMark } from '@/components/layout/workspace-shell'
@@ -45,11 +44,9 @@ import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { getFreshAuthHeaders } from '@/lib/api'
-import { getXjSiteContent } from '@/lib/xj-site-content'
-import type { XjSiteContent } from '@/lib/xj-site-content'
+import { getXjSiteContent,type XjSiteContent } from '@/lib/xj-site-content'
 import { ATTACHMENT_ACCEPT, readAttachment } from './attachments'
-import { AGENT_MODE_LABEL, AGENT_MODE_OPTIONS, AgentTaskSheet, agentJson, downloadAgentArtifactFile, previewAgentTask, startAgentTask, stopAgentTask } from './agent'
-import type { AgentPreview, AgentPromptTemplate, AgentTask } from './agent'
+import { AGENT_MODE_LABEL, AGENT_MODE_OPTIONS, AgentTaskSheet, agentJson, downloadAgentArtifactFile, previewAgentTask, startAgentTask, stopAgentTask,type AgentPreview,type AgentPromptTemplate,type AgentTask } from './agent'
 import { AgentTurnCard } from './agent-inline'
 import { MemoryPanel, useMemories } from './memory'
 import { selectRelevantMemories } from './memory-select'
@@ -67,21 +64,18 @@ import {
   rewindConversation,
   rewindLastTurn,
   summarySavings,
-  SystemCommandsHelp,
+  SystemCommandsHelp,type SystemCommand
 } from './threads'
-import type { SystemCommand } from './threads'
 import { loadActive, loadConversations, loadDefaultTier, loadGuestImportSeen, normalizeConversations, saveActive, saveConversations, saveGuestImportSeen } from './storage'
-import { estimateSendCost, orderedCandidates } from './scenarios'
-import type { ChatScenario } from './scenarios'
+import { estimateSendCost, orderedCandidates,type ChatScenario } from './scenarios'
 import { AgentProjectModal, useAgentProjects } from './projects'
 import { ProviderSettingsModal } from './provider-settings'
 import { getProviderConfig, providerReady, providerToTierData, selectProviderModel, type ProviderConfig } from './provider'
 import { streamChat } from './stream'
 import { deleteRemoteConversation, fetchRemoteConversations, importRemoteConversations, saveRemoteConversation } from './sync'
 import { activeTaskOptionLabels, agentTaskOptionsFromConversation } from './task-options'
-import { buildTierData, pickCompareDefaults, TIER_META, TIER_ORDER } from './tiers'
+import { buildTierData, pickCompareDefaults, TIER_META, TIER_ORDER,type TierData,type TierModel } from './tiers'
 import { groupLabel } from '@/features/pricing/lib/group-meta'
-import type { TierData, TierModel } from './tiers'
 import type { Attachment, Conversation, Reply, TierKey, Turn, Usage } from './types'
 
 const QUOTA_PER_UNIT = 500000
@@ -109,14 +103,14 @@ function quotaToCNY(q?: number | null): number {
 function fmtCost(v?: number | null): string {
   if (v == null || !Number.isFinite(v)) return ''
   if (v <= 0) return '¥0'
-  if (v < 0.01) return '¥' + v.toFixed(4)
-  return '¥' + v.toFixed(2)
+  if (v < 0.01) return `¥${  v.toFixed(4)}`
+  return `¥${  v.toFixed(2)}`
 }
 
 function fmtDuration(ms?: number): string {
   if (ms == null) return ''
-  if (ms < 1000) return Math.round(ms) + 'ms'
-  return (ms / 1000).toFixed(1) + 's'
+  if (ms < 1000) return `${Math.round(ms)  }ms`
+  return `${(ms / 1000).toFixed(1)  }s`
 }
 
 function fmtInt(v?: number | null): string {
@@ -131,7 +125,7 @@ function fmtTps(v?: number | null): string {
 
 function deriveAgentTitle(text: string): string {
   const clean = text
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .replace(/^(?:请你?|麻烦你?|能不能|可以)?\s*(?:帮我|帮忙|给我)?\s*/, '')
     .trim()
   if (!clean) return 'Agent 任务'
@@ -139,7 +133,7 @@ function deriveAgentTitle(text: string): string {
   if (first.length <= 32) return first
   const comma = first.search(/[，,]/)
   if (comma >= 8 && comma <= 30) return first.slice(0, comma)
-  return first.slice(0, 32) + '…'
+  return `${first.slice(0, 32)  }…`
 }
 
 /** 主聊天不再单设「Agent 模式」开关；涉及文件、代码、批量处理等可执行任务时自动按 Agent 任务处理。 */
@@ -246,7 +240,7 @@ function messageWeight(m: ChatMsg): number {
 
 function trimMessages(msgs: ChatMsg[]): ChatMsg[] {
   let total = msgs.reduce((n, m) => n + messageWeight(m), 0)
-  const out = msgs.slice()
+  const out = [...msgs]
   // 保留开头的系统消息（角色设定、长期记忆、压缩摘要、联网资料），只裁历史轮次。
   // 按完整问答组删除，避免留下没有问题的孤立 assistant 消息。
   let i = 0
@@ -270,7 +264,7 @@ interface WebSearchItem {
 /** 联网搜索：调站内 /api/xj/search（Bing 检索），把结果整理成给模型的资料段落 */
 async function webSearchContext(q: string): Promise<string> {
   try {
-    const res = await fetch('/api/xj/search?count=6&q=' + encodeURIComponent(q))
+    const res = await fetch(`/api/xj/search?count=6&q=${  encodeURIComponent(q)}`)
     if (!res.ok) return ''
     const j = (await res.json()) as { data?: { results?: WebSearchItem[] } }
     const list = j?.data?.results || []
@@ -290,7 +284,7 @@ function buildMessages(conv: Conversation, newTurn: Turn, forModel: string, memo
   if (memories && memories.length) {
     msgs.push({
       role: 'system',
-      content: '以下是用户保存的长期记忆，回答时请自然参考（不要逐条复述）：\n' + memories.map((x) => '- ' + x).join('\n'),
+      content: `以下是用户保存的长期记忆，回答时请自然参考（不要逐条复述）：\n${  memories.map((x) => `- ${  x}`).join('\n')}`,
     })
   }
   if (newTurn.searchContext) msgs.push({ role: 'system', content: newTurn.searchContext })
@@ -299,10 +293,7 @@ function buildMessages(conv: Conversation, newTurn: Turn, forModel: string, memo
     msgs.push({
       role: 'system',
       content:
-        '以下是此前对话的压缩摘要（覆盖到当前聊天记录的前 ' +
-        (cutoff + 1) +
-        ' 轮，原始消息仍保留在界面中；请把摘要作为背景继续回答，需要细节时可以向用户确认）：\n' +
-        conv.summary,
+        `以下是此前对话的压缩摘要（覆盖到当前聊天记录的前 ${cutoff + 1} 轮，原始消息仍保留在界面中；请把摘要作为背景继续回答，需要细节时可以向用户确认）：\n${conv.summary}`,
     })
   }
   for (let i = 0; i < conv.turns.length; i++) {
@@ -545,7 +536,7 @@ export function AstraChatPage() {
         }
         meta.setAttribute('content', c.seoDesc)
       }
-    })
+    }).catch(() => {})
     return () => {
       alive = false
     }
@@ -625,7 +616,7 @@ export function AstraChatPage() {
   )
 
   const applyRemote = useCallback((remote: Conversation[], scopeKey: string, preferredActive?: string) => {
-    const sorted = normalizeConversations(remote).slice().sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt)
+    const sorted = [...normalizeConversations(remote)].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt)
     const next = sorted.length ? sorted : [createConversation(loadDefaultTier())]
     syncedRef.current = new Map(sorted.map((c) => [c.id, JSON.stringify(c)]))
     setLoadedScope(scopeKey)
@@ -757,7 +748,7 @@ export function AstraChatPage() {
     if (!isLoggedIn || !cloudReady || loadedScope !== scope) return
     const timer = window.setTimeout(() => {
       const ids = new Set(convs.map((c) => c.id))
-      for (const id of Array.from(syncedRef.current.keys())) {
+      for (const id of syncedRef.current.keys()) {
         if (!ids.has(id)) {
           syncedRef.current.delete(id)
           void deleteRemoteConversation(id)
@@ -899,7 +890,8 @@ export function AstraChatPage() {
   // ---- 自动滚到底部（仅当最后一条回答内容在增长时）
   const lastLen = useMemo(() => {
     if (!active || !active.turns.length) return 0
-    const t = active.turns[active.turns.length - 1]
+    const t = active.turns.at(-1)
+    if (!t) return 0
     return t.replies.reduce((n, r) => n + r.content.length + (r.reasoning?.length || 0), 0)
   }, [active])
 
@@ -987,7 +979,7 @@ export function AstraChatPage() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = (c.title || '对话').replace(/[\\/:*?"<>|]/g, '_') + '.md'
+    a.download = `${(c.title || '对话').split(/[\\/:*?"<>|]/).join('_')}.md`
     a.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 3000)
   }
@@ -1052,7 +1044,7 @@ export function AstraChatPage() {
             const clean = acc.trim()
             const looksValid = clean.length >= 40 && /对话主题|目标|结论|事实|关键|未完成|偏好|约束|摘要/.test(clean)
             if (result.ok && looksValid) {
-              summary = Array.from(clean).slice(0, 6000).join('')
+              summary = [...clean].slice(0, 6000).join('')
               usedModel = info.model
             }
           } catch {
@@ -1171,8 +1163,12 @@ export function AstraChatPage() {
         showToast('当前没有可回退的对话')
         return
       }
-      const last = source.turns[source.turns.length - 1]
-      const q = (last.userText || '这一轮').replace(/\s+/g, ' ').slice(0, 28)
+      const last = source.turns.at(-1)
+      if (!last) {
+        showToast('当前没有可回退的对话')
+        return
+      }
+      const q = (last.userText || '这一轮').replaceAll(/\s+/g, ' ').slice(0, 28)
       if (!window.confirm(`回退最后一条提问「${q}」及其回答？`)) return
       patchConv(source.id, (c) => rewindLastTurn(c))
       showToast('已回退到最后一条提问之前')
@@ -1247,9 +1243,9 @@ export function AstraChatPage() {
         showToast(j.message || '生成分享链接失败')
         return
       }
-      const url = window.location.origin + '/share/' + j.data.slug
+      const url = `${window.location.origin  }/share/${  j.data.slug}`
       await copyToClipboard(url)
-      showToast('只读分享链接已复制：' + url)
+      showToast(`只读分享链接已复制：${  url}`)
     } catch {
       showToast('生成分享链接失败，请稍后再试')
     }
@@ -1258,7 +1254,7 @@ export function AstraChatPage() {
   const folders = useMemo(() => {
     const set = new Set<string>()
     for (const c of convs) if (c.folder) set.add(c.folder)
-    return Array.from(set)
+    return [...set]
   }, [convs])
 
   const visibleConvs = useMemo(() => {
@@ -1274,8 +1270,7 @@ export function AstraChatPage() {
           t.replies.some((r) => (r.content || '').toLowerCase().includes(kw))
       )
     })
-    return list
-      .slice()
+    return [...list]
       .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt)
   }, [convs, query, folderFilter])
 
@@ -1655,7 +1650,25 @@ export function AstraChatPage() {
     } else {
       launch(turn)
     }
-  }, [accessMode, accessReady, active, agentPreviewing, agentProjects.activeId, atts, dataError, input, isLoggedIn, memory, predictedModel, previewAgentTask, promptTemplates, runReply, runSystemCommand, showToast, streamingCount, tierData])
+  }, [
+	accessMode,
+	accessReady,
+	active,
+	agentPreviewing,
+	agentProjects.activeId,
+	atts,
+	dataError,
+	input,
+	isLoggedIn,
+	memory,
+	predictedModel,
+	promptTemplates,
+	runReply,
+	runSystemCommand,
+	showToast,
+	streamingCount,
+	tierData
+])
 
   const confirmAgentTask = useCallback(
     async (maxCost: number, permissionMode = 'guarded') => {
@@ -1718,7 +1731,7 @@ export function AstraChatPage() {
         const e = (error || '').slice(0, 2000)
         if ((t.agentResult || '') === r && (t.agentError || '') === e) return c
         changed = true
-        const turns = c.turns.slice()
+        const turns = [...c.turns]
         turns[idx] = { ...t, agentResult: r, agentError: e }
         return { ...c, updatedAt: Date.now(), turns }
       })
@@ -1792,7 +1805,7 @@ export function AstraChatPage() {
       const next = [...atts]
       setAttBusy(true)
       try {
-        for (const f of Array.from(files).slice(0, 4)) {
+        for (const f of [...files].slice(0, 4)) {
           if (next.length >= 4) {
             showToast('最多附带 4 个文件')
             break

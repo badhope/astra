@@ -56,7 +56,7 @@ export function getOfficialDiscount(
   const selectedRatio =
     selectedGroup && paidGroups.includes(selectedGroup)
       ? Number(groupRatio?.[selectedGroup])
-      : NaN
+      : Number.NaN
   const effectiveGroupRatio =
     Number.isFinite(selectedRatio) && selectedRatio > 0
       ? selectedRatio

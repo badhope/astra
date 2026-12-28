@@ -199,7 +199,10 @@ func XjImportConversations(c *gin.Context) {
 }
 
 func readAllLimited(c *gin.Context, limit int64) ([]byte, error) {
-	raw, err := io.ReadAll(c.Request.Body)
+	if limit <= 0 {
+		return nil, errors.New("内容过大")
+	}
+	raw, err := io.ReadAll(io.LimitReader(c.Request.Body, limit+1))
 	if err != nil {
 		return nil, err
 	}

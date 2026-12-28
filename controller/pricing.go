@@ -8,6 +8,7 @@ import (
 	"github.com/badhope/astra/constant"
 	"github.com/badhope/astra/model"
 	"github.com/badhope/astra/service"
+	"github.com/badhope/astra/setting"
 	"github.com/badhope/astra/setting/operation_setting"
 	"github.com/badhope/astra/setting/ratio_setting"
 
@@ -65,6 +66,7 @@ func GetPricing(c *gin.Context) {
 		"supported_endpoint": model.GetSupportedEndpointMap(),
 		"auto_groups":        service.GetUserAutoGroup(userGroup),
 		"model_order":        service.BuildModelSquareOrder(pricing),
+		"rate_limit":         setting.GetModelRequestRateLimitSnapshot(),
 		"pricing_version":    "a42d372ccf0b5dd13ecf71203521f9d2",
 	})
 }

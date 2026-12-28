@@ -9,8 +9,6 @@ import (
 	"github.com/samber/lo"
 )
 
-var _ = fmt.Sprintf // keep fmt referenced
-
 var EffortSuffixes = []string{"-max", "-xhigh", "-high", "-medium", "-low", "-minimal"}
 
 var OpenAIEffortSuffixes = []string{"-max", "-xhigh", "-high", "-medium", "-low", "-minimal", "-none"}
@@ -225,6 +223,18 @@ func TrimGeminiThinkingSuffix(modelName string) (string, bool) {
 // parseProviderModelSuffix recognises a provider family's naked model-name
 // aliases. allowSuffixAlias gates all of them, including effort tails, so a
 // disabled thinking adapter leaves the model name untouched.
+func isUppercaseSourceSuffix(value string) bool {
+	if value == "" {
+		return false
+	}
+	for _, r := range value {
+		if !(r >= 'A' && r <= 'Z') && !(r >= '0' && r <= '9') {
+			return false
+		}
+	}
+	return true
+}
+
 func parseProviderModelSuffix(modelName string, requiredPrefix string, allowSuffixAlias bool, includeThoughts bool) (string, Intent, bool, error) {
 	if !allowSuffixAlias {
 		return modelName, Intent{}, false, nil
@@ -234,10 +244,15 @@ func parseProviderModelSuffix(modelName string, requiredPrefix string, allowSuff
 		if !strings.HasPrefix(baseModel, requiredPrefix) {
 			return modelName, Intent{}, false, nil
 		}
-		budget, err := strconv.Atoi(modelName[marker+len("-thinking-"):])
+		budgetText := modelName[marker+len("-thinking-"):]
+		budget, err := strconv.Atoi(budgetText)
 		if err != nil {
-			// 来源后缀（如 -DR/-WO）会紧跟在 -thinking- 之后，这不是预算值，按原模型名放行
-			return modelName, Intent{}, false, nil
+			// 来源后缀（如 -DR/-WO/-DRG08）会紧跟在 -thinking- 之后，这不是预算值，按原模型名放行；
+			// 其它非数字尾部（例如 -abc）视为格式错误的预算值并返回错误。
+			if isUppercaseSourceSuffix(budgetText) {
+				return modelName, Intent{}, false, nil
+			}
+			return modelName, Intent{}, false, fmt.Errorf("invalid thinking budget %q", budgetText)
 		}
 		intent := Intent{BudgetTokens: &budget, Source: SourceSuffix, BudgetSource: SourceSuffix}
 		if includeThoughts {

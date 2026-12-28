@@ -807,14 +807,11 @@ export const TOOL_COUNT = TOOLS.length
 
 function CopyBaseButton() {
   const [copied, setCopied] = useState(false)
-  const onCopy = () => {
-    const done = () => {
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1500)
-    }
-    void copyToClipboard(BASE_V1).then((ok) => {
-      if (ok) done()
-    })
+  const onCopy = async () => {
+    const ok = await copyToClipboard(BASE_V1)
+    if (!ok) return
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1500)
   }
   return (
     <button type='button' className='xjapps-dir-copy' onClick={onCopy}>

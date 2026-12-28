@@ -177,7 +177,7 @@ function formFromServer(srv: any): MCPForm {
     envRows: mapToPairs(srv?.env),
     headerRows: mapToPairs(srv?.headers),
     oauthEnabled: !!srv?.oauth,
-    oauth: { ...EMPTY_OAUTH, ...(srv?.oauth || {}) },
+    oauth: { ...EMPTY_OAUTH, ...srv?.oauth },
   }
 }
 
@@ -233,7 +233,7 @@ export function AgentIntegrationsTab() {
       setChannels(Array.isArray(chData?.items) ? chData.items : [])
       setEnvChannelCount(Number(chData?.env_count) || 0)
     } catch (e) {
-      toast.error('加载集成配置失败：' + errMsg(e))
+      toast.error(`加载集成配置失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }
@@ -303,7 +303,7 @@ export function AgentIntegrationsTab() {
       toast.success(mcpEditName ? 'MCP 配置已更新并重载' : 'MCP 服务已添加并重载')
       setMcpEditing(false)
     } catch (e) {
-      toast.error('保存 MCP 配置失败：' + errMsg(e))
+      toast.error(`保存 MCP 配置失败：${  errMsg(e)}`)
     } finally {
       setMcpSaving(false)
     }
@@ -318,7 +318,7 @@ export function AgentIntegrationsTab() {
       if (Array.isArray(data?.items)) setServers(data.items)
       toast.success('MCP 服务已删除并重载')
     } catch (e) {
-      toast.error('删除失败：' + errMsg(e))
+      toast.error(`删除失败：${  errMsg(e)}`)
     } finally {
       setMcpBusy((prev) => ({ ...prev, [srv.name]: false }))
     }
@@ -336,12 +336,12 @@ export function AgentIntegrationsTab() {
       } else {
         const text = String(d?.error || '连接失败')
         setMcpTestResult((prev) => ({ ...prev, [srv.name]: { ok: false, text } }))
-        toast.error('MCP 连接测试失败：' + text)
+        toast.error(`MCP 连接测试失败：${  text}`)
       }
     } catch (e) {
       const text = errMsg(e)
       setMcpTestResult((prev) => ({ ...prev, [srv.name]: { ok: false, text } }))
-      toast.error('MCP 连接测试失败：' + text)
+      toast.error(`MCP 连接测试失败：${  text}`)
     } finally {
       setMcpBusy((prev) => ({ ...prev, [srv.name]: false }))
     }
@@ -360,7 +360,7 @@ export function AgentIntegrationsTab() {
       window.open(url, '_blank', 'noopener,noreferrer')
       toast.success('已打开授权页面，完成后回到这里刷新状态')
     } catch (e) {
-      toast.error('发起 OAuth 授权失败：' + errMsg(e))
+      toast.error(`发起 OAuth 授权失败：${  errMsg(e)}`)
     } finally {
       setMcpBusy((prev) => ({ ...prev, [srv.name]: false }))
     }
@@ -374,7 +374,7 @@ export function AgentIntegrationsTab() {
       if (Array.isArray(data?.items)) setServers(data.items)
       toast.success(`已重载：${Number(data?.servers) || 0} 个服务、${Number(data?.tools) || 0} 个工具`)
     } catch (e) {
-      toast.error('重载失败：' + errMsg(e))
+      toast.error(`重载失败：${  errMsg(e)}`)
     } finally {
       setReloading(false)
     }
@@ -418,7 +418,7 @@ export function AgentIntegrationsTab() {
       toast.success(chEditId ? '通知通道已更新' : '通知通道已添加')
       setChEditing(false)
     } catch (e) {
-      toast.error('保存通知通道失败：' + errMsg(e))
+      toast.error(`保存通知通道失败：${  errMsg(e)}`)
     } finally {
       setChSaving(false)
     }
@@ -433,7 +433,7 @@ export function AgentIntegrationsTab() {
       if (Array.isArray(data?.items)) setChannels(data.items)
       toast.success('通知通道已删除')
     } catch (e) {
-      toast.error('删除失败：' + errMsg(e))
+      toast.error(`删除失败：${  errMsg(e)}`)
     } finally {
       setChBusy((prev) => ({ ...prev, [ch.id]: false }))
     }
@@ -450,12 +450,12 @@ export function AgentIntegrationsTab() {
       } else {
         const text = String(d?.error || '发送失败')
         setChTestResult((prev) => ({ ...prev, [ch.id]: { ok: false, text } }))
-        toast.error('测试失败：' + text)
+        toast.error(`测试失败：${  text}`)
       }
     } catch (e) {
       const text = errMsg(e)
       setChTestResult((prev) => ({ ...prev, [ch.id]: { ok: false, text } }))
-      toast.error('测试失败：' + text)
+      toast.error(`测试失败：${  text}`)
     } finally {
       setChBusy((prev) => ({ ...prev, [ch.id]: false }))
     }

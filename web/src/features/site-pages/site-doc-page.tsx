@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout/components/public-layout'
 import { PageTransition } from '@/components/page-transition'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 
 import './site-doc.css'
 import type { DocNode } from './content/native'
@@ -46,12 +47,12 @@ function parseHtmlToNodes(html: string): DocNode[] {
     if (title) node.title = title
     const copy = el.getAttribute('data-copy')
     if (copy) node.copy = copy
-    node.c = Array.from(el.childNodes)
+    node.c = [...el.childNodes]
       .map(convert)
       .filter((n): n is DocNode => Boolean(n))
     return node
   }
-  return Array.from(doc.body.childNodes)
+  return [...doc.body.childNodes]
     .map(convert)
     .filter((n): n is DocNode => Boolean(n))
 }
@@ -71,7 +72,7 @@ function collectDocHeadings(nodes: DocNode[]): { nodes: DocNode[]; headings: Doc
     list.map((node) => {
       if (node.t !== 'el') return node
       if (node.tag === 'h2' || node.tag === 'h3') {
-        const text = nodePlainText(node).replace(/\s+/g, ' ').trim()
+        const text = nodePlainText(node).replaceAll(/\s+/g, ' ').trim()
         if (text) {
           const id = node.id || `doc-sec-${++seq}`
           headings.push({ id, text, level: node.tag === 'h2' ? 2 : 3 })
@@ -85,16 +86,11 @@ function collectDocHeadings(nodes: DocNode[]): { nodes: DocNode[]; headings: Doc
 
 function CopyTextButton(props: { text: string; className?: string; children: ReactNode }) {
   const [copied, setCopied] = useState(false)
-  const onClick = () => {
-    const done = () => {
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1500)
-    }
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(props.text).then(done).catch(done)
-    } else {
-      done()
-    }
+  const onClick = async () => {
+    const ok = await copyToClipboard(props.text)
+    if (!ok) return
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1500)
   }
   return (
     <button type='button' className={props.className} onClick={onClick}>
@@ -253,7 +249,7 @@ export function SiteDocPage(props: Props) {
 
   const jumpTo = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     event.preventDefault()
-    const el = document.getElementById(id)
+    const el = document.querySelector(`#${id}`)
     if (!el) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
@@ -317,7 +313,7 @@ export function SiteDocPage(props: Props) {
         )}
 
         <div className={headings.length >= 2 ? 'xj-doc-layout' : ''}>
-          <div className={'site-doc min-w-0 doc-' + props.pageKey}>
+          <div className={`site-doc min-w-0 doc-${  props.pageKey}`}>
             {nodes.map((node, idx) => (
               <DocNodeView key={idx} node={node} stats={stats} index={idx} />
             ))}

@@ -28,7 +28,7 @@ export type CacheHit = {
 
 export async function fetchCacheProbe(): Promise<Record<string, CacheProbeEntry> | null> {
   try {
-    const res = await fetch('/brand/cache-probe.json?t=' + Date.now(), {
+    const res = await fetch(`/brand/cache-probe.json?t=${  Date.now()}`, {
       cache: 'no-store',
     })
     if (!res.ok) return null

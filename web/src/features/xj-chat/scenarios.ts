@@ -1,6 +1,5 @@
 import type { Conversation, TierKey } from './types'
-import { pickCandidates } from './tiers'
-import type { TierData, TierModel } from './tiers'
+import { pickCandidates,type TierData,type TierModel } from './tiers'
 
 export interface ChatScenario {
   id: string

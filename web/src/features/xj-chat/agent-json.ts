@@ -16,7 +16,7 @@ export async function authHeaders(json = false): Promise<Record<string, string>>
 export async function agentJson<T>(path: string, init?: RequestInit): Promise<{ ok: boolean; data?: T; message?: string; status?: number }> {
   try {
     const headers = await authHeaders(Boolean(init?.body))
-    const res = await fetch(path, { ...init, headers: { ...headers, ...(init?.headers || {}) } })
+    const res = await fetch(path, { ...init, headers: { ...headers, ...init?.headers } })
     let j: Record<string, unknown> = {}
     try {
       j = (await res.json()) as Record<string, unknown>

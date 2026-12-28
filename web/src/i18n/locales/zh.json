@@ -7860,7 +7860,14 @@
     "接口或资源不存在，可能是版本不一致，刷新页面重试。": "接口或资源不存在，可能是版本不一致，刷新页面重试。",
     "请求太频繁，请稍等一会儿再试。": "请求太频繁，请稍等一会儿再试。",
     "服务暂时不可用（上游波动），已自动重试过，请稍后再试。": "服务暂时不可用（上游波动），已自动重试过，请稍后再试。",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "插件元数据包含未知字段“{{field}}”。如果插件来自官方市场，可能需要更高版本的 Astra。请尝试更新 Astra 后重新安装插件。"
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "插件元数据包含未知字段“{{field}}”。如果插件来自官方市场，可能需要更高版本的 Astra。请尝试更新 Astra 后重新安装插件。",
+    "Default (all groups)": "默认（全部分组）",
+    "Rate limit window": "限流窗口",
+    "Total request limit": "总请求上限",
+    "Successful request limit": "成功请求上限",
+    "Per {{minutes}} minutes": "每 {{minutes}} 分钟",
+    "Current site has rate limiting disabled for model requests.": "当前站点未启用按用户请求频率限制。",
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "限流按用户在窗口内计数，管理员豁免；显示「不限」表示该维度未设置上限。"
   },
   "Official price": "官方原价",
   "Discover curated AI models, compare pricing and capabilities, and choose the right model for every scenario.": "探索精选模型，比较价格与能力，按场景选择。行内「省钱/稳定/极速」就是模型所属分组，倍率越低越便宜；付费价均不高于官方价。行内「省钱/稳定/极速」就是模型所属分组，倍率越低越便宜；付费价均不高于官方价。"

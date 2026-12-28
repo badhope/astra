@@ -103,7 +103,7 @@ export const ModelCardGrid = memo(function ModelCardGrid(
   const speedQuery = useQuery({
     queryKey: ['speed-rank-24h'],
     queryFn: async () => {
-      const res = await fetch('/brand/speed-rank.json?t=' + Date.now(), { cache: 'no-store' })
+      const res = await fetch(`/brand/speed-rank.json?t=${  Date.now()}`, { cache: 'no-store' })
       if (!res.ok) return null
       const j = (await res.json()) as {
         windows?: Record<string, { rows?: Array<{ model?: string; tps?: number; samples?: number }> }>

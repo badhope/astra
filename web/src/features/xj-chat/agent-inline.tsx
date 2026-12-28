@@ -76,8 +76,8 @@ import {
 function fmtCost(q?: number): string {
   const cny = ((q || 0) / 500000) * 7.3
   if (!cny) return '¥0'
-  if (cny < 0.01) return '¥' + cny.toFixed(4)
-  return '¥' + cny.toFixed(2)
+  if (cny < 0.01) return `¥${  cny.toFixed(4)}`
+  return `¥${  cny.toFixed(2)}`
 }
 
 function fmtSize(n: number): string {
@@ -1021,7 +1021,7 @@ export function AgentTurnCard({
         onToast('单次最多附带 4 个文件或图片')
         return
       }
-      for (const f of Array.from(files).slice(0, room)) {
+      for (const f of [...files].slice(0, room)) {
         try {
           const a = await readAttachment(f)
           if (a) setFollowupAtts((prev) => (prev.length >= 4 ? prev : [...prev, a]))
@@ -1203,8 +1203,8 @@ export function AgentTurnCard({
   const canResume = Boolean(task.can_resume) && (task.status === 'failed' || task.status === 'stopped')
   const canFollowup = Boolean(task.can_followup ?? task.can_resume) && (task.status === 'done' || task.status === 'failed' || task.status === 'stopped')
   const execCount = steps.filter((s) => s.action === 'run_command' || s.action === 'run_python').length
-  const latest = steps[steps.length - 1]
-  const liveTool = liveStream?.tools[liveStream.tools.length - 1]
+  const latest = steps.at(-1)
+  const liveTool = liveStream?.tools.at(-1)
   const currentText = waiting
     ? waitingQuestion
       ? '已暂停，等待你回答问题后继续'
@@ -1271,7 +1271,7 @@ export function AgentTurnCard({
       {(task.followups || []).length > 0 && (() => {
         const fs = task.followups || []
         const older = fs.slice(0, -1)
-        const latest = fs[fs.length - 1]
+        const latest = fs.at(-1)
         return (
           <div className='xjv-agent-followups'>
             {older.length > 0 && (
@@ -1731,8 +1731,7 @@ export function AgentTurnCard({
             </div>
             <div className='xjv-agent-drawer-body'>
               {drawerTab === 'files' && (
-                <>
-                  {!artifactPanel ? (
+                  !artifactPanel ? (
                     <div className='xjv-agent-drawer-files'>
                       {artifacts.length === 0 && (
                         <div className='xjv-agent-hint muted'>
@@ -1932,8 +1931,7 @@ export function AgentTurnCard({
                         </div>
                       )}
                     </div>
-                  )}
-                </>
+                  )
               )}
               {drawerTab === 'terminal' && <AgentTerminalPanel steps={steps} onToast={onToast} />}
               {drawerTab === 'history' && (

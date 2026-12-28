@@ -124,7 +124,7 @@ export function FinanceTab() {
       setSelected({})
       if (d?.guardrail?.config) setCfg({ ...d.guardrail.config })
     } catch (e) {
-      toast.error('加载财务数据失败：' + errMsg(e))
+      toast.error(`加载财务数据失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }
@@ -146,7 +146,7 @@ export function FinanceTab() {
       toast.success('已同步新渠道成本行')
       await load()
     } catch (e) {
-      toast.error('同步失败：' + errMsg(e))
+      toast.error(`同步失败：${  errMsg(e)}`)
     } finally {
       setRefreshingCosts(false)
     }
@@ -169,7 +169,7 @@ export function FinanceTab() {
       await api.patch(`/api/xj/admin/finance/upstreams/${u.id}`, { balance, lowThreshold })
       toast.success(`${u.name} 余额快照已更新`)
       await load()
-    } catch (e) { toast.error('保存失败：' + errMsg(e)) } finally { setUpBusy(false) }
+    } catch (e) { toast.error(`保存失败：${  errMsg(e)}`) } finally { setUpBusy(false) }
   }
   const addTxn = async (u: any) => {
     const amount = Number(txnAmt)
@@ -182,7 +182,7 @@ export function FinanceTab() {
       toast.success(`${u.name} 已记一笔 ${txnKind === 'topup' ? '充值' : txnKind === 'spend' ? '消耗' : '调整'}`)
       setTxnAmt(''); setTxnNote('')
       await load()
-    } catch (e) { toast.error('记账失败：' + errMsg(e)) } finally { setUpBusy(false) }
+    } catch (e) { toast.error(`记账失败：${  errMsg(e)}`) } finally { setUpBusy(false) }
   }
 
   const startEditChannel = (c: any) => {
@@ -207,7 +207,7 @@ export function FinanceTab() {
       toast.success(`${c.channelName} 成本已保存`)
       setEditChId(null)
       await load()
-    } catch (e) { toast.error('保存失败：' + errMsg(e)) } finally { setChSaving(false) }
+    } catch (e) { toast.error(`保存失败：${  errMsg(e)}`) } finally { setChSaving(false) }
   }
 
   const saveCfg = async () => {
@@ -221,7 +221,7 @@ export function FinanceTab() {
       setCfg({ ...(unwrap(res) || cfg) })
       toast.success('护栏配置已保存')
       await load()
-    } catch (e) { toast.error('保存失败：' + errMsg(e)) } finally { setSavingCfg(false) }
+    } catch (e) { toast.error(`保存失败：${  errMsg(e)}`) } finally { setSavingCfg(false) }
   }
 
   const runPreview = async () => {
@@ -233,7 +233,7 @@ export function FinanceTab() {
       setSelected({})
       const n = d?.margin?.suggestions?.length || 0
       toast.success(n > 0 ? `测算完成：${n} 个模型低于护栏下限` : '测算完成：没有低于护栏下限的模型')
-    } catch (e) { toast.error('测算失败：' + errMsg(e)) } finally { setPreviewing(false) }
+    } catch (e) { toast.error(`测算失败：${  errMsg(e)}`) } finally { setPreviewing(false) }
   }
 
   const applySelected = async () => {
@@ -245,7 +245,7 @@ export function FinanceTab() {
       toast.success(`已上调 ${d?.changes?.length || 0} 个模型倍率，价格备份：${d?.backupId || '已生成'}`)
       setSelected({})
       await load()
-    } catch (e) { toast.error('应用失败：' + errMsg(e)) } finally { setApplying(false) }
+    } catch (e) { toast.error(`应用失败：${  errMsg(e)}`) } finally { setApplying(false) }
   }
 
   if (loading && !data) {
@@ -679,7 +679,7 @@ export function RiskTab() {
       const res = await api.get('/api/xj/admin/finance/risk/overview', { params: { limit: 120 } })
       setData(unwrap(res))
     } catch (e) {
-      toast.error('加载风控数据失败：' + errMsg(e))
+      toast.error(`加载风控数据失败：${  errMsg(e)}`)
     } finally { setLoading(false) }
   }, [])
 
@@ -692,7 +692,7 @@ export function RiskTab() {
       await api.post('/api/xj/admin/finance/risk/blocks', { scope: s, key: k.trim(), minutes: mins, reason: r })
       toast.success('已添加登录 / 注册限制')
       await load()
-    } catch (e) { toast.error('限制失败：' + errMsg(e)) } finally { setBusy(false) }
+    } catch (e) { toast.error(`限制失败：${  errMsg(e)}`) } finally { setBusy(false) }
   }
   const removeBlock = async (id: number) => {
     setBusy(true)
@@ -700,7 +700,7 @@ export function RiskTab() {
       await api.delete(`/api/xj/admin/finance/risk/blocks/${id}`)
       toast.success('已解除限制')
       await load()
-    } catch (e) { toast.error('解除失败：' + errMsg(e)) } finally { setBusy(false) }
+    } catch (e) { toast.error(`解除失败：${  errMsg(e)}`) } finally { setBusy(false) }
   }
 
   if (loading && !data) {

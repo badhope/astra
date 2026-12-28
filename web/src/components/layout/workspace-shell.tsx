@@ -65,7 +65,7 @@ export const NAV_GROUPS: Array<{ label: string; items: WorkspaceNavItem[] }> = [
     items: [
       { key: 'home', label: '总览', href: '/', icon: Home },
       { key: 'chat', label: '对话', href: '/?view=chat', icon: MessageSquare },
-      { key: 'tasks', label: 'Agent 任务', href: '/tasks', icon: Clock },
+      { key: 'tasks', label: 'Agent 任务', href: '/agent-tasks', icon: Clock },
     ],
   },
   {
@@ -94,7 +94,7 @@ export const NAV_GROUPS: Array<{ label: string; items: WorkspaceNavItem[] }> = [
 export const NAV_ITEMS: WorkspaceNavItem[] = NAV_GROUPS.flatMap((g) => g.items)
 
 const PATH_META: Array<{ prefix: string; key: WorkspaceNavKey; title: string }> = [
-  { prefix: '/tasks', key: 'tasks', title: 'Agent 任务' },
+  { prefix: '/agent-tasks', key: 'tasks', title: 'Agent 任务' },
   { prefix: '/models', key: 'models', title: '模型广场' },
   { prefix: '/docs', key: 'doc', title: 'API 文档' },
   { prefix: '/guide', key: 'doc', title: '新手指南' },

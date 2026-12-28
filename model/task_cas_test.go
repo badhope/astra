@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -26,6 +27,17 @@ func TestMain(m *testing.M) {
 	}
 	DB = db
 	LOG_DB = db
+
+	tokenKeyDir, err := os.MkdirTemp("", "astra-model-test-*")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(tokenKeyDir)
+	tokenKeyFile := filepath.Join(tokenKeyDir, "token.key")
+	if err := os.WriteFile(tokenKeyFile, []byte("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="), 0o600); err != nil {
+		panic(err)
+	}
+	_ = os.Setenv("XJ_TOKEN_KEY_FILE", tokenKeyFile)
 
 	common.SetDatabaseTypes(common.DatabaseTypeSQLite, common.DatabaseTypeSQLite)
 	common.RedisEnabled = false

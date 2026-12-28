@@ -1,6 +1,8 @@
 import { Bot, Copy, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
+
 import { agentJson } from './agent'
 import type { AgentProject } from './projects'
 
@@ -84,8 +86,8 @@ export function AgentInboundPanel({ projects, activeProjectId, showToast }: {
   }
 
   const copy = async (text: string) => {
-    try { await navigator.clipboard.writeText(text); showToast('已复制回调地址') }
-    catch { showToast('复制失败，请手动复制') }
+    const ok = await copyToClipboard(text)
+    showToast(ok ? '已复制回调地址' : '复制失败，请手动复制')
   }
 
   return (

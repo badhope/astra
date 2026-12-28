@@ -117,7 +117,7 @@ export function HelpPage() {
     let alive = true
     getXjSiteContent().then((c) => {
       if (alive && c.faqHtml) setCustomHtml(c.faqHtml)
-    })
+    }).catch(() => {})
     return () => {
       alive = false
     }

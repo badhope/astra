@@ -233,7 +233,7 @@ const OFFICIAL_SUFFIX_RE =
 
 /** key 归一：点号与横线等价、小写，用于跨命名格式匹配 */
 function normalizeKey(name: string): string {
-  return name.toLowerCase().replace(/\./g, '-')
+  return name.toLowerCase().replaceAll('.', '-')
 }
 
 let normalizedIndex: Map<string, OfficialPriceInfo> | null = null
@@ -270,7 +270,7 @@ export function getOfficialPriceInfo(
 
   let best = ''
   for (const k of idx.keys()) {
-    if ((norm === k || norm.startsWith(k + '-')) && k.length > best.length) {
+    if ((norm === k || norm.startsWith(`${k  }-`)) && k.length > best.length) {
       best = k
     }
   }

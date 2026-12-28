@@ -7844,7 +7844,14 @@
     "Free models include a daily free quota; paid models are billed from your balance by usage.": "Free models include a daily free quota; paid models are billed from your balance by usage.",
     "Getting Started": "Getting Started",
     "About Us": "About Us",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again."
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.",
+    "Default (all groups)": "Default (all groups)",
+    "Rate limit window": "Rate limit window",
+    "Total request limit": "Total request limit",
+    "Successful request limit": "Successful request limit",
+    "Per {{minutes}} minutes": "Per {{minutes}} minutes",
+    "Current site has rate limiting disabled for model requests.": "Current site has rate limiting disabled for model requests.",
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap."
   },
   "Official price": "Official price"
 }

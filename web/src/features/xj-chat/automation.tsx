@@ -871,11 +871,11 @@ export function AgentAutomationPanel({
                 <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
                   <div>
                     <label className='mb-1 block text-[10.5px] text-muted-foreground'>GitHub App ID（Check Run 模式必填）</label>
-                    <input value={githubAppId} onChange={(e) => { setGithubAppId(e.target.value.replace(/[^0-9]/g, '')); setGhInstallations([]); setGhRepos([]) }} inputMode='numeric' placeholder='例如 123456' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
+                    <input value={githubAppId} onChange={(e) => { setGithubAppId(e.target.value.replaceAll(/[^0-9]/g, '')); setGhInstallations([]); setGhRepos([]) }} inputMode='numeric' placeholder='例如 123456' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
                   </div>
                   <div>
                     <label className='mb-1 block text-[10.5px] text-muted-foreground'>Installation ID（安装到该仓库所在的 App 安装 ID）</label>
-                    <input value={githubInstallationId} onChange={(e) => { setGithubInstallationId(e.target.value.replace(/[^0-9]/g, '')); setGhRepos([]) }} inputMode='numeric' placeholder='例如 987654' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
+                    <input value={githubInstallationId} onChange={(e) => { setGithubInstallationId(e.target.value.replaceAll(/[^0-9]/g, '')); setGhRepos([]) }} inputMode='numeric' placeholder='例如 987654' className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
                   </div>
                   <div className='sm:col-span-2'>
                     <label className='mb-1 block text-[10.5px] text-muted-foreground'>GitHub App Private Key（PEM；App 需具备 Checks: Read & write、Pull requests: Read & write、Contents: Read、Commit statuses: Read & write）</label>
@@ -1063,7 +1063,7 @@ export function AgentAutomationPanel({
               {hooks.length === 0 && <option value={0}>先创建仓库自动化</option>}
               {hooks.map((h) => <option key={h.id} value={h.id}>{h.name}（{h.repo}）</option>)}
             </select>
-            <input value={reviewNumber} onChange={(e) => setReviewNumber(e.target.value.replace(/[^0-9]/g, ''))} placeholder='PR/MR 编号' inputMode='numeric' className='w-28 rounded-lg border border-border bg-background px-2 py-1.5 text-[11px] outline-none focus:border-foreground' />
+            <input value={reviewNumber} onChange={(e) => setReviewNumber(e.target.value.replaceAll(/[^0-9]/g, ''))} placeholder='PR/MR 编号' inputMode='numeric' className='w-28 rounded-lg border border-border bg-background px-2 py-1.5 text-[11px] outline-none focus:border-foreground' />
             <button type='button' disabled={reviewBusy || !reviewHookId || !reviewNumber} onClick={() => void triggerReview()} className='inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-[11px] font-medium text-background disabled:opacity-40'>
               {reviewBusy ? <Loader2 className='h-3 w-3 animate-spin' /> : <GitBranch className='h-3 w-3' />} 手动触发审查
             </button>

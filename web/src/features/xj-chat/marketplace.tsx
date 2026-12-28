@@ -1,6 +1,8 @@
 import { Boxes, Check, Copy, Download, Loader2, Plug, Share2, Sparkles, Trash2, Workflow } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
+
 import { agentJson } from './agent'
 import type { AgentProject } from './projects'
 
@@ -153,14 +155,14 @@ export function AgentMarketplacePanel({
   }
 
   const copyTemplate = async (tpl: MarketTemplate) => {
-    try {
-      await navigator.clipboard.writeText(tpl.prompt)
-      setCopiedTemplate(tpl.id)
-      window.setTimeout(() => setCopiedTemplate((cur) => (cur === tpl.id ? '' : cur)), 1800)
-      showToast('已复制模板提示词，可直接粘贴到对话中发起任务')
-    } catch {
+    const ok = await copyToClipboard(tpl.prompt)
+    if (!ok) {
       showToast('复制失败，请展开「查看提示词与验收标准」后手动选择文案')
+      return
     }
+    setCopiedTemplate(tpl.id)
+    window.setTimeout(() => setCopiedTemplate((cur) => (cur === tpl.id ? '' : cur)), 1800)
+    showToast('已复制模板提示词，可直接粘贴到对话中发起任务')
   }
 
   const writeSpec = async (tpl: MarketTemplate) => {

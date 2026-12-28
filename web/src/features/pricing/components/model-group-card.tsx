@@ -159,7 +159,7 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
                     props.priceRate ?? 1,
                     props.usdExchangeRate ?? 1,
                     props.selectedGroup
-                  ).replace(/[^\d.]/g, '')
+                  ).replaceAll(/[^\d.]/g, '')
                 )
               )
             : ''

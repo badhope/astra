@@ -960,7 +960,7 @@ function PriceSection(props: {
                 ) : null}
               </span>
               <span className='text-muted-foreground font-mono text-xs tabular-nums'>
-                {official.replace(/\s*\/\s*/g, '/')}
+                {official.replaceAll(/\s*\/\s*/g, '/')}
               </span>
             </div>
           )
@@ -1071,7 +1071,7 @@ function PriceSection(props: {
                 ) : null}
             </span>
             <span className='text-muted-foreground font-mono text-xs tabular-nums'>
-              {official.replace(/\s*\/\s*/g, '/')}
+              {official.replaceAll(/\s*\/\s*/g, '/')}
             </span>
           </div>
         )

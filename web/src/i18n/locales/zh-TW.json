@@ -7829,7 +7829,14 @@
     "Paid Model": "付費",
     "Price Ranking": "價格排行",
     "Free models include a daily free quota; paid models are billed from your balance by usage.": "免費模型含每日免費額度；付費模型按實際用量從餘額扣費。",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "外掛中繼資料包含未知欄位「{{field}}」。如果外掛來自官方市集，可能需要較新版本的 Astra。請嘗試更新 Astra 後重新安裝外掛。"
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "外掛中繼資料包含未知欄位「{{field}}」。如果外掛來自官方市集，可能需要較新版本的 Astra。請嘗試更新 Astra 後重新安裝外掛。",
+    "Default (all groups)": "預設（全部分組）",
+    "Rate limit window": "限流視窗",
+    "Total request limit": "總請求上限",
+    "Successful request limit": "成功請求上限",
+    "Per {{minutes}} minutes": "每 {{minutes}} 分鐘",
+    "Current site has rate limiting disabled for model requests.": "目前站點未啟用按使用者請求頻率限制。",
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "限流按使用者在視窗內計數，管理員豁免；顯示「不限」表示該維度未設定上限。"
   },
   "Official price": "官方原價"
 }

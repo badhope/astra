@@ -74,7 +74,7 @@ export function AgentResourcesCard() {
       setLoadError('')
     } catch (e) {
       setLoadError(errMsg(e))
-      if (manual) toast.error('加载资源策略失败：' + errMsg(e))
+      if (manual) toast.error(`加载资源策略失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }

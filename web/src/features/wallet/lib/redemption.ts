@@ -11,7 +11,7 @@ const KEY_LENGTHS = [32, 26, 23, 22]
  * Returns the trimmed original when nothing matches (non-XJ codes pass through).
  */
 export function extractRedemptionKey(raw: string): string {
-  const compact = (raw ?? '').toUpperCase().replace(/\s+/g, '')
+  const compact = (raw ?? '').toUpperCase().replaceAll(/\s+/g, '')
   for (const len of KEY_LENGTHS) {
     let from = compact.indexOf('XJ')
     while (from !== -1) {

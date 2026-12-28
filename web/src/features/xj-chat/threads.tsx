@@ -101,8 +101,8 @@ export function estimateTokens(text: string): number {
 }
 
 export function formatTokenCount(n: number): string {
-  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M'
-  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k'
+  if (n >= 1000000) return `${(n / 1000000).toFixed(1).replace(/\.0$/, '')  }M`
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')  }k`
   return String(Math.max(0, Math.round(n)))
 }
 
@@ -150,8 +150,8 @@ export function summarySavings(
 }
 
 function compactLine(text: string, max: number): string {
-  const s = text.replace(/\s+/g, ' ').trim()
-  return s.length > max ? s.slice(0, max - 1) + '…' : s
+  const s = text.replaceAll(/\s+/g, ' ').trim()
+  return s.length > max ? `${s.slice(0, max - 1)  }…` : s
 }
 
 function assistantDigest(t: Turn, max = 180): string {
@@ -160,7 +160,7 @@ function assistantDigest(t: Turn, max = 180): string {
   const rep = bestReply(t)
   if (rep?.content) return compactLine(rep.content, max)
   if (t.agentError) return compactLine(`任务未完成：${t.agentError}`, max)
-  if (t.agentTaskId) return `[Agent 任务 #${t.agentTaskId}${t.agentModel ? ' · ' + t.agentModel : ''}]`
+  if (t.agentTaskId) return `[Agent 任务 #${t.agentTaskId}${t.agentModel ? ` · ${  t.agentModel}` : ''}]`
   return ''
 }
 
@@ -217,9 +217,9 @@ export function buildCompactTranscript(conv: Conversation, throughIndex: number)
     const lines: string[] = []
     for (let i = 0; i <= end; i++) {
       const t = conv.turns[i]
-      const q = compactLine((t.expandedUserText || t.userText || '').replace(/\s+/g, ' ').trim() || '（无文字）', Math.max(8, Math.floor(per * 0.55)))
+      const q = compactLine((t.expandedUserText || t.userText || '').replaceAll(/\s+/g, ' ').trim() || '（无文字）', Math.max(8, Math.floor(per * 0.55)))
       const a = assistantDigest(t, Math.max(6, Math.floor(per * 0.4)))
-      lines.push(`${i + 1}. ${q}${a ? ' → ' + a : ''}`)
+      lines.push(`${i + 1}. ${q}${a ? ` → ${  a}` : ''}`)
     }
     out = lines.join('\n')
     if (out.length > MAX) {
@@ -356,8 +356,9 @@ export function rewindConversation(conv: Conversation, toTurnId: string): Conver
 
 export function rewindLastTurn(conv: Conversation): Conversation {
   if (!conv.turns.length) return conv
-  if (conv.turns.length === 1) return clearSummaryFields({ ...conv, turns: [], updatedAt: Date.now() })
-  return rewindConversation(conv, conv.turns[conv.turns.length - 2].id)
+  const previous = conv.turns.at(-2)
+  if (conv.turns.length === 1 || !previous) return clearSummaryFields({ ...conv, turns: [], updatedAt: Date.now() })
+  return rewindConversation(conv, previous.id)
 }
 
 export function ContextSummaryCard({

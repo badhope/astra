@@ -10,6 +10,7 @@ let serverProcess;
 let tray = null;
 let serverErrorLogs = [];
 let serverPort = 3000;
+let isShuttingDown = false;
 const DEFAULT_PORT = 3000;
 const DEV_FRONTEND_PORT = 5173; // Rsbuild dev server port
 
@@ -23,6 +24,14 @@ function focusMainWindow() {
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
+}
+
+function isAppUrl(url, appOrigin) {
+  try {
+    return new URL(url).origin === appOrigin;
+  } catch {
+    return false;
+  }
 }
 
 function findAvailablePort(preferred) {
@@ -468,12 +477,12 @@ function createWindow() {
     mainWindow.show();
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith(appOrigin)) return { action: 'allow' };
+    if (isAppUrl(url, appOrigin)) return { action: 'allow' };
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (url.startsWith(appOrigin)) return;
+    if (isAppUrl(url, appOrigin)) return;
     event.preventDefault();
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
   });
@@ -659,10 +668,11 @@ app.on('activate', () => {
 
 app.on('before-quit', (event) => {
   if (!serverProcess || serverProcess.exitCode !== null) return;
-  if (app.isQuitting) {
+  if (isShuttingDown) {
     event.preventDefault();
     return;
   }
+  isShuttingDown = true;
   app.isQuitting = true;
   event.preventDefault();
   const proc = serverProcess;
@@ -674,6 +684,7 @@ app.on('before-quit', (event) => {
   }, 5000);
   if (typeof timer.unref === 'function') timer.unref();
   proc.once('close', () => {
+    clearTimeout(timer);
     serverProcess = null;
     app.exit(0);
   });

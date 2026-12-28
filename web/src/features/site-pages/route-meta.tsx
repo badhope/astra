@@ -47,7 +47,7 @@ const MAP: Record<string, { title: string; desc: string; noindex?: boolean }> = 
   '/status': { title: '服务状态 · API 网关、数据库与备份演练 | Astra', desc: '实时查看 Astra API 网关、数据库可读写、自动备份与恢复演练状态。', noindex: true },
 }
 
-const OG_IMAGE = ORIGIN + '/brand/share.png'
+const OG_IMAGE = `${ORIGIN  }/brand/share.png`
 
 function setTag(key: 'name' | 'property', value: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${key}="${value}"]`)
@@ -78,7 +78,7 @@ export function RouteMeta() {
       setTag('property', 'og:url', ORIGIN + pathname)
       return
     }
-    const base = '/' + pathname.split('/').filter(Boolean)[0]
+    const base = `/${  pathname.split('/').filter(Boolean)[0]}`
     const hit = MAP[pathname] || (pathname !== base ? MAP[base] : undefined)
     const m = hit || { title: DEFAULT_TITLE, desc: DEFAULT_DESC }
     // 未登记的路径走前端 404 页，HTTP 仍是 200，用 noindex 避免被当成软 404 收录

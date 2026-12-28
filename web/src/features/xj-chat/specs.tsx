@@ -1,6 +1,8 @@
 import { CheckCircle2, ChevronDown, ChevronUp, ClipboardCopy, FileText, GitCommit, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
+
 import { agentJson } from './agent'
 import type { AgentProject } from './projects'
 
@@ -128,12 +130,8 @@ export function AgentSpecsPanel({ projects, activeProjectId, showToast }: {
 
   const copySpec = async (s: AgentSpec) => {
     const text = `目标：实现需求《${s.title}》\n\n需求：\n${s.requirements || '（见任务描述）'}\n\n验收标准：\n${s.acceptance || '（无）'}`
-    try {
-      await navigator.clipboard.writeText(text)
-      showToast('已复制 Spec，可粘贴到对话并开启 Goal 模式执行')
-    } catch {
-      showToast('复制失败，请手动选择文案复制')
-    }
+    const ok = await copyToClipboard(text)
+    showToast(ok ? '已复制 Spec，可粘贴到对话并开启 Goal 模式执行' : '复制失败，请手动选择文案复制')
   }
 
   return (

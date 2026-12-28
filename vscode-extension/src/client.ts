@@ -1,3 +1,5 @@
+import { createParser, type EventSourceMessage } from 'eventsource-parser';
+
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
@@ -44,41 +46,6 @@ export function normalizeBaseUrl(raw: string): string {
 export function buildEndpoint(baseUrl: string, path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   return `${normalizeBaseUrl(baseUrl)}${normalizedPath}`;
-}
-
-/** 解析 OpenAI 兼容 SSE 流；支持跨 chunk 的分隔符，过滤注释与空行。 */
-export class SseParser {
-  private buffer = '';
-  private readonly onData: (data: string) => void;
-
-  constructor(onData: (data: string) => void) {
-    this.onData = onData;
-  }
-
-  feed(chunk: string): void {
-    this.buffer += chunk;
-    for (;;) {
-      const match = /\r?\n\r?\n/.exec(this.buffer);
-      if (!match || match.index === undefined) break;
-      const block = this.buffer.slice(0, match.index);
-      this.buffer = this.buffer.slice(match.index + match[0].length);
-      this.dispatch(block);
-    }
-  }
-
-  flush(): void {
-    const remaining = this.buffer;
-    this.buffer = '';
-    if (remaining.trim()) this.dispatch(remaining);
-  }
-
-  private dispatch(block: string): void {
-    for (const line of block.split(/\r?\n/)) {
-      if (!line.startsWith('data:')) continue;
-      const data = line.slice(5).trimStart();
-      if (data) this.onData(data);
-    }
-  }
 }
 
 async function readHttpError(response: Response): Promise<AstraApiError> {
@@ -168,21 +135,30 @@ export class AstraClient {
     const decoder = new TextDecoder();
     let full = '';
     let finished = false;
-    const parser = new SseParser((data) => {
-      if (data === '[DONE]') {
-        finished = true;
-        return;
-      }
-      const payload = JSON.parse(data) as {
-        error?: { message?: string };
-        choices?: Array<{ delta?: { content?: string }; text?: string }>;
-      };
-      if (payload?.error?.message) throw new AstraApiError(String(payload.error.message));
-      const delta = payload?.choices?.[0]?.delta?.content ?? payload?.choices?.[0]?.text ?? '';
-      if (delta) {
-        full += delta;
-        options.onDelta?.(delta);
-      }
+    const parser = createParser({
+      onEvent: (event: EventSourceMessage) => {
+        const data = event.data;
+        if (!data) return;
+        if (data === '[DONE]') {
+          finished = true;
+          return;
+        }
+        let payload: {
+          error?: { message?: string };
+          choices?: Array<{ delta?: { content?: string }; text?: string }>;
+        };
+        try {
+          payload = JSON.parse(data) as typeof payload;
+        } catch {
+          throw new AstraApiError('Astra 返回了无法解析的流式数据');
+        }
+        if (payload?.error?.message) throw new AstraApiError(String(payload.error.message));
+        const delta = payload?.choices?.[0]?.delta?.content ?? payload?.choices?.[0]?.text ?? '';
+        if (delta) {
+          full += delta;
+          options.onDelta?.(delta);
+        }
+      },
     });
     try {
       while (!finished) {
@@ -191,7 +167,7 @@ export class AstraClient {
         parser.feed(decoder.decode(value, { stream: true }));
       }
       parser.feed(decoder.decode());
-      parser.flush();
+      parser.feed('\n\n');
     } finally {
       reader.releaseLock();
     }

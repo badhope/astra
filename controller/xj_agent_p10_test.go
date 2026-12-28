@@ -82,6 +82,7 @@ func TestXjAgentReviewJSONExtraction(t *testing.T) {
 }
 
 func TestXjAgentReviewRulesFromRepoFile(t *testing.T) {
+	requireSandboxPrivileges(t)
 	root := xjAgentSandboxRoot
 	if err := os.MkdirAll(root, 0o711); err != nil {
 		t.Fatal(err)

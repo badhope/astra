@@ -36,7 +36,7 @@ const MaxPluginKeyLength = 30
 // namespaces, and the route prefixes its built-in plugins own. A root-module
 // test derives the set from new-api's routers and checks this list.
 var newAPIReservedKeys = []string{
-	"401", "403", "404", "500", "503", "about", "admin", "ali", "api", "assets", "channels", "chat", "chat2link",
+	"401", "403", "404", "500", "503", "about", "admin", "agent-tasks", "ali", "api", "assets", "channels", "chat", "chat2link",
 	"console", "dashboard", "developer", "errors", "forbidden", "forgot-password", "keys", "login", "mj", "models",
 	"notifications", "oauth", "otp", "pg", "playground", "points", "pricing", "privacy-policy", "profile", "rankings",
 	"redemption-codes", "register", "request-processing", "reset", "security", "settings", "setup", "sign-in",

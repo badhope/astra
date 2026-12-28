@@ -194,7 +194,7 @@ function OverviewTab({ onOpenTab }: { onOpenTab?: (tab: AdminTab) => void }) {
       const chItems = unwrap(ch)?.items
       if (Array.isArray(chItems)) setChannels(chItems)
     } catch (e) {
-      toast.error('加载经营数据失败：' + errMsg(e))
+      toast.error(`加载经营数据失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }
@@ -577,7 +577,7 @@ function ChannelsTab() {
       const data = unwrap(res)
       setItems(Array.isArray(data?.items) ? data.items : [])
     } catch (e) {
-      toast.error('加载渠道失败：' + errMsg(e))
+      toast.error(`加载渠道失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }
@@ -604,7 +604,7 @@ function ChannelsTab() {
         `${next === 1 ? '启用' : '停用'}渠道「${ch.name}」？${next === 2 ? '停用后该线路不再接流量。' : ''}`
       )
     )
-      return
+      {return}
     setBusyId(ch.id)
     try {
       const res = await api.post(`/api/channel/${ch.id}/status`, { status: next })
@@ -632,7 +632,7 @@ function ChannelsTab() {
         toast.error(body?.message || '测试未通过')
       }
     } catch (e) {
-      toast.error('测试失败：' + errMsg(e))
+      toast.error(`测试失败：${  errMsg(e)}`)
     } finally {
       setBusyId(null)
     }
@@ -698,7 +698,7 @@ function ChannelsTab() {
       setForm(null)
       await load()
     } catch (e) {
-      toast.error('保存渠道失败：' + errMsg(e))
+      toast.error(`保存渠道失败：${  errMsg(e)}`)
     } finally {
       setSavingChannel(false)
     }
@@ -995,7 +995,7 @@ function CardsTab() {
       setItems(Array.isArray(data?.items) ? data.items : [])
       setTotal(Number(data?.total) || 0)
     } catch (e) {
-      toast.error('加载卡密失败：' + errMsg(e))
+      toast.error(`加载卡密失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }
@@ -1057,7 +1057,7 @@ function CardsTab() {
       setPage(1)
       await load(1, keyword, status)
     } catch (e) {
-      toast.error('生成卡密失败：' + errMsg(e))
+      toast.error(`生成卡密失败：${  errMsg(e)}`)
     } finally {
       setCreating(false)
     }
@@ -1379,7 +1379,7 @@ function ModelsTab() {
       setItems(Array.isArray(data?.items) ? data.items : [])
       setTotal(Number(data?.total) || 0)
     } catch (e) {
-      toast.error('加载模型列表失败：' + errMsg(e))
+      toast.error(`加载模型列表失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }
@@ -1424,7 +1424,7 @@ function ModelsTab() {
       setEditing(null)
       await load(page, appliedQ)
     } catch (e) {
-      toast.error('保存模型失败：' + errMsg(e))
+      toast.error(`保存模型失败：${  errMsg(e)}`)
     } finally {
       setSaving(false)
     }
@@ -1437,7 +1437,7 @@ function ModelsTab() {
         `${next === 1 ? '上架' : '下架'}模型「${m.model_name}」？${next === 0 ? '下架后模型广场不再展示。' : ''}`
       )
     )
-      return
+      {return}
     setBusyId(m.id)
     try {
       const res = await api.put('/api/models/?status_only=true', {
@@ -1696,7 +1696,7 @@ function LogsTab() {
       setItems(Array.isArray(data?.items) ? data.items : [])
       setTotal(Number(data?.total) || 0)
     } catch (e) {
-      toast.error('加载日志失败：' + errMsg(e))
+      toast.error(`加载日志失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }
@@ -1961,7 +1961,7 @@ function PricingTab() {
       if (!d || !d.modelRatio || !d.groupRatio) throw new Error('价格数据格式异常')
       setData(d)
     } catch (e) {
-      toast.error('读取价格失败：' + errMsg(e))
+      toast.error(`读取价格失败：${  errMsg(e)}`)
     } finally {
       setLoading(false)
     }
@@ -2027,7 +2027,7 @@ function PricingTab() {
   const applyChanges = async () => {
     if (!data || allChanges.length === 0) return
     if (invalidEntries.length > 0) {
-      toast.error('有无效数值，请先修正：' + invalidEntries.slice(0, 3).join('、'))
+      toast.error(`有无效数值，请先修正：${  invalidEntries.slice(0, 3).join('、')}`)
       return
     }
     const lines = allChanges.slice(0, 8).map((c) => `${FIELD_LABELS[c.field] || c.field} ${c.key}: ${fmtRatio(c.old)} → ${fmtRatio(c.new)}`)
@@ -2054,7 +2054,7 @@ function PricingTab() {
       setNote('')
       toast.success(`已保存 ${allChanges.length} 项价格修改`)
     } catch (e) {
-      toast.error('保存价格失败：' + errMsg(e))
+      toast.error(`保存价格失败：${  errMsg(e)}`)
     } finally {
       setSaving(false)
     }
@@ -2075,7 +2075,7 @@ function PricingTab() {
       setGroupDraft({})
       toast.success('已回滚到所选备份')
     } catch (e) {
-      toast.error('回滚失败：' + errMsg(e))
+      toast.error(`回滚失败：${  errMsg(e)}`)
     } finally {
       setRolling('')
     }
@@ -2171,7 +2171,7 @@ function PricingTab() {
                   {allChanges.slice(0, 120).map((c) => {
                     const pct = c.old > 0 ? ((c.new - c.old) / c.old) * 100 : null
                     return (
-                      <tr key={c.field + ':' + c.key} className='border-t'>
+                      <tr key={`${c.field  }:${  c.key}`} className='border-t'>
                         <td className='px-3 py-1.5'>{FIELD_LABELS[c.field] || c.field}</td>
                         <td className='px-3 py-1.5 font-mono'>{c.key}</td>
                         <td className='px-3 py-1.5 text-right font-mono'>{fmtRatio(c.old)}</td>
@@ -2259,7 +2259,7 @@ function PricingTab() {
                 <th className='px-3 py-2'>模型</th>
                 <th className='w-28 px-3 py-2 text-right'>当前倍率</th>
                 <th className='w-40 px-3 py-2'>新倍率</th>
-                <th className='w-16 px-3 py-2'></th>
+                <th className='w-16 px-3 py-2' />
               </tr>
             </thead>
             <tbody>
@@ -2284,7 +2284,7 @@ function PricingTab() {
                         onChange={(e) => {
                           const next = e.target.value
                           setModelDraft((d) => {
-                            if (Math.abs((parseRatioInput(next) ?? NaN) - original) <= 1e-12) {
+                            if (Math.abs((parseRatioInput(next) ?? Number.NaN) - original) <= 1e-12) {
                               const cp = { ...d }
                               delete cp[m]
                               return cp
@@ -2350,7 +2350,7 @@ function PricingTab() {
                 <th className='px-3 py-2'>分组</th>
                 <th className='w-28 px-3 py-2 text-right'>当前倍率</th>
                 <th className='w-40 px-3 py-2'>新倍率</th>
-                <th className='w-16 px-3 py-2'></th>
+                <th className='w-16 px-3 py-2' />
               </tr>
             </thead>
             <tbody>
@@ -2370,7 +2370,7 @@ function PricingTab() {
                         onChange={(e) => {
                           const next = e.target.value
                           setGroupDraft((d) => {
-                            if (Math.abs((parseRatioInput(next) ?? NaN) - original) <= 1e-12) {
+                            if (Math.abs((parseRatioInput(next) ?? Number.NaN) - original) <= 1e-12) {
                               const cp = { ...d }
                               delete cp[g]
                               return cp

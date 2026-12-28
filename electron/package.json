@@ -1,6 +1,6 @@
 {
   "name": "astra-electron",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "description": "Astra - AI Model Gateway & Agent Workspace Desktop Application",
   "main": "main.js",
   "scripts": {

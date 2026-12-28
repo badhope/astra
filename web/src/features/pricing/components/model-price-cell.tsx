@@ -328,7 +328,7 @@ export function ModelPriceCell(props: {
       </span>
       {officialPrice ? (
         <span className='text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs whitespace-normal break-words'>
-          <span title={OFFICIAL_PRICE_SOURCE + ' · ' + OFFICIAL_PRICE_AS_OF + ' 核对'}>官方原价 <span className='font-mono'>{officialPrice}</span></span> <span className='text-[10px] opacity-60'>（{OFFICIAL_PRICE_AS_OF} 核对）</span>
+          <span title={`${OFFICIAL_PRICE_SOURCE  } · ${  OFFICIAL_PRICE_AS_OF  } 核对`}>官方原价 <span className='font-mono'>{officialPrice}</span></span> <span className='text-[10px] opacity-60'>（{OFFICIAL_PRICE_AS_OF} 核对）</span>
           <span className='flex flex-wrap items-center gap-1.5'>
             {officialDiscount &&
             Number.isFinite(officialDiscount.inputPct) &&

@@ -168,9 +168,9 @@ function pickCheapestPaidGroup(
 export async function buildTierData(): Promise<TierData> {
   const [pricingRes, freeRes, speedRes, cacheRes] = await Promise.all([
     fetch('/api/pricing', { credentials: 'same-origin' }),
-    fetch('/brand/free-status.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
+    fetch(`/brand/free-status.json?t=${  Date.now()}`, { cache: 'no-store' }).catch(() => null),
     fetch('/brand/speed-rank.json').catch(() => null),
-    fetch('/brand/cache-probe.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
+    fetch(`/brand/cache-probe.json?t=${  Date.now()}`, { cache: 'no-store' }).catch(() => null),
   ])
   if (!pricingRes.ok) throw new Error('模型价格加载失败')
   const pricing = (await pricingRes.json()) as PricingResponse
@@ -189,7 +189,7 @@ export async function buildTierData(): Promise<TierData> {
   try {
     const cj = cacheRes ? await cacheRes.json() : null
     for (const [name, entry] of Object.entries((cj?.models || {}) as Record<string, { hit?: number; pct?: number }>)) {
-      const hit = entry?.hit != null ? Number(entry.hit) : entry?.pct != null ? Number(entry.pct) / 100 : NaN
+      const hit = entry?.hit != null ? Number(entry.hit) : entry?.pct != null ? Number(entry.pct) / 100 : Number.NaN
       if (Number.isFinite(hit)) probeCacheMap[name] = Math.max(0, Math.min(100, Math.round(hit * 100)))
     }
   } catch {
@@ -320,7 +320,7 @@ export async function buildTierData(): Promise<TierData> {
 /** 某个档位下的候选模型顺序；游客只看该档里的免费线路。 */
 export function pickCandidates(td: TierData, tier: TierKey, opts?: { freeOnly?: boolean }): TierModel[] {
   const list = td.buckets[tier]
-  return opts?.freeOnly ? list.filter((m) => m.free) : list.slice()
+  return opts?.freeOnly ? list.filter((m) => m.free) : [...list]
 }
 
 /** 对比默认选：轻量/中档/旗舰 各一个（游客：各档取免费的第一个）。 */

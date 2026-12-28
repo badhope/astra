@@ -10,8 +10,7 @@ import {
   Server,
   Zap,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { type ReactNode,useCallback,useEffect,useMemo,useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -103,7 +102,7 @@ export function AgentOpsTab() {
     } catch (e) {
       const msg = errMsg(e)
       setLoadError(msg)
-      if (manual) toast.error('加载 Agent 调度信息失败：' + msg)
+      if (manual) toast.error(`加载 Agent 调度信息失败：${  msg}`)
     } finally {
       setLoading(false)
       if (manual) setRefreshing(false)
@@ -126,7 +125,7 @@ export function AgentOpsTab() {
       setLoadError('')
       toast.success('已立即评估队列告警并刷新状态')
     } catch (e) {
-      toast.error('触发告警评估失败：' + errMsg(e))
+      toast.error(`触发告警评估失败：${  errMsg(e)}`)
     } finally {
       setEvaluating(false)
     }

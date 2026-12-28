@@ -66,8 +66,8 @@ function isActive(status: string) {
 function fmtCost(q?: number) {
   const cny = ((q || 0) / 500000) * 7.3
   if (!cny) return '¥0'
-  if (cny < 0.01) return '¥' + cny.toFixed(4)
-  return '¥' + cny.toFixed(2)
+  if (cny < 0.01) return `¥${  cny.toFixed(4)}`
+  return `¥${  cny.toFixed(2)}`
 }
 
 function fmtSize(n?: number) {
@@ -237,12 +237,12 @@ export function AgentTasksPage() {
     setTasks((prev) =>
       prev.map((t) =>
         t.id === taskId
-          ? { ...t, status: 'stopped', error: '已手动停止', ...(r.task || {}) }
+          ? { ...t, status: 'stopped', error: '已手动停止', ...r.task }
           : t
       )
     )
     if (detail?.id === taskId) {
-      setDetail((cur) => (cur ? { ...cur, status: 'stopped', error: '已手动停止', ...(r.task || {}) } : cur))
+      setDetail((cur) => (cur ? { ...cur, status: 'stopped', error: '已手动停止', ...r.task } : cur))
     }
   }
 

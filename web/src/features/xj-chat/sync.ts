@@ -51,7 +51,7 @@ export async function fetchRemoteConversations(): Promise<Conversation[] | null>
 export async function saveRemoteConversation(conv: Conversation): Promise<boolean> {
   try {
     const headers = await getFreshAuthHeaders()
-    const res = await fetch('/api/xj/conversations/' + encodeURIComponent(conv.id), {
+    const res = await fetch(`/api/xj/conversations/${  encodeURIComponent(conv.id)}`, {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(conv),
@@ -67,7 +67,7 @@ export async function saveRemoteConversation(conv: Conversation): Promise<boolea
 export async function deleteRemoteConversation(id: string): Promise<boolean> {
   try {
     const headers = await getFreshAuthHeaders()
-    const res = await fetch('/api/xj/conversations/' + encodeURIComponent(id), {
+    const res = await fetch(`/api/xj/conversations/${  encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers,
     })

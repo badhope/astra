@@ -120,7 +120,7 @@ export function loadGuestImportSeen(scope: string): Set<string> {
 
 export function saveGuestImportSeen(scope: string, ids: Iterable<string>) {
   try {
-    localStorage.setItem(`${KEY}:guest_import_seen:${scope}`, JSON.stringify(Array.from(new Set(ids))))
+    localStorage.setItem(`${KEY}:guest_import_seen:${scope}`, JSON.stringify([...new Set(ids)]))
   } catch {
     // ignore
   }

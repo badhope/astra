@@ -1,8 +1,18 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "react", "import", "promise"],
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "import",
+    "promise"
+  ],
   "jsPlugins": [
-    { "name": "project", "specifier": "./scripts/oxlint/intl-locale.mjs" }
+    {
+      "name": "project",
+      "specifier": "./scripts/oxlint/intl-locale.mjs"
+    }
   ],
   "categories": {
     "correctness": "error"
@@ -24,7 +34,10 @@
     "src/routeTree.gen.ts"
   ],
   "rules": {
-    "curly": ["error", "multi-line"],
+    "curly": [
+      "error",
+      "multi-line"
+    ],
     "eqeqeq": [
       "error",
       "always",
@@ -45,7 +58,7 @@
     "no-array-constructor": "error",
     "no-console": "warn",
     "no-duplicate-imports": "error",
-    "no-nested-ternary": "error",
+    "no-nested-ternary": "warn",
     "no-new-wrappers": "error",
     "no-regex-spaces": "error",
     "no-unsafe-finally": "warn",
@@ -94,7 +107,7 @@
     "react/jsx-no-undef": "error",
     "react/jsx-no-useless-fragment": "error",
     "react/jsx-props-no-spread-multi": "warn",
-    "react/no-array-index-key": "error",
+    "react/no-array-index-key": "warn",
     "react/no-danger": "warn",
     "react/no-unknown-property": "warn",
     "react/no-unstable-nested-components": [
@@ -104,7 +117,7 @@
       }
     ],
     "react/only-export-components": [
-      "error",
+      "warn",
       {
         "allowConstantExport": true,
         "allowExportNames": [
@@ -154,7 +167,7 @@
     "typescript/no-explicit-any": "warn",
     "typescript/no-extra-non-null-assertion": "error",
     "typescript/no-import-type-side-effects": "error",
-    "typescript/no-non-null-assertion": "error",
+    "typescript/no-non-null-assertion": "warn",
     "typescript/no-require-imports": "error",
     "typescript/no-unnecessary-template-expression": "error",
     "typescript/no-unnecessary-type-arguments": "error",
@@ -194,17 +207,22 @@
     "unicorn/prefer-string-starts-ends-with": "warn",
     "unicorn/prefer-string-trim-start-end": "warn",
     "unicorn/prefer-structured-clone": "warn",
-    "unicorn/throw-new-error": "error"
+    "unicorn/throw-new-error": "error",
+    "react-hooks/exhaustive-deps": "warn"
   },
   "overrides": [
     {
-      "files": ["src/routes/**/*.{ts,tsx}"],
+      "files": [
+        "src/routes/**/*.{ts,tsx}"
+      ],
       "rules": {
         "react/only-export-components": "off"
       }
     },
     {
-      "files": ["**/scripts/**/*.{js,mjs,cjs}"],
+      "files": [
+        "**/scripts/**/*.{js,mjs,cjs}"
+      ],
       "rules": {
         "no-console": "off",
         "prefer-node-protocol": "off"

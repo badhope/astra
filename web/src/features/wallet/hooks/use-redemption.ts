@@ -40,7 +40,7 @@ export function useRedemption() {
 
     // 卡密统一成大写、去空白；整张卡文本粘进来时自动抠出 XJ 开头的那段
     const normalized = (() => {
-      const s = code.toUpperCase().replace(/\s+/g, '')
+      const s = code.toUpperCase().replaceAll(/\s+/g, '')
       const hit = s.match(/XJ[A-Z0-9]{30}/)
       return hit ? hit[0] : s
     })()
@@ -49,9 +49,7 @@ export function useRedemption() {
     if (!normalized.startsWith('XJ') || !allowedLengths.includes(normalized.length)) {
       toast.error('兑换码格式不对', {
         description:
-          '卡密是 XJ 开头、共 32 位（旧卡可能 22/23/26 位）。你现在这串是 ' +
-          normalized.length +
-          ' 位，多半是漏字符或把 S 看成 5、O 看成 0 了，对着卡密原文再核一遍。',
+          `卡密是 XJ 开头、共 32 位（旧卡可能 22/23/26 位）。你现在这串是 ${normalized.length} 位，多半是漏字符或把 S 看成 5、O 看成 0 了，对着卡密原文再核一遍。`,
       })
       return false
     }
@@ -76,7 +74,7 @@ export function useRedemption() {
           '格式没问题但服务端没通过：可能已被使用、已停用，或卡密抄错了。请核对卡密原文，仍不行把卡密截图发给客服后台核销。',
       })
       return false
-    } catch (_error) {
+    } catch {
       toast.error(i18next.t('Redemption failed'), {
         description:
           '网络或服务瞬时异常，重试一次；连续失败把卡密原文发给客服。',

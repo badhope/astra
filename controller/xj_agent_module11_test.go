@@ -172,6 +172,7 @@ func TestXjAgentTraceSummaryMetrics(t *testing.T) {
 }
 
 func TestXjAgentArtifactsTraceAndResumeHTTP(t *testing.T) {
+	requireSandboxPrivileges(t)
 	gin.SetMode(gin.TestMode)
 	tmp := t.TempDir()
 	db, err := gorm.Open(sqlite.Open(filepath.Join(tmp, "m11.db")), &gorm.Config{})
@@ -310,6 +311,7 @@ func TestXjAgentArtifactsTraceAndResumeHTTP(t *testing.T) {
 }
 
 func TestXjAgentResumeCapsFreeStepsAndCountsDailyQuota(t *testing.T) {
+	requireSandboxPrivileges(t)
 	gin.SetMode(gin.TestMode)
 	tmp := t.TempDir()
 	db, err := gorm.Open(sqlite.Open(filepath.Join(tmp, "m11_resume.db")), &gorm.Config{})

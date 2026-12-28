@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { AstraApiError, AstraClient, SseParser, buildEndpoint, normalizeBaseUrl } from '../client';
+import { AstraApiError, AstraClient, buildEndpoint, normalizeBaseUrl } from '../client';
 import type { ChatMessage } from '../client';
 
 function sseResponse(chunks: string[], status = 200, contentType = 'text/event-stream'): Response {
@@ -25,17 +25,28 @@ test('normalizeBaseUrl strips trailing slashes and duplicate /v1 suffix', () => 
   assert.throws(() => normalizeBaseUrl('ftp://bad.example.com'), AstraApiError);
 });
 
-test('SseParser handles CRLF, multi-line data and chunk boundaries', () => {
-  const seen: string[] = [];
-  const parser = new SseParser((data) => seen.push(data));
-  parser.feed('data: {"choices":[{"delta":{"content":"你"}}]}\r\n\r\ndata: [DO');
-  parser.feed('NE]\n\n: keepalive\n\ndata: {"choices":[{"delta":{"content":"好"}}]}');
-  parser.flush();
-  assert.deepEqual(seen, [
-    '{"choices":[{"delta":{"content":"你"}}]}',
-    '[DONE]',
-    '{"choices":[{"delta":{"content":"好"}}]}',
-  ]);
+test('streamChat handles CRLF, keepalive comments and chunk boundaries', async () => {
+  const deltas: string[] = [];
+  const mockFetch = (async () =>
+    sseResponse([
+      'data: {"choices":[{"delta":{"content":"你"}}]}\r\n\r\ndata: [DO',
+      'NE]\n\n: keepalive\n\ndata: {"choices":[{"delta":{"content":"好"}}]}',
+    ])) as typeof fetch;
+  const client = new AstraClient('https://astra.badhope.top', 'sk-test', mockFetch);
+  const content = await client.streamChat([{ role: 'user', content: 'hi' }], 'test-model', {
+    onDelta: (delta) => deltas.push(delta),
+  });
+  assert.equal(content, '你好');
+  assert.deepEqual(deltas, ['你', '好']);
+});
+
+test('streamChat rejects malformed SSE payloads with a friendly error', async () => {
+  const mockFetch = (async () => sseResponse(['data: not-json\n\n'])) as typeof fetch;
+  const client = new AstraClient('https://astra.badhope.top', 'sk-test', mockFetch);
+  await assert.rejects(
+    () => client.streamChat([{ role: 'user', content: 'hi' }], 'test-model'),
+    (err: unknown) => err instanceof AstraApiError && /无法解析/.test(err.message)
+  );
 });
 
 test('listModels sends bearer token and sorts unique model ids', async () => {

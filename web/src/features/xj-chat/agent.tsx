@@ -17,6 +17,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { agentJson, authHeaders } from './agent-json'
+
 export { agentJson } from './agent-json'
 
 import { Markdown } from '@/components/ui/markdown'
@@ -379,8 +380,8 @@ export interface AgentPreview {
 function fmtCost(q: number): string {
   const cny = (q / 500000) * 7.3
   if (!cny) return '¥0'
-  if (cny < 0.01) return '¥' + cny.toFixed(4)
-  return '¥' + cny.toFixed(2)
+  if (cny < 0.01) return `¥${  cny.toFixed(4)}`
+  return `¥${  cny.toFixed(2)}`
 }
 
 function fmtSize(n: number): string {
@@ -651,7 +652,7 @@ export async function streamAgentTask(
       const { value, done } = await reader.read()
       if (done) break
       buf += decoder.decode(value, { stream: true })
-      buf = buf.replace(/\r\n/g, '\n')
+      buf = buf.replaceAll('\r\n', '\n')
       let cut = buf.indexOf('\n\n')
       while (cut >= 0) {
         const chunk = buf.slice(0, cut)
@@ -661,7 +662,7 @@ export async function streamAgentTask(
       }
     }
     buf += decoder.decode()
-    buf = buf.replace(/\r\n/g, '\n')
+    buf = buf.replaceAll('\r\n', '\n')
     if (buf.trim()) dispatch(buf)
   } finally {
     try {
@@ -1514,9 +1515,9 @@ export function AgentHooksTrustBox({
     setBusy(false)
     if (!r.ok) {
       onToast(r.message || '更新 Hooks 信任失败')
-      if (r.digest) void agentJson<AgentTask>(`/api/xj/agent/tasks/${task.id}`).then((fr) => {
+      if (r.digest) {void agentJson<AgentTask>(`/api/xj/agent/tasks/${task.id}`).then((fr) => {
         if (fr.ok && fr.data) onUpdated(fr.data)
-      })
+      })}
       return
     }
     if (r.task) onUpdated(r.task)
@@ -1936,7 +1937,7 @@ export function AgentTaskSheet({
       </div>
 
       <div className='mt-2 rounded-xl bg-muted/45 px-2.5 py-2 text-[11.5px] leading-relaxed text-muted-foreground'>
-        {prompt.length > 160 ? prompt.slice(0, 160) + '…' : prompt}
+        {prompt.length > 160 ? `${prompt.slice(0, 160)  }…` : prompt}
         {attachments && attachments.length > 0 && (
           <div className='mt-1 flex flex-wrap gap-1.5'>
             {attachments.map((a) => (

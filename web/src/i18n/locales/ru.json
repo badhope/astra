@@ -7818,6 +7818,13 @@
     "Zoom": "Zoom",
     "Plugin routes": "Маршруты плагина",
     "{{on}} of {{total}} on": "Включено {{on}} из {{total}}",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "Метаданные плагина содержат неизвестное поле «{{field}}». Если плагин загружен из официального маркетплейса, ему может требоваться более новая версия Astra. Обновите Astra и установите плагин заново."
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of Astra. Try updating Astra and installing the plugin again.": "Метаданные плагина содержат неизвестное поле «{{field}}». Если плагин загружен из официального маркетплейса, ему может требоваться более новая версия Astra. Обновите Astra и установите плагин заново.",
+    "Default (all groups)": "По умолчанию (все группы)",
+    "Rate limit window": "Окно ограничения",
+    "Total request limit": "Лимит всех запросов",
+    "Successful request limit": "Лимит успешных запросов",
+    "Per {{minutes}} minutes": "За {{minutes}} мин.",
+    "Current site has rate limiting disabled for model requests.": "На сайте отключено ограничение частоты запросов к моделям.",
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Ограничения действуют на пользователя в пределах окна; администраторы освобождены. «Без ограничений» означает отсутствие лимита по этому измерению."
   }
 }

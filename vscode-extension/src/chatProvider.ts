@@ -23,6 +23,7 @@ type IncomingMessage =
   | { type: 'selectModel'; model?: string }
   | { type: 'refreshModels' }
   | { type: 'openSettings' }
+  | { type: 'openLink'; url?: string }
   | { type: 'setApiKey' };
 
 const SECRET_KEY = 'astra.apiKey';
@@ -52,7 +53,7 @@ export class ChatProvider implements vscode.WebviewViewProvider {
     this.webviewReady = false;
     view.webview.options = {
       enableScripts: true,
-      localResourceRoots: [],
+      localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'media')],
     };
     view.webview.html = this.getHtml(view.webview);
     view.onDidDispose(() => {
@@ -253,6 +254,19 @@ export class ChatProvider implements vscode.WebviewViewProvider {
       await vscode.commands.executeCommand('workbench.action.openSettings', 'astra');
       return;
     }
+    if (message.type === 'openLink') {
+      const target = String(message.url || '').trim();
+      if (!target) return;
+      try {
+        const uri = vscode.Uri.parse(target);
+        if (['http', 'https', 'mailto'].includes(uri.scheme)) {
+          await vscode.env.openExternal(uri);
+        }
+      } catch {
+        // ignore malformed links from model output
+      }
+      return;
+    }
     if (message.type === 'setApiKey') {
       await vscode.commands.executeCommand('astra.setApiKey');
     }
@@ -326,78 +340,26 @@ export class ChatProvider implements vscode.WebviewViewProvider {
 
   private getHtml(webview: vscode.Webview): string {
     const nonce = randomBytes(16).toString('base64');
-    const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; img-src data:;`;
+    const scriptUri = webview.asWebviewUri(
+      vscode.Uri.joinPath(this.context.extensionUri, 'media', 'webview.js')
+    );
+    const styleUri = webview.asWebviewUri(
+      vscode.Uri.joinPath(this.context.extensionUri, 'media', 'webview.css')
+    );
+    const csp = [
+      "default-src 'none'",
+      `style-src ${webview.cspSource} 'unsafe-inline'`,
+      `script-src 'nonce-${nonce}' ${webview.cspSource}`,
+      `img-src data: ${webview.cspSource}`,
+    ].join('; ') + ';';
     return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="${csp}" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 0; color: var(--vscode-foreground);
-    background: var(--vscode-sideBar-background);
-    font-family: var(--vscode-font-family);
-    font-size: var(--vscode-font-size);
-    height: 100vh; overflow: hidden;
-  }
-  #app { display: flex; flex-direction: column; height: 100vh; }
-  .topbar {
-    display: flex; align-items: center; gap: 6px; padding: 8px 10px;
-    border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border));
-  }
-  .topbar select {
-    flex: 1; min-width: 0; height: 26px; padding: 0 6px;
-    color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background);
-    border: 1px solid var(--vscode-dropdown-border); border-radius: 4px;
-  }
-  .icon-btn {
-    flex: none; width: 26px; height: 26px; border: 0; border-radius: 4px; cursor: pointer;
-    color: var(--vscode-icon-foreground); background: transparent;
-  }
-  .icon-btn:hover { background: var(--vscode-toolbar-hoverBackground); }
-  .messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .empty { color: var(--vscode-descriptionForeground); font-size: 12px; line-height: 1.6; padding: 10px 4px; }
-  .msg { max-width: 100%; padding: 8px 10px; border-radius: 8px; line-height: 1.5; word-break: break-word; white-space: normal; }
-  .msg.user { align-self: flex-end; max-width: 90%; background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
-  .msg.assistant { background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-panel-border); }
-  .msg.error { background: var(--vscode-inputValidation-errorBackground); border: 1px solid var(--vscode-inputValidation-errorBorder); color: var(--vscode-errorForeground); }
-  .msg .meta { display: block; font-size: 10px; opacity: .65; margin-bottom: 3px; }
-  .msg pre { margin: 6px 0; padding: 7px 8px; overflow-x: auto; border-radius: 4px; background: var(--vscode-textCodeBlock-background); font-family: var(--vscode-editor-font-family); font-size: 12px; white-space: pre; }
-  .msg code { font-family: var(--vscode-editor-font-family); font-size: 12px; }
-  .msg :not(pre) > code { padding: 1px 4px; border-radius: 3px; background: var(--vscode-textCodeBlock-background); }
-  .context {
-    display: none; margin: 0 10px 6px; padding: 6px 8px; border-radius: 5px; font-size: 11px;
-    border: 1px solid var(--vscode-panel-border); background: var(--vscode-editorWidget-background);
-    align-items: center; justify-content: space-between; gap: 6px;
-  }
-  .context.show { display: flex; }
-  .context span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .context button { border: 0; background: transparent; color: var(--vscode-textLink-foreground); cursor: pointer; font-size: 11px; }
-  .composer { padding: 8px 10px 10px; border-top: 1px solid var(--vscode-panel-border); }
-  textarea {
-    width: 100%; min-height: 58px; max-height: 180px; resize: vertical; padding: 7px 8px;
-    color: var(--vscode-input-foreground); background: var(--vscode-input-background);
-    border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); border-radius: 5px;
-    font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); line-height: 1.45; outline: none;
-  }
-  textarea:focus { border-color: var(--vscode-focusBorder); }
-  .actions { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-  .hint { flex: 1; color: var(--vscode-descriptionForeground); font-size: 10px; }
-  .btn {
-    height: 26px; padding: 0 10px; border: 0; border-radius: 4px; cursor: pointer;
-    color: var(--vscode-button-foreground); background: var(--vscode-button-background); font-size: 12px;
-  }
-  .btn:hover { background: var(--vscode-button-hoverBackground); }
-  .btn.secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
-  .btn:disabled { opacity: .45; cursor: default; }
-  .notice { display: none; margin: 6px 10px 0; padding: 6px 8px; border-radius: 4px; font-size: 11px; }
-  .notice.show { display: block; }
-  .notice.info { background: var(--vscode-editorInfo-background, var(--vscode-editorWidget-background)); border: 1px solid var(--vscode-editorInfo-border, var(--vscode-panel-border)); }
-  .notice.error { background: var(--vscode-inputValidation-errorBackground); border: 1px solid var(--vscode-inputValidation-errorBorder); }
-</style>
+<link rel="stylesheet" href="${styleUri.toString()}" />
+<title>Astra</title>
 </head>
 <body>
 <div id="app">
@@ -419,256 +381,7 @@ export class ChatProvider implements vscode.WebviewViewProvider {
     </div>
   </div>
 </div>
-<script nonce="${nonce}">
-(function () {
-  const vscode = acquireVsCodeApi();
-  const messagesEl = document.getElementById('messages');
-  const inputEl = document.getElementById('input');
-  const modelEl = document.getElementById('model');
-  const sendBtn = document.getElementById('send');
-  const stopBtn = document.getElementById('stop');
-  const clearBtn = document.getElementById('clear');
-  const refreshBtn = document.getElementById('refresh');
-  const settingsBtn = document.getElementById('settings');
-  const noticeEl = document.getElementById('notice');
-  const contextEl = document.getElementById('context');
-  const contextTextEl = document.getElementById('contextText');
-  const clearContextBtn = document.getElementById('clearContext');
-
-  let streaming = false;
-  let currentAssistant = null;
-  let currentAssistantRaw = '';
-  let currentContext = null;
-  let currentModel = '';
-
-  function esc(value) {
-    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-  function renderMarkdown(text) {
-    const parts = String(text || '').split('\\x60\\x60\\x60');
-    let html = '';
-    for (let i = 0; i < parts.length; i++) {
-      if (i % 2 === 1) {
-        let code = parts[i];
-        const nl = code.indexOf('\\n');
-        if (nl >= 0) code = code.slice(nl + 1);
-        html += '<pre><code>' + esc(code.replace(/\\n$/, '')) + '</code></pre>';
-      } else {
-        html += esc(parts[i])
-          .replace(/\\x60([^\\x60\\n]+)\\x60/g, '<code>$1</code>')
-          .replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>')
-          .replace(/\\n/g, '<br>');
-      }
-    }
-    return html;
-  }
-  function setStreaming(on) {
-    streaming = on;
-    sendBtn.style.display = on ? 'none' : '';
-    stopBtn.style.display = on ? '' : 'none';
-    sendBtn.disabled = on;
-  }
-  function scrollBottom() {
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-  }
-  function clearEmpty() {
-    const empty = messagesEl.querySelector('.empty');
-    if (empty) empty.remove();
-  }
-  function appendMessage(role, text, meta) {
-    clearEmpty();
-    const div = document.createElement('div');
-    div.className = 'msg ' + role;
-    if (meta) {
-      const m = document.createElement('span');
-      m.className = 'meta';
-      m.textContent = meta;
-      div.appendChild(m);
-    }
-    const body = document.createElement('div');
-    if (role === 'user') body.textContent = text;
-    else body.innerHTML = renderMarkdown(text);
-    div.appendChild(body);
-    messagesEl.appendChild(div);
-    scrollBottom();
-    return body;
-  }
-  function resetAssistant() {
-    currentAssistant = null;
-    currentAssistantRaw = '';
-  }
-  function showNotice(text, kind) {
-    if (!text) {
-      noticeEl.className = 'notice';
-      noticeEl.textContent = '';
-      return;
-    }
-    noticeEl.className = 'notice show ' + (kind === 'error' ? 'error' : 'info');
-    noticeEl.textContent = text;
-  }
-  function updateContext(ctx) {
-    currentContext = ctx || null;
-    if (currentContext) {
-      contextTextEl.textContent = '已带入选区：' + currentContext.fileName + '（' + currentContext.text.length + ' 字符）';
-      contextEl.className = 'context show';
-    } else {
-      contextTextEl.textContent = '';
-      contextEl.className = 'context';
-    }
-  }
-  function setModels(models, selected) {
-    modelEl.innerHTML = '';
-    const list = Array.isArray(models) ? models.slice() : [];
-    if (selected && list.indexOf(selected) < 0) list.unshift(selected);
-    if (!list.length) {
-      const opt = document.createElement('option');
-      opt.value = '';
-      opt.textContent = '暂无模型（请配置 API Key）';
-      modelEl.appendChild(opt);
-      return;
-    }
-    list.forEach(function (name) {
-      const opt = document.createElement('option');
-      opt.value = name;
-      opt.textContent = name;
-      if (name === selected) opt.selected = true;
-      modelEl.appendChild(opt);
-    });
-    if (selected) currentModel = selected;
-  }
-  function send() {
-    if (streaming) return;
-    const text = inputEl.value.trim();
-    if (!text && !currentContext) return;
-    const ctx = currentContext;
-    const realText = text || '请分析这段代码。';
-    inputEl.value = '';
-    updateContext(null);
-    appendMessage('user', realText, ctx ? '附带选区：' + ctx.fileName : '');
-    showNotice('');
-    vscode.postMessage({ type: 'send', text: text, context: ctx || undefined });
-  }
-
-  sendBtn.addEventListener('click', send);
-  stopBtn.addEventListener('click', function () { vscode.postMessage({ type: 'stop' }); });
-  clearBtn.addEventListener('click', function () { vscode.postMessage({ type: 'clear' }); });
-  refreshBtn.addEventListener('click', function () { vscode.postMessage({ type: 'refreshModels' }); });
-  settingsBtn.addEventListener('click', function () { vscode.postMessage({ type: 'openSettings' }); });
-  clearContextBtn.addEventListener('click', function () { updateContext(null); });
-  modelEl.addEventListener('change', function () {
-    currentModel = modelEl.value;
-    vscode.postMessage({ type: 'selectModel', model: currentModel });
-  });
-  inputEl.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-      e.preventDefault();
-      send();
-    }
-  });
-
-  window.addEventListener('message', function (event) {
-    const msg = event.data;
-    if (!msg || typeof msg.type !== 'string') return;
-    if (msg.type === 'state') {
-      setModels(msg.models || [], msg.model || '');
-      if (msg.baseUrl) document.title = 'Astra · ' + msg.baseUrl;
-      messagesEl.innerHTML = '';
-      if (!msg.history || !msg.history.length) {
-        const empty = document.createElement('div');
-        empty.className = 'empty';
-        empty.textContent = '向 Astra 提问，或从编辑器右键选区使用「提问 / 解释 / 审查」。API Key 通过命令面板运行「Astra: 设置 API Key」保存。';
-        messagesEl.appendChild(empty);
-      } else {
-        msg.history.forEach(function (m) {
-          appendMessage(m.role === 'user' ? 'user' : 'assistant', m.content, m.role === 'user' ? '' : 'Astra');
-        });
-      }
-      if (!msg.hasApiKey) showNotice('尚未配置 API Key：请点击右上角 ⚙ 或运行命令「Astra: 设置 API Key」', 'info');
-      return;
-    }
-    if (msg.type === 'ask') {
-      updateContext(msg.context || null);
-      const text = String(msg.text || '').trim();
-      if (text) inputEl.value = text;
-      send();
-      return;
-    }
-    if (msg.type === 'start') {
-      setStreaming(true);
-      showNotice('');
-      currentAssistantRaw = '';
-      currentAssistant = appendMessage('assistant', '…', msg.model ? 'Astra · ' + msg.model : 'Astra');
-      return;
-    }
-    if (msg.type === 'delta') {
-      if (!currentAssistant) currentAssistant = appendMessage('assistant', '', 'Astra');
-      currentAssistantRaw += String(msg.delta || '');
-      currentAssistant.innerHTML = renderMarkdown(currentAssistantRaw);
-      scrollBottom();
-      return;
-    }
-    if (msg.type === 'done') {
-      setStreaming(false);
-      const text = String(msg.content || currentAssistantRaw || '');
-      if (!currentAssistant) currentAssistant = appendMessage('assistant', text, 'Astra');
-      else currentAssistant.innerHTML = renderMarkdown(text);
-      resetAssistant();
-      scrollBottom();
-      return;
-    }
-    if (msg.type === 'stopped') {
-      setStreaming(false);
-      if (currentAssistant && !currentAssistantRaw) {
-        currentAssistant.innerHTML = '<em>已停止</em>';
-      }
-      resetAssistant();
-      return;
-    }
-    if (msg.type === 'error') {
-      setStreaming(false);
-      if (currentAssistant && !currentAssistantRaw && currentAssistant.parentElement) {
-        currentAssistant.parentElement.remove();
-      }
-      resetAssistant();
-      const message = String(msg.message || '请求失败');
-      appendMessage('error', message, '请求失败');
-      showNotice(message, 'error');
-      if (/API Key|401|未授权/.test(message)) {
-        const btn = document.createElement('button');
-        btn.className = 'btn secondary';
-        btn.type = 'button';
-        btn.textContent = '设置 API Key';
-        btn.style.marginLeft = '6px';
-        btn.addEventListener('click', function () { vscode.postMessage({ type: 'setApiKey' }); });
-        noticeEl.appendChild(btn);
-      }
-      return;
-    }
-    if (msg.type === 'cleared') {
-      setStreaming(false);
-      resetAssistant();
-      messagesEl.innerHTML = '<div class="empty">对话已清空。向 Astra 提问，或从编辑器右键选区使用「提问 / 解释 / 审查」。</div>';
-      showNotice('');
-      return;
-    }
-    if (msg.type === 'modelList') {
-      setModels(msg.models || [], msg.model || '');
-      return;
-    }
-    if (msg.type === 'model') {
-      currentModel = msg.model || '';
-      if (msg.models) setModels(msg.models, currentModel);
-      else modelEl.value = currentModel;
-      return;
-    }
-    if (msg.type === 'notice') {
-      showNotice(String(msg.text || ''), msg.kind === 'error' ? 'error' : 'info');
-    }
-  });
-
-  vscode.postMessage({ type: 'ready' });
-})();
-</script>
+<script nonce="${nonce}" src="${scriptUri.toString()}"></script>
 </body>
 </html>`;
   }

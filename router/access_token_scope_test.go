@@ -51,8 +51,6 @@ var accessTokenExemptRoutes = []string{
 	"POST /api/user/passkey/login/begin",
 	"POST /api/user/passkey/login/finish",
 	"GET /api/oauth/wechat",
-	"GET /api/oauth/telegram/login",
-	"GET /api/oauth/telegram/bind/:flow_token",
 	"GET /api/oauth/saml/login",
 	"POST /api/oauth/saml/acs",
 	"GET /api/oauth/saml/metadata",

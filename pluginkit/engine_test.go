@@ -597,10 +597,11 @@ func TestEngineMemoryLimitIsPerHookCall(t *testing.T) {
 export function run(mib) {
   calls++;
   if (mib < 0) {
-    try { const kept = []; for (;;) kept.push([mib]); } catch (e) { return "caught"; }
+    try { const kept = []; for (;;) kept.push(new ArrayBuffer(8 << 20)); } catch (e) { return "caught"; }
   }
-  for (let i = 0; i < mib; i++) new ArrayBuffer(1 << 20);
-  return calls;
+  const kept = [];
+  for (let i = 0; i < mib; i++) kept.push(new ArrayBuffer(1 << 20));
+  return kept.length === mib ? calls : 0;
 }`, Options{Key: "memory", Version: "1", Concurrency: 1})
 	require.NoError(t, err)
 

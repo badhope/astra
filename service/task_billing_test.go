@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -28,6 +29,17 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	tokenKeyDir, err := os.MkdirTemp("", "astra-service-test-*")
+	if err != nil {
+		panic(err)
+	}
+	tokenKeyFile := filepath.Join(tokenKeyDir, "token.key")
+	if err := os.WriteFile(tokenKeyFile, []byte("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="), 0o600); err != nil {
+		panic(err)
+	}
+	_ = os.Setenv("XJ_TOKEN_KEY_FILE", tokenKeyFile)
+	defer os.RemoveAll(tokenKeyDir)
+
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
 		panic("failed to open test db: " + err.Error())

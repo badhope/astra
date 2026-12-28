@@ -130,6 +130,14 @@ export type ModelCapability =
 /** Model names in each server-ordered sort; unlisted models follow by name. */
 export type ModelOrder = Record<'recommended' | 'requests' | 'tokens', string[]>
 
+export type PricingRateLimit = {
+  enabled: boolean
+  duration_minutes: number
+  request_count: number
+  success_count: number
+  groups?: Record<string, [number, number]>
+}
+
 export type PricingData = {
   success: boolean
   message?: string
@@ -140,6 +148,7 @@ export type PricingData = {
   supported_endpoint: Record<string, string>
   auto_groups: string[]
   model_order?: ModelOrder
+  rate_limit?: PricingRateLimit
 }
 
 export type TokenUnit = 'M' | 'K'

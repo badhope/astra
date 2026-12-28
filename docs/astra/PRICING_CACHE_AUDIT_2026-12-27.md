@@ -224,7 +224,7 @@
 - **验收**：`/api/pricing` 147 → **153** 条，6 条 `-YZ` 均在 gpt-default/cache-first；公网调用 `gpt-6.2-astra-YZ` / `gpt-6.1-terra-YZ` / `gpt-6-astra-YZ` 均返回 15，日志 channel_id=240（quota 1）；repair_margins dry-run changes 0；两份 cache-probe 已写入对应 hit。
 - **备份**：`backups/one-api.db.bak-yzmulti-20261228-150406`。插曲：首次写入把 5.6 系上游倍率误填成 6，`xj-catalog-refresh` 定时器的 repair_margins 已自动纠正为 0.046056 等正确值；`gpt-5.6-sol-YZ` 已删除。
 
-## v1.12.7 低缓存线路恢复与前端警告（2026-12-28 15:40）
+## v1.12.15 低缓存线路恢复与前端警告（2026-12-28 15:40）
 
 - **策略调整**：按用户要求，不再自动下架低缓存线路；`/opt/astra/cache_prune.py` 改为 warn-only 监视器（只写 `/opt/astra/state/cache_low_warnings.json`，绝不删除 abilities / channel models / probe / 定价元数据）。
 - **恢复 11 条**：`claude-opus-5-5-TOG04`、`claude-sonnet-5-5-TOG04`、`codex-auto-review-TOG03`、`gpt-5.6-sol-TOG01`、`gpt-6.2-astra-TOG01`、`gpt-6.2-astra-TOG03`、`gpt-6.3-astra-CG2`、`gpt-6.3-astra-OLG02`、`gpt-6.3-astra-TOG01`、`gpt-6.3-astra-TOG02`、`gpt-6.3-astra-XDG01`。恢复至正常分组（`gpt-default` / `claude-default` / `other-default` + `universal-default` + `internal`），不放入 `cache-first`，保留 cache-first 的高命中池定位；缺失的 5 条模型元数据、选项与渠道映射从 `backups/one-api.db.bak-lowwarn-20261228-152156` 补齐。
@@ -247,7 +247,7 @@
 - **影响**：每个 6.3 chat 请求 +1116 tokens（命中按 5% 计费 ≈56 token 当量；首个未命中全价 ≈¥0.0004）；内容为中性 system 协作约定，不改任务语义；未覆盖 /v1/responses（input 格式）与其他模型。用户 0 命中触发缓存红线，CG2、OLG02 两条 6.3 线路已被 cache_prune 下架（/api/pricing 153→151）。
 - **备份**：`backups/one-api.db.bak-anchor-20261228-153955`（测试通道）、`backups/one-api.db.bak-anchor-prod-20261228-154530`（上线规则）。
 
-### v1.12.7 追加：按最新定价规范回填低缓存线路（2026-12-28 15:50）
+### v1.12.15 追加：按最新定价规范回填低缓存线路（2026-12-28 15:50）
 
 - **最新定价规则落地**：上游成本先核验币种（1:1 人民币额度渠道按 `ratio/FX`，OpenLux USD 计费渠道单独按 USD），所有 token 模型按无缓存最坏情况保留 20% 毛利底线；阶梯/动态模型统一转成含缓存读/写与 12h 缓存项的 `tiered_expr`，展示价与实扣一致；人工审计模型写入 `state/pricing_manual_guard.json`。
 - **恢复线路定价归一**：执行 `scripts/ops/fix_pricing_edge_cases.py --apply`（同时把 `gpt-6.3-astra-XDG01` 纳入 `REGEN_EXPR_MODELS`），28 项变更、guard 28 个模型。5 条 6.3 恢复线路按新规范重算：

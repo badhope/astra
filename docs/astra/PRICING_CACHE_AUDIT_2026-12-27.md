@@ -190,3 +190,9 @@
 - 问题（`/models?view=table` 表格视图）：`ModelPriceCell` 把整段「官方原价 / 输入约官方% · 输出约官方% / 1亿典型 + 纯输入 + 纯输出 / 分组说明 / CNY / 1M Token」全部塞进「价格」列（列宽 180），行高被撑到 ~500px；同时 `DataTableView` 外框 `overflow-hidden`、没有横向滚动，右侧「分组」列被裁掉看不到。
 - 处理：`ModelPriceCellOptions` 增 `compact`，表格列用 compact 渲染（只留 输入 / 输出 两行 + `约官方 x%`）；`PricingTable` 的 `DataTableView` 加 `tableContainerClassName='overflow-x-auto'`；列宽微调（类型 120、价格 150、缓存 100、供应商 110、标签 120）。
 - 实测：table 宽 1235 / 容器 818 → 出现横向滚动条，可滑到「分组」列；24 行/页，无 pageerror，桌面无溢出。提交见 git log。
+
+## v1.12.11 失效线路清理（2026-12-28 13:40）
+
+- **ChatAnywhere（#16 / #217）**：`403 7天免费点数不足`（最后一次成功 12-27 23:23）。付费池 #217 的 `gpt-6.3-astra-CH`、`gpt-6.2-sol-CH` 和签到站 #16 的 `deepseek-v4.1-flash-CH` 下架，两渠道 status=2（Key 保留；等 7 天额度窗口重置后可恢复）。
+- **lgdfort（#237 / #238，02:31 另一路接入）**：CN-Cheap 组 `503 No available channel for deepseek-v4-flash / mimo-v2.6-flash`，CN-lite 组 `403 用户额度不足 (-0.022272)`——账户余额读出仍有 ¥4.87，但这两组的预扣判定为负。`deepseek-v4-flash-LGD`、`mimo-v2.6-flash-LGD`、`kimi-k2.7-code-LGD` 下架，渠道 status=2。
+- 处理：`scripts/ops/delist_dead_lines_20261228.py --apply`（备份 `backups/one-api.db.bak-deadlines-20261228-133558`）；`/api/pricing` 154 → 149 条，79 个模型 / 36 免费 / 43 付费。告警里其余 ERR 都是免费渠道偶发（Kilo、Z.ai、FLM、ZeroLimitAI、新疆幻城）。

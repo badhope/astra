@@ -257,3 +257,13 @@
 - **真实/探针分栏**：模型卡片与详情把「真实缓存（近30天外部用户，剔除首条冷启动）」与「探针缓存（固定前缀实测）」分开显示，任一项低于 85% 都加 `!` 警告；成本估算优先真实日志，探针仅在无真实样本时兜底。
 - **元数据规范**：恢复 11 条线路的 `vendor/icon/tags/description` 对齐最新实价（OpenAI/Anthropic 图标、官方价、本站价、约官方百分比），不再保留旧描述中的过期价格。
 - **验证**：`/api/pricing` 162 条、11 条低缓存全部在公开目录；`cache_low_warnings.json` 11 条；`cache-policy-audit.json` `low_public_kept=11`；`repair_margins.py --dry-run` `changes 0 drops 0`；修复脚本 `fix_pricing_edge_cases.py` 已同步登记到 `scripts/ops/`。
+
+## v1.12.16 模型广场同时展示「真实缓存」与「探针缓存」（2026-12-28 16:05）
+
+- 需求：用户要求把探针缓存与真实缓存都展示（此前是真实优先、探针兜底并只显示一个）。
+- 实现：`lib/cache-probe.ts` 新增 `resolveCacheHits()` 返回 `{real, probe, primary}`；`resolveCacheHit()` 继续返回 primary（cost 估算口径不变：真实优先、探针兜底）。
+  - 模型列表行（model-group-card）：`真实缓存 92%` 与 `探针缓存 89%` 并列两个 chip；低缓存仍标 `!`（真实 low 用真实值，探针 low 用探针值/note）。
+  - 详情性能卡（model-details-performance）：`缓存命中` StatCard 两行 `真实 xx%` / `探针 xx%`。
+  - 价格表（model-price-cell）与例子行（pricing/index）：`近30天真实缓存 xx% · 探针 xx%`；无数据显示 `—`。
+- 服务端数据：前端读 `/brand/cache-probe.json` → 实际落在 `/opt/astra/static/cache-probe.json`（119 条，缺 CO/RC/YZG01 的探针）；已用 `/opt/astra/static/brand/cache-probe.json`（122 条）覆盖同步（备份 `cache-probe.json.bak-cachepair-*`），如今 CO 88.8 / RC 100 / YZG01 94 均能显示。
+- 部署：`cd web && bun run build` → tar（排除 `./brand`，避免覆盖线上运行时探针文件）→ 解包到 `/opt/astra/static`；线上 index 引用 `index.566c998062.js`；无头浏览器验收：列表出现 `! 真实低缓存 0%`、`探针缓存 100%` 等 chip，例子行显示 `近30天真实缓存 92% · 探针 89%`。

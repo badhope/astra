@@ -276,3 +276,12 @@
 - **定价（20% 无缓存毛利底线，cache read 0.05/0.1，create cache 1.25，completion 5）**：`gpt-6.3-astra-LX`、`gpt-6.2-astra-LX` **¥0.60/¥3.00**；`gpt-6-astra-LX` **¥0.75/¥3.75**；`gpt-6.2-sol-LX`、`gpt-6.1-sol-LX` **¥0.15/¥0.75**。`repair_margins.py` 已登记 243:0.06，`changes 0 drops 0`。
 - **验收**：`/api/pricing` 167 条；5 个 `-LX` 公网调用全部命中 channel_id=243，6.3 稳态 **5479/5482（99.9%）**、其余 **3476/3479（99.9%）**；`gpt-6.2-astra-LX` 8/8 稳定复测（曾一次瞬时上游 403，随后恢复）；`cache-probe.json` 双份写入探针 99.9%。
 - **备份**：`backups/one-api.db.bak-lxline-20261228-205553`。
+
+## v1.12.18 tk.8t 福利池 0.05x 5 模型接入（2026-12-28 22:00）
+
+- **充值到账**：tk.8t 在线充值关闭，改走链动小铺购买 10 刀卡密；最低档 10 刀 ¥9.99 + ¥0.30 手续费 = **¥10.29**（订单 `LD2612280LM3Q7`），发货卡密已在 tk.8t `/api/user/topup` 兑换成功，到账 quota **5,000,000**（10 刀）。
+- **上游实测**：`openai-plus`（0.05×）分组 5 个模型均 200：`gpt-6.3-astra`、`gpt-6.2-astra`、`gpt-6-astra`、`gpt-6.2-sol`、`gpt-6.1-sol`；另存在 `gpt-6-sol`、`gpt-5.6`、`gpt-6.1-terra`、`gpt-5.6-terra`、`gpt-5.6-sol` 等未接入。带固定 `prompt_cache_key` 的 5424-token 固定前缀稳态缓存（5–10 次均值）：6.3 **87.8%**、6.2-astra **89.2%**、6-astra **87.0%**、6.2-sol **87.1%**、6.1-sol **84.7%**（低于 85%，标 low）。未带 key / 冷启动时网关 2k 锚点实测 82–85%，已如实写入 cache-probe 的 `internal_hit` 与 note。
+- **接入**：渠道 **#244 [TK01] tk.8t 福利池 0.05x**（`https://tk.8t.chat/v1/chat/completions`，type=8，status=1，priority=704，UA 头伪装），5 个别名 `-TK` 一一映射上游原名；abilities：`universal-default` / `gpt-default` / `cache-first` / `internal` 各 5 行；`request_policy` 默认通用来源注入 `prompt_cache_key`，生产流量经 logproxy 固定锚点 + 缓存键后 5 模型均 200。
+- **定价（20% 无缓存毛利底线，cache read 0.05/0.1，create cache 1.25，completion 5）**：`gpt-6.3-astra-TK`、`gpt-6.2-astra-TK` **¥0.50/¥2.50**；`gpt-6-astra-TK` **¥0.62/¥3.10**；`gpt-6.2-sol-TK`、`gpt-6.1-sol-TK` **¥0.13/¥0.65**；`repair_margins.py` KNOWN 已登记 `244: 0.05`，dry-run `changes 0 drops 0`。6.3 描述沿用 6.2-astra 的实价格式手工写入。
+- **验收**：`/api/pricing` 172 条（5 个 `-TK` 均上架，gpt-default / cache-first）；公网 `/brand/cache-probe.json` 可读到 5 个 `-TK` 条目；渠道 244 日志测试 5 模型全部成功；上游余额约 quota 4,909,518（≈$9.82，测试消耗约 $0.18）。
+- **备份**：`backups/one-api.db.bak-tkline-20261228-215609`；`repair_margins.py.bak-tk`；`cache-probe.json.bak-tk-*`。

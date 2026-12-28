@@ -48,10 +48,11 @@ import { getFreshAuthHeaders } from '@/lib/api'
 import { getXjSiteContent } from '@/lib/xj-site-content'
 import type { XjSiteContent } from '@/lib/xj-site-content'
 import { ATTACHMENT_ACCEPT, readAttachment } from './attachments'
-import { AgentTaskSheet, agentJson, downloadAgentArtifactFile, previewAgentTask, startAgentTask, stopAgentTask } from './agent'
+import { AGENT_MODE_LABEL, AGENT_MODE_OPTIONS, AgentTaskSheet, agentJson, downloadAgentArtifactFile, previewAgentTask, startAgentTask, stopAgentTask } from './agent'
 import type { AgentPreview, AgentPromptTemplate, AgentTask } from './agent'
 import { AgentTurnCard } from './agent-inline'
 import { MemoryPanel, useMemories } from './memory'
+import { selectRelevantMemories } from './memory-select'
 import { AgentPromptsPanel, expandSlashInput, filterSlashTemplates, slashQueryOf, useAgentPrompts } from './prompts'
 import { AgentSkillsPanel, useAgentSkills } from './skills'
 import {
@@ -77,6 +78,7 @@ import { ProviderSettingsModal } from './provider-settings'
 import { getProviderConfig, providerReady, providerToTierData, selectProviderModel, type ProviderConfig } from './provider'
 import { streamChat } from './stream'
 import { deleteRemoteConversation, fetchRemoteConversations, importRemoteConversations, saveRemoteConversation } from './sync'
+import { activeTaskOptionLabels, agentTaskOptionsFromConversation } from './task-options'
 import { buildTierData, pickCompareDefaults, TIER_META, TIER_ORDER } from './tiers'
 import { groupLabel } from '@/features/pricing/lib/group-meta'
 import type { TierData, TierModel } from './tiers'
@@ -211,6 +213,10 @@ function createConversation(tier: TierKey): Conversation {
     webSearch: false,
     agentMode: false,
     agentPermissionMode: 'guarded',
+    agentGoalMode: false,
+    agentGoal: '',
+    agentAcceptance: '',
+    agentAllowlist: '',
     systemPrompt: '',
     temperature: 0.7,
     turns: [],
@@ -364,6 +370,9 @@ export function AstraChatPage() {
   const [comparePickerOpen, setComparePickerOpen] = useState(false)
   const [advOpen, setAdvOpen] = useState(false)
   const [compactBusy, setCompactBusy] = useState(false)
+  useEffect(() => {
+    setAdvOpen(false)
+  }, [activeId])
   const [compactProgress, setCompactProgress] = useState('')
   const [commandHelpOpen, setCommandHelpOpen] = useState(false)
   const [input, setInput] = useState('')
@@ -431,10 +440,6 @@ export function AstraChatPage() {
     acceptance: string
     networkAllowlist: string[]
   } | null>(null)
-  const [agentGoalMode, setAgentGoalMode] = useState(false)
-  const [agentGoal, setAgentGoal] = useState('')
-  const [agentAcceptance, setAgentAcceptance] = useState('')
-  const [agentAllowlist, setAgentAllowlist] = useState('')
   const [agentPreviewing, setAgentPreviewing] = useState(false)
   const [agentSubmitting, setAgentSubmitting] = useState(false)
   const [agentTaskState, setAgentTaskState] = useState<Record<number, { status: string; title: string }>>({})
@@ -1455,6 +1460,8 @@ export function AstraChatPage() {
     const convId = conv.id
     const turnId = uid()
     const expandedText = expandSlashInput(text, promptTemplates) ?? text
+    const relevantMemories = selectRelevantMemories(memoriesRef.current, expandedText || text)
+    const convTaskOptions = agentTaskOptionsFromConversation(conv)
     const autoAgent = looksLikeAgentTask(expandedText, pendingAtts)
     if (autoAgent && isLoggedIn) {
       if (agentPreviewing) return
@@ -1496,10 +1503,10 @@ export function AstraChatPage() {
             preview: r.preview,
             userText: text || pendingAtts[0]?.name || '',
             attachments: pendingAtts,
-            goalMode: agentGoalMode,
-            goal: agentGoal.trim(),
-            acceptance: agentAcceptance.trim(),
-            networkAllowlist: agentAllowlist.split(/[\s,;，；]+/).map((x) => x.trim()).filter(Boolean),
+            goalMode: convTaskOptions.goalMode,
+            goal: convTaskOptions.goal,
+            acceptance: convTaskOptions.acceptance,
+            networkAllowlist: convTaskOptions.networkAllowlist,
           })
         })
         .catch(() => {
@@ -1614,7 +1621,7 @@ export function AstraChatPage() {
             turnId,
             r.id,
             [m],
-            (mm) => buildMessages(conv, turnWithSearch, mm.model, memoriesRef.current),
+            (mm) => buildMessages(conv, turnWithSearch, mm.model, relevantMemories),
             conv.temperature
           )
         })
@@ -1624,7 +1631,7 @@ export function AstraChatPage() {
           turnId,
           replies[0].id,
           candidates,
-          (mm) => buildMessages(conv, turnWithSearch, mm.model, memoriesRef.current),
+          (mm) => buildMessages(conv, turnWithSearch, mm.model, relevantMemories),
           conv.temperature
         )
       }
@@ -1648,7 +1655,7 @@ export function AstraChatPage() {
     } else {
       launch(turn)
     }
-  }, [accessMode, accessReady, active, agentAcceptance, agentGoal, agentGoalMode, agentPreviewing, agentProjects.activeId, atts, dataError, input, isLoggedIn, memory, predictedModel, previewAgentTask, promptTemplates, runReply, runSystemCommand, showToast, streamingCount, tierData])
+  }, [accessMode, accessReady, active, agentPreviewing, agentProjects.activeId, atts, dataError, input, isLoggedIn, memory, predictedModel, previewAgentTask, promptTemplates, runReply, runSystemCommand, showToast, streamingCount, tierData])
 
   const confirmAgentTask = useCallback(
     async (maxCost: number, permissionMode = 'guarded') => {
@@ -1684,10 +1691,6 @@ export function AstraChatPage() {
         )
       )
       setAgentPending(null)
-      setAgentGoalMode(false)
-      setAgentGoal('')
-      setAgentAcceptance('')
-      setAgentAllowlist('')
       setInput('')
       setAtts([])
       setAdvOpen(false)
@@ -1745,13 +1748,14 @@ export function AstraChatPage() {
         showToast('这个模型暂不可用，请新开一条对话')
         return
       }
+      const relevantMemories = selectRelevantMemories(memoriesRef.current, turn.expandedUserText || turn.userText)
       const historyConv: Conversation = { ...active, turns: active.turns.filter((t) => t.id !== turnId) }
       void runReply(
         active.id,
         turnId,
         replyId,
         [info],
-        (m) => buildMessages(historyConv, turn, m.model, memoriesRef.current),
+        (m) => buildMessages(historyConv, turn, m.model, relevantMemories),
         active.temperature
       )
     },
@@ -1768,13 +1772,14 @@ export function AstraChatPage() {
         showToast('暂时没有可用的免费模型')
         return
       }
+      const relevantMemories = selectRelevantMemories(memoriesRef.current, turn.expandedUserText || turn.userText)
       const historyConv: Conversation = { ...active, turns: active.turns.filter((t) => t.id !== turnId) }
       void runReply(
         active.id,
         turnId,
         replyId,
         pool,
-        (m) => buildMessages(historyConv, turn, m.model, memoriesRef.current),
+        (m) => buildMessages(historyConv, turn, m.model, relevantMemories),
         active.temperature
       )
     },
@@ -2127,54 +2132,24 @@ export function AstraChatPage() {
     ) : null
   ) : null
 
+  const activeConvOptions = active ? agentTaskOptionsFromConversation(active) : null
+  const currentPermissionMode = active?.agentPermissionMode || 'guarded'
+  const currentPermissionOption = AGENT_MODE_OPTIONS.find((m) => m.value === currentPermissionMode)
+  const taskOptionLabels = active
+    ? activeTaskOptionLabels({
+        goalMode: activeConvOptions?.goalMode,
+        allowlistCount: activeConvOptions?.networkAllowlist.length,
+        permissionLabel:
+          currentPermissionMode !== 'guarded'
+            ? AGENT_MODE_LABEL[currentPermissionMode] || currentPermissionMode
+            : '',
+        accessMode,
+        systemPrompt: active.systemPrompt,
+      })
+    : []
+
   const composerNode = isLoggedIn && active && accessReady && tierData ? (
     <div className='w-full'>
-      {agentProjects.active && (
-        <div className='mb-2 flex items-center gap-2 rounded-xl border border-border/70 bg-muted/35 px-3 py-2 text-[11.5px]'>
-          <Folder className='h-3.5 w-3.5 shrink-0 text-muted-foreground' />
-          <span className='min-w-0 flex-1 truncate'>
-            项目工作区：<b className='font-medium'>{agentProjects.active.name}</b>
-            {agentProjects.active.branch ? ` · ${agentProjects.active.branch}` : ''}
-            <span className='ml-1 text-muted-foreground'>本次任务会复用该项目的文件和 Git 历史</span>
-          </span>
-          <button type='button' onClick={() => agentProjects.setOpen(true)} className='shrink-0 rounded-lg border border-border bg-background px-2 py-1 text-[11px] hover:bg-muted'>切换 / 管理</button>
-        </div>
-      )}
-      <div className='mb-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-[11.5px]'>
-        <label className='flex cursor-pointer items-center gap-2 font-medium'>
-          <input type='checkbox' checked={agentGoalMode} onChange={(e) => setAgentGoalMode(e.target.checked)} />
-          Goal 目标模式
-          <span className='font-normal text-muted-foreground'>自动验收：未通过验收不能结束，改动后需重新验证</span>
-        </label>
-        {agentGoalMode && (
-          <div className='mt-2 grid gap-2'>
-            <input
-              value={agentGoal}
-              onChange={(e) => setAgentGoal(e.target.value)}
-              placeholder='目标（留空则等同于本次任务描述）'
-              className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground/40'
-            />
-            <input
-              value={agentAcceptance}
-              onChange={(e) => setAgentAcceptance(e.target.value)}
-              placeholder='验收标准，例如：单元测试通过；接口返回 200；页面可正常打开'
-              className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground/40'
-            />
-          </div>
-        )}
-      </div>
-      <div className='mb-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-[11.5px]'>
-        <label className='flex flex-wrap items-center gap-2 font-medium'>
-          额外网络白名单
-          <span className='font-normal text-muted-foreground'>可选；默认只允许官方依赖源，访问其他公网 API 时填写域名，用逗号或空格分隔（最多 20 个）</span>
-        </label>
-        <input
-          value={agentAllowlist}
-          onChange={(e) => setAgentAllowlist(e.target.value)}
-          placeholder='例如：api.example.com, cdn.example.com'
-          className='mt-2 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground/40'
-        />
-      </div>
       {atts.length > 0 && (
         <div className='xjv-atts'>
           {atts.map((a) => (
@@ -2219,15 +2194,21 @@ export function AstraChatPage() {
         </div>
       )}
 
+      {taskOptionLabels.length > 0 && (
+        <button
+          type='button'
+          className='xjv-task-summary'
+          onClick={() => setAdvOpen(true)}
+          aria-expanded={advOpen}
+          title='打开任务选项'
+        >
+          <Settings2 className='h-3 w-3 shrink-0' aria-hidden='true' />
+          <span className='truncate'>已启用：{taskOptionLabels.join(' · ')}</span>
+          <ChevronDown className='h-3 w-3 shrink-0' aria-hidden='true' />
+        </button>
+      )}
+
       <div className='xjv-composer'>
-        {isLoggedIn && (
-          <div className='mb-2 flex flex-wrap items-center gap-2'>
-            <ModelAccessSwitch mode={accessMode} onChange={selectAccessMode} />
-            <span className='text-[11px] text-muted-foreground'>
-              {accessMode === 'site' ? '使用站内余额，按量计费' : '使用你配置的 API Key，不扣站内余额'}
-            </span>
-          </div>
-        )}
         {slashMenuOpen && (
           <div className='xjv-slash-menu' role='listbox' aria-label='斜杠指令'>
             <div className='xjv-slash-head'>
@@ -2430,42 +2411,144 @@ export function AstraChatPage() {
             label={agentProjects.active ? `项目：${agentProjects.active.name}` : '项目'}
             shortLabel='项目'
           />
-          <div className='relative shrink-0 xjv-adv-toggle'>
+          <div className='xjv-adv-toggle relative shrink-0'>
             <ToggleChip
-              active={advOpen}
+              active={advOpen || taskOptionLabels.length > 0}
               onClick={() => setAdvOpen((v) => !v)}
               icon={<Settings2 className='h-3.5 w-3.5' />}
-              label='高级'
-              shortLabel='高级'
+              label='任务选项'
+              shortLabel='选项'
+              haspopup
+              expanded={advOpen}
             />
             {advOpen && active && (
-              <div className='xjv-adv-pop'>
-                <div className='mb-1.5 text-[11.5px] font-semibold'>系统提示词</div>
-                <textarea
-                  value={active.systemPrompt}
-                  onChange={(e) => patchConv(active.id, { systemPrompt: e.target.value })}
-                  rows={3}
-                  placeholder='给模型的角色设定或规矩（可留空）'
-                  className='xjv-adv-input'
-                />
-                <div className='mb-1 flex justify-between text-[11.5px]'>
-                  <span className='font-semibold'>温度</span>
-                  <span className='tabular-nums opacity-70'>{active.temperature.toFixed(1)}</span>
+              <>
+                <div className='xjv-adv-backdrop' onClick={() => setAdvOpen(false)} />
+                <div className='xjv-adv-pop' role='dialog' aria-label='任务选项'>
+                  <div className='xjv-adv-head'>
+                    <b>任务选项</b>
+                    <button type='button' className='xjv-adv-close' aria-label='关闭任务选项' onClick={() => setAdvOpen(false)}>
+                      <X className='h-3.5 w-3.5' />
+                    </button>
+                  </div>
+
+                  <div className='xjv-opt-section'>
+                    <div className='xjv-opt-label'>调用方式</div>
+                    <div className='xjv-opt-access'>
+                      <ModelAccessSwitch mode={accessMode} onChange={selectAccessMode} />
+                      {accessMode === 'provider' && (
+                        <button
+                          type='button'
+                          className='xjv-opt-link'
+                          onClick={() => {
+                            setAdvOpen(false)
+                            setProviderOpen(true)
+                          }}
+                        >
+                          管理接入
+                        </button>
+                      )}
+                    </div>
+                    <small className='xjv-opt-hint'>
+                      {accessMode === 'site' ? '使用站内余额，按量计费' : '使用你配置的 API Key，不扣站内余额'}
+                    </small>
+                  </div>
+
+                  <div className='xjv-opt-section'>
+                    <label className='xjv-opt-label' htmlFor='xjv-agent-mode'>
+                      执行权限
+                    </label>
+                    <select
+                      id='xjv-agent-mode'
+                      value={currentPermissionMode}
+                      onChange={(e) => patchConv(active.id, { agentPermissionMode: e.target.value })}
+                      className='xjv-opt-input'
+                    >
+                      {AGENT_MODE_OPTIONS.map((m) => (
+                        <option key={m.value} value={m.value}>
+                          {AGENT_MODE_LABEL[m.value] || m.label}
+                        </option>
+                      ))}
+                    </select>
+                    <small className='xjv-opt-hint'>
+                      {currentPermissionOption?.desc || 'Agent 任务执行时的写入与命令确认方式'}
+                    </small>
+                  </div>
+
+                  <div className='xjv-opt-section'>
+                    <label className='xjv-opt-toggle'>
+                      <input
+                        type='checkbox'
+                        checked={Boolean(active.agentGoalMode)}
+                        onChange={(e) => patchConv(active.id, { agentGoalMode: e.target.checked })}
+                      />
+                      <span className='xjv-opt-toggle-text'>
+                        <b>目标模式</b>
+                        <small>自动验收：未通过验收不能结束，改动后需重新验证</small>
+                      </span>
+                    </label>
+                    {active.agentGoalMode && (
+                      <div className='xjv-opt-grid'>
+                        <input
+                          value={active.agentGoal || ''}
+                          onChange={(e) => patchConv(active.id, { agentGoal: e.target.value })}
+                          placeholder='目标（留空则等同于本次任务描述）'
+                          className='xjv-opt-input'
+                        />
+                        <textarea
+                          value={active.agentAcceptance || ''}
+                          onChange={(e) => patchConv(active.id, { agentAcceptance: e.target.value })}
+                          rows={2}
+                          placeholder='验收标准，例如：单元测试通过；接口返回 200'
+                          className='xjv-opt-input'
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className='xjv-opt-section'>
+                    <label className='xjv-opt-label' htmlFor='xjv-agent-allowlist'>
+                      额外网络白名单 <span>可选</span>
+                    </label>
+                    <input
+                      id='xjv-agent-allowlist'
+                      value={active.agentAllowlist || ''}
+                      onChange={(e) => patchConv(active.id, { agentAllowlist: e.target.value })}
+                      placeholder='api.example.com, cdn.example.com'
+                      className='xjv-opt-input'
+                    />
+                    <small className='xjv-opt-hint'>默认只允许官方依赖源；访问其他公网 API 时填写域名，逗号或空格分隔</small>
+                  </div>
+
+                  <div className='xjv-opt-section'>
+                    <div className='xjv-opt-label'>对话设置</div>
+                    <textarea
+                      value={active.systemPrompt}
+                      onChange={(e) => patchConv(active.id, { systemPrompt: e.target.value })}
+                      rows={2}
+                      placeholder='系统提示词（可留空）'
+                      className='xjv-adv-input'
+                    />
+                    <div className='mb-1 flex justify-between text-[11px]'>
+                      <span className='font-medium'>温度</span>
+                      <span className='tabular-nums opacity-70'>{active.temperature.toFixed(1)}</span>
+                    </div>
+                    <input
+                      type='range'
+                      min={0}
+                      max={2}
+                      step={0.1}
+                      value={active.temperature}
+                      onChange={(e) => patchConv(active.id, { temperature: Number(e.target.value) })}
+                      className='w-full accent-[#2f66f5]'
+                    />
+                    <div className='mt-0.5 flex justify-between text-[10px] opacity-60'>
+                      <span>更稳定</span>
+                      <span>更发散</span>
+                    </div>
+                  </div>
                 </div>
-                <input
-                  type='range'
-                  min={0}
-                  max={2}
-                  step={0.1}
-                  value={active.temperature}
-                  onChange={(e) => patchConv(active.id, { temperature: Number(e.target.value) })}
-                  className='w-full accent-[#2f66f5]'
-                />
-                <div className='mt-1 flex justify-between text-[10px] opacity-60'>
-                  <span>更稳定</span>
-                  <span>更发散</span>
-                </div>
-              </div>
+              </>
             )}
           </div>
           {streamingCount > 0 ? (
@@ -2941,6 +3024,8 @@ function ToggleChip({
   shortLabel,
   disabled,
   className,
+  haspopup,
+  expanded,
 }: {
   active: boolean
   onClick: () => void
@@ -2949,6 +3034,8 @@ function ToggleChip({
   shortLabel?: string
   disabled?: boolean
   className?: string
+  haspopup?: boolean
+  expanded?: boolean
 }) {
   return (
     <button
@@ -2957,7 +3044,9 @@ function ToggleChip({
       disabled={disabled}
       title={label}
       aria-label={label}
-      aria-pressed={active}
+      aria-pressed={haspopup ? undefined : active}
+      aria-haspopup={haspopup ? 'dialog' : undefined}
+      aria-expanded={haspopup ? Boolean(expanded) : undefined}
       className={cn('xjv-chip', active && 'on', className, disabled && 'opacity-40')}
     >
       {icon}
@@ -3274,25 +3363,25 @@ function ReplyMetaLine({ reply, info, hideModel = false }: { reply: Reply; info?
       <summary className='xjv-reply-meta' title='展开调用明细'>
         {!hideModel && <span className='xjv-reply-model'>{reply.model}</span>}
         {metrics.firstTokenMs != null && (
-          <span className='xjv-reply-meta-item'>
+          <span className='xjv-reply-meta-item xjv-meta-secondary'>
             <i>首字</i>
             {fmtDuration(metrics.firstTokenMs)}
           </span>
         )}
         {metrics.totalMs != null && (
-          <span className='xjv-reply-meta-item'>
+          <span className='xjv-reply-meta-item xjv-meta-secondary'>
             <i>总耗时</i>
             {fmtDuration(metrics.totalMs)}
           </span>
         )}
         {metrics.tps != null && (
-          <span className='xjv-reply-meta-item'>
+          <span className='xjv-reply-meta-item xjv-meta-secondary'>
             <i>速度</i>
             {fmtTps(metrics.tps)}
           </span>
         )}
         {hasUsage && (
-          <span className='xjv-reply-meta-item'>
+          <span className='xjv-reply-meta-item xjv-meta-secondary'>
             <i>Tokens</i>
             {fmtInt(metrics.promptTokens ?? 0)} 入 / {fmtInt(metrics.completionTokens ?? 0)} 出
           </span>

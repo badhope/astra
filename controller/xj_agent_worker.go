@@ -2922,7 +2922,7 @@ func xjAgentReadWorkspaceInstructions(workDir string) string {
 	return xjAgentLoadWorkspaceInstructions(workDir)
 }
 
-func xjAgentBuildSystemPrompt(userId int, workDir, mode string, projectId int) string {
+func xjAgentBuildSystemPrompt(userId int, workDir, mode string, projectId int, query string) string {
 	mode, _ = xjAgentNormalizePermissionMode(mode)
 	var b strings.Builder
 	b.WriteString(xjAgentSystemPrompt)
@@ -2950,24 +2950,11 @@ func xjAgentBuildSystemPrompt(userId int, workDir, mode string, projectId int) s
 		b.WriteString("\n\n【项目 Hooks（工作区 .agents/hooks.json）】\n")
 		b.WriteString(fmt.Sprintf("共 %d 条，事件：%s；当前状态：%s。项目 Hooks 只有在用户信任该文件摘要后才会执行。\n", len(hooks), strings.Join(events, "、"), map[bool]string{true: "已通过管理员白名单", false: "等待任务信任"}[trusted]))
 	}
-	if mems, err := model.ListXjMemories(userId); err == nil && len(mems) > 0 {
-		lines := make([]string, 0, len(mems))
-		total := 0
-		for _, m := range mems {
-			c := strings.TrimSpace(m.Content)
-			if c == "" {
-				continue
-			}
-			c = xjTruncate(c, 200)
-			if total+len(c) > xjAgentMaxMemoryTotal {
-				break
-			}
-			lines = append(lines, "- "+c)
-			total += len(c)
-		}
-		if len(lines) > 0 {
-			b.WriteString("\n\n【用户长期记忆（按与当前任务的相关性使用，不要盲目照搬）】\n")
-			b.WriteString(strings.Join(lines, "\n"))
+	if lines := xjAgentSelectUserMemories(userId, projectId, query, xjAgentMaxMemoryTotal); len(lines) > 0 {
+		b.WriteString("\n\n【用户长期记忆（按与当前任务的相关性使用，不要盲目照搬）】")
+		for _, c := range lines {
+			b.WriteString("\n- ")
+			b.WriteString(c)
 		}
 	}
 	if inst := xjAgentReadWorkspaceInstructions(workDir); inst != "" {
@@ -2978,6 +2965,146 @@ func xjAgentBuildSystemPrompt(userId int, workDir, mode string, projectId int) s
 		b.WriteString(attPrompt)
 	}
 	return b.String()
+}
+
+// xjAgentMemoryTerms 提取查询里的英文词与中文二元组，用于长期记忆的轻量相关性排序。
+func xjAgentMemoryTerms(text string) []string {
+	lower := strings.ToLower(text)
+	seen := map[string]bool{}
+	var terms []string
+	add := func(term string) {
+		if term == "" || seen[term] {
+			return
+		}
+		seen[term] = true
+		terms = append(terms, term)
+	}
+	ascii := make([]rune, 0, 16)
+	flushASCII := func() {
+		if len(ascii) >= 2 {
+			add(string(ascii))
+		}
+		ascii = ascii[:0]
+	}
+	cjk := make([]rune, 0, 16)
+	flushCJK := func() {
+		for i := 0; i+1 < len(cjk); i++ {
+			add(string(cjk[i : i+2]))
+		}
+		cjk = cjk[:0]
+	}
+	isHan := func(r rune) bool { return r >= '\u3400' && r <= '\u9fff' }
+	for _, r := range lower {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '_' {
+			flushCJK()
+			ascii = append(ascii, r)
+			continue
+		}
+		flushASCII()
+		if isHan(r) {
+			cjk = append(cjk, r)
+		} else {
+			flushCJK()
+		}
+	}
+	flushASCII()
+	flushCJK()
+	sort.Strings(terms)
+	return terms
+}
+
+func xjAgentMemoryScore(content, queryLower string, terms []string) int {
+	text := strings.ToLower(content)
+	score := 0
+	if queryLower != "" && strings.Contains(text, queryLower) {
+		score += 8
+	}
+	for _, term := range terms {
+		if strings.Contains(text, term) {
+			n := utf8.RuneCountInString(term)
+			if n > 6 {
+				n = 6
+			}
+			score += n
+		}
+	}
+	return score
+}
+
+// xjAgentSelectUserMemories 按当前任务相关性挑选长期记忆：先匹配任务、再按新近度，
+// 与项目长期记忆去重并按字符预算截断，避免旧记忆把步骤上下文挤出窗口。
+func xjAgentSelectUserMemories(userId, projectId int, query string, maxChars int) []string {
+	if userId <= 0 || maxChars <= 0 {
+		return nil
+	}
+	mems, err := model.ListXjMemories(userId)
+	if err != nil || len(mems) == 0 {
+		return nil
+	}
+	projectLines := map[string]bool{}
+	if projectId > 0 {
+		if p, _ := model.GetXjAgentProjectById(projectId); p != nil {
+			for _, line := range strings.Split(p.Memory, "\n") {
+				norm := xjAgentNormalizeMemoryLine(line)
+				if norm != "" {
+					projectLines[norm] = true
+				}
+			}
+		}
+	}
+	queryLower := strings.TrimSpace(strings.ToLower(query))
+	terms := xjAgentMemoryTerms(query)
+	type scoredMemory struct {
+		content string
+		score   int
+		id      int
+		norm    string
+	}
+	scored := make([]scoredMemory, 0, len(mems))
+	seen := map[string]bool{}
+	for _, m := range mems {
+		if m == nil {
+			continue
+		}
+		c := xjTruncate(strings.TrimSpace(m.Content), 200)
+		if c == "" {
+			continue
+		}
+		norm := xjAgentNormalizeMemoryLine(c)
+		if norm == "" || seen[norm] || projectLines[norm] {
+			continue
+		}
+		seen[norm] = true
+		scored = append(scored, scoredMemory{
+			content: c,
+			score:   xjAgentMemoryScore(c, queryLower, terms),
+			id:      m.Id,
+			norm:    norm,
+		})
+	}
+	sort.SliceStable(scored, func(i, j int) bool {
+		if scored[i].score != scored[j].score {
+			return scored[i].score > scored[j].score
+		}
+		return scored[i].id > scored[j].id
+	})
+	out := make([]string, 0, len(scored))
+	total := 0
+	for _, item := range scored {
+		size := utf8.RuneCountInString(item.content)
+		if total+size > maxChars {
+			break
+		}
+		out = append(out, item.content)
+		total += size
+	}
+	return out
+}
+
+func xjAgentNormalizeMemoryLine(line string) string {
+	s := strings.TrimSpace(line)
+	s = strings.TrimSpace(strings.TrimLeft(s, "-*•"))
+	return strings.ToLower(strings.Join(strings.Fields(s), " "))
 }
 
 // xjAgentBuildStepMessages 从持久化步骤重建上下文，并借鉴 Codex compact：
@@ -3525,7 +3652,7 @@ func xjRunAgentTask(taskId, userId int, workerId string) {
 	}()
 
 	mode := xjAgentTaskPermissionMode(task)
-	systemPrompt := xjAgentBuildSystemPrompt(userId, workspaceDir, mode, task.ProjectId)
+	systemPrompt := xjAgentBuildSystemPrompt(userId, workspaceDir, mode, task.ProjectId, task.Prompt)
 	if task.GoalMode {
 		systemPrompt += xjAgentGoalPrompt(task)
 	}

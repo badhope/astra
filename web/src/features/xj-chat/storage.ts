@@ -17,6 +17,10 @@ export function normalizeConversations(list: Conversation[]): Conversation[] {
         typeof c.agentPermissionMode === 'string' && c.agentPermissionMode
           ? c.agentPermissionMode
           : 'guarded',
+      agentGoalMode: Boolean(c.agentGoalMode),
+      agentGoal: typeof c.agentGoal === 'string' ? c.agentGoal : '',
+      agentAcceptance: typeof c.agentAcceptance === 'string' ? c.agentAcceptance : '',
+      agentAllowlist: typeof c.agentAllowlist === 'string' ? c.agentAllowlist : '',
     }
     if (!withDefaults.turns?.some((t) => t.replies?.some((r) => r.status === 'streaming'))) return withDefaults
     return {

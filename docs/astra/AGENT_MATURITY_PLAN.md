@@ -69,10 +69,10 @@
   - [x] 结构化测试工具 `run_tests`：自动识别 go / npm / pytest / unittest，在沙箱执行并返回完整失败输出；system 提示要求改动后优先运行测试
   - [x] 项目长期记忆：项目系统提示注入长期约定 + 最近完成任务摘要 + `remember_project` 工具追加可复用知识（去重、500 字上限、写权限校验）
   - [x] 跨文件符号索引与引用查找：新增只读工具 `find_symbol`（按名称/类型/kinds 精确或子串查找 Go/Python/JS/TS/Rust/Ruby 定义，返回 path:line）与 `find_references`（完整标识符单词边界查找引用，支持 path/glob/大小写/数量限制），纳入 plan/edit/build 工具集与系统提示，补路径穿越、符号跳过与引用边界单测
-- [ ] VSCode 插件、飞书/企微/钉钉 Inbound Bot Channel、GitHub App
+- [x] 入站 Bot Channel 与 GitHub App
   - [x] 入站 Bot Channel：飞书 / 企微 / 钉钉 / 通用 Webhook，独立通道 token、可选验签（飞书 verification token、钉钉 HMAC 签名）、事件去重、绑定项目/模型/权限模式/Goal，消息自动创建 Agent 任务
-  - [ ] VSCode 插件（用户明确暂缓）
   - [x] GitHub App 安装式集成：新增 `POST /api/xj/agent/github-app/installations` 与 `POST /api/xj/agent/github-app/repositories`，用 App JWT 列出安装账号/组织与可访问仓库，自动化表单可读取并回填 Installation ID、owner/repo；新增 `POST /api/xj/agent/git-hooks/:id/verify` 连接检测，支持 GitHub（PAT / App 双模式）、GitLab、Gitee，返回写权限、PR/MR、审查、Check Run 可用性及权限告警；仓库自动化卡片新增「检测连接」入口与内联结果，访问令牌规则与单测已补齐
+- [ ] VSCode 插件（用户明确暂缓，不阻塞当前阶段）
 - [x] Skills / MCP / 工作流市场与连接器目录
   - 新增 `/api/xj/agent/marketplace`：内置可安装技能（代码审查/测试生成/变更日志/安全审计）、工作流模板目录、连接器目录（GitHub/GitLab/Gitee/GitCode/飞书/企微/钉钉/MCP/浏览器/Git Hook）
   - 项目面板新增「市场」页签，一键安装技能到个人技能库
@@ -98,14 +98,25 @@
   - 网关感知：新增 `model.GetGroupModelGatewayStats`，关联 `abilities` 与 `channels` 实时统计各模型启用渠道数、最高优先级与总权重；过滤仅剩残留 ability、已无健康渠道的模型；5% 价位带内优先渠道冗余更多、优先级/权重更高的线路，原因中展示可用渠道数，任务页悬停可查看渠道诊断
   - 失败降级：执行模型调用失败先回退规划模型，再按同系列优先、价格不超过当前模型 1.5 倍、跨系列不低于 12% 价格底线排序兜底候选；候选同样过滤无健康渠道模型、同价位优先多渠道；仅对可重试的上游错误降级，余额不足/令牌禁用/金额上限不切换；切换结果写回任务路由并记录 `model_fallback` trace
   - 成本护栏：单任务金额上限（`MaxCostQuota`）实时校验、免费/BYOK 不做跨模型分流、过滤 mini/nano/luna 等弱档与异常低价执行模型，兜底不自动切到显著更贵的模型
-- [ ] 原生桌面/移动端封装与推送通知
+- [x] 通知与浏览器 Web Push 推送
   - [x] 站内通知中心（`/notifications` + 工作区顶栏未读徽标）：Agent 任务完成/失败/停止、等待审批/补充、工单回复、团队加入、队列告警/恢复自动生成站内通知；支持全部/未读筛选、单条已读、全部已读、删除与分页加载；同一次事件按用户+去重键幂等，任务通知可深链回到对应对话
   - [x] 浏览器 Web Push 推送：服务端按 RFC 8291/8188 实现 aes128gcm 加密与 RFC 8292 VAPID（ES256）签名，VAPID 私钥用 Token 级 AES-GCM 加密落库；新增 `/api/xj/agent/push/config|subscriptions|test` 接口，订阅仅允许 FCM / Mozilla / Windows WNS / Apple 推送域名并校验公钥与认证密钥，防止 SSRF 与伪造订阅；同一浏览器切换账号自动迁移订阅归属，列表只返回推送服务域名与投递状态，不暴露 endpoint/密钥；任务完成/失败/停止/等待审批/补充、工单回复、团队加入与队列告警创建站内通知后同步异步触发推送，410/404 自动清理失效订阅；Service Worker 增加 `push`/`notificationclick` 监听（缓存升级 v26），通知中心新增「浏览器推送通知」卡片，支持开启/关闭当前设备、绑定设备数、发送测试通知与权限被拒指引，手机可通过「添加到主屏幕」以 PWA 方式获得系统通知
-- [ ] 企业 SSO、审计导出、成本中心、合规与多租户隔离认证
+- [ ] 原生桌面/移动端安装包发布流水线（暂缓；站内通知与浏览器 Web Push 已完成）
+- [x] 企业 SSO、审计导出与成本中心
   - [x] 团队成本中心与审计导出：`GET /teams/:id/cost-center`（按日/成员/项目/模型聚合、峰值日、平均成本、TOP10 高成本任务，普通成员看不到成员与项目明细）、`GET /teams/:id/cost/export`、`GET /teams/:id/audit/export`（UTF-8 BOM CSV、公式注入防护、仅 owner/admin），团队面板增加导出入口
   - [x] 企业 SSO / SAML 2.0：Astra 作为 SAML SP 支持标准 IdP 单点登录；IdP Entity ID / SSO URL / 多证书轮换 / SP Entity ID 可配置，AuthnRequest 使用自动生成并加密存储的 SP RSA 密钥签名，SP 元数据可在后台复制与导入 IdP；校验 Response/Assertion 签名、InResponseTo、Destination、Recipient、Audience、有效期、状态码与断言 ID 重放；按 NameID 绑定、已验证邮箱自动关联既有账号（不覆盖用户信息、绑定冲突拒绝），首次登录可按开关自动创建普通用户并支持邮箱域名白名单；新增 `/api/oauth/saml/login|acs|metadata`、`/api/oauth/saml` 与 `/api/option/saml/test`，前端新增「SAML SSO」登录按钮、后台配置页签与自检；接入指南见 `docs/astra/ENTERPRISE_SSO.md`
-  - [ ] 合规认证（SOC 2 / ISO 27001 等体系与审计材料，后续按运营需要推进）
+- [ ] 合规认证（SOC 2 / ISO 27001 等体系与审计材料，暂缓，等运营需要再启动）
 - [x] 公开基准成绩、社区插件生态与行业模板
   - [x] 行业模板中心：`/api/xj/agent/marketplace` 新增 8 个场景模板（前端功能、后端接口、问题定位、安全审查、数据分析、文档发布、运维巡检、调研核验），每条包含背景、执行要求、验收标准与可直接复制的提示词；项目「市场」页签可选择项目一键写入 Spec 草稿，沿用审批与验收流程
   - [x] 社区技能分享：新增 `POST /api/xj/agent/marketplace/skills/publish`、`DELETE /api/xj/agent/marketplace/community-skills/:id`（作者或管理员）；发布时生成正文与参考文件快照，技能名称全市场唯一、与内置/预留名称冲突拦截；安装支持 `community-<id>`，写入正文与参考文件，按用户幂等累计安装量；市场卡片展示作者、分类、安装量、我分享的标记并支持取消分享；文件快照安装前重新校验路径/扩展名/大小，防止篡改；访问令牌规则与单测已补齐
   - [x] 公开基准成绩：新增 `docs/astra/evals/benchmark.json`（Python 单元测试、CSV 数据汇总、折扣 bug 修复、slugify 边界、SQL 注入/XSS 安全审查共 5 个任务，全部 Goal 模式+独立产物内容断言）；`xj-agent-eval` 新增 `expect_artifact_contains` 与登录令牌产物下载校验；2026-12-25 使用 `deepseek-v4.1-flash-DL` / `free` 分组实测 **5/5 通过（100%）**、总耗时 226.9s、成本 0，结果与复现步骤公开在 `docs/astra/evals/RESULTS.md` 与 `benchmark-result.json`
+
+
+## 2026-12-28 融合收口（v1.12.6）
+
+- 目标不是新增外部集成，而是把已有 Agent 能力并回原有对话流程：
+  - 对话输入区默认只保留正文与核心工具栏；Goal、验收标准、出站白名单、执行权限、调用方式、系统提示与温度统一收进既有「任务选项」弹层；已经启用的选项只显示一行摘要。
+  - 任务选项写入既有 `Conversation` 状态并随会话持久化、随会话切换，不再用全局临时 state 串用到其它对话；顺带补回之前只有字段没有入口的执行权限选择。
+  - 手机端回复元信息只展示模型/费用/缓存摘要，首字、耗时、tokens、速度等留在可展开明细里。
+  - 用户长期记忆在普通对话和 Agent 任务里统一按当前输入相关性排序、去重（与项目长期记忆）、按字符预算截断；项目记忆继续独立保留。
+- 明确不重做已完成能力：Goal 验收、白名单、路由降级、SSO/团队成本中心、Bot Channel/GitHub App、公开基准均沿用原实现，只在入口与上下文层做融合与补强。

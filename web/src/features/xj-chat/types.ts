@@ -70,6 +70,12 @@ export interface Conversation {
   agentMode?: boolean
   /** Agent 执行权限：plan / guarded / edit / build */
   agentPermissionMode?: string
+  /** Agent 目标模式与验收标准（随会话保存，避免切换对话后串用） */
+  agentGoalMode?: boolean
+  agentGoal?: string
+  agentAcceptance?: string
+  /** Agent 任务级额外出站域名白名单（逗号/空格分隔） */
+  agentAllowlist?: string
   /** 上下文压缩摘要：覆盖到 summaryThroughTurnId 为止的历史轮次；界面仍保留原消息 */
   summary?: string
   summaryThroughTurnId?: string

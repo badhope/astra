@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import { RouterLink } from '@/components/router-link'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import { cn } from '@/lib/utils'
 import { ROLE } from '@/lib/roles'
@@ -178,13 +179,13 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
   return (
     <div className={cn('xjv-side', className)}>
       <div className='xjv-side-brand'>
-        <a href='/' className='xjv-brand-link' onClick={onNavigate}>
+        <RouterLink href='/' className='xjv-brand-link' onClick={onNavigate}>
           <AstraMark className='h-[20px] w-[20px]' />
           <span className='xjv-brand-text'>
             <span>Astra</span>
             <small className='xjv-brand-sub'>MODEL WORKSPACE</small>
           </span>
-        </a>
+        </RouterLink>
         {closeButton ? (
           <button type='button' onClick={onClose} className='xjv-icon-btn md:hidden' aria-label='关闭侧栏'>
             <X className='h-4 w-4' />
@@ -194,10 +195,10 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
 
       {!compact && (
         <>
-          <a href='/?view=chat&new=yes' className='xjv-newchat' onClick={onNavigate}>
+          <RouterLink href='/?view=chat&new=yes' className='xjv-newchat' onClick={onNavigate}>
             <Plus className='h-4 w-4' />
             新对话
-          </a>
+          </RouterLink>
           <div className='xjv-searchbox'>
             <Search className='h-[15px] w-[15px]' />
             <input
@@ -239,7 +240,7 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
             {group.items.map((item) => {
               const Icon = item.icon
               return (
-                <a
+                <RouterLink
                   key={item.key}
                   href={item.href}
                   onClick={onNavigate}
@@ -248,7 +249,7 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
                   <Icon className='h-4 w-4' />
                   {item.label}
                   {item.meta ? <span className='xjv-nav-count'>{item.meta}</span> : null}
-                </a>
+                </RouterLink>
               )
             })}
           </div>
@@ -257,55 +258,55 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
           <div className='xjv-nav-group'>
             <div className='xjv-nav-label'>账户设置</div>
             {user && Number(user.role) >= ROLE.ADMIN ? (
-              <a
+              <RouterLink
                 href='/admin'
                 onClick={onNavigate}
                 className={cn('xjv-nav-item', active === 'admin' && 'on')}
               >
                 <ShieldCheck className='h-4 w-4' />
                 管理后台
-              </a>
+              </RouterLink>
             ) : null}
             {user ? (
-              <a
+              <RouterLink
                 href='/settings/profile'
                 onClick={onNavigate}
                 className={cn('xjv-nav-item', active === 'settings' && 'on')}
               >
                 <Settings className='h-4 w-4' />
                 设置
-              </a>
+              </RouterLink>
             ) : null}
           </div>
         ) : null}
       </nav>
 
       <div className='xjv-side-bottom'>
-        <a href='/wallet' className='xjv-wallet-card' onClick={onNavigate}>
+        <RouterLink href='/wallet' className='xjv-wallet-card' onClick={onNavigate}>
           <span>
             <small>钱包余额</small>
             <b>{user ? `¥${balance}` : '登录后查看'}</b>
           </span>
           <em>充值</em>
-        </a>
+        </RouterLink>
         {user ? (
           <div className='xjv-account-row'>
-            <a href='/wallet' className='xjv-account-main' onClick={onNavigate}>
+            <RouterLink href='/wallet' className='xjv-account-main' onClick={onNavigate}>
               <span className='xjv-avatar'>{(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}</span>
               <span className='xjv-account-text'>
                 <b>{user.display_name || user.username}</b>
                 <small>{user.email || '已登录'}</small>
               </span>
-            </a>
-            <a href='/settings/profile' className='xjv-icon-btn' aria-label='设置' onClick={onNavigate}>
+            </RouterLink>
+            <RouterLink href='/settings/profile' className='xjv-icon-btn' aria-label='设置' onClick={onNavigate}>
               <Settings className='h-[17px] w-[17px]' />
-            </a>
+            </RouterLink>
           </div>
         ) : (
-          <a href='/sign-in' className='xjv-login-row' onClick={onNavigate}>
+          <RouterLink href='/sign-in' className='xjv-login-row' onClick={onNavigate}>
             <LogIn className='h-4 w-4' />
             登录 / 注册
-          </a>
+          </RouterLink>
         )}
       </div>
     </div>
@@ -388,21 +389,21 @@ export function WorkspaceShell({
                   </button>
                   <span className='xjv-topbar-title xjv-chat-title'>{pageTitle}</span>
                 </div>
-                <a className='xjv-topbar-brand-mobile' href='/' aria-label='回到首页'>
+                <RouterLink className='xjv-topbar-brand-mobile' href='/' aria-label='回到首页'>
                   <AstraMark className='h-[19px] w-[19px]' />
                   <span>Astra</span>
-                </a>
+                </RouterLink>
                 {!hideWallet && (
                   <div className='xjv-topbar-actions'>
                     <NotificationBell />
-                    <a href='/points' className='xjv-top-wallet xjv-top-checkin'>
+                    <RouterLink href='/points' className='xjv-top-wallet xjv-top-checkin'>
                       <CalendarCheck className='h-4 w-4' />
                       签到
-                    </a>
-                    <a href='/wallet' className='xjv-top-wallet'>
+                    </RouterLink>
+                    <RouterLink href='/wallet' className='xjv-top-wallet'>
                       <Wallet className='h-4 w-4' />
                       {user ? `¥${balance}` : '充值'}
-                    </a>
+                    </RouterLink>
                   </div>
                 )}
               </>
@@ -418,24 +419,24 @@ export function WorkspaceShell({
                     <span className='xjv-topbar-title'>{pageTitle}</span>
                   </div>
                 </div>
-                <a className='xjv-topbar-brand-mobile' href='/' aria-label='回到首页'>
+                <RouterLink className='xjv-topbar-brand-mobile' href='/' aria-label='回到首页'>
                   <AstraMark className='h-[19px] w-[19px]' />
                   <span>Astra</span>
-                </a>
+                </RouterLink>
                 <div className='xjv-topbar-actions'>
                   <NotificationBell />
-                  <a href='/points' className='xjv-top-wallet xjv-top-checkin'>
+                  <RouterLink href='/points' className='xjv-top-wallet xjv-top-checkin'>
                     <CalendarCheck className='h-4 w-4' />
                     签到
-                  </a>
-                  <a href='/wallet' className='xjv-top-wallet'>
+                  </RouterLink>
+                  <RouterLink href='/wallet' className='xjv-top-wallet'>
                     <Wallet className='h-4 w-4' />
                     {user ? `¥${balance}` : '充值'}
-                  </a>
+                  </RouterLink>
                   {user ? (
-                    <a href='/settings/profile' className='xjv-top-avatar' aria-label='设置'>
+                    <RouterLink href='/settings/profile' className='xjv-top-avatar' aria-label='设置'>
                       {(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}
-                    </a>
+                    </RouterLink>
                   ) : null}
                 </div>
               </>
@@ -459,10 +460,10 @@ export function WorkspaceShell({
               (item.key === 'settings' &&
                 ['wallet', 'points', 'settings', 'notifications', 'admin'].includes(activeKey))
             return (
-              <a key={item.key} href={item.href} className={cn('xjv-tabbar-item', on && 'is-on')}>
+              <RouterLink key={item.key} href={item.href} className={cn('xjv-tabbar-item', on && 'is-on')}>
                 <Icon className='h-[19px] w-[19px]' />
                 <span>{item.label}</span>
-              </a>
+              </RouterLink>
             )
           })}
         </nav>

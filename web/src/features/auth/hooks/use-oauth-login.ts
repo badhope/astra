@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { openExternalUrl } from '@/lib/open-external-url'
 import { useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -92,7 +93,7 @@ export function useOAuthLogin(
       rememberOAuthLoginRedirect(state, redirectTo)
 
       const url = buildGitHubOAuthUrl(status.github_client_id, state)
-      window.open(url, '_self')
+      openExternalUrl(url, { target: '_self' })
     } catch (error) {
       handleServerError(
         AuthOperationError.from(error, t('Failed to start GitHub login'))
@@ -116,7 +117,7 @@ export function useOAuthLogin(
       rememberOAuthLoginRedirect(state, redirectTo)
 
       const url = buildDiscordOAuthUrl(status.discord_client_id, state)
-      window.open(url, '_self')
+      openExternalUrl(url, { target: '_self' })
     } catch (error) {
       handleServerError(
         AuthOperationError.from(error, t('Failed to start Discord login'))
@@ -140,7 +141,7 @@ export function useOAuthLogin(
         status.oidc_client_id,
         state
       )
-      window.open(url, '_self')
+      openExternalUrl(url, { target: '_self' })
     } catch (error) {
       handleServerError(
         AuthOperationError.from(error, t('Failed to start OIDC login'))
@@ -169,7 +170,7 @@ export function useOAuthLogin(
       rememberOAuthLoginRedirect(state, redirectTo)
 
       const url = buildLinuxDOOAuthUrl(status.linuxdo_client_id, state)
-      window.open(url, '_self')
+      openExternalUrl(url, { target: '_self' })
     } catch (error) {
       handleServerError(
         AuthOperationError.from(error, t('Failed to start LinuxDO login'))
@@ -196,7 +197,7 @@ export function useOAuthLogin(
       }
       await resetSession()
       rememberOAuthLoginRedirect(authorization.state, redirectTo)
-      window.open(authorization.authorizationUrl, '_self')
+      openExternalUrl(authorization.authorizationUrl, { target: '_self' })
     } catch (error) {
       handleServerError(AuthOperationError.from(error))
     } finally {
@@ -223,7 +224,7 @@ export function useOAuthLogin(
         url.searchParams.set('scope', provider.scopes)
       }
 
-      window.open(url.toString(), '_self')
+      openExternalUrl(url.toString(), { target: '_self' })
     } catch (error) {
       handleServerError(
         AuthOperationError.from(

@@ -61,3 +61,12 @@
 - 正式代码签名证书、SOC 2 / ISO 27001 认证、第三方渗透测试仍需外部机构/证书持有人完成。
 - 依赖 Docker Hub 凭据的 `Publish Docker image (Multi-arch)` workflow 在未配置 Secrets 时仍会失败（既有外部配置问题，不是本次代码回归）。
 - 依赖 root 与 `xjagent` 用户的沙箱测试在本地非 root 环境会显式 skip，在服务器/CI root 环境执行。
+
+
+## v1.14.1 深挖补丁（2026-12-28）
+
+- **输入兼容与中间件边界**：`ParamCompatGuard` 跳过非 JSON 请求并限制 1MiB 读取上限，超限时无损透传原始请求体；CORS 在 `AllowAllOrigins` 下不再发送无效的 credentials 组合；gzip 解压后同步清理 `Content-Length`。
+- **子进程与资源上限**：项目 hooks 在项目工作目录执行并设置子进程等待超时，hook 输出改为有界缓冲（后台子进程继承管道也不会拖住请求）；渠道计费、模型拉取、渠道测试、Midjourney/任务轮询、Codex 用量、OAuth 响应、AAC 时长解析等改为有界读取，避免异常上游把进程内存打满；移除无引用的 `gomedia` 依赖。
+- **安全与运维**：pprof 默认只监听 `127.0.0.1:8005`（支持 `PPROF_HOST` / `PPROF_PORT` 覆盖），不再随 `HOST=0.0.0.0` 暴露公网；支付/充值/OAuth/通知外链统一经过 `open-external-url` 协议校验与 `noopener,noreferrer`；修复图片维度探测读取完整响应体的问题。
+- **前端体验与测试**：控制台外壳、聊天页侧栏、顶栏与底部导航改用 `RouterLink` 客户端路由，避免整页刷新丢失对话/任务状态；apps 页面工具数量统一引用 `TOOL_COUNT`；补全 `plugins` 内置插件契约测试（Agnes 任务插件与 OpenAI 渠道映射）并新增外链安全单测。
+- **验证**：`go test ./...`（含 `pluginkit` / `relaykit` / `tokenkit`）、`go vet ./...`、前端 `typecheck` / `test` / `lint`（0 errors）/ `build` 全部通过。

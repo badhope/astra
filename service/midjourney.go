@@ -364,8 +364,13 @@ func DoMidjourneyHttpRequest(c *gin.Context, timeout time.Duration, fullRequestU
 	}
 	var midjResponse dto.MidjourneyResponse
 	var midjourneyUploadsResponse dto.MidjourneyUploadResponse
-	responseBody, err := io.ReadAll(resp.Body)
+	const maxMidjourneyResponseBytes = 4 << 20
+	responseBody, err := io.ReadAll(io.LimitReader(resp.Body, maxMidjourneyResponseBytes+1))
 	if err != nil {
+		return MidjourneyErrorWithStatusCodeWrapper(constant.MjErrorUnknown, "read_response_body_failed", statusCode), nullBytes, err
+	}
+	if len(responseBody) > maxMidjourneyResponseBytes {
+		err = fmt.Errorf("midjourney response exceeds %d bytes", maxMidjourneyResponseBytes)
 		return MidjourneyErrorWithStatusCodeWrapper(constant.MjErrorUnknown, "read_response_body_failed", statusCode), nullBytes, err
 	}
 	CloseResponseBodyGracefully(resp)

@@ -87,13 +87,23 @@ func ClaudeErrorWrapperLocal(err error, code string, statusCode int) *dto.Claude
 func RelayErrorHandler(ctx context.Context, resp *http.Response, showBodyWhenFail bool) (newApiErr *types.NewAPIError) {
 	newApiErr = types.InitOpenAIError(types.ErrorCodeBadResponseStatusCode, resp.StatusCode)
 
-	responseBody, err := io.ReadAll(resp.Body)
+	// Error bodies are logged; bound them so a hostile/broken upstream cannot
+	// force the relay into an unbounded allocation.
+	const maxRelayErrorBodyBytes = 1 << 20
+	responseBody, err := io.ReadAll(io.LimitReader(resp.Body, maxRelayErrorBodyBytes+1))
 	if err != nil {
 		return
+	}
+	truncatedErrorBody := len(responseBody) > maxRelayErrorBodyBytes
+	if truncatedErrorBody {
+		responseBody = responseBody[:maxRelayErrorBodyBytes]
 	}
 	CloseResponseBodyGracefully(resp)
 	var errResponse dto.GeneralErrorResponse
 	responseBodyText := string(responseBody)
+	if truncatedErrorBody {
+		responseBodyText += "... [truncated]"
+	}
 	responseBodyPreview := common.LocalLogPreview(responseBodyText)
 	buildErrWithBody := func(message string) error {
 		if message == "" {

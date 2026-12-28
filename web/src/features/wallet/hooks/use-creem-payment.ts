@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { openExternalUrl } from '@/lib/open-external-url'
 import i18next from 'i18next'
 import { useState, useCallback } from 'react'
 import { toast } from 'sonner'
@@ -38,8 +39,10 @@ export function useCreemPayment() {
         payment_method: 'creem',
       })
 
-      if (isApiSuccess(response) && response.data?.checkout_url) {
-        window.open(response.data.checkout_url, '_blank')
+      if (
+        isApiSuccess(response) &&
+        openExternalUrl(response.data?.checkout_url)
+      ) {
         toast.success(i18next.t('Redirecting to Creem checkout...'))
         return true
       }

@@ -438,10 +438,14 @@ func genCreemLink(ctx context.Context, referenceId string, product *CreemProduct
 	}
 	defer resp.Body.Close()
 
-	// 读取响应
-	body, err := io.ReadAll(resp.Body)
+	// 读取响应（限制大小，避免异常上游把支付接口拖入无界内存读取）
+	const maxCreemResponseBytes = 1 << 20
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxCreemResponseBytes+1))
 	if err != nil {
 		return "", fmt.Errorf("failed to read response: %v", err)
+	}
+	if len(body) > maxCreemResponseBytes {
+		return "", fmt.Errorf("Creem API response exceeds %d bytes", maxCreemResponseBytes)
 	}
 
 	logger.LogInfo(ctx, common.LogText("Creem API response received trade_no=%s status_code=%d body=%q", referenceId, resp.StatusCode, string(body)))

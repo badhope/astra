@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var expectedKeys = []string{"alibaba", "doubao", "google", "hailuo", "jimeng", "kling", "sora", "sunoapi", "vertex-ai", "vidu", "xai"}
+var expectedKeys = []string{"agnes", "alibaba", "doubao", "google", "hailuo", "jimeng", "kling", "sora", "sunoapi", "vertex-ai", "vidu", "xai"}
 
 // The built-in request processing plugins and the stage hooks each exports.
 var requestPluginHooks = map[string][]string{
@@ -131,21 +131,25 @@ func TestBuiltInVendorPluginsDeclareNativeRoutesAndLegacyChannelTypes(t *testing
 
 	channelTypes := []struct {
 		value int
-		key   string
+		keys  []string
 	}{
-		{1, "sora"},
-		{36, "sunoapi"},
-		{45, "doubao"},
-		{50, "kling"},
-		{51, "jimeng"},
-		{54, "doubao"},
-		{55, "sora"},
-		{48, "xai"},
+		// Channel type 1 (OpenAI) serves both Sora and the dedicated Agnes plugin.
+		{1, []string{"agnes", "sora"}},
+		{36, []string{"sunoapi"}},
+		{45, []string{"doubao"}},
+		{50, []string{"kling"}},
+		{51, []string{"jimeng"}},
+		{54, []string{"doubao"}},
+		{55, []string{"sora"}},
+		{48, []string{"xai"}},
 	}
 	for _, channelType := range channelTypes {
 		plugins := generation.PluginsByChannelType(channelType.value)
-		require.Len(t, plugins, 1, channelType.value)
-		require.Equal(t, channelType.key, plugins[0].Meta.Key)
+		keys := make([]string, 0, len(plugins))
+		for _, plugin := range plugins {
+			keys = append(keys, plugin.Meta.Key)
+		}
+		assert.ElementsMatch(t, channelType.keys, keys, channelType.value)
 	}
 }
 
@@ -178,26 +182,30 @@ func TestBuiltInTaskPluginResponsesAndUsageContracts(t *testing.T) {
 			plugin, registerErr := registry.RegisterFactory(source, jsplugin.Options{Key: key})
 			require.NoError(t, registerErr)
 
-			var responsesClaim jsplugin.ProtocolClaim
-			foundResponses := false
-			for _, claim := range plugin.Meta.Protocols {
-				if claim.Name == "openai_responses" {
-					responsesClaim = claim
-					foundResponses = true
-					break
+			// Agnes is a task-only OpenAI Videos plugin; the other built-in task
+			// plugins also expose the Responses API facade.
+			if key != "agnes" {
+				var responsesClaim jsplugin.ProtocolClaim
+				foundResponses := false
+				for _, claim := range plugin.Meta.Protocols {
+					if claim.Name == "openai_responses" {
+						responsesClaim = claim
+						foundResponses = true
+						break
+					}
 				}
-			}
-			require.True(t, foundResponses, "openai_responses claim must be present")
-			assert.Equal(t, []string{"stream", "sync", "background"}, responsesClaim.Supports)
-			for _, model := range plugin.Meta.Models {
-				binding, claimed := registry.Generation().LookupEndpoint("POST", "/v1/responses", model)
-				require.True(t, claimed, model)
-				assert.Same(t, plugin, binding.Plugin)
-			}
-			for _, hook := range []string{"decodeRequest", "renderEvents", "renderFinal"} {
-				callable, callableErr := plugin.Engine.HasCallablePath(t.Context(), "protocols", "openai_responses", hook)
-				require.NoError(t, callableErr)
-				assert.True(t, callable, hook)
+				require.True(t, foundResponses, "openai_responses claim must be present")
+				assert.Equal(t, []string{"stream", "sync", "background"}, responsesClaim.Supports)
+				for _, model := range plugin.Meta.Models {
+					binding, claimed := registry.Generation().LookupEndpoint("POST", "/v1/responses", model)
+					require.True(t, claimed, model)
+					assert.Same(t, plugin, binding.Plugin)
+				}
+				for _, hook := range []string{"decodeRequest", "renderEvents", "renderFinal"} {
+					callable, callableErr := plugin.Engine.HasCallablePath(t.Context(), "protocols", "openai_responses", hook)
+					require.NoError(t, callableErr)
+					assert.True(t, callable, hook)
+				}
 			}
 			for _, hook := range []string{"extractUsage", "extractUsageOnComplete"} {
 				assert.True(t, plugin.Engine.HasExport(hook), hook)
@@ -240,6 +248,9 @@ func TestBuiltInRequestPluginsExportTheirStageHooks(t *testing.T) {
 func TestBuiltInResponsesDecodersEchoChannelMappedAlias(t *testing.T) {
 	bodyOverrides := map[string]map[string]any{}
 	for _, key := range expectedKeys {
+		if key == "agnes" {
+			continue
+		}
 		t.Run(key, func(t *testing.T) {
 			source, sourceErr := Source(key)
 			require.NoError(t, sourceErr)

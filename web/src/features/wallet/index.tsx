@@ -2,6 +2,7 @@
 // This deployment has no direct online payment. Top-ups are sold as prepaid
 // card codes through a third-party card platform (kufaka). Wallet is the single
 // place to see balance, buy a card code, redeem a card code and open usage logs.
+import { openExternalUrl } from '@/lib/open-external-url'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -145,7 +146,7 @@ export function Wallet() {
   }
 
   const open = (url: string) => {
-    if (url) window.open(url, '_blank', 'noopener')
+    openExternalUrl(url)
   }
 
   const handleRedeem = async () => {

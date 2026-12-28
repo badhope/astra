@@ -378,9 +378,15 @@ func FetchUpstreamRatios(c *gin.Context) {
 			if ct := resp.Header.Get("Content-Type"); ct != "" && !strings.Contains(strings.ToLower(ct), "application/json") {
 				logger.LogWarn(c.Request.Context(), common.LogText("unexpected content-type from %s: %s", chItem.Name, ct))
 			}
-			limited := io.LimitReader(resp.Body, maxRatioConfigBytes)
+			limited := io.LimitReader(resp.Body, maxRatioConfigBytes+1)
 			bodyBytes, err := io.ReadAll(limited)
 			if err != nil {
+				logger.LogWarn(c.Request.Context(), common.LogText("read response failed from %s: %s", chItem.Name, err.Error()))
+				ch <- upstreamResult{Name: uniqueName, Err: err.Error()}
+				return
+			}
+			if len(bodyBytes) > maxRatioConfigBytes {
+				err := fmt.Errorf("ratio config response exceeds %d bytes", maxRatioConfigBytes)
 				logger.LogWarn(c.Request.Context(), common.LogText("read response failed from %s: %s", chItem.Name, err.Error()))
 				ch <- upstreamResult{Name: uniqueName, Err: err.Error()}
 				return

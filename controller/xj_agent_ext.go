@@ -412,11 +412,16 @@ func xjAgentAdminHooks() []xjAgentHookConfig {
 	return hooks
 }
 
-func xjAgentRunHookList(ctx context.Context, taskId int, event string, payload map[string]any, hooks []xjAgentHookConfig, source string) (bool, string) {
+func xjAgentRunHookList(ctx context.Context, taskId int, event string, payload map[string]any, hooks []xjAgentHookConfig, source, dir string) (bool, string) {
 	if taskId <= 0 || len(hooks) == 0 {
 		return false, ""
 	}
 	payloadBytes, _ := json.Marshal(payload)
+	if strings.TrimSpace(dir) == "" {
+		dir = os.TempDir()
+	} else if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		dir = os.TempDir()
+	}
 	var msgs []string
 	prefix := ""
 	if source != "" {
@@ -432,16 +437,19 @@ func xjAgentRunHookList(ctx context.Context, taskId int, event string, payload m
 		}
 		hctx, cancel := context.WithTimeout(ctx, timeout)
 		cmd := exec.CommandContext(hctx, "/bin/sh", "-c", h.Command)
-		cmd.Dir = os.TempDir()
+		cmd.Dir = dir
 		cmd.Env = append(os.Environ(),
 			"XJ_AGENT_HOOK_EVENT="+event,
 			"XJ_AGENT_HOOK_SOURCE="+source,
 			fmt.Sprintf("XJ_AGENT_TASK_ID=%d", taskId),
 		)
 		cmd.Stdin = bytes.NewReader(payloadBytes)
-		var out bytes.Buffer
-		cmd.Stdout = &out
-		cmd.Stderr = &out
+		out := newXjAgentHookBuffer(64 << 10)
+		cmd.Stdout = out
+		cmd.Stderr = out
+		// A hook that forks a background child inheriting stdout/stderr must not
+		// keep cmd.Run blocked after the hook timeout has fired.
+		cmd.WaitDelay = 500 * time.Millisecond
 		err := cmd.Run()
 		cancel()
 		text := xjTruncate(strings.TrimSpace(out.String()), 1000)
@@ -484,7 +492,7 @@ func xjAgentRunHookList(ctx context.Context, taskId int, event string, payload m
 
 // xjAgentRunHooks 保留旧签名：仅执行管理员配置的 hooks（单测与兼容使用）。
 func xjAgentRunHooks(ctx context.Context, taskId int, event string, payload map[string]any) (bool, string) {
-	return xjAgentRunHookList(ctx, taskId, event, payload, xjAgentAdminHooks(), "admin")
+	return xjAgentRunHookList(ctx, taskId, event, payload, xjAgentAdminHooks(), "admin", os.TempDir())
 }
 
 // xjAgentProjectHooks 读取任务工作区 .agents/hooks.json，返回 hooks、sha256 摘要与事件列表。
@@ -540,7 +548,7 @@ func xjAgentProjectHooksTrusted(digest, trustedDigest string) bool {
 
 // xjAgentRunHooksForTask 同时执行管理员 hooks 与已信任的项目 hooks。
 func xjAgentRunHooksForTask(ctx context.Context, taskId int, workspaceDir, trustedDigest, event string, payload map[string]any) (bool, string) {
-	blocked, msg := xjAgentRunHookList(ctx, taskId, event, payload, xjAgentAdminHooks(), "admin")
+	blocked, msg := xjAgentRunHookList(ctx, taskId, event, payload, xjAgentAdminHooks(), "admin", os.TempDir())
 	if blocked {
 		return true, msg
 	}
@@ -557,7 +565,7 @@ func xjAgentRunHooksForTask(ctx context.Context, taskId int, workspaceDir, trust
 	if !xjAgentProjectHooksTrusted(digest, trustedDigest) {
 		return false, msg
 	}
-	b2, m2 := xjAgentRunHookList(ctx, taskId, event, payload, hooks, "project")
+	b2, m2 := xjAgentRunHookList(ctx, taskId, event, payload, hooks, "project", workspaceDir)
 	if b2 {
 		if msg == "" {
 			return true, m2

@@ -643,10 +643,18 @@ func coerceTestUsage(usageAny any, isStream bool, estimatePromptTokens int) (*dt
 func readTestResponseBody(body io.ReadCloser, isStream bool) ([]byte, error) {
 	defer func() { _ = body.Close() }()
 	const maxStreamLogBytes = 8 << 10
+	const maxTestResponseBytes = 8 << 20
 	if isStream {
 		return io.ReadAll(io.LimitReader(body, maxStreamLogBytes))
 	}
-	return io.ReadAll(body)
+	raw, err := io.ReadAll(io.LimitReader(body, maxTestResponseBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > maxTestResponseBytes {
+		return nil, fmt.Errorf("channel test response exceeds %d bytes", maxTestResponseBytes)
+	}
+	return raw, nil
 }
 
 func detectErrorFromTestResponseBody(respBody []byte) error {

@@ -119,8 +119,12 @@ export function OnlineTopupCard(props: { info: TopupInfo }) {
       const body = res?.data ?? res
       const url = body?.url
       const params = body?.data
-      if (url && params && typeof params === 'object') {
+      if (
+        url &&
+        params &&
+        typeof params === 'object' &&
         submitPaymentForm(String(url), params as Record<string, unknown>)
+      ) {
         toast.success('已打开支付页面，完成付款后余额会自动到账')
         return
       }

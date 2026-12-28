@@ -152,10 +152,15 @@ func GetClaudeAuthHeader(token string) http.Header {
 	return h
 }
 
+// maxChannelBillingResponseBytes caps balance responses (JSON only); an
+// upstream that streams far more than this is treated as a failed query rather
+// than buffered without bound.
+const maxChannelBillingResponseBytes = 4 << 20
+
 func GetResponseBody(method, url string, channel *model.Channel, headers http.Header) ([]byte, error) {
 	req, err := http.NewRequest(method, url, nil)
 	if err != nil {
-		return nil, err
+		return nil, sanitizeFetchModelsError(err, channel.Key)
 	}
 	for k := range headers {
 		req.Header.Add(k, headers.Get(k))
@@ -167,18 +172,21 @@ func GetResponseBody(method, url string, channel *model.Channel, headers http.He
 	}
 	res, err := client.Do(req)
 	if err != nil {
-		return nil, err
+		// url.Error carries the full request URL; some balance providers put the
+		// channel key in the query string, so never let it reach a handler/log.
+		return nil, sanitizeFetchModelsError(err, channel.Key)
 	}
+	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
+		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
 		return nil, fmt.Errorf("status code: %d", res.StatusCode)
 	}
-	body, err := io.ReadAll(res.Body)
+	body, err := io.ReadAll(io.LimitReader(res.Body, maxChannelBillingResponseBytes+1))
 	if err != nil {
-		return nil, err
+		return nil, sanitizeFetchModelsError(err, channel.Key)
 	}
-	err = res.Body.Close()
-	if err != nil {
-		return nil, err
+	if len(body) > maxChannelBillingResponseBytes {
+		return nil, fmt.Errorf("balance response exceeds %d bytes", maxChannelBillingResponseBytes)
 	}
 	return body, nil
 }

@@ -59,7 +59,7 @@ func TestXjAgentProjectHooksDigestAndTrust(t *testing.T) {
 		t.Fatal("changed file must not inherit trust")
 	}
 	blocked, msg := xjAgentRunHookList(context.Background(), 1, "PreToolUse", map[string]any{"tool": "x"},
-		[]xjAgentHookConfig{{Event: "PreToolUse", Command: `echo '{"block":true,"reason":"forbidden"}'`, TimeoutMs: 1000}}, "project")
+		[]xjAgentHookConfig{{Event: "PreToolUse", Command: `echo '{"block":true,"reason":"forbidden"}'`, TimeoutMs: 1000}}, "project", dir)
 	if !blocked || !strings.Contains(msg, "forbidden") || !strings.Contains(msg, "project") {
 		t.Fatalf("blocked=%v msg=%q", blocked, msg)
 	}

@@ -37,6 +37,7 @@ import { Link, useSearch } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState,type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/loading-state'
+import { RouterLink } from '@/components/router-link'
 import { NAV_GROUPS, WorkspaceShell, AstraMark } from '@/components/layout/workspace-shell'
 import { Markdown } from '@/components/ui/markdown'
 import { cn } from '@/lib/utils'
@@ -1876,13 +1877,13 @@ export function AstraChatPage() {
   const sidebarNode = (
     <div className='xjv-side'>
       <div className='xjv-side-brand'>
-        <a href='/' className='xjv-brand-link'>
+        <RouterLink href='/' className='xjv-brand-link'>
           <AstraMark className='h-[20px] w-[20px]' />
           <span className='xjv-brand-text'>
             <span>Astra</span>
             <small className='xjv-brand-sub'>MODEL WORKSPACE</small>
           </span>
-        </a>
+        </RouterLink>
         <button
           type='button'
           aria-label='关闭侧栏'
@@ -2055,10 +2056,10 @@ export function AstraChatPage() {
               {items.map((item) => {
                 const Icon = item.icon
                 return (
-                  <a key={item.key} href={item.href} className='xjv-nav-item'>
+                  <RouterLink key={item.key} href={item.href} className='xjv-nav-item'>
                     <Icon className='h-4 w-4' />
                     {item.label}
-                  </a>
+                  </RouterLink>
                 )
               })}
             </div>
@@ -2067,10 +2068,10 @@ export function AstraChatPage() {
         {isLoggedIn && (
           <div className='xjv-nav-group'>
             <div className='xjv-nav-label'>账户设置</div>
-            <a href='/settings/profile' className='xjv-nav-item'>
+            <RouterLink href='/settings/profile' className='xjv-nav-item'>
               <Settings2 className='h-4 w-4' />
               设置
-            </a>
+            </RouterLink>
           </div>
         )}
       </nav>
@@ -2078,29 +2079,29 @@ export function AstraChatPage() {
       <div className='xjv-side-bottom'>
         {isLoggedIn ? (
           <div className='xjv-account-row'>
-            <a href='/settings/profile' className='xjv-account-main'>
+            <RouterLink href='/settings/profile' className='xjv-account-main'>
               <span className='xjv-avatar'>{(user?.display_name || user?.username || 'U').slice(0, 1).toUpperCase()}</span>
               <span className='xjv-account-text'>
                 <b>{user?.display_name || user?.username}</b>
                 <small>{user?.email || '已登录'}</small>
               </span>
-            </a>
-            <a href='/settings/profile' className='xjv-icon-btn' aria-label='设置'>
+            </RouterLink>
+            <RouterLink href='/settings/profile' className='xjv-icon-btn' aria-label='设置'>
               <Settings2 className='h-[17px] w-[17px]' />
-            </a>
+            </RouterLink>
           </div>
         ) : (
-          <a href='/sign-in' className='xjv-login-row'>
+          <RouterLink href='/sign-in' className='xjv-login-row'>
             <LogIn className='h-4 w-4' />
             登录 / 注册
-          </a>
+          </RouterLink>
         )}
         <div className='xjv-side-links'>
-          <a href='/guide'>新手指南</a>
+          <RouterLink href='/guide'>新手指南</RouterLink>
           <button type='button' onClick={() => memory.setOpen(true)}>记忆</button>
           <button type='button' onClick={() => agentSkills.setOpen(true)}>技能</button>
           <button type='button' onClick={() => agentPrompts.setOpen(true)}>指令</button>
-          <a href='/help'>帮助</a>
+          <RouterLink href='/help'>帮助</RouterLink>
         </div>
       </div>
     </div>
@@ -2203,7 +2204,7 @@ export function AstraChatPage() {
             <Wallet className='h-3.5 w-3.5 shrink-0' />
             {balanceWarning}
           </span>
-          <a href='/wallet'>去充值</a>
+          <RouterLink href='/wallet'>去充值</RouterLink>
         </div>
       )}
 
@@ -2586,7 +2587,7 @@ export function AstraChatPage() {
         <div className='xjv-composer-estimate'>
           <span>预计本次 <b>{fmtCost(estimatedCost)}</b></span>
           <span>· 余额 <b>¥{balanceCNY?.toFixed(2)}</b></span>
-          <a href='/wallet'>充值</a>
+          <RouterLink href='/wallet'>充值</RouterLink>
         </div>
       )}
 
@@ -2636,9 +2637,9 @@ export function AstraChatPage() {
                         管理
                       </button>
                     ) : (
-                      <a href='/wallet' className='xjv-onboard-link'>
+                      <RouterLink href='/wallet' className='xjv-onboard-link'>
                         余额 ¥{balanceCNY?.toFixed(2) ?? '--'}
-                      </a>
+                      </RouterLink>
                     )}
                   </div>
                 )}
@@ -3521,9 +3522,9 @@ function ReplyContent({
               重试
             </button>
             {needFree && (
-              <a href='/wallet' className='rounded-lg bg-red-600 px-2.5 py-1 text-xs text-primary-foreground hover:bg-red-700'>
+              <RouterLink href='/wallet' className='rounded-lg bg-red-600 px-2.5 py-1 text-xs text-primary-foreground hover:bg-red-700'>
                 去充值
-              </a>
+              </RouterLink>
             )}
             {needFree && onRetryFree && (
               <button

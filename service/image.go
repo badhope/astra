@@ -135,27 +135,38 @@ func DecodeUrlImageData(imageUrl string) (image.Config, string, error) {
 		return image.Config{}, "", fmt.Errorf("invalid content type: %s, required image/*", mimeType)
 	}
 
+	// Read only image headers (at most 64 KiB) instead of buffering the whole
+	// response body; enough for PNG/JPEG/GIF/WebP/HEIF dimension probes.
 	var readData []byte
+	var lastErr error
 	for _, limit := range []int64{1024 * 8, 1024 * 24, 1024 * 64} {
 		common.SysLog(common.LogText("try to decode image config with limit: %d", limit))
-
-		// 从response.Body读取更多的数据直到达到当前的限制
-		additionalData := make([]byte, limit-int64(len(readData)))
-		n, _ := io.ReadFull(response.Body, additionalData)
-		readData = append(readData, additionalData[:n]...)
-
-		// 使用io.MultiReader组合已经读取的数据和response.Body
-		limitReader := io.MultiReader(bytes.NewReader(readData), response.Body)
-
-		var config image.Config
-		var format string
-		config, format, err = getImageConfig(limitReader)
-		if err == nil {
+		for int64(len(readData)) < limit {
+			need := limit - int64(len(readData))
+			buf := make([]byte, need)
+			n, readErr := io.ReadFull(response.Body, buf)
+			readData = append(readData, buf[:n]...)
+			if readErr != nil {
+				break
+			}
+		}
+		if len(readData) == 0 {
+			break
+		}
+		config, format, decodeErr := getImageConfig(bytes.NewReader(readData))
+		if decodeErr == nil {
 			return config, format, nil
 		}
+		lastErr = decodeErr
+		if int64(len(readData)) < limit {
+			// Response ended before reaching this limit; larger limits cannot help.
+			break
+		}
 	}
-
-	return image.Config{}, "", err // 返回最后一个错误
+	if lastErr == nil {
+		lastErr = errors.New("empty image response body")
+	}
+	return image.Config{}, "", lastErr
 }
 
 func getImageConfig(reader io.Reader) (image.Config, string, error) {

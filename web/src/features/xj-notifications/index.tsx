@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 
 import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
 import { Button } from '@/components/ui/button'
+import { openExternalUrl } from '@/lib/open-external-url'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -258,7 +259,9 @@ export function NotificationsPage() {
       const ok = await markRead(item)
       if (!ok && item.link) return
     }
-    if (item.link) window.location.href = item.link
+    if (item.link && !openExternalUrl(item.link, { target: '_self' })) {
+      toast.error('通知链接无效')
+    }
   }
 
   if (!user?.id) return null

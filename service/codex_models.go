@@ -146,9 +146,13 @@ func FetchCodexModels(
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
+	const maxCodexModelsResponseBytes = 4 << 20
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxCodexModelsResponseBytes+1))
 	if err != nil {
 		return resp.StatusCode, nil, err
+	}
+	if len(body) > maxCodexModelsResponseBytes {
+		return resp.StatusCode, nil, fmt.Errorf("codex models response exceeds %d bytes", maxCodexModelsResponseBytes)
 	}
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return resp.StatusCode, nil, nil

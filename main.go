@@ -214,11 +214,12 @@ func main() {
 
 	host := os.Getenv("HOST")
 	if os.Getenv("ENABLE_PPROF") == "true" {
+		pprofAddr := pprofListenAddr()
 		gopool.Go(func() {
-			log.Println(http.ListenAndServe(net.JoinHostPort(host, "8005"), nil))
+			log.Println(http.ListenAndServe(pprofAddr, nil))
 		})
 		go common.Monitor()
-		common.SysLog(common.LogText("pprof enabled"))
+		common.SysLog(common.LogText("pprof enabled on %s (set PPROF_HOST to override loopback)", pprofAddr))
 	}
 
 	err = common.StartPyroScope()

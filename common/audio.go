@@ -1,6 +1,7 @@
 package common
 
 import (
+	"bufio"
 	"context"
 	"encoding/binary"
 	"fmt"
@@ -14,7 +15,6 @@ import (
 	"github.com/mewkiz/flac"
 	"github.com/pkg/errors"
 	"github.com/tcolgate/mp3"
-	"github.com/yapingcat/gomedia/go-codec"
 )
 
 // GetAudioDuration 使用纯 Go 库获取音频文件的时长（秒）。
@@ -309,41 +309,91 @@ func getWebMDuration(r io.ReadSeeker) (float64, error) {
 	return 0, errors.New("failed to parse webm file")
 }
 
-// getAACDuration 解析 AAC (ADTS格式) 文件以获取时长。
-// 使用 gomedia 库来解析 AAC ADTS 帧
+// getAACDuration 解析 AAC (ADTS 格式) 文件以获取时长。
+// 逐帧流式扫描 ADTS 头并跳过帧体，不把整个音频文件读入内存。
 func getAACDuration(r io.ReadSeeker) (float64, error) {
 	if _, err := r.Seek(0, io.SeekStart); err != nil {
 		return 0, errors.Wrap(err, "failed to seek aac file")
 	}
-
-	// 读取整个文件内容
-	data, err := io.ReadAll(r)
-	if err != nil {
-		return 0, errors.Wrap(err, "failed to read aac file")
+	// ADTS sampling_frequency_index 表（ISO/IEC 14496-3）。
+	sampleRates := [...]int{
+		96000, 88200, 64000, 48000, 44100, 32000, 24000,
+		22050, 16000, 12000, 11025, 8000, 7350,
 	}
-
+	br := bufio.NewReaderSize(r, 32*1024)
 	var totalFrames int64
-	var sampleRate int
-
-	// 使用 gomedia 的 SplitAACFrame 函数来分割 AAC 帧
-	codec.SplitAACFrame(data, func(aac []byte) {
-		// 解析 ADTS 头部以获取采样率信息
-		if len(aac) >= 7 {
-			// 使用 ConvertADTSToASC 来获取音频配置信息
-			asc, err := codec.ConvertADTSToASC(aac)
-			if err == nil && sampleRate == 0 {
-				sampleRate = codec.AACSampleIdxToSample(int(asc.Sample_freq_index))
+	sampleRate := 0
+	haveFirst := false
+	var first byte
+	for {
+		if !haveFirst {
+			b, err := br.ReadByte()
+			if err == io.EOF {
+				break
 			}
-			totalFrames++
+			if err != nil {
+				return 0, errors.Wrap(err, "failed to read aac file")
+			}
+			first = b
 		}
-	})
-
+		haveFirst = false
+		if first != 0xFF {
+			continue
+		}
+		second, err := br.ReadByte()
+		if err != nil {
+			if err == io.EOF {
+				break
+			}
+			return 0, errors.Wrap(err, "failed to read aac file")
+		}
+		// 12 位同步字 0xFFF，layer 必须为 00；忽略 ID 与 protection_absent。
+		if second&0xF6 != 0xF0 {
+			if second == 0xFF {
+				first = second
+				haveFirst = true
+			}
+			continue
+		}
+		var rest [5]byte
+		if _, err := io.ReadFull(br, rest[:]); err != nil {
+			if err == io.EOF || err == io.ErrUnexpectedEOF {
+				break
+			}
+			return 0, errors.Wrap(err, "failed to read aac header")
+		}
+		headerLen := 7
+		if second&0x01 == 0 {
+			// protection_absent=0 时头部后带 2 字节 CRC。
+			headerLen = 9
+			if _, err := io.CopyN(io.Discard, br, 2); err != nil {
+				if err == io.EOF || err == io.ErrUnexpectedEOF {
+					break
+				}
+				return 0, errors.Wrap(err, "failed to read aac header crc")
+			}
+		}
+		rateIndex := int(rest[0]>>2) & 0x0F
+		frameLen := (int(rest[2]&0x03) << 11) | (int(rest[3]) << 3) | int(rest[4]>>5)
+		if rateIndex >= len(sampleRates) || frameLen < headerLen {
+			// 不是有效 ADTS 帧（例如 ID3 标签中的伪同步字），继续扫描。
+			continue
+		}
+		if sampleRate == 0 {
+			sampleRate = sampleRates[rateIndex]
+		}
+		if _, err := io.CopyN(io.Discard, br, int64(frameLen-headerLen)); err != nil {
+			if err == io.EOF || err == io.ErrUnexpectedEOF {
+				break
+			}
+			return 0, errors.Wrap(err, "failed to skip aac frame payload")
+		}
+		totalFrames++
+	}
 	if sampleRate == 0 || totalFrames == 0 {
 		return 0, errors.New("no valid aac frames found")
 	}
-
-	// 每个 AAC ADTS 帧包含 1024 个采样
+	// 每个 AAC ADTS 帧包含 1024 个采样。
 	totalSamples := totalFrames * 1024
-	duration := float64(totalSamples) / float64(sampleRate)
-	return duration, nil
+	return float64(totalSamples) / float64(sampleRate), nil
 }

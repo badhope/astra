@@ -47,9 +47,13 @@ func FetchCodexWhamUsage(
 	}
 	defer resp.Body.Close()
 
-	body, err = io.ReadAll(resp.Body)
+	const maxCodexWhamResponseBytes = 1 << 20
+	body, err = io.ReadAll(io.LimitReader(resp.Body, maxCodexWhamResponseBytes+1))
 	if err != nil {
 		return resp.StatusCode, nil, err
+	}
+	if len(body) > maxCodexWhamResponseBytes {
+		return resp.StatusCode, nil, fmt.Errorf("codex usage response exceeds %d bytes", maxCodexWhamResponseBytes)
 	}
 	return resp.StatusCode, body, nil
 }
@@ -89,9 +93,13 @@ func FetchCodexWhamRateLimitResetCredits(
 	}
 	defer resp.Body.Close()
 
-	body, err = io.ReadAll(resp.Body)
+	const maxCodexWhamResponseBytes = 1 << 20
+	body, err = io.ReadAll(io.LimitReader(resp.Body, maxCodexWhamResponseBytes+1))
 	if err != nil {
 		return resp.StatusCode, nil, err
+	}
+	if len(body) > maxCodexWhamResponseBytes {
+		return resp.StatusCode, nil, fmt.Errorf("codex usage response exceeds %d bytes", maxCodexWhamResponseBytes)
 	}
 	return resp.StatusCode, body, nil
 }
@@ -144,9 +152,13 @@ func ConsumeCodexWhamRateLimitResetCredit(
 	}
 	defer resp.Body.Close()
 
-	body, err = io.ReadAll(resp.Body)
+	const maxCodexWhamResponseBytes = 1 << 20
+	body, err = io.ReadAll(io.LimitReader(resp.Body, maxCodexWhamResponseBytes+1))
 	if err != nil {
 		return resp.StatusCode, nil, err
+	}
+	if len(body) > maxCodexWhamResponseBytes {
+		return resp.StatusCode, nil, fmt.Errorf("codex usage response exceeds %d bytes", maxCodexWhamResponseBytes)
 	}
 	return resp.StatusCode, body, nil
 }

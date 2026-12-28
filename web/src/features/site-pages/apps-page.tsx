@@ -48,7 +48,7 @@ export ANTHROPIC_DEFAULT_OPUS_MODEL="claude-opus-5-5-CO"
 export ANTHROPIC_DEFAULT_HAIKU_MODEL="claude-haiku-5-5-CO"`
 
 const NAV = [
-  { id: 'tool-directory', label: '全部工具', meta: '86 客户端 / 平台' },
+  { id: 'tool-directory', label: '全部工具', meta: `${TOOL_COUNT} 客户端 / 平台` },
   { id: 'workbuddy', label: 'WorkBuddy', meta: 'OpenAI Chat' },
   { id: 'zcode', label: 'ZCode', meta: 'Anthropic / OpenAI' },
   { id: 'codex', label: 'Codex', meta: 'Responses' },
@@ -501,7 +501,7 @@ export function AppsPage() {
                 </div>
                 <p className='xjapps-footnote'>
                   示例模型：<code>gpt-6.3-astra-A6</code>、<code>claude-sonnet-5-5-CO</code>。
-                  更多模型和计费见 <Link to='/models'>模型广场</Link>，底层参数和错误码见 <Link to='/docs'>API 文档</Link>，或直接搜索 <Link to='/apps'>客户端与工具目录</Link> 中的 86 个工具。
+                  更多模型和计费见 <Link to='/models'>模型广场</Link>，底层参数和错误码见 <Link to='/docs'>API 文档</Link>，或直接搜索 <Link to='/apps'>客户端与工具目录</Link> 中的 {TOOL_COUNT} 个工具。
                 </p>
               </section>
             </div>

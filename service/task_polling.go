@@ -354,8 +354,14 @@ func pollTaskBatch(ctx context.Context, adaptor BatchTaskPollingAdaptor, channel
 		return recordPollFailureForTasks(ctx, adaptor, tasks, pollClassTransport, 0, err.Error())
 	}
 	defer resp.Body.Close()
-	responseBody, err := io.ReadAll(resp.Body)
+	const maxTaskBatchPollResponseBytes = 8 << 20
+	responseBody, err := io.ReadAll(io.LimitReader(resp.Body, maxTaskBatchPollResponseBytes+1))
 	if err != nil {
+		common.SysLog(common.LogText("Get Suno Task parse body error: %v", err))
+		return recordPollFailureForTasks(ctx, adaptor, tasks, pollClassTransport, resp.StatusCode, err.Error())
+	}
+	if len(responseBody) > maxTaskBatchPollResponseBytes {
+		err = fmt.Errorf("task poll response exceeds %d bytes", maxTaskBatchPollResponseBytes)
 		common.SysLog(common.LogText("Get Suno Task parse body error: %v", err))
 		return recordPollFailureForTasks(ctx, adaptor, tasks, pollClassTransport, resp.StatusCode, err.Error())
 	}
@@ -580,8 +586,13 @@ func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *
 		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassTransport, 0, err.Error())
 	}
 	defer resp.Body.Close()
-	responseBody, err := io.ReadAll(resp.Body)
+	const maxSingleTaskPollResponseBytes = 4 << 20
+	responseBody, err := io.ReadAll(io.LimitReader(resp.Body, maxSingleTaskPollResponseBytes+1))
 	if err != nil {
+		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassTransport, resp.StatusCode, err.Error())
+	}
+	if len(responseBody) > maxSingleTaskPollResponseBytes {
+		err = fmt.Errorf("task poll response exceeds %d bytes", maxSingleTaskPollResponseBytes)
 		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassTransport, resp.StatusCode, err.Error())
 	}
 

@@ -1,3 +1,4 @@
+import { openExternalUrl } from '@/lib/open-external-url'
 import {
   AlertTriangle,
   Bell,
@@ -357,7 +358,10 @@ export function AgentIntegrationsTab() {
         toast.error('未获取到授权链接，请检查 OAuth 配置')
         return
       }
-      window.open(url, '_blank', 'noopener,noreferrer')
+      if (!openExternalUrl(url)) {
+        toast.error('授权链接无效，请检查 OAuth 配置')
+        return
+      }
       toast.success('已打开授权页面，完成后回到这里刷新状态')
     } catch (e) {
       toast.error(`发起 OAuth 授权失败：${  errMsg(e)}`)

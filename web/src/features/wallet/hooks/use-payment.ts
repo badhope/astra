@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { openExternalUrl } from '@/lib/open-external-url'
 import i18next from 'i18next'
 import { useState, useCallback } from 'react'
 import { toast } from 'sonner'
@@ -132,22 +133,29 @@ export function usePayment() {
         }
 
         // Handle Stripe payment
-        if (isStripe && response.data?.pay_link) {
-          window.open(response.data.pay_link as string, '_blank')
+        if (isStripe) {
+          const payLink = response.data?.pay_link
+          if (
+            !payLink ||
+            !openExternalUrl(String(payLink))
+          ) {
+            toast.error(i18next.t('Invalid payment redirect URL'))
+            return false
+          }
           toast.success(i18next.t('Redirecting to payment page...'))
           return true
         }
 
         // Handle non-Stripe payment
-        if (!isStripe && response.data) {
+        if (response.data) {
           const url = (response as unknown as { url?: string }).url
-          if (url) {
-            submitPaymentForm(url, response.data)
+          if (url && submitPaymentForm(url, response.data)) {
             toast.success(i18next.t('Redirecting to payment page...'))
             return true
           }
         }
 
+        toast.error(i18next.t('Invalid payment redirect URL'))
         return false
       } catch (error) {
         handleServerError(error, i18next.t('Payment request failed'))

@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { openExternalUrl } from '@/lib/open-external-url'
 import i18next from 'i18next'
 import { useState, useCallback } from 'react'
 import { toast } from 'sonner'
@@ -67,8 +68,7 @@ export function useWaffoPayment() {
         if (isApiSuccess(response)) {
           const paymentUrl = getPaymentUrl(response.data)
 
-          if (paymentUrl) {
-            window.open(paymentUrl, '_blank')
+          if (paymentUrl && openExternalUrl(paymentUrl)) {
             toast.success(i18next.t('Redirecting to payment page...'))
             return true
           }

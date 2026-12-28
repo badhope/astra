@@ -5,8 +5,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/badhope/astra/constant"
 	"github.com/andybalholm/brotli"
+	"github.com/badhope/astra/constant"
 	"github.com/gin-gonic/gin"
 	"github.com/klauspost/compress/zstd"
 )
@@ -99,6 +99,9 @@ func DecompressRequestMiddleware() gin.HandlerFunc {
 
 		if decompressed {
 			c.Request.Header.Del("Content-Encoding")
+			// Compressed length no longer matches the body exposed downstream.
+			c.Request.Header.Del("Content-Length")
+			c.Request.ContentLength = -1
 		}
 
 		// Continue processing the request

@@ -300,5 +300,5 @@
 - **问题**：`repair_margins.py` 对非 USD 余额渠道一律用 `KNOWN[ch] / FX` 计成本，只有 USD 官方价的模型适用；CNY 官方价的国产模型被少算 7.3 倍成本，导致部分线路售价低于真实成本。用 LX `低价国模2` 实测账单校验（GLM-5.3、Qwen4-max 上游 quota）后确认。
 - **修复**：成本系数改为：`ch in USD_PRICED_CHANNELS or cur == "CNY"` 时取 `KNOWN[ch]`，否则取 `KNOWN[ch] / FX`。CNY 官价按同币种 1:1 计成本，USD 官价继续按 1 CNY=1 USD 额度折算。
 - **重算结果**（7 个历史 RN 国模按 20% 无缓存毛利修正）：`MiniMax-M4-RN` ¥1.02/¥3.95；`deepseek-v4-flash-RN`、`deepseek-v4.1-flash-1214-RN`、`deepseek-v4.1-flash-RN` ¥0.50/¥2.00；`glm-5.3-RN` ¥1.40/¥4.90；`glm-5.3-flash-RN` ¥0.14/¥0.49；`kimi-k3-RN` ¥6.25/¥32.69；`kimi-k3.1-pro-RN` ¥4.06/¥21.24。`glm-5.3-LX` 0.70855 与 `qwen4-max-LX` 0.885687 已移出 `state/pricing_manual_guard.json`，由统一公式继续计算，价格保持 ¥1.50/¥5.25 与 ¥1.87/¥5.61。
-- **校验**：公网 `/api/pricing` 描述已刷新；`repair_margins.py` dry-run `models_audited 144 changes 0 drops 0 errors []`；`refresh_catalog.py` `ratio_changed=0 desc_changed=0`；数据一致性清理与运维脚本入仓见 `QUALITY_AUDIT_2026-12-28.md` v1.14.2。
+- **校验**：公网 `/api/pricing` 描述已刷新；`repair_margins.py` dry-run `models_audited 144 changes 0 drops 0 errors []`；`refresh_catalog.py` `ratio_changed=0 desc_changed=0`；数据一致性清理与运维脚本入仓见 `QUALITY_AUDIT_2026-12-28.md`「运维与定价口径收口」。
 - **备份**：`repair_margins.py.bak-cnyfix`、`state/pricing_manual_guard.json.bak-cnyfix-*`、`backups/one-api.db.bak-cleanup-20261228-231456`。

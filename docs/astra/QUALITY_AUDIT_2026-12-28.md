@@ -71,7 +71,7 @@
 - **前端体验与测试**：控制台外壳、聊天页侧栏、顶栏与底部导航改用 `RouterLink` 客户端路由，避免整页刷新丢失对话/任务状态；apps 页面工具数量统一引用 `TOOL_COUNT`；补全 `plugins` 内置插件契约测试（Agnes 任务插件与 OpenAI 渠道映射）并新增外链安全单测。
 - **验证**：`go test ./...`（含 `pluginkit` / `relaykit` / `tokenkit`）、`go vet ./...`、前端 `typecheck` / `test` / `lint`（0 errors）/ `build` 全部通过。
 
-## v1.14.2 运维与定价口径收口（2026-12-28 23:20）
+## 运维与定价口径收口（v1.14.1 运行态补丁，2026-12-28 23:20）
 
 - **CNY 官价模型定价公式修复**：`repair_margins.py` 原先把所有非 USD 计费渠道统一按 `ratio / FX` 计成本，导致 CNY 官方价的中文模型少算 7.3 倍成本；改为 CNY 官价按 `ratio` 1:1 计，USD 官价按 `ratio / FX`，真实 USD 余额渠道按 `ratio`。已用真实上游账单校验 LX GLM/Qwen 与 RN 模型后重算 7 个历史 RN 国模：`MiniMax-M4-RN` ¥1.02/¥3.95、`deepseek-v4-flash-RN` / `deepseek-v4.1-flash-1214-RN` / `deepseek-v4.1-flash-RN` ¥0.50/¥2.00、`glm-5.3-RN` ¥1.40/¥4.90、`glm-5.3-flash-RN` ¥0.14/¥0.49、`kimi-k3-RN` ¥6.25/¥32.69、`kimi-k3.1-pro-RN` ¥4.06/¥21.24。LX 的 `glm-5.3-LX` / `qwen4-max-LX` 移除手工 guard，由公式统一计算并保持原价；`repair_margins.py` dry-run `changes 0 / drops 0`。
 - **部署脚本与运行态版本**：`xj-deploy.sh` 切换流量后从新实例 `/api/status` 读取并写入 `/opt/astra/VERSION`，修复此前二进制已升级但 `VERSION` 仍停留在 `v1.12.15`、`active_port` 与实际监听不一致的排查误区；当前 active `3011`、`/api/status` `v1.14.1`、`VERSION` 已同步。

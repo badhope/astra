@@ -67,6 +67,10 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
   const [results, setResults] = useState<Record<string, ProbeRecord>>({})
   const [expanded, setExpanded] = useState(false)
   const visibleTiers = expanded ? props.tiers : props.tiers.slice(0, 2)
+  const lowCacheLines = props.tiers.filter((row) => {
+    const name = row.pm.model_name || ''
+    return resolveCacheHit(name, props.cache, row.pm.cache_hit_rate)?.low === true
+  })
 
   const runProbe = async (name: string, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -109,7 +113,17 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
         <span className='xjv-prov' aria-hidden>{initial}</span>
         <button type='button' onClick={() => props.tiers[0] && props.onClick(props.tiers[0].pm.model_name || '')} className='xjv-mcard-title'>
           <b>{props.title}</b>
-          <small>{props.vendor || 'AI'}{multi ? ` · ${props.tiers.length} 条线路` : ''}</small>
+          <small>
+            {props.vendor || 'AI'}{multi ? ` · ${props.tiers.length} 条线路` : ''}
+            {lowCacheLines.length > 0 ? (
+              <span
+                className='xjv-card-warn'
+                title={`${lowCacheLines.length} 条线路缓存命中低于 85%：${lowCacheLines.map((row) => row.pm.model_name).join('、')}`}
+              >
+                ! {lowCacheLines.length} 条低缓存
+              </span>
+            ) : null}
+          </small>
         </button>
         <ChevronRight className='h-4 w-4 opacity-35' />
       </div>
@@ -157,8 +171,9 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
           )
           const tokenCost = tokenCostSummary.cost
           const cache = resolveCacheHit(name, props.cache, row.pm.cache_hit_rate)
+          const cachePct = cache?.pct ?? null
           const typical100M = tokenCost
-            ? getTypical100M(tokenCost, cache ? cache.pct / 100 : null)
+            ? getTypical100M(tokenCost, cachePct != null ? cachePct / 100 : null)
             : null
           const officialDiscount = getOfficialDiscount(
             row.pm,
@@ -193,7 +208,20 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
                   <span className='xjv-line-meta'>
                     {spd?.tps ? <span>{spd.tps >= 100 ? Math.round(spd.tps) : Number(spd.tps).toFixed(1)} tok/s</span> : null}
                     {spd?.tps && cache ? <span className='xjv-dot' /> : null}
-                    {cache ? <span className='cg' title={cache.source === 'probe' ? '固定前缀探针，不代表真实用户流量' : '近 30 天真实用户日志'}>{cache.source === 'probe' ? '探针缓存' : '真实缓存'} {cache.pct}%</span> : null}
+                    {cache ? (
+                      <span
+                        className={cn('cg', cache.low && 'cg-low')}
+                        title={[
+                          cache.source === 'probe' ? '固定前缀探针，不代表真实用户流量' : '近 30 天真实用户日志',
+                          cache.low ? '缓存命中低于 85%，实际费用可能高于典型估算' : '',
+                          cache.note || '',
+                        ].filter(Boolean).join(' · ')}
+                      >
+                        {cache.low
+                          ? `! 低缓存${cache.pct != null ? ` ${cache.pct}%` : ''}`
+                          : `${cache.source === 'probe' ? '探针缓存' : '真实缓存'} ${cache.pct}%`}
+                      </span>
+                    ) : null}
                     {(spd?.tps || cache) && probe?.ts ? <span className='xjv-dot' /> : null}
                     {probe?.ts ? (
                       <span

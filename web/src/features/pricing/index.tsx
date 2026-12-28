@@ -183,7 +183,8 @@ export function Pricing() {
       name: model.model_name,
       group: groupLabel(summary.group ?? ''),
       cost: summary.cost,
-      hitRate: hit ? hit.pct / 100 : null,
+      hitRate: hit?.pct != null ? hit.pct / 100 : null,
+      hitLow: hit?.low ?? false,
       hitSource: hit?.source ?? null,
     }
   }, [models, groupRatio, usdExchangeRate, cacheProbeQuery.data])
@@ -422,9 +423,9 @@ export function Pricing() {
                   {formatCny(priceExample.cost.output100M)}
                 </span>{' '}
                 · {priceExample.hitRate != null
-                  ? priceExample.hitSource === 'probe'
+                  ? `${priceExample.hitLow ? '! ' : ''}${priceExample.hitSource === 'probe'
                     ? `探针缓存${Math.round(priceExample.hitRate * 100)}%`
-                    : `近30天真实缓存${Math.round(priceExample.hitRate * 100)}%`
+                    : `近30天真实缓存${Math.round(priceExample.hitRate * 100)}%`}`
                   : '暂无真实样本'}
                 {priceExample.cost.cachePerM != null ? (
                   <>

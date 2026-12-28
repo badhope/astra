@@ -150,7 +150,7 @@ export function SpeedRankSection() {
     let topCache = 0
     for (const row of rows) {
       const c = resolveCacheHit(row.model, cacheProbe, priceMap[row.model]?.cacheFallback)
-      if (c) {
+      if (c && c.pct != null) {
         cacheSum += c.pct
         cacheCount += 1
         if (c.pct > topCache) topCache = c.pct
@@ -278,7 +278,9 @@ export function SpeedRankSection() {
                       {cache ? (
                         <>
                           <span className='xjv-dot' />
-                          <span className='cg'>缓存 {cache.pct}%</span>
+                          <span className={cn('cg', cache.low && 'cg-low')} title={cache.low ? '缓存命中低于 85%，实际费用可能高于估算' : undefined}>
+                            {cache.low ? `! 低缓存${cache.pct != null ? ` ${cache.pct}%` : ''}` : `缓存 ${cache.pct}%`}
+                          </span>
                         </>
                       ) : null}
                     </div>

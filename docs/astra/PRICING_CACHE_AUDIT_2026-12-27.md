@@ -223,3 +223,11 @@
 - **售价（gpt-default / cache-first，毛利率 20%）**：`gpt-6.2-astra-YZ` **¥0.39/¥1.95**（原最低 ¥0.80）；`gpt-6-astra-YZ` **¥0.49/¥2.44**（原 ¥1.00）；`gpt-6.2-sol-YZ`、`gpt-6.1-sol-YZ` **¥0.10/¥0.49**（原 ¥0.13）；`gpt-5.6-terra-YZ` **¥0.10/¥0.59**（原 ¥0.16）；`gpt-6.1-terra-YZ` **¥0.05/¥0.24**（原 ¥0.16）。缓存读价 = 输入价×CacheRatio，同为 20% 毛利。
 - **验收**：`/api/pricing` 147 → **153** 条，6 条 `-YZ` 均在 gpt-default/cache-first；公网调用 `gpt-6.2-astra-YZ` / `gpt-6.1-terra-YZ` / `gpt-6-astra-YZ` 均返回 15，日志 channel_id=240（quota 1）；repair_margins dry-run changes 0；两份 cache-probe 已写入对应 hit。
 - **备份**：`backups/one-api.db.bak-yzmulti-20261228-150406`。插曲：首次写入把 5.6 系上游倍率误填成 6，`xj-catalog-refresh` 定时器的 repair_margins 已自动纠正为 0.046056 等正确值；`gpt-5.6-sol-YZ` 已删除。
+
+## v1.12.7 低缓存线路恢复与前端警告（2026-12-28 15:40）
+
+- **策略调整**：按用户要求，不再自动下架低缓存线路；`/opt/astra/cache_prune.py` 改为 warn-only 监视器（只写 `/opt/astra/state/cache_low_warnings.json`，绝不删除 abilities / channel models / probe / 定价元数据）。
+- **恢复 11 条**：`claude-opus-5-5-TOG04`、`claude-sonnet-5-5-TOG04`、`codex-auto-review-TOG03`、`gpt-5.6-sol-TOG01`、`gpt-6.2-astra-TOG01`、`gpt-6.2-astra-TOG03`、`gpt-6.3-astra-CG2`、`gpt-6.3-astra-OLG02`、`gpt-6.3-astra-TOG01`、`gpt-6.3-astra-TOG02`、`gpt-6.3-astra-XDG01`。恢复至正常分组（`gpt-default` / `claude-default` / `other-default` + `universal-default` + `internal`），不放入 `cache-first`，保留 cache-first 的高命中池定位；缺失的 5 条模型元数据、选项与渠道映射从 `backups/one-api.db.bak-lowwarn-20261228-152156` 补齐。
+- **低缓存标注**：`/brand/cache-probe.json` 对低缓存线路标记 `low:true` 与历史说明；有明确历史探针值的保留 `hit`（TOG02 79.8%、codex-auto-review-TOG03 73.6%、gpt-6.2-astra-TOG03 82.1%），无明确探针值的只标警告，不伪造数值。
+- **前端**：模型卡片线路徽标显示 `! 低缓存 X%` / `! 低缓存`，卡片标题显示 `! N 条低缓存`，模型详情「性能」页增加 `! 缓存命中偏低` 提示横幅与 `!` 统计值，价格口径/计算器同步标 `!`。阈值 85%。
+- **线上验收**：`/api/pricing` 162 条（78 个模型）；11 条全部回归；`/brand/cache-stats.json` 9 个模型，TOG01 真实稳态命中 36.71%、CG2/OLG02/Claude TOG04 0%；`/state/cache_low_warnings.json` 11 条；桌面模型广场首屏可见 `gpt-6.3-astra · 11 条线路 ! 5 条低缓存`、`claude-opus-5-5 · 6 条线路 ! 1 条低缓存`，详情性能页横幅与徽标正常。

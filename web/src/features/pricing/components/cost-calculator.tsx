@@ -188,7 +188,7 @@ export function GroupCostCalculator(props: GroupCostCalculatorProps) {
           <h3 className='text-foreground text-sm font-semibold'>算一笔真实账单</h3>
           <p className='text-muted-foreground text-[11px]'>
             {observedHit != null
-              ? `按本模型近30天实测缓存 ${observedPct}%（样本 ${Math.max(1, Math.round((props.model.cache_sample_input || 0) / 10000))} 万输入）、输入 90M / 输出 10M 估算；可改。`
+              ? `${observedHit < 0.85 ? '! 缓存命中偏低（低于 85%）：' : ''}按本模型近30天实测缓存 ${observedPct}%（样本 ${Math.max(1, Math.round((props.model.cache_sample_input || 0) / 10000))} 万输入）、输入 90M / 输出 10M 估算；可改。`
               : '该模型近30天没有足够缓存样本，默认按 0% 缓存保守估算；输入 90M / 输出 10M，可改。'}
             1 亿 token 是累计用量，不是一次请求的上下文。
           </p>

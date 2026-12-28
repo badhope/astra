@@ -137,6 +137,36 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
     cacheProbeQuery.data,
     props.model.cache_hit_rate
   )
+  const cacheLow = cacheHit?.low === true
+  const cacheValue = cacheHit
+    ? `${cacheLow ? '! ' : ''}${cacheHit.pct != null ? `${cacheHit.pct}%` : '低缓存'}`
+    : '—'
+  const cacheHint = cacheHit
+    ? [
+        cacheHit.source === 'probe' ? '固定前缀实测' : '近30天真实日志',
+        cacheLow ? '低于 85%，实际费用可能高于估算' : '',
+        cacheHit.note || '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '暂无缓存样本'
+  const cacheValueClass = cacheLow
+    ? 'font-bold text-amber-600 dark:text-amber-400'
+    : cacheHit?.pct != null && cacheHit.pct >= 70
+      ? 'text-emerald-600 dark:text-emerald-400'
+      : undefined
+  const cacheWarning = cacheLow ? (
+    <div
+      role='alert'
+      className='flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-800 dark:text-amber-300'
+    >
+      <span aria-hidden className='font-mono font-bold'>!</span>
+      <span>
+        缓存命中偏低{cacheHit?.pct != null ? `（${cacheHit.pct}%）` : ''}，低于 85% 阈值，实际费用可能高于按典型缓存估算。
+        {cacheHit?.note ? ` ${cacheHit.note}` : ''}
+      </span>
+    </div>
+  ) : null
   const metricsQuery = useQuery({
     queryKey: ['perf-metrics', props.model.model_name],
     queryFn: async () =>
@@ -214,6 +244,7 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
     }))
     return (
       <div className='flex flex-col gap-4'>
+        {cacheWarning}
         <div className='grid grid-cols-1 gap-2 sm:grid-cols-3'>
           <StatCard
             icon={Timer}
@@ -233,9 +264,9 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
           <StatCard
             icon={Database}
             label={t('Cache hit rate')}
-            value={cacheHit ? `${cacheHit.pct}%` : '—'}
-            hint={cacheHit ? (cacheHit.source === 'probe' ? '固定前缀实测' : '近30天真实日志') : '暂无缓存样本'}
-            valueClassName={cacheHit && cacheHit.pct >= 70 ? 'text-emerald-600 dark:text-emerald-400' : undefined}
+            value={cacheValue}
+            hint={cacheHint}
+            valueClassName={cacheValueClass}
           />
         </div>
         <section>
@@ -265,6 +296,7 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
 
   return (
     <div className='flex flex-col gap-4'>
+      {cacheWarning}
       <div className='grid grid-cols-1 gap-2 sm:grid-cols-4'>
         <StatCard
           icon={Timer}
@@ -293,9 +325,9 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
         <StatCard
           icon={Database}
           label='缓存命中'
-          value={cacheHit ? `${cacheHit.pct}%` : '—'}
-          hint={cacheHit ? (cacheHit.source === 'probe' ? '固定前缀实测' : '近30天真实日志') : '暂无缓存样本'}
-          valueClassName={cacheHit && cacheHit.pct >= 70 ? 'text-emerald-600 dark:text-emerald-400' : undefined}
+          value={cacheValue}
+          hint={cacheHint}
+          valueClassName={cacheValueClass}
         />
       </div>
 

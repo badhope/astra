@@ -1677,6 +1677,8 @@ body {
   white-space: nowrap;
 }
 .xjv-mcard-title small { font-size: 11px; color: var(--xjv-faint); }
+.xjv-card-warn { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; color: #b45309; background: rgba(245, 158, 11, 0.12); font-weight: 700; }
+.dark .xjv-card-warn { color: #fbbf24; background: rgba(245, 158, 11, 0.16); }
 .xjv-pricerows { display: flex; flex-direction: column; }
 .xjv-pricerow-wrap { position: relative; border-top: 1px solid var(--xjv-line-soft); }
 .xjv-pricerows .xjv-pricerow-wrap:first-child { border-top: 0; }
@@ -1725,6 +1727,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .xjv-line-meta .cg { color: var(--xjv-green); font-weight: 600; }
+.xjv-line-meta .cg.cg-low { color: #b45309; background: rgba(245, 158, 11, 0.12); padding: 0 4px; border-radius: 4px; font-weight: 700; }
+.dark .xjv-line-meta .cg.cg-low { color: #fbbf24; background: rgba(245, 158, 11, 0.16); }
+.xjv-rmeta .cg.cg-low { color: #b45309; background: rgba(245, 158, 11, 0.12); padding: 0 4px; border-radius: 4px; font-weight: 700; }
+.dark .xjv-rmeta .cg.cg-low { color: #fbbf24; background: rgba(245, 158, 11, 0.16); }
 .xjv-dot { width: 2.5px; height: 2.5px; border-radius: 50%; background: #c9c7c0; flex: none; }
 .xjv-line-extra { font-size: 10px; color: var(--xjv-faint); }
 .xjv-pricerow-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; }

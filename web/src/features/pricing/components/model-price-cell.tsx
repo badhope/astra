@@ -322,7 +322,7 @@ export function ModelPriceCell(props: {
             {tokenCostSummary.cost ? (
               <span className='text-muted-foreground text-[10px]'>
                 1亿典型 {formatCny(getTypical100M(tokenCostSummary.cost, model.cache_hit_rate))}
-                （90/10，{model.cache_hit_rate != null ? `近30天真实缓存${Math.round(model.cache_hit_rate * 100)}%` : '暂无真实样本'}）
+                （90/10，{model.cache_hit_rate != null ? `${model.cache_hit_rate < 0.85 ? '! ' : ''}近30天真实缓存${Math.round(model.cache_hit_rate * 100)}%` : '暂无真实样本'}）
                 · 纯输入 {formatCny(tokenCostSummary.cost.input100M)} · 纯输出{' '}
                 {formatCny(tokenCostSummary.cost.output100M)}
                 {tokenCostSummary.costs.length > 1

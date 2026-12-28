@@ -26,6 +26,7 @@ import {
   Send,
   Settings2,
   Share2,
+  ShieldCheck,
   Sparkles,
   Square,
   Trash2,
@@ -1916,6 +1917,42 @@ export function AstraChatPage() {
         />
       </div>
 
+      <nav className='xjv-nav' aria-label='站内导航'>
+        {NAV_GROUPS.map((group) => {
+          const items = group.items.filter((item) => item.key !== 'chat')
+          if (!items.length) return null
+          return (
+            <div className='xjv-nav-group' key={group.label}>
+              <div className='xjv-nav-label'>{group.label}</div>
+              {items.map((item) => {
+                const Icon = item.icon
+                return (
+                  <RouterLink key={item.key} href={item.href} className='xjv-nav-item'>
+                    <Icon className='h-4 w-4' />
+                    {item.label}
+                  </RouterLink>
+                )
+              })}
+            </div>
+          )
+        })}
+        {isLoggedIn && (
+          <div className='xjv-nav-group'>
+            <div className='xjv-nav-label'>偏好</div>
+            <RouterLink href='/settings/profile' className='xjv-nav-item'>
+              <Settings2 className='h-4 w-4' />
+              设置
+            </RouterLink>
+            {(Number(user?.role) || 0) >= 10 ? (
+              <RouterLink href='/admin' className='xjv-nav-item'>
+                <ShieldCheck className='h-4 w-4' />
+                管理后台
+              </RouterLink>
+            ) : null}
+          </div>
+        )}
+      </nav>
+
       <div className='xjv-side-scroll'>
         {agentQueue.length > 0 && (
           <div className='xjv-agent-queue' aria-label='Agent 任务队列'>
@@ -2046,35 +2083,6 @@ export function AstraChatPage() {
         </div>
       </div>
 
-      <nav className='xjv-nav' aria-label='站内导航'>
-        {NAV_GROUPS.map((group) => {
-          const items = group.items.filter((item) => item.key !== 'chat')
-          if (!items.length) return null
-          return (
-            <div className='xjv-nav-group' key={group.label}>
-              <div className='xjv-nav-label'>{group.label}</div>
-              {items.map((item) => {
-                const Icon = item.icon
-                return (
-                  <RouterLink key={item.key} href={item.href} className='xjv-nav-item'>
-                    <Icon className='h-4 w-4' />
-                    {item.label}
-                  </RouterLink>
-                )
-              })}
-            </div>
-          )
-        })}
-        {isLoggedIn && (
-          <div className='xjv-nav-group'>
-            <div className='xjv-nav-label'>账户设置</div>
-            <RouterLink href='/settings/profile' className='xjv-nav-item'>
-              <Settings2 className='h-4 w-4' />
-              设置
-            </RouterLink>
-          </div>
-        )}
-      </nav>
 
       <div className='xjv-side-bottom'>
         {isLoggedIn ? (
@@ -2597,7 +2605,6 @@ export function AstraChatPage() {
   return (
     <WorkspaceShell
       active='chat'
-      hideWallet
       title={active?.title || '新对话'}
       sidebar={sidebarNode}
       drawerOpen={sidebarOpen}

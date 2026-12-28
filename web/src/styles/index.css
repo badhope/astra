@@ -35,6 +35,7 @@ For commercial licensing, please contact support@quantumnous.com
 @import './xj-v4.css';
 @import './xj-v6.css';
 @import './astra-workbench.css';
+@import './app-shell.css';
 
 @layer base {
   :root {

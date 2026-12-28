@@ -21,6 +21,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import z from 'zod'
 
 import { AstraHomePage } from '@/features/xj-home'
+import { useAuthStore } from '@/stores/auth-store'
 
 const AstraChatPage = lazy(() =>
   import('@/features/xj-chat').then((m) => ({ default: m.AstraChatPage }))
@@ -37,7 +38,9 @@ const rootSearchSchema = z.object({
 
 function RootEntry() {
   const { view } = Route.useSearch()
-  if (view !== 'chat') return <AstraHomePage />
+  const user = useAuthStore((s) => s.auth.user)
+  // 登录后像 Codex / 豆包一样直接进入对话工作台；游客仍可看到概览入口。
+  if (view !== 'chat' && !user) return <AstraHomePage />
   return (
     <Suspense
       fallback={

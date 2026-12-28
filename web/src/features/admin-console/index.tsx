@@ -3,6 +3,23 @@
 // overview -> channels -> users -> card codes -> models, plus links to the
 // legacy pages only for advanced editing (channel secrets, model metadata...).
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  Activity,
+  Boxes,
+  GitBranch,
+  HeartHandshake,
+  LayoutDashboard,
+  LifeBuoy,
+  Plug,
+  RadioTower,
+  ScrollText,
+  Settings as SettingsIcon,
+  ShieldAlert,
+  SlidersHorizontal,
+  Ticket,
+  Users,
+  Wallet,
+} from 'lucide-react'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
 
 import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
@@ -80,6 +97,24 @@ const TAB_GROUPS: Array<{ id: string; label: string; desc: string; tabs: AdminTa
 ]
 
 const TABS: AdminTabDef[] = TAB_GROUPS.flatMap((g) => g.tabs)
+
+const ADMIN_TAB_ICONS: Record<AdminTab, typeof LayoutDashboard> = {
+  overview: LayoutDashboard,
+  users: Users,
+  logs: ScrollText,
+  tickets: LifeBuoy,
+  cards: Ticket,
+  models: Boxes,
+  channels: RadioTower,
+  chain: GitBranch,
+  pricing: SlidersHorizontal,
+  finance: Wallet,
+  risk: ShieldAlert,
+  gongyi: HeartHandshake,
+  agentops: Activity,
+  agent: Plug,
+  settings: SettingsIcon,
+}
 
 function fmtTime(sec?: number) {
   if (!sec) return '—'
@@ -2506,112 +2541,93 @@ export function AdminConsole() {
     ...g,
     tabs: g.tabs.filter((t) => !t.rootOnly || isRoot),
   })).filter((g) => g.tabs.length > 0)
+  const activeDef = visibleTabs.find((t) => t.id === activeTab) || visibleTabs[0]
+  const activeGroup = visibleGroups.find((g) => g.tabs.some((t) => t.id === activeTab))
 
   return (
     <SectionPageLayout>
       <SectionPageLayout.Title>管理后台</SectionPageLayout.Title>
       <SectionPageLayout.Content>
-        <div className='mx-auto flex w-full max-w-[1400px] flex-col gap-4'>
-          <div className='flex flex-wrap items-start justify-between gap-3'>
-            <div>
-              <div className='text-lg font-semibold'>Astra运营台</div>
-              <div className='text-muted-foreground mt-0.5 text-xs'>
-                日常运营入口已按用途归类：先看使用总览，再进用户与运营、模型与渠道、财务与风控、系统与 Agent。
+        <div className='xjv-admin-layout mx-auto w-full max-w-[1400px]'>
+          <aside className='xjv-admin-rail'>
+            <div className='xjv-admin-rail-head'>
+              <div>
+                <div className='xjv-admin-rail-title'>Astra 运营台</div>
+                <div className='xjv-admin-rail-sub'>运营管理</div>
               </div>
+              <span className='xjv-admin-role'>{roleLabel}</span>
             </div>
-            <div className='flex flex-wrap items-center gap-2'>
-              <span className='rounded-full border px-2.5 py-1 text-[11px] font-medium'>
-                当前身份：{roleLabel}
-              </span>
-              <Button type='button' variant='outline' size='sm' onClick={() => changeTab('overview')}>
-                使用总览
-              </Button>
-              <Button type='button' variant='outline' size='sm' onClick={() => changeTab('users')}>
-                用户管理
-              </Button>
-            </div>
-          </div>
-
-          <div className='hidden rounded-xl border bg-muted/30 p-3.5 text-xs leading-relaxed md:block'>
-            <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
-              <span className='font-semibold text-foreground'>操作引导</span>
-              <span className='text-muted-foreground'>
-                1. 看总量与使用行为 →「使用总览」
-              </span>
-              <span className='text-muted-foreground'>
-                2. 找人调额/设 Agent 资源/禁用 →「用户管理」
-              </span>
-              <span className='text-muted-foreground'>
-                3. 排查单次请求 →「调用与审计」
-              </span>
-            </div>
-            <div className='mt-1.5 text-muted-foreground'>
-              <span className='font-medium text-foreground'>权限边界：</span>
-              {isRoot
-                ? '你是超级管理员，可使用全部页面，包括财务、风控、公益站账号、价格与倍率、Agent 集成和站点设置。'
-                : '你是管理员，可查看使用总览、用户管理、调用与审计、工单、卡密、模型、渠道、渠道链路和 Agent 调度；财务与风控、公益站账号、价格与倍率、Agent 集成、站点设置仅超级管理员可见和操作。普通用户看不到本入口。'}
-              同级或更高级账号不能互相调额、禁用或改配额。
-            </div>
-          </div>
-
-          <div
-            className='flex flex-col gap-2 rounded-xl border p-2.5 max-md:flex-row max-md:items-center max-md:gap-1.5 max-md:overflow-x-auto max-md:py-2 max-md:[scrollbar-width:none]'
-            aria-label='管理后台分区'
-          >
-            {visibleGroups.map((group) => (
-              <div
-                key={group.id}
-                className='flex flex-col gap-1.5 border-b pb-2 last:border-b-0 last:pb-0 md:flex-row md:items-start max-md:shrink-0 max-md:border-0 max-md:pb-0'
-              >
-                <div className='flex shrink-0 items-baseline gap-1.5 px-1 pt-1.5 md:w-32 md:flex-col md:gap-0 max-md:hidden'>
-                  <span className='text-[11px] font-semibold tracking-wider text-foreground'>
-                    {group.label}
-                  </span>
-                  <span className='text-[10px] text-muted-foreground'>{group.desc}</span>
+            <nav className='xjv-admin-nav' aria-label='管理后台导航'>
+              {visibleGroups.map((group) => (
+                <div className='xjv-admin-group' key={group.id}>
+                  <div className='xjv-admin-group-label'>{group.label}</div>
+                  {group.tabs.map((t) => {
+                    const Icon = ADMIN_TAB_ICONS[t.id] || LayoutDashboard
+                    return (
+                      <button
+                        key={t.id}
+                        type='button'
+                        title={t.hint}
+                        onClick={() => changeTab(t.id)}
+                        className={`xjv-admin-tab ${activeTab === t.id ? 'on' : ''}`}
+                      >
+                        <Icon />
+                        <span>{t.label}</span>
+                        {t.rootOnly ? <span className='xjv-admin-tab-badge'>超管</span> : null}
+                      </button>
+                    )
+                  })}
                 </div>
-                <div className='flex flex-wrap gap-1.5 max-md:flex-nowrap'>
-                  {group.tabs.map((t) => (
-                    <button
-                      key={t.id}
-                      type='button'
-                      onClick={() => changeTab(t.id)}
-                      className={`flex min-w-[112px] flex-col items-start rounded-lg px-3 py-2 text-left transition-colors max-md:min-w-0 max-md:flex-row max-md:items-center max-md:gap-1.5 max-md:whitespace-nowrap max-md:rounded-full max-md:px-3 max-md:py-1.5 ${
-                        activeTab === t.id
-                          ? 'bg-foreground text-background'
-                          : 'hover:bg-muted text-muted-foreground'
-                      }`}
-                    >
-                      <span className='flex items-center gap-1.5 text-sm font-medium'>
-                        {t.label}
-                        {t.rootOnly ? (
-                          <span className='rounded bg-amber-500/15 px-1 py-0.5 text-[9px] font-normal text-amber-700'>
-                            仅超管
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className='text-[10px] opacity-70 max-md:hidden'>{t.hint}</span>
-                    </button>
-                  ))}
+              ))}
+            </nav>
+            <details className='xjv-admin-guide'>
+              <summary>操作指引与权限边界</summary>
+              <div className='xjv-admin-guide-body'>
+                <p>常用路径：使用总览 → 用户管理 → 调用与审计。</p>
+                <p>
+                  {isRoot
+                    ? '当前为超级管理员，可使用全部页面（含财务、风控、公益站账号、价格倍率、Agent 集成与站点设置）。'
+                    : '当前为管理员，可查看总览、用户、调用审计、工单、卡密、模型、渠道与 Agent 调度；超管页面不显示。'}
+                  同级或更高级账号不能互相调额、禁用或改配额。
+                </p>
+              </div>
+            </details>
+          </aside>
+
+          <div className='xjv-admin-main'>
+            <div className='xjv-admin-pagehead'>
+              <div>
+                <div className='xjv-admin-current'>{activeDef.label}</div>
+                <div className='xjv-admin-current-desc'>
+                  {activeDef.hint}{activeGroup ? ` · ${activeGroup.label}` : ''}
                 </div>
               </div>
-            ))}
-          </div>
+              <div className='xjv-admin-quick'>
+                <Button type='button' variant='outline' size='sm' onClick={() => changeTab('overview')}>
+                  使用总览
+                </Button>
+                <Button type='button' variant='outline' size='sm' onClick={() => changeTab('users')}>
+                  用户管理
+                </Button>
+              </div>
+            </div>
 
-          {activeTab === 'overview' && <OverviewTab onOpenTab={changeTab} />}
-          {activeTab === 'finance' && isRoot && <FinanceTab />}
-          {activeTab === 'gongyi' && isRoot && <GongyiAccountsTab />}
-          {activeTab === 'risk' && isRoot && <RiskTab />}
-          {activeTab === 'channels' && <ChannelsTab />}
-          {activeTab === 'chain' && <ChannelChainTab />}
-          {activeTab === 'users' && <UsersTab />}
-          {activeTab === 'tickets' && <TicketsTab />}
-          {activeTab === 'cards' && <CardsTab />}
-          {activeTab === 'models' && <ModelsTab />}
-          {activeTab === 'pricing' && isRoot && <PricingTab />}
-          {activeTab === 'agent' && isRoot && <AgentIntegrationsTab />}
-          {activeTab === 'agentops' && <AgentOpsTab />}
-          {activeTab === 'logs' && <LogsTab />}
-          {activeTab === 'settings' && isRoot && <SettingsTab canEdit={isRoot} />}
+            {activeTab === 'overview' && <OverviewTab onOpenTab={changeTab} />}
+            {activeTab === 'finance' && isRoot && <FinanceTab />}
+            {activeTab === 'gongyi' && isRoot && <GongyiAccountsTab />}
+            {activeTab === 'risk' && isRoot && <RiskTab />}
+            {activeTab === 'channels' && <ChannelsTab />}
+            {activeTab === 'chain' && <ChannelChainTab />}
+            {activeTab === 'users' && <UsersTab />}
+            {activeTab === 'tickets' && <TicketsTab />}
+            {activeTab === 'cards' && <CardsTab />}
+            {activeTab === 'models' && <ModelsTab />}
+            {activeTab === 'pricing' && isRoot && <PricingTab />}
+            {activeTab === 'agent' && isRoot && <AgentIntegrationsTab />}
+            {activeTab === 'agentops' && <AgentOpsTab />}
+            {activeTab === 'logs' && <LogsTab />}
+            {activeTab === 'settings' && isRoot && <SettingsTab canEdit={isRoot} />}
+          </div>
         </div>
       </SectionPageLayout.Content>
     </SectionPageLayout>

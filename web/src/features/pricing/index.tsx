@@ -50,7 +50,7 @@ import { isFreeModel } from './lib/filters'
 import { groupLabel } from './lib/group-meta'
 import { formatCny, getTokenCostSummary, getTypical100M } from './lib/token-cost'
 import { fetchTiers } from './lib/tiers'
-import { fetchCacheProbe, resolveCacheHit } from './lib/cache-probe'
+import { fetchCacheProbe, resolveCacheHits } from './lib/cache-probe'
 
 export function Pricing() {
   const { t, i18n } = useTranslation()
@@ -174,11 +174,12 @@ export function Pricing() {
       usdExchangeRate
     )
     if (!summary?.cost) return null
-    const hit = resolveCacheHit(
+    const hits = resolveCacheHits(
       model.model_name || '',
       cacheProbeQuery.data,
       model.cache_hit_rate
     )
+    const hit = hits.primary
     return {
       name: model.model_name,
       group: groupLabel(summary.group ?? ''),
@@ -186,6 +187,10 @@ export function Pricing() {
       hitRate: hit?.pct != null ? hit.pct / 100 : null,
       hitLow: hit?.low ?? false,
       hitSource: hit?.source ?? null,
+      realPct: hits.real?.pct ?? null,
+      realLow: hits.real?.low ?? false,
+      probePct: hits.probe?.pct ?? null,
+      probeLow: hits.probe?.low ?? false,
     }
   }, [models, groupRatio, usdExchangeRate, cacheProbeQuery.data])
 
@@ -422,11 +427,14 @@ export function Pricing() {
                 <span className='font-mono'>
                   {formatCny(priceExample.cost.output100M)}
                 </span>{' '}
-                · {priceExample.hitRate != null
-                  ? `${priceExample.hitLow ? '! ' : ''}${priceExample.hitSource === 'probe'
-                    ? `探针缓存${Math.round(priceExample.hitRate * 100)}%`
-                    : `近30天真实缓存${Math.round(priceExample.hitRate * 100)}%`}`
-                  : '暂无真实样本'}
+                · 近30天真实缓存{' '}
+                {priceExample.realPct != null
+                  ? `${priceExample.realLow ? '! ' : ''}${priceExample.realPct}%`
+                  : '—'}{' '}
+                · 探针{' '}
+                {priceExample.probePct != null
+                  ? `${priceExample.probeLow ? '! ' : ''}${priceExample.probePct}%`
+                  : '—'}
                 {priceExample.cost.cachePerM != null ? (
                   <>
                     {' '}

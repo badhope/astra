@@ -39,41 +39,61 @@ export async function fetchCacheProbe(): Promise<Record<string, CacheProbeEntry>
   }
 }
 
+export type CacheHitPair = {
+  /** Real customer traffic hit rate (last 30 days, cold-start excluded). */
+  real: CacheHit | null
+  /** Fixed-prefix probe hit rate (proves the upstream supports cache). */
+  probe: CacheHit | null
+  /** Preferred value for cost estimates: real when available, otherwise probe. */
+  primary: CacheHit | null
+}
+
+function parseProbeEntry(p?: CacheProbeEntry | null): CacheHit | null {
+  if (!p) return null
+  let raw = Number.NaN
+  if (p.hit != null) raw = Number(p.hit)
+  else if (p.pct != null) raw = Number(p.pct) / 100
+  if (Number.isFinite(raw)) {
+    const clamped = Math.max(0, Math.min(1, raw))
+    const pct = Math.round(clamped * 100)
+    return {
+      pct,
+      source: 'probe',
+      low: p.low === true || clamped < CACHE_LOW_THRESHOLD,
+      note: p.note,
+    }
+  }
+  if (p.low === true) {
+    return { pct: null, source: 'probe', low: true, note: p.note }
+  }
+  return null
+}
+
+export function resolveCacheHits(
+  model: string,
+  probe?: Record<string, CacheProbeEntry> | null,
+  fallback?: number | null
+): CacheHitPair {
+  let real: CacheHit | null = null
+  if (fallback != null && Number.isFinite(Number(fallback))) {
+    const raw = Math.max(0, Math.min(1, Number(fallback)))
+    real = {
+      pct: Math.round(raw * 100),
+      source: 'logs',
+      low: raw < CACHE_LOW_THRESHOLD,
+    }
+  }
+  const probeHit = parseProbeEntry(probe?.[model])
+  return { real, probe: probeHit, primary: real ?? probeHit }
+}
+
 export function resolveCacheHit(
   model: string,
   probe?: Record<string, CacheProbeEntry> | null,
   fallback?: number | null
 ): CacheHit | null {
-  // Real customer billing logs always win; the fixed-prefix probe is only a fallback.
-  if (fallback != null && Number.isFinite(Number(fallback))) {
-    const raw = Math.max(0, Math.min(1, Number(fallback)))
-    const pct = Math.round(raw * 100)
-    return {
-      pct,
-      source: 'logs',
-      low: raw < CACHE_LOW_THRESHOLD,
-    }
-  }
-  const p = probe?.[model]
-  if (p) {
-    let raw = Number.NaN
-    if (p.hit != null) raw = Number(p.hit)
-    else if (p.pct != null) raw = Number(p.pct) / 100
-    if (Number.isFinite(raw)) {
-      const clamped = Math.max(0, Math.min(1, raw))
-      const pct = Math.round(clamped * 100)
-      return {
-        pct,
-        source: 'probe',
-        low: p.low === true || clamped < CACHE_LOW_THRESHOLD,
-        note: p.note,
-      }
-    }
-    if (p.low === true) {
-      return { pct: null, source: 'probe', low: true, note: p.note }
-    }
-  }
-  return null
+  // Real customer billing logs always win for cost estimates; the fixed-prefix probe is only a fallback.
+  return resolveCacheHits(model, probe, fallback).primary
 }
 
 export function cacheToneClass(pct: number | null): string {

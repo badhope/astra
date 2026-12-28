@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
 
 import { getCurrencyLabel } from '@/lib/currency'
 import { useSystemConfigStore } from '@/stores/system-config-store'
@@ -36,6 +37,7 @@ import { getOfficialPrice, OFFICIAL_PRICE_AS_OF, OFFICIAL_PRICE_SOURCE } from '.
 import { formatPercent, getOfficialDiscount } from '../lib/official-discount'
 import { formatCny, getTokenCostSummary, getTypical100M } from '../lib/token-cost'
 import { formatPrice, formatRequestPrice } from '../lib/price'
+import { fetchCacheProbe, resolveCacheHits } from '../lib/cache-probe'
 import { taskUsageUnitLabel } from '../lib/task-price-display'
 import type { PricingModel, TokenUnit } from '../types'
 
@@ -56,6 +58,24 @@ export function ModelPriceCell(props: {
 }) {
   const { t, i18n } = useTranslation()
   const model = useMemo(() => withBasePricing(props.model), [props.model])
+  const cacheProbeQuery = useQuery({
+    queryKey: ['cache-probe-map'],
+    queryFn: fetchCacheProbe,
+    staleTime: 30 * 1000,
+    refetchInterval: 30 * 1000,
+    retry: false,
+  })
+  const cacheHits = resolveCacheHits(
+    model.model_name || '',
+    cacheProbeQuery.data,
+    model.cache_hit_rate
+  )
+  const realCacheText = cacheHits.real
+    ? `${cacheHits.real.low ? '! ' : ''}${cacheHits.real.pct}%`
+    : '—'
+  const probeCacheText = cacheHits.probe
+    ? `${cacheHits.probe.low ? '! ' : ''}${cacheHits.probe.pct != null ? `${cacheHits.probe.pct}%` : '低缓存'}`
+    : '—'
   const officialPrice = getOfficialPrice(model.model_name)
   const currency = useSystemConfigStore((state) => state.config.currency)
   const currencyLabel =
@@ -322,7 +342,7 @@ export function ModelPriceCell(props: {
             {tokenCostSummary.cost ? (
               <span className='text-muted-foreground text-[10px]'>
                 1亿典型 {formatCny(getTypical100M(tokenCostSummary.cost, model.cache_hit_rate))}
-                （90/10，{model.cache_hit_rate != null ? `${model.cache_hit_rate < 0.85 ? '! ' : ''}近30天真实缓存${Math.round(model.cache_hit_rate * 100)}%` : '暂无真实样本'}）
+                （90/10，近30天真实缓存 {realCacheText} · 探针 {probeCacheText}）
                 · 纯输入 {formatCny(tokenCostSummary.cost.input100M)} · 纯输出{' '}
                 {formatCny(tokenCostSummary.cost.output100M)}
                 {tokenCostSummary.costs.length > 1

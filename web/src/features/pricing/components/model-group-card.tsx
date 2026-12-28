@@ -10,7 +10,7 @@ import { formatPercent, getOfficialDiscount } from '../lib/official-discount'
 import { formatCny, getTokenCostSummary, getTypical100M } from '../lib/token-cost'
 import { groupLabel } from '../lib/group-meta'
 import { formatPrice, formatRequestPrice } from '../lib/price'
-import { resolveCacheHit, type CacheProbeEntry } from '../lib/cache-probe'
+import { resolveCacheHit, resolveCacheHits, type CacheProbeEntry } from '../lib/cache-probe'
 import type { PricingModel, TokenUnit } from '../types'
 
 export type TierRow = {
@@ -170,7 +170,8 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
             props.usdExchangeRate ?? 7.3
           )
           const tokenCost = tokenCostSummary.cost
-          const cache = resolveCacheHit(name, props.cache, row.pm.cache_hit_rate)
+          const hits = resolveCacheHits(name, props.cache, row.pm.cache_hit_rate)
+          const cache = hits.primary
           const cachePct = cache?.pct ?? null
           const typical100M = tokenCost
             ? getTypical100M(tokenCost, cachePct != null ? cachePct / 100 : null)
@@ -208,18 +209,31 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
                   <span className='xjv-line-meta'>
                     {spd?.tps ? <span>{spd.tps >= 100 ? Math.round(spd.tps) : Number(spd.tps).toFixed(1)} tok/s</span> : null}
                     {spd?.tps && cache ? <span className='xjv-dot' /> : null}
-                    {cache ? (
+                    {hits.real ? (
                       <span
-                        className={cn('cg', cache.low && 'cg-low')}
+                        className={cn('cg', hits.real.low && 'cg-low')}
                         title={[
-                          cache.source === 'probe' ? '固定前缀探针，不代表真实用户流量' : '近 30 天真实用户日志',
-                          cache.low ? '缓存命中低于 85%，实际费用可能高于典型估算' : '',
-                          cache.note || '',
+                          '近 30 天真实用户日志（外部用户，剔除首条冷启动）',
+                          hits.real.low ? '低于 85%，实际费用可能高于典型估算' : '',
                         ].filter(Boolean).join(' · ')}
                       >
-                        {cache.low
-                          ? `! 低缓存${cache.pct != null ? ` ${cache.pct}%` : ''}`
-                          : `${cache.source === 'probe' ? '探针缓存' : '真实缓存'} ${cache.pct}%`}
+                        {hits.real.low
+                          ? `! 真实低缓存${hits.real.pct != null ? ` ${hits.real.pct}%` : ''}`
+                          : `真实缓存 ${hits.real.pct}%`}
+                      </span>
+                    ) : null}
+                    {hits.probe ? (
+                      <span
+                        className={cn('cg', hits.probe.low && 'cg-low')}
+                        title={[
+                          '固定前缀探针实测，仅证明上游支持缓存，不代表真实用户流量',
+                          hits.probe.low ? '探针低于 85% 阈值' : '',
+                          hits.probe.note || '',
+                        ].filter(Boolean).join(' · ')}
+                      >
+                        {hits.probe.low
+                          ? `! 探针低${hits.probe.pct != null ? ` ${hits.probe.pct}%` : ''}`
+                          : `探针缓存 ${hits.probe.pct}%`}
                       </span>
                     ) : null}
                     {(spd?.tps || cache) && probe?.ts ? <span className='xjv-dot' /> : null}

@@ -40,7 +40,7 @@ import type {
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
-import { fetchCacheProbe, resolveCacheHit } from '../lib/cache-probe'
+import { fetchCacheProbe, resolveCacheHits } from '../lib/cache-probe'
 import { groupLabel } from '../lib/group-meta'
 import type { UptimeDayPoint } from '../lib/mock-stats'
 import type { PricingModel } from '../types'
@@ -132,24 +132,34 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
     refetchInterval: 30 * 1000,
     retry: false,
   })
-  const cacheHit = resolveCacheHit(
+  const cacheHits = resolveCacheHits(
     props.model.model_name || '',
     cacheProbeQuery.data,
     props.model.cache_hit_rate
   )
+  const cacheHit = cacheHits.primary
   const cacheLow = cacheHit?.low === true
-  const cacheValue = cacheHit
-    ? `${cacheLow ? '! ' : ''}${cacheHit.pct != null ? `${cacheHit.pct}%` : '低缓存'}`
-    : '—'
-  const cacheHint = cacheHit
-    ? [
-        cacheHit.source === 'probe' ? '固定前缀实测' : '近30天真实日志',
-        cacheLow ? '低于 85%，实际费用可能高于估算' : '',
-        cacheHit.note || '',
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : '暂无缓存样本'
+  const fmtHit = (hit: typeof cacheHit) =>
+    hit ? `${hit.low ? '! ' : ''}${hit.pct != null ? `${hit.pct}%` : '低缓存'}` : '—'
+  const cacheValue =
+    cacheHits.real || cacheHits.probe ? (
+      <span className='flex flex-col gap-0.5 text-sm leading-tight'>
+        <span className={cacheHits.real?.low ? 'text-amber-600 dark:text-amber-400' : undefined}>
+          真实 {fmtHit(cacheHits.real)}
+        </span>
+        <span className={cacheHits.probe?.low ? 'text-amber-600 dark:text-amber-400' : undefined}>
+          探针 {fmtHit(cacheHits.probe)}
+        </span>
+      </span>
+    ) : '—'
+  const cacheHint = [
+    '真实=近30天外部用户日志（剔除首条冷启动）',
+    '探针=固定前缀实测（只证明上游支持缓存）',
+    cacheLow ? '低于 85%，实际费用可能高于估算' : '',
+    cacheHit?.note || '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const cacheValueClass = cacheLow
     ? 'font-bold text-amber-600 dark:text-amber-400'
     : cacheHit?.pct != null && cacheHit.pct >= 70

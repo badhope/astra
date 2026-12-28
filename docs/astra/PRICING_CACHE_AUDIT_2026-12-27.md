@@ -254,5 +254,6 @@
   - `gpt-6.3-astra-TOG01` ¥0.65/¥3.25（20% 毛利），`gpt-6.3-astra-TOG02` ¥1.50/¥7.50，`gpt-6.3-astra-CG2` ¥4.29/¥21.45，`gpt-6.3-astra-OLG02` ¥5.37/¥26.85，`gpt-6.3-astra-XDG01` ¥1.00/¥5.00；缓存读 0.05、缓存写 2.5，表达式含 `cc` / `cc12h`（上游支持时）。
   - 其余 6 条恢复线路由 `repair_margins.py` 按 20% 无缓存底线校验（`changes 0 drops 0`）：Claude TOG04 ¥0.32/¥1.60、¥0.16/¥0.80，codex-auto-review-TOG03 ¥0.06/¥0.36，gpt-5.6-sol-TOG01 ¥0.32/¥1.92，gpt-6.2-astra-TOG01 ¥0.65/¥3.25，gpt-6.2-astra-TOG03 ¥2.50/¥12.50。
 - **缓存策略与低价共存**：`cache_strategy_sync.py` 改为 `warn_not_hide` 策略——低缓存线路保留普通公开分组，不再删除 public abilities；只从 `cache-first` 高命中池移除低缓存模型，并继续把 ≥85% 高命中付费模型镜像进 `cache-first`。`cache_policy_audit.json` 显示 `low_public_kept=11`、`changes=0`。
+- **真实/探针分栏**：模型卡片与详情把「真实缓存（近30天外部用户，剔除首条冷启动）」与「探针缓存（固定前缀实测）」分开显示，任一项低于 85% 都加 `!` 警告；成本估算优先真实日志，探针仅在无真实样本时兜底。
 - **元数据规范**：恢复 11 条线路的 `vendor/icon/tags/description` 对齐最新实价（OpenAI/Anthropic 图标、官方价、本站价、约官方百分比），不再保留旧描述中的过期价格。
 - **验证**：`/api/pricing` 162 条、11 条低缓存全部在公开目录；`cache_low_warnings.json` 11 条；`cache-policy-audit.json` `low_public_kept=11`；`repair_margins.py --dry-run` `changes 0 drops 0`；修复脚本 `fix_pricing_edge_cases.py` 已同步登记到 `scripts/ops/`。

@@ -196,3 +196,18 @@
 - **ChatAnywhere（#16 / #217）**：`403 7天免费点数不足`（最后一次成功 12-27 23:23）。付费池 #217 的 `gpt-6.3-astra-CH`、`gpt-6.2-sol-CH` 和签到站 #16 的 `deepseek-v4.1-flash-CH` 下架，两渠道 status=2（Key 保留；等 7 天额度窗口重置后可恢复）。
 - **lgdfort（#237 / #238，02:31 另一路接入）**：CN-Cheap 组 `503 No available channel for deepseek-v4-flash / mimo-v2.6-flash`，CN-lite 组 `403 用户额度不足 (-0.022272)`——账户余额读出仍有 ¥4.87，但这两组的预扣判定为负。`deepseek-v4-flash-LGD`、`mimo-v2.6-flash-LGD`、`kimi-k2.7-code-LGD` 下架，渠道 status=2。
 - 处理：`scripts/ops/delist_dead_lines_20261228.py --apply`（备份 `backups/one-api.db.bak-deadlines-20261228-133558`）；`/api/pricing` 154 → 149 条，79 个模型 / 36 免费 / 43 付费。告警里其余 ERR 都是免费渠道偶发（Kilo、Z.ai、FLM、ZeroLimitAI、新疆幻城）。
+
+
+## v1.12.12 银子API 0.039x 6.3 线路接入（2026-12-28 14:55）
+
+- **上游**：银子API `api.yinziapi.top` · 分组 `上游3-gpt福利混池`（0.039×；gpt-6.3-astra mr=4/cr=5；缓存读取按输入价 5% 计费）。
+- **实测**（充值 ¥2 到账后，同一 key）：
+  - 缓存：4–5 万 token 固定前缀，首批稳态 99.97–99.98%，第二批稳态 87.1–90.8%（12 次里 1 次冷启动 miss）；剔除首条冷启动后本轮稳态 token 命中 **89.4%**（366,186 / 409,540）；
+  - 缓存计费：48,699 prompt（48,690 cached）扣 394 quota；同长度未命中扣 7,586 quota → 缓存读≈输入价 5%；
+  - 稳定：连续 8 次 chat 8/8 成功，平均 4.1s（最大 5.6s），流式 12 chunks + [DONE] 正常；
+  - 质量：1234×5678=7006652、strawberry r=3、甲乙水管 12/5 全对，带 reasoning tokens；
+  - 备注：福利混池内账号/tokenizer 漂移（同一文本 15.6k–50k tokens），偶发冷启动 miss。
+- **接入**：渠道 **#240 [YZ01] 银子API 福利混池 0.039x**（`https://api.yinziapi.top/v1/chat/completions`，status=1，priority=710，`gpt-6.3-astra-YZ` → `gpt-6.3-astra`，group `universal-default,universal-standard,universal-economy,internal`）；abilities 8 行（universal-*/gpt-economy/gpt-standard/gpt-default/cache-first/internal）；options：`ModelRatio=0.33390411`（=0.39/14.6×12.5）、`CompletionRatio=5`、`CacheRatio=0.05`、`CreateCacheRatio=1.25`；description `OpenAI · 官方 ¥58.40/¥292.00 · 本站 ¥0.39/¥1.95 · 约官方 0.7%`；两份 `cache-probe.json` 加入 `gpt-6.3-astra-YZ: hit 0.894 / 89.4%`。
+- **定价与毛利**：成本 0.039× → ¥0.312/¥1.56/M；`gpt-economy` **¥0.39/¥1.95**（毛利率 20%，较 LGD ¥0.50 再低 22%）；`gpt-standard` ×1.375 → ¥0.54/¥2.68；`gpt-default`/`cache-first` ×1.8125 → ¥0.71/¥3.53（毛利率约 56%）；缓存读 ¥0.0195/M（成本 ¥0.0156，毛利率 20%）。priority 710 > LGD 700 → 上述分组默认首选切到 YZ（LGD、CO 保留兜底）。
+- **验收**：`GET /api/pricing` 147 条，出现 `gpt-6.3-astra-YZ`（enable_groups: gpt-default/gpt-economy/gpt-standard/cache-first）；公网调用 `gpt-6.3-astra-YZ` 返回 `15`，日志 channel_id=240（quota 2，17 prompt / 5 completion，group universal-default）。
+- **备份**：`backups/one-api.db.bak-yzline-20261228-145128`。

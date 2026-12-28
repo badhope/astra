@@ -267,3 +267,12 @@
   - 价格表（model-price-cell）与例子行（pricing/index）：`近30天真实缓存 xx% · 探针 xx%`；无数据显示 `—`。
 - 服务端数据：前端读 `/brand/cache-probe.json` → 实际落在 `/opt/astra/static/cache-probe.json`（119 条，缺 CO/RC/YZG01 的探针）；已用 `/opt/astra/static/brand/cache-probe.json`（122 条）覆盖同步（备份 `cache-probe.json.bak-cachepair-*`），如今 CO 88.8 / RC 100 / YZG01 94 均能显示。
 - 部署：`cd web && bun run build` → tar（排除 `./brand`，避免覆盖线上运行时探针文件）→ 解包到 `/opt/astra/static`；线上 index 引用 `index.566c998062.js`；无头浏览器验收：列表出现 `! 真实低缓存 0%`、`探针缓存 100%` 等 chip，例子行显示 `近30天真实缓存 92% · 探针 89%`。
+
+## v1.12.17 良心API 福利池 0.06x 5 模型接入（2026-12-28 20:58）
+
+- **充值到账**：用户支付宝扫码 ¥5，20:37 到账 quota 2,500,000；充值单 `USR12122NOlTcNwM1798459896` 状态 success。
+- **上游实测**：`open-ai福利`（0.06×）6 个 `/v1/models` 中 `gpt-5.6-sol` 返回 404 未上架；其余 5 款 5487/5491 prompt 稳态缓存 **5484（99.9%）**，3 次调用 2/3 命中 99.9%（首条冷启动 60.6%）。
+- **接入**：渠道 **#243 [LX01] 良心API 福利池 0.06x**（`https://liangxinapi.top/v1/chat/completions`，status=1，priority=705，UA 头伪装），5 个别名 `gpt-6.3-astra-LX` / `gpt-6.2-astra-LX` / `gpt-6-astra-LX` / `gpt-6.2-sol-LX` / `gpt-6.1-sol-LX` 一一映射上游原名；abilities：`universal-default` / `gpt-default` / `cache-first` / `internal` 各 5 行。
+- **定价（20% 无缓存毛利底线，cache read 0.05/0.1，create cache 1.25，completion 5）**：`gpt-6.3-astra-LX`、`gpt-6.2-astra-LX` **¥0.60/¥3.00**；`gpt-6-astra-LX` **¥0.75/¥3.75**；`gpt-6.2-sol-LX`、`gpt-6.1-sol-LX` **¥0.15/¥0.75**。`repair_margins.py` 已登记 243:0.06，`changes 0 drops 0`。
+- **验收**：`/api/pricing` 167 条；5 个 `-LX` 公网调用全部命中 channel_id=243，6.3 稳态 **5479/5482（99.9%）**、其余 **3476/3479（99.9%）**；`gpt-6.2-astra-LX` 8/8 稳定复测（曾一次瞬时上游 403，随后恢复）；`cache-probe.json` 双份写入探针 99.9%。
+- **备份**：`backups/one-api.db.bak-lxline-20261228-205553`。

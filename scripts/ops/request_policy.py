@@ -10,6 +10,7 @@ Safe deterministic rules only:
 from __future__ import annotations
 import copy
 import json
+import os
 import re
 from typing import Any, Dict, List, Tuple
 
@@ -366,3 +367,151 @@ def all_profiles() -> Dict[str, Any]:
         "sources": [{"pattern": rx.pattern, "source": name, "strategy": strat, "paid_token": pt} for rx, name, strat, pt in SOURCE_RULES],
         "note": "Only deterministic normalization is applied in-path for proxied Claude traffic; other models stay transparent and can use /api/tools/prompt-optimize or /prompt-helper.",
     }
+
+# ---------------------------------------------------------------------------
+# Gateway-side forced cache anchor injection
+# ---------------------------------------------------------------------------
+CACHE_ANCHOR_FILE = "/opt/astra/cache_anchor_v2.txt"
+ANCHOR_MARKER = "Astra 网关 · 固定前缀"
+_ANCHOR_CACHE = {"mtime": 0.0, "text": ""}
+
+
+def get_cache_anchor() -> str:
+    """Load the shared fixed cache anchor lazily; missing file disables injection."""
+    try:
+        st = os.stat(CACHE_ANCHOR_FILE)
+        if st.st_mtime != _ANCHOR_CACHE["mtime"] or not _ANCHOR_CACHE["text"]:
+            _ANCHOR_CACHE["text"] = open(CACHE_ANCHOR_FILE, "r", encoding="utf-8").read().strip()
+            _ANCHOR_CACHE["mtime"] = st.st_mtime
+        return _ANCHOR_CACHE["text"]
+    except Exception:
+        return ""
+
+
+def _content_text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(str(b.get("text") or "") for b in content if isinstance(b, dict))
+    if isinstance(content, dict):
+        return str(content.get("text") or "")
+    return ""
+
+
+def _has_anchor(body: Dict[str, Any], path_kind: str) -> bool:
+    if path_kind == "messages":
+        return ANCHOR_MARKER in _content_text(body.get("system"))
+    if path_kind == "responses":
+        return ANCHOR_MARKER in _content_text(body.get("instructions"))
+    msgs = body.get("messages")
+    if isinstance(msgs, list):
+        for m in msgs:
+            if isinstance(m, dict) and m.get("role") in ("system", "developer"):
+                return ANCHOR_MARKER in _content_text(m.get("content"))
+    return False
+
+
+def _inject_anchor_chat(body: Dict[str, Any], anchor: str) -> bool:
+    msgs = body.get("messages")
+    if not isinstance(msgs, list):
+        return False
+    for m in msgs:
+        if not isinstance(m, dict) or m.get("role") not in ("system", "developer"):
+            continue
+        content = m.get("content")
+        if isinstance(content, str):
+            m["content"] = (anchor + ("\n\n" + content if content.strip() else ""))
+            return True
+        if isinstance(content, list):
+            m["content"] = [{"type": "text", "text": anchor}] + content
+            return True
+        if content is None:
+            m["content"] = anchor
+            return True
+        return False
+    msgs.insert(0, {"role": "system", "content": anchor})
+    return True
+
+
+def _inject_anchor_messages(body: Dict[str, Any], anchor: str) -> bool:
+    sys_val = body.get("system")
+    if isinstance(sys_val, str):
+        body["system"] = anchor + ("\n\n" + sys_val if sys_val.strip() else "")
+        return True
+    if isinstance(sys_val, list):
+        body["system"] = [{"type": "text", "text": anchor}] + sys_val
+        return True
+    if sys_val is None:
+        body["system"] = anchor
+        return True
+    return False
+
+
+def _inject_anchor_responses(body: Dict[str, Any], anchor: str) -> bool:
+    ins = body.get("instructions")
+    if ins is None:
+        body["instructions"] = anchor
+        return True
+    if isinstance(ins, str):
+        body["instructions"] = anchor + ("\n\n" + ins if ins.strip() else "")
+        return True
+    return False
+
+
+def adjust_gateway_request(body: Dict[str, Any], path: str = "", allow_anchor: bool = True) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Force-adjust chat/messages/responses requests at the gateway.
+
+    - Deterministic normalization of system/tools (never rewrites user/assistant text).
+    - Prepends the fixed cache anchor to paid token chat models so even a changing
+      user question still shares a >1k-token stable prefix with previous requests.
+    - gpt-6.3-astra chat keeps using the existing channel-affinity anchor (skip to
+      avoid double injection); its /v1/responses path is handled here.
+    - Free / per-request / image / count_tokens requests are left without an anchor.
+    """
+    if not isinstance(body, dict) or not path:
+        return body, {"changed": False, "anchor_added": False}
+    p = str(path).split("?", 1)[0]
+    if p.endswith("/count_tokens"):
+        return body, {"changed": False, "anchor_added": False, "skip_reason": "count_tokens"}
+    is_chat = p.endswith("/chat/completions")
+    is_messages = p.endswith("/messages")
+    is_responses = p.endswith("/responses")
+    if not (is_chat or is_messages or is_responses):
+        return body, {"changed": False, "anchor_added": False, "skip_reason": "path"}
+    model = str(body.get("model") or "")
+    out, nrep = normalize_request(body, model, set_cache_key=False)
+    prof = profile_for(model)
+    kind = "messages" if is_messages else ("responses" if is_responses else "chat")
+    anchor_added = False
+    skip_reason = ""
+    anchor = get_cache_anchor()
+    if not allow_anchor:
+        skip_reason = "free_or_disabled"
+    elif not anchor:
+        skip_reason = "anchor_missing"
+    elif not prof.get("paid_token") or prof.get("family") == "image":
+        skip_reason = "non_token_or_image"
+    elif is_chat and model.lower().startswith("gpt-6.3-astra"):
+        skip_reason = "channel_affinity_anchor"
+    elif _has_anchor(out, kind):
+        skip_reason = "already_anchored"
+    else:
+        if kind == "chat":
+            anchor_added = _inject_anchor_chat(out, anchor)
+        elif kind == "messages":
+            anchor_added = _inject_anchor_messages(out, anchor)
+        else:
+            anchor_added = _inject_anchor_responses(out, anchor)
+        if not anchor_added:
+            skip_reason = "unsupported_shape"
+    changed = bool(nrep.get("changed") or anchor_added)
+    info = {
+        "changed": changed,
+        "anchor_added": anchor_added,
+        "skip_reason": skip_reason,
+        "normalized_fields": nrep.get("changed_fields", []),
+        "family": prof.get("family"),
+        "source": prof.get("source"),
+        "paid_token": prof.get("paid_token"),
+    }
+    return out, info

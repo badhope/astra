@@ -175,9 +175,9 @@ require (
 	github.com/badhope/astra/pluginkit v0.0.0
 	github.com/badhope/astra/relaykit v0.3.8
 	github.com/badhope/astra/tokenkit v0.0.0
-	github.com/beevik/etree v1.5.0
+	github.com/beevik/etree v1.6.0
 	github.com/russellhaering/gosaml2 v0.10.0
-	github.com/russellhaering/goxmldsig v1.5.0
+	github.com/russellhaering/goxmldsig v1.6.0
 	golang.org/x/term v0.43.0
 	gorm.io/driver/sqlite v1.6.0
 )

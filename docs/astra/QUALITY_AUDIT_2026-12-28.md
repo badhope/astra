@@ -33,7 +33,7 @@
 - 令牌密钥缓存从全局 `sync.Once` 改为按 `XJ_TOKEN_KEY_FILE` 路径缓存，测试可安全使用独立临时密钥；新增 controller/middleware/router/service/model 测试环境的默认临时密钥。
 - 需要 root/xjagent 的 8 个沙箱测试增加 `requireSandboxPrivileges` 跳过条件，本地非 root 环境不再误报权限失败。
 
-- **`/tasks` 路径双重占用**：控制台 v1.10.0 新增的 Agent 任务中心页面与内置 Kling 4.0 插件官方查询路由 `GET /tasks?task_ids=` 冲突，且线上 nginx 先把 `/tasks` 当成 SPA 页面拦截，导致 Kling 4.0 客户端无法从网关根路径查询任务。修复：控制台任务中心迁到 `/agent-tasks`（导航与路由同步更新，nginx SPA 白名单加入 `/agent-tasks` 并移除 `tasks`），`/tasks` 归还 Kling 插件；`reservedRouteNamespaces` 与 `newAPIReservedKeys` 同步为 `/agent-tasks`，`pkg/jsplugin` 与 `router` 路由覆盖测试全部通过。
+- **`/tasks` 路径双重占用**：控制台 v1.10.0 新增的 Agent 任务中心页面与内置 Kling 4.0 插件官方查询路由 `GET /tasks?task_ids=` 冲突，且线上 nginx 先把 `/tasks` 当成 SPA 页面拦截，导致 Kling 4.0 客户端无法从网关根路径查询任务。修复：控制台任务中心迁到 `/agent-tasks`（导航与路由同步更新，nginx SPA 白名单加入 `/agent-tasks` 并移除 `tasks`，同时为 `/tasks`、`/kling/` 与各内置任务插件原生路径补齐反向代理），`/tasks` 归还 Kling 插件；`reservedRouteNamespaces` 与 `newAPIReservedKeys` 同步为 `/agent-tasks`，`pkg/jsplugin` 与 `router` 路由覆盖测试全部通过。
 - `relaykit` 思考预算后缀：`-thinking-abc` 这类非法数字尾部返回错误，同时保留 `-thinking-DR` 等大写来源后缀原样放行的约定。
 - `pluginkit` 内存限制测试改为持续持有大块 ArrayBuffer，稳定触发内存上限而不是先触发超时。
 
@@ -54,7 +54,7 @@
 - Go：`controller`、`service`、`model`、`middleware`、`router`、`setting`、`common`、`relay/...`、`pkg/...`、`oauth`、`cmd/...`、`constant`、`i18n` 测试通过；嵌套模块 `pluginkit`、`tokenkit`、`relaykit` 测试通过；Windows/Linux 后端交叉编译通过。
 - VSCode：`npm test` 6 项通过，VSIX 打包通过。
 - Electron：`node --check electron/main.js`、`node electron/scripts/validate-config.js` 通过；tag CI 三平台构建由发布流水线复验。
-- 线上：发布后 `/api/pricing` 包含 `rate_limit`，模型详情 API 页签不再出现伪造 RPM/TPM/RPD 与伪造参数表。
+- 线上（2026-12-28 21:26 CST）：`/api/status` 返回 `v1.14.0`，active 3012；`/api/pricing` 顶层包含真实 `rate_limit` 快照；`/agent-tasks` 返回 200 SPA；`/tasks`、`/kling/tasks` 等内置任务插件原生路径已由 nginx 反代到后端并返回后端鉴权 JSON（不再被 SPA 或 404 拦截）；`astra-agent-worker` active。
 
 ## 3. 明确边界
 

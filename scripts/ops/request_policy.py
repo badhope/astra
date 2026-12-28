@@ -249,7 +249,7 @@ def _clean_tools(tools: Any) -> Tuple[Any, bool]:
         return new_tools, changed
 
 
-def normalize_request(body: Dict[str, Any], model: str = "") -> Tuple[Dict[str, Any], Dict[str, Any]]:
+def normalize_request(body: Dict[str, Any], model: str = "", set_cache_key: bool = True) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """Return (normalized_body, report). User/assistant content is untouched."""
     if not isinstance(body, dict):
         return body, {"changed": False, "reason": "not_object"}
@@ -282,7 +282,7 @@ def normalize_request(body: Dict[str, Any], model: str = "") -> Tuple[Dict[str, 
             out["tools"] = nt
             changed_fields.append("tools")
     prof = profile_for(model)
-    if prof["paid_token"] and prof.get("cache_key") and "prompt_cache_key" not in out:
+    if set_cache_key and prof["paid_token"] and prof.get("cache_key") and "prompt_cache_key" not in out:
         out["prompt_cache_key"] = prof["cache_key"]
         changed_fields.append("prompt_cache_key")
     return out, {"changed": bool(changed_fields), "changed_fields": changed_fields, "profile": prof}

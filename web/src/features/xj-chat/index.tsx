@@ -2317,7 +2317,7 @@ export function AstraChatPage() {
           rows={Math.min(6, Math.max(1, input.split('\n').length))}
           placeholder={
             isLoggedIn
-              ? '发消息，或描述你要完成的任务…（输入 / 调出指令）'
+              ? '发消息，或描述你要完成的任务…'
               : '发消息…（游客免费体验，输入 / 调出指令）'
           }
           className='xjv-composer-input'
@@ -2413,7 +2413,7 @@ export function AstraChatPage() {
           />
           <div className='xjv-adv-toggle relative shrink-0'>
             <ToggleChip
-              active={advOpen || taskOptionLabels.length > 0}
+              active={advOpen}
               onClick={() => setAdvOpen((v) => !v)}
               icon={<Settings2 className='h-3.5 w-3.5' />}
               label='任务选项'

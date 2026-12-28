@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Helper · Astra</title>
+<meta name="description" content="Astra Prompt Helper：按模型与上游差异整理提问、规范化请求体、检查缓存友好度。">
+<style>
+:root{
+  --bg:#080b14; --panel:rgba(17,23,39,.82); --panel2:rgba(24,32,54,.72);
+  --line:rgba(148,163,255,.16); --text:#eef2ff; --muted:#94a3c4;
+  --accent:#8b9dff; --accent2:#59e0c5; --warn:#ffcc66; --bad:#ff7d8a;
+  --radius:18px; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  color:var(--text);
+  font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:
+    radial-gradient(1100px 620px at 85% -10%, rgba(96,118,255,.22), transparent 60%),
+    radial-gradient(900px 520px at 8% 110%, rgba(62,211,186,.12), transparent 60%),
+    var(--bg);
+  line-height:1.65;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0 8px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.04em;font-size:18px;color:var(--text)}
+.brand .dot{width:26px;height:26px;border-radius:9px;background:linear-gradient(135deg,#7c8dff,#59e0c5);box-shadow:0 0 22px rgba(124,141,255,.45)}
+nav{display:flex;gap:18px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+nav a{color:var(--muted)} nav a:hover{color:var(--text)}
+.hero{padding:26px 0 14px}
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent2);font-weight:700}
+h1{font-size:clamp(26px,4vw,42px);line-height:1.15;margin:10px 0 12px;letter-spacing:-.02em}
+.lead{color:var(--muted);max-width:780px;margin:0;font-size:15px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pill{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(139,157,255,.08);color:#c9d2f5}
+.grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:18px;padding:22px 0 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;backdrop-filter:blur(12px);box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.card h2{font-size:15px;margin:0 0 12px;letter-spacing:.01em}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+input,select,textarea,button{font:inherit}
+input[type=text],input[type=password],select,textarea{
+  width:100%;background:rgba(7,10,19,.72);color:var(--text);
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:rgba(139,157,255,.65);box-shadow:0 0 0 3px rgba(139,157,255,.13)}
+select option{background:#111727;color:#eef2ff}
+textarea{resize:vertical;min-height:170px;line-height:1.6}
+.tabs{display:flex;gap:6px;margin:4px 0 12px}
+.tab{border:1px solid var(--line);background:transparent;color:var(--muted);padding:7px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+.tab.active{background:rgba(139,157,255,.16);color:var(--text);border-color:rgba(139,157,255,.45)}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:12px;cursor:pointer;font-size:14px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:rgba(139,157,255,.55);transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.primary{background:linear-gradient(135deg,#6f82ff,#4cc9af);border-color:transparent;color:#061018;font-weight:700}
+.btn.ghost{background:transparent}
+.btn.small{padding:6px 10px;font-size:12px;border-radius:9px}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.field{margin-bottom:13px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.result{min-height:260px;display:flex;flex-direction:column;gap:10px}
+.result-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(89,224,197,.1);border:1px solid rgba(89,224,197,.25);color:#b9f5e8}
+.badge.blue{background:rgba(139,157,255,.12);border-color:rgba(139,157,255,.3);color:#d5dcff}
+pre.out{margin:0;white-space:pre-wrap;word-break:break-word;background:rgba(6,9,17,.72);border:1px solid var(--line);border-radius:12px;padding:13px;font-family:var(--mono);font-size:12.5px;line-height:1.65;max-height:460px;overflow:auto;flex:1}
+.tipbox{border:1px solid rgba(255,204,102,.25);background:rgba(255,204,102,.07);color:#ffe3a8;border-radius:12px;padding:10px 12px;font-size:13px}
+.issues{margin:0;padding-left:18px;color:#ffc6cc;font-size:13px}
+.okline{color:#b9f5e8;font-size:13px}
+.muted{color:var(--muted)}
+.score{font-size:26px;font-weight:800;letter-spacing:-.03em}
+.status{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#18213a;border:1px solid var(--line);padding:9px 14px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:20}
+.status.show{opacity:1}
+details.advanced{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+details.advanced summary{cursor:pointer;color:var(--muted);font-size:13px}
+.footer{padding:0 0 34px;color:var(--muted);font-size:12px}
+.hidden{display:none!important}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.card{padding:15px}h1{letter-spacing:-.01em}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span>ASTRA · PROMPT HELPER</div>
+    <nav><a href="/">首页</a><a href="/models">模型广场</a><a href="/guide">接入指南</a><a href="/prompt-helper">Prompt Helper</a></nav>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">Cache-friendly requests</div>
+    <h1>把提问排整齐，让缓存命中更高</h1>
+    <p class="lead">不同模型有不同的提示词偏好，不同上游有各自的缓存策略。这里按你选择的模型与来源整理结构、规范化请求体、体检缓存友好度；用户原文与代码块内容不会被改动。</p>
+    <div class="pills">
+      <span class="pill">Claude · XML 标签</span>
+      <span class="pill">GPT / Codex · Markdown 分节</span>
+      <span class="pill">DeepSeek / Kimi / Qwen · 稳定前缀</span>
+      <span class="pill">节点按来源给建议</span>
+      <span class="pill">不伪造上下文</span>
+    </div>
+  </section>
+
+  <main class="grid">
+    <section class="card">
+      <h2>选择目标模型</h2>
+      <div class="field">
+        <input id="modelSearch" type="text" placeholder="搜索模型名，例如 gpt-6.3 / claude / TOG / HUB" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="modelSelect">模型</label>
+        <select id="modelSelect"></select>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab active" id="tabPlain" type="button">普通提问</button>
+        <button class="tab" id="tabJson" type="button">完整请求 JSON</button>
+      </div>
+
+      <div id="plainPane">
+        <div class="field">
+          <label for="promptInput">原始提问（可以很乱，结构整理会保留原意）</label>
+          <textarea id="promptInput" placeholder="把你现在想发的请求贴进来，例如：&#10;我想让你帮我看看这个项目为什么缓存命中低，顺便给出优化方案，要具体一点，最好有步骤，我现在用的是 gpt 6.3"></textarea>
+        </div>
+        <div class="toolbar">
+          <button class="btn primary" id="formatBtn" type="button">整理结构（不调用模型）</button>
+          <button class="btn" id="auditPlainBtn" type="button">给点建议</button>
+        </div>
+        <details class="advanced">
+          <summary>AI 润色（可选，使用你的 Astra API Key）</summary>
+          <div class="field" style="margin-top:10px">
+            <label for="apiKeyInput">Astra API Key（只保存在当前标签页，不经本站服务器保存）</label>
+            <input id="apiKeyInput" type="password" placeholder="sk-..." autocomplete="off">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn" id="aiPolishBtn" type="button">AI 润色并整理</button>
+            <span class="hint" id="polishModelHint">使用低价模型 gpt-6.3-astra-YZ 做整理；原意不变。</span>
+          </div>
+        </details>
+      </div>
+
+      <div id="jsonPane" class="hidden">
+        <div class="field">
+          <label for="jsonInput">OpenAI 兼容请求体（system / messages / tools）</label>
+          <textarea id="jsonInput" style="min-height:220px" placeholder='{"model":"gpt-6.3-astra-CO","system":"You are a helpful assistant.\r\n\r\n","messages":[{"role":"user","content":"你好"}]}'></textarea>
+        </div>
+        <div class="toolbar">
+          <button class="btn primary" id="normalizeBtn" type="button">规范化请求体</button>
+          <button class="btn" id="auditJsonBtn" type="button">缓存体检</button>
+        </div>
+        <p class="hint">规范化只清理 system/tools 的 BOM、零宽字符、CRLF、多余空白，并固定 tools 顺序；不会改 user/assistant 内容。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="result-toolbar">
+        <h2 style="margin:0">结果与诊断</h2>
+        <button class="btn small ghost" id="copyBtn" type="button">复制结果</button>
+      </div>
+      <div class="result" id="resultBox">
+        <div id="profileBadges" class="badges"></div>
+        <pre class="out" id="output">整理后的内容会显示在这里。</pre>
+        <div id="advice"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer">
+    Astra Prompt Helper · 确定性整理不调用模型；AI 润色只在你点击并填写 API Key 时发起请求。缓存命中受前缀稳定性影响，任何工具都不能承诺 100% 命中。
+  </div>
+</div>
+<div class="status" id="status"></div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const state = { models: [], mode: 'plain' };
+  const FALLBACK_MODELS = ['gpt-6.3-astra-YZ','gpt-6.3-astra-CO','claude-opus-5-5-HUB','claude-sonnet-5-5-HUB','gpt-6.2-astra-TOG02'];
+
+  function showStatus(msg){ const s=$('status'); s.textContent=msg; s.classList.add('show'); clearTimeout(showStatus.t); showStatus.t=setTimeout(()=>s.classList.remove('show'),2200); }
+  function setOutput(txt, obj){
+    $('output').textContent = typeof txt === 'string' ? txt : JSON.stringify(obj, null, 2);
+    $('output').dataset.copy = $('output').textContent;
+  }
+  function clearAdvice(){ $('advice').textContent=''; $('profileBadges').textContent=''; }
+  function badge(text, cls){ const s=document.createElement('span'); s.className='badge'+(cls?' '+cls:''); s.textContent=text; return s; }
+  function renderProfile(p){
+    $('profileBadges').textContent='';
+    if(!p) return;
+    $('profileBadges').appendChild(badge(p.family_label || p.family));
+    $('profileBadges').appendChild(badge(p.source || '通用上游','blue'));
+    $('profileBadges').appendChild(badge((p.strategy||'') .replaceAll('+',' · '),'blue'));
+  }
+  function renderAdvice(htmlNodes){ const a=$('advice'); a.textContent=''; htmlNodes.forEach(n=>a.appendChild(n)); }
+
+  function fillModels(list){
+    state.models = list;
+    const sel=$('modelSelect'); const q=$('modelSearch').value.trim().toLowerCase();
+    const filtered = list.filter(m => !q || m.toLowerCase().includes(q));
+    sel.textContent='';
+    (filtered.length?filtered:list).forEach(m=>{ const o=document.createElement('option'); o.value=m; o.textContent=m; sel.appendChild(o); });
+    if(filtered.length===0){ const o=document.createElement('option'); o.value=''; o.textContent='没有匹配的模型'; sel.appendChild(o); }
+    const keep = sel.value;
+    if(keep) sel.value=keep;
+  }
+
+  async function loadModels(){
+    try {
+      const r = await fetch('/api/pricing', {cache:'no-store'});
+      const d = await r.json();
+      const arr = (d.data || d.models || []).map(x => x.model_name || x.id || x.name).filter(Boolean);
+      fillModels(arr.length ? [...new Set(arr)].sort() : FALLBACK_MODELS.slice());
+    } catch(e) { fillModels(FALLBACK_MODELS.slice()); }
+    const sel=$('modelSelect');
+    const prefer=['gpt-6.3-astra-YZ','claude-opus-5-5-HUB','gpt-6.3-astra-CO'].find(x=>state.models.includes(x));
+    if(prefer) sel.value=prefer; else if(state.models.length) sel.value=state.models[0];
+  }
+
+  async function optimize(payload, timeoutMs=45000){
+    const ctl = new AbortController();
+    const t = setTimeout(()=>ctl.abort(), timeoutMs);
+    try {
+      const r = await fetch('/api/tools/prompt-optimize', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload), signal:ctl.signal});
+      const d = await r.json();
+      if(!r.ok || !d.ok) throw new Error(d.error || ('HTTP '+r.status));
+      return d;
+    } finally { clearTimeout(t); }
+  }
+
+  function renderAudit(a){
+    const nodes=[];
+    const score=document.createElement('div'); score.className='score';
+    score.textContent = a.score + ' / 100'; score.style.color = a.score>=85?'#b9f5e8':(a.score>=65?'#ffe3a8':'#ffb3ba');
+    nodes.push(score);
+    if(a.profile) renderProfile(a.profile);
+    if(a.issues && a.issues.length){
+      const p=document.createElement('div'); p.className='muted'; p.style.margin='4px 0'; p.textContent='发现这些影响缓存/可读性的点：'; nodes.push(p);
+      const ul=document.createElement('ul'); ul.className='issues';
+      a.issues.forEach(i=>{ const li=document.createElement('li'); li.textContent=i; ul.appendChild(li); });
+      nodes.push(ul);
+    } else {
+      const ok=document.createElement('div'); ok.className='okline'; ok.textContent='请求前缀看起来比较稳定，保持 system/tools 不变即可。'; nodes.push(ok);
+    }
+    if(a.suggestions && a.suggestions.length){
+      const tip=document.createElement('div'); tip.className='tipbox';
+      tip.textContent = a.suggestions.slice(0,3).join('；');
+      nodes.push(tip);
+    }
+    renderAdvice(nodes);
+  }
+
+  async function doFormat(){
+    const model=$('modelSelect').value; const prompt=$('promptInput').value.trim();
+    if(!model) return showStatus('请先选择模型');
+    if(!prompt) return showStatus('请先输入提问');
+    try {
+      const d=await optimize({action:'format', model, prompt});
+      renderProfile(d.profile); setOutput(d.text);
+      const tip=document.createElement('div'); tip.className='tipbox'; tip.textContent = d.tip || '已按模型风格整理。';
+      renderAdvice([tip]);
+    } catch(e) { showStatus('整理失败：'+e.message); }
+  }
+
+  async function doAuditPlain(){
+    const model=$('modelSelect').value; const prompt=$('promptInput').value.trim();
+    if(!model) return showStatus('请先选择模型');
+    if(!prompt) return showStatus('请先输入提问');
+    try {
+      const req={model, messages:[{role:'user',content:prompt}]};
+      const d=await optimize({action:'audit', model, request:req});
+      renderAudit(d.audit);
+      const p=document.createElement('p'); p.className='muted'; p.style.fontSize='13px'; p.textContent='普通提问没有固定 system；如果你会反复调用同一套规则，把这些规则放进 system 并保持原文不变，命中率会更高。';
+      $('advice').appendChild(p);
+    } catch(e) { showStatus('体检失败：'+e.message); }
+  }
+
+  async function doNormalize(){
+    const model=$('modelSelect').value || '';
+    let req;
+    try { req=JSON.parse($('jsonInput').value); } catch(e){ return showStatus('JSON 解析失败：'+e.message); }
+    try {
+      const d=await optimize({action:'normalize', model: model || req.model || '', request:req});
+      setOutput(JSON.stringify(d.request,null,2));
+      renderProfile(d.report && d.report.profile);
+      renderAudit(d.audit);
+      const fields=(d.report && d.report.changed_fields) || [];
+      if(!fields.length) showStatus('请求已经规范，无需改动');
+      else showStatus('已规范化：'+fields.join('、'));
+    } catch(e) { showStatus('规范化失败：'+e.message); }
+  }
+
+  async function doAuditJson(){
+    const model=$('modelSelect').value || '';
+    let req;
+    try { req=JSON.parse($('jsonInput').value); } catch(e){ return showStatus('JSON 解析失败：'+e.message); }
+    try {
+      const d=await optimize({action:'audit', model: model || req.model || '', request:req});
+      renderAudit(d.audit);
+      setOutput(JSON.stringify(d.audit,null,2));
+    } catch(e) { showStatus('体检失败：'+e.message); }
+  }
+
+  async function doAiPolish(){
+    const key=$('apiKeyInput').value.trim();
+    if(!key) return showStatus('AI 润色需要先填写你的 Astra API Key');
+    const model=$('modelSelect').value; const prompt=$('promptInput').value.trim();
+    if(!model) return showStatus('请先选择模型');
+    if(!prompt) return showStatus('请先输入提问');
+    const polishModel = 'gpt-6.3-astra-YZ';
+    const btn=$('aiPolishBtn'); btn.disabled=true; btn.textContent='润色中…';
+    try {
+      // 先获取目标模型的整理风格，再让低价模型只做“保留原意”的整理。
+      const f=await optimize({action:'format', model, prompt});
+      const family=(f.profile && f.profile.family_label) || model;
+      const style=(f.profile && f.profile.style) || '清晰分节';
+      const meta = `你是请求整理助手。请把下面的用户请求整理成清晰、可直接执行、适合 ${family}（偏好：${style}）的提问。\n要求：1) 绝对保留原意、事实、数字、约束和语言；2) 不要编造新需求；3) 只输出整理后的请求文本，不要解释。\n\n用户原始请求：\n${prompt}`;
+      const r = await fetch('/v1/chat/completions', {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+key}, body:JSON.stringify({model:polishModel, messages:[{role:'user',content:meta}], stream:false})});
+      const d=await r.json();
+      if(!r.ok) throw new Error((d.error && (d.error.message || d.error)) || ('HTTP '+r.status));
+      const txt = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+      if(!txt) throw new Error('模型没有返回内容');
+      renderProfile(f.profile); setOutput(txt.trim());
+      const tip=document.createElement('div'); tip.className='tipbox'; tip.textContent='已用 '+polishModel+' 润色并整理；请再扫一眼数字与约束有没有被改动。';
+      renderAdvice([tip]);
+    } catch(e) { showStatus('AI 润色失败：'+e.message); }
+    finally { btn.disabled=false; btn.textContent='AI 润色并整理'; }
+  }
+
+  $('modelSearch').addEventListener('input', ()=>fillModels(state.models));
+  $('tabPlain').addEventListener('click', ()=>{ state.mode='plain'; $('tabPlain').classList.add('active'); $('tabJson').classList.remove('active'); $('plainPane').classList.remove('hidden'); $('jsonPane').classList.add('hidden'); });
+  $('tabJson').addEventListener('click', ()=>{ state.mode='json'; $('tabJson').classList.add('active'); $('tabPlain').classList.remove('active'); $('jsonPane').classList.remove('hidden'); $('plainPane').classList.add('hidden'); });
+  $('formatBtn').addEventListener('click', doFormat);
+  $('auditPlainBtn').addEventListener('click', doAuditPlain);
+  $('normalizeBtn').addEventListener('click', doNormalize);
+  $('auditJsonBtn').addEventListener('click', doAuditJson);
+  $('aiPolishBtn').addEventListener('click', doAiPolish);
+  $('copyBtn').addEventListener('click', async ()=>{ const txt=$('output').dataset.copy || $('output').textContent; try{ await navigator.clipboard.writeText(txt); showStatus('已复制'); }catch(e){ showStatus('复制失败，请手动选择'); } });
+
+  loadModels();
+})();
+</script>
+</body>
+</html>

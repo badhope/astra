@@ -1,6 +1,6 @@
 {
   "name": "astra-electron",
-  "version": "1.0.0",
+  "version": "1.13.0",
   "description": "Astra - AI Model Gateway & Agent Workspace Desktop Application",
   "main": "main.js",
   "scripts": {
@@ -9,7 +9,9 @@
     "build": "electron-builder",
     "build:mac": "electron-builder --mac",
     "build:win": "electron-builder --win",
-    "build:linux": "electron-builder --linux"
+    "build:linux": "electron-builder --linux",
+    "check:config": "node scripts/validate-config.js",
+    "checksums": "node scripts/checksums.js"
   },
   "keywords": [
     "ai",
@@ -18,7 +20,10 @@
     "openai",
     "claude"
   ],
-  "author": "badhope",
+  "author": {
+    "name": "badhope",
+    "email": "badhope@users.noreply.github.com"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/badhope/astra"
@@ -26,7 +31,8 @@
   "devDependencies": {
     "cross-env": "^7.0.3",
     "electron": "42.11.16",
-    "electron-builder": "^26.15.3"
+    "electron-builder": "^26.15.3",
+    "@electron/notarize": "^3.1.0"
   },
   "build": {
     "appId": "top.badhope.astra.desktop",
@@ -46,8 +52,7 @@
     "mac": {
       "category": "public.app-category.developer-tools",
       "icon": "icon.png",
-      "identity": null,
-      "hardenedRuntime": false,
+      "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "entitlements": "entitlements.mac.plist",
       "entitlementsInherit": "entitlements.mac.plist",
@@ -113,7 +118,8 @@
           "from": "node_modules/electron/dist/LICENSES.chromium.html",
           "to": "licenses/electron/LICENSES.chromium.html"
         }
-      ]
+      ],
+      "signAndEditExecutable": true
     },
     "linux": {
       "icon": "icon.png",
@@ -147,11 +153,20 @@
           "from": "node_modules/electron/dist/LICENSES.chromium.html",
           "to": "licenses/electron/LICENSES.chromium.html"
         }
-      ]
+      ],
+      "executableName": "astra-desktop",
+      "syncDesktopName": true
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Astra-Setup-${version}-${arch}.${ext}"
+    },
+    "artifactName": "Astra-${version}-${os}-${arch}.${ext}",
+    "afterSign": "scripts/notarize.js",
+    "portable": {
+      "artifactName": "Astra-Portable-${version}-${arch}.${ext}"
     }
-  }
+  },
+  "desktopName": "astra-desktop.desktop"
 }

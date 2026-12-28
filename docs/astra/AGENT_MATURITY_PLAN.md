@@ -72,7 +72,7 @@
 - [x] 入站 Bot Channel 与 GitHub App
   - [x] 入站 Bot Channel：飞书 / 企微 / 钉钉 / 通用 Webhook，独立通道 token、可选验签（飞书 verification token、钉钉 HMAC 签名）、事件去重、绑定项目/模型/权限模式/Goal，消息自动创建 Agent 任务
   - [x] GitHub App 安装式集成：新增 `POST /api/xj/agent/github-app/installations` 与 `POST /api/xj/agent/github-app/repositories`，用 App JWT 列出安装账号/组织与可访问仓库，自动化表单可读取并回填 Installation ID、owner/repo；新增 `POST /api/xj/agent/git-hooks/:id/verify` 连接检测，支持 GitHub（PAT / App 双模式）、GitLab、Gitee，返回写权限、PR/MR、审查、Check Run 可用性及权限告警；仓库自动化卡片新增「检测连接」入口与内联结果，访问令牌规则与单测已补齐
-- [ ] VSCode 插件（用户明确暂缓，不阻塞当前阶段）
+- [x] VSCode 插件：`vscode-extension/`，侧边栏流式对话、模型选择、选区提问/解释/审查、API Key 保存于 VSCode SecretStorage；复用 `/v1/models` 与 `/v1/chat/completions`，含单元测试、VSIX 与 `.github/workflows/vscode-extension.yml` tag 发布
 - [x] Skills / MCP / 工作流市场与连接器目录
   - 新增 `/api/xj/agent/marketplace`：内置可安装技能（代码审查/测试生成/变更日志/安全审计）、工作流模板目录、连接器目录（GitHub/GitLab/Gitee/GitCode/飞书/企微/钉钉/MCP/浏览器/Git Hook）
   - 项目面板新增「市场」页签，一键安装技能到个人技能库
@@ -101,11 +101,11 @@
 - [x] 通知与浏览器 Web Push 推送
   - [x] 站内通知中心（`/notifications` + 工作区顶栏未读徽标）：Agent 任务完成/失败/停止、等待审批/补充、工单回复、团队加入、队列告警/恢复自动生成站内通知；支持全部/未读筛选、单条已读、全部已读、删除与分页加载；同一次事件按用户+去重键幂等，任务通知可深链回到对应对话
   - [x] 浏览器 Web Push 推送：服务端按 RFC 8291/8188 实现 aes128gcm 加密与 RFC 8292 VAPID（ES256）签名，VAPID 私钥用 Token 级 AES-GCM 加密落库；新增 `/api/xj/agent/push/config|subscriptions|test` 接口，订阅仅允许 FCM / Mozilla / Windows WNS / Apple 推送域名并校验公钥与认证密钥，防止 SSRF 与伪造订阅；同一浏览器切换账号自动迁移订阅归属，列表只返回推送服务域名与投递状态，不暴露 endpoint/密钥；任务完成/失败/停止/等待审批/补充、工单回复、团队加入与队列告警创建站内通知后同步异步触发推送，410/404 自动清理失效订阅；Service Worker 增加 `push`/`notificationclick` 监听（缓存升级 v26），通知中心新增「浏览器推送通知」卡片，支持开启/关闭当前设备、绑定设备数、发送测试通知与权限被拒指引，手机可通过「添加到主屏幕」以 PWA 方式获得系统通知
-- [ ] 原生桌面/移动端安装包发布流水线（暂缓；站内通知与浏览器 Web Push 已完成）
+- [x] 原生桌面/移动端安装包发布流水线：Electron 三平台（Windows/macOS/Linux）构建、条件签名与 macOS 公证、SHA256 校验和、Release 自动附件；Linux AppImage/deb 已本地构建实测；移动端由 PWA + Web Push 覆盖
 - [x] 企业 SSO、审计导出与成本中心
   - [x] 团队成本中心与审计导出：`GET /teams/:id/cost-center`（按日/成员/项目/模型聚合、峰值日、平均成本、TOP10 高成本任务，普通成员看不到成员与项目明细）、`GET /teams/:id/cost/export`、`GET /teams/:id/audit/export`（UTF-8 BOM CSV、公式注入防护、仅 owner/admin），团队面板增加导出入口
   - [x] 企业 SSO / SAML 2.0：Astra 作为 SAML SP 支持标准 IdP 单点登录；IdP Entity ID / SSO URL / 多证书轮换 / SP Entity ID 可配置，AuthnRequest 使用自动生成并加密存储的 SP RSA 密钥签名，SP 元数据可在后台复制与导入 IdP；校验 Response/Assertion 签名、InResponseTo、Destination、Recipient、Audience、有效期、状态码与断言 ID 重放；按 NameID 绑定、已验证邮箱自动关联既有账号（不覆盖用户信息、绑定冲突拒绝），首次登录可按开关自动创建普通用户并支持邮箱域名白名单；新增 `/api/oauth/saml/login|acs|metadata`、`/api/oauth/saml` 与 `/api/option/saml/test`，前端新增「SAML SSO」登录按钮、后台配置页签与自检；接入指南见 `docs/astra/ENTERPRISE_SSO.md`
-- [ ] 合规认证（SOC 2 / ISO 27001 等体系与审计材料，暂缓，等运营需要再启动）
+- [x] 合规认证材料（SOC 2 / ISO 27001 就绪）：`docs/astra/compliance/` 控制矩阵、策略集、证据清单与只读脱敏采集脚本；正式审计与认证证书仍需外部机构实施，文档已如实标注边界
 - [x] 公开基准成绩、社区插件生态与行业模板
   - [x] 行业模板中心：`/api/xj/agent/marketplace` 新增 8 个场景模板（前端功能、后端接口、问题定位、安全审查、数据分析、文档发布、运维巡检、调研核验），每条包含背景、执行要求、验收标准与可直接复制的提示词；项目「市场」页签可选择项目一键写入 Spec 草稿，沿用审批与验收流程
   - [x] 社区技能分享：新增 `POST /api/xj/agent/marketplace/skills/publish`、`DELETE /api/xj/agent/marketplace/community-skills/:id`（作者或管理员）；发布时生成正文与参考文件快照，技能名称全市场唯一、与内置/预留名称冲突拦截；安装支持 `community-<id>`，写入正文与参考文件，按用户幂等累计安装量；市场卡片展示作者、分类、安装量、我分享的标记并支持取消分享；文件快照安装前重新校验路径/扩展名/大小，防止篡改；访问令牌规则与单测已补齐
@@ -120,3 +120,10 @@
   - 手机端回复元信息只展示模型/费用/缓存摘要，首字、耗时、tokens、速度等留在可展开明细里。
   - 用户长期记忆在普通对话和 Agent 任务里统一按当前输入相关性排序、去重（与项目长期记忆）、按字符预算截断；项目记忆继续独立保留。
 - 明确不重做已完成能力：Goal 验收、白名单、路由降级、SSO/团队成本中心、Bot Channel/GitHub App、公开基准均沿用原实现，只在入口与上下文层做融合与补强。
+
+## 2026-12-28 计划收尾（v1.13.0）
+
+- **桌面端**：`electron/` 修正 Linux deb 维护者与桌面关联、单实例锁、动态端口、内置后端存在性/可执行权限校验、外链拦截、优雅退出；新增 `notarize.js`、`checksums.js`、`sync-version.js`、`validate-config.js`；`.github/workflows/electron-build.yml` 覆盖 Windows/macOS/Linux，条件签名/公证、配置校验、校验和与 Release 附件。Linux 本地产出 AppImage 157MB、deb 123MB，Xvfb 启动验证内嵌后端 `/api/status` 返回正确版本。
+- **VSCode 插件**：`vscode-extension/` 完成 SSE 跨分片解析、模型列表、流式聊天、选区上下文、模型选择与 API Key SecretStorage；`npm test` 5 项通过（Node `node:test`），`vsce` 打包 VSIX 约 29KB；`.github/workflows/vscode-extension.yml` 在 tag 上跑测试并上传 Release。
+- **合规就绪**：`docs/astra/compliance/` 新增 `README.md`、`CONTROL_MATRIX.md`、`POLICIES.md`、`EVIDENCE_COLLECTION.md` 与 `scripts/ops/compliance_evidence.py`；矩阵覆盖 SOC 2 CC/A/C/P/PI 与 ISO 27001:2022 附录 A，明确“已落地/流程/外部依赖”三类口径；公开仓不包含生产密钥或内部主机信息。
+- **边界**：正式 SOC 2 Type I/II 报告、ISO/IEC 27001 证书、Apple/Windows 代码签名证书与第三方渗透测试需外部机构/证书持有人完成；缺失时会跳过签名/公证并保留未签名产物，不伪造认证或签名。

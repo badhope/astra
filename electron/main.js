@@ -2,14 +2,47 @@ const { app, BrowserWindow, dialog, Tray, Menu, shell } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
 const http = require('http');
+const net = require('net');
 const fs = require('fs');
 
 let mainWindow;
 let serverProcess;
 let tray = null;
 let serverErrorLogs = [];
-const PORT = 3000;
+let serverPort = 3000;
+const DEFAULT_PORT = 3000;
 const DEV_FRONTEND_PORT = 5173; // Rsbuild dev server port
+
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
+
+function focusMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function findAvailablePort(preferred) {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.once('error', () => {
+      if (preferred === 0) {
+        reject(new Error('没有可用的本地端口'));
+        return;
+      }
+      resolve(findAvailablePort(0));
+    });
+    server.listen(preferred, '127.0.0.1', () => {
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : preferred;
+      server.close(() => resolve(port));
+    });
+  });
+}
 
 // 保存日志到文件并打开
 function saveAndOpenErrorLog() {
@@ -70,9 +103,9 @@ function analyzeError(errorLogs) {
       allLogs.includes('listen tcp') && allLogs.includes('bind: address already in use')) {
     return {
       type: '端口被占用',
-      title: '端口 ' + PORT + ' 被占用',
+      title: '端口 ' + serverPort + ' 被占用',
       message: '无法启动服务器，端口已被其他程序占用',
-      solution: `可能的解决方案：\n\n1. 关闭占用端口 ${PORT} 的其他程序\n2. 检查是否已经运行了另一个 Astra 实例\n3. 使用以下命令查找占用端口的进程：\n   Mac/Linux: lsof -i :${PORT}\n   Windows: netstat -ano | findstr :${PORT}\n4. 重启电脑以释放端口`
+      solution: `可能的解决方案：\n\n1. 关闭占用端口 ${serverPort} 的其他程序\n2. 检查是否已经运行了另一个 Astra 实例\n3. 使用以下命令查找占用端口的进程：\n   Mac/Linux: lsof -i :${serverPort}\n   Windows: netstat -ano | findstr :${serverPort}\n4. 重启电脑以释放端口`
     };
   }
   
@@ -220,7 +253,7 @@ function checkServerAvailability(port, maxRetries = 30, retryDelay = 1000) {
 }
 
 function startServer() {
-  return new Promise((resolve, reject) => {
+  return new Promise(async (resolve, reject) => {
     const isDev = process.env.NODE_ENV === 'development';
 
     const userDataPath = app.getPath('userData');
@@ -254,8 +287,15 @@ function startServer() {
       return;
     }
 
-    // 生产模式：启动二进制服务器
-    const env = { ...process.env, PORT: PORT.toString() };
+    // 生产模式：启动二进制服务器；默认 3000，被占用时自动选择空闲端口。
+    const preferredPort = Number(process.env.ASTRA_DESKTOP_PORT) || DEFAULT_PORT;
+    try {
+      serverPort = await findAvailablePort(preferredPort);
+    } catch (err) {
+      reject(err);
+      return;
+    }
+    const env = { ...process.env, PORT: serverPort.toString() };
 
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
@@ -273,10 +313,26 @@ function startServer() {
     const workingDir = process.resourcesPath;
     
     console.log('Starting server from:', binaryPath);
+    if (!fs.existsSync(binaryPath)) {
+      reject(new Error(`找不到内置后端程序：${binaryPath}，请重新安装 Astra。`));
+      return;
+    }
+    if (process.platform !== 'win32') {
+      try {
+        fs.accessSync(binaryPath, fs.constants.X_OK);
+      } catch {
+        try {
+          fs.chmodSync(binaryPath, 0o755);
+        } catch (err) {
+          console.warn('Unable to mark bundled backend executable:', err.message);
+        }
+      }
+    }
 
     serverProcess = spawn(binaryPath, [], {
       env,
-      cwd: workingDir
+      cwd: workingDir,
+      windowsHide: true
     });
 
     serverProcess.stdout.on('data', (data) => {
@@ -300,6 +356,10 @@ function startServer() {
 
     serverProcess.on('close', (code) => {
       console.log(`Server process exited with code ${code}`);
+      if (app.isQuitting) {
+        serverProcess = null;
+        return;
+      }
       
       // 如果退出代码不是0，说明服务器异常退出
       if (code !== 0 && code !== null) {
@@ -373,9 +433,9 @@ function startServer() {
       }
     });
 
-    checkServerAvailability(PORT)
+    checkServerAvailability(serverPort)
       .then(() => {
-        console.log('✓ Backend server is accessible on port 3000');
+        console.log(`✓ Backend server is accessible on port ${serverPort}`);
         resolve();
       })
       .catch((err) => {
@@ -387,23 +447,45 @@ function startServer() {
 
 function createWindow() {
   const isDev = process.env.NODE_ENV === 'development';
-  const loadPort = isDev ? DEV_FRONTEND_PORT : PORT;
+  const loadPort = isDev ? DEV_FRONTEND_PORT : serverPort;
+  const appOrigin = `http://127.0.0.1:${loadPort}`;
   
   mainWindow = new BrowserWindow({
     width: 1080,
     height: 720,
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
+      sandbox: true
     },
     title: 'Astra',
     icon: path.join(__dirname, 'icon.png')
   });
 
-  mainWindow.loadURL(`http://127.0.0.1:${loadPort}`);
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.show();
+  });
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(appOrigin)) return { action: 'allow' };
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url.startsWith(appOrigin)) return;
+    event.preventDefault();
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+  });
+  mainWindow.webContents.on('did-fail-load', (_event, code, description) => {
+    console.error(`Failed to load ${appOrigin}: ${code} ${description}`);
+  });
+
+  mainWindow.loadURL(appOrigin).catch((err) => {
+    console.error('Failed to load Astra window:', err);
+  });
   
-  console.log(`Loading from: http://127.0.0.1:${loadPort}`);
+  console.log(`Loading from: ${appOrigin}`);
 
   if (isDev) {
     mainWindow.webContents.openDevTools();
@@ -430,7 +512,9 @@ function createTray() {
   // Use colored icon for Windows
   const trayIconPath = process.platform === 'darwin'
     ? path.join(__dirname, 'tray-iconTemplate.png')
-    : path.join(__dirname, 'tray-icon-windows.png');
+    : process.platform === 'linux'
+      ? path.join(__dirname, 'icon.png')
+      : path.join(__dirname, 'tray-icon-windows.png');
 
   tray = new Tray(trayIconPath);
 
@@ -474,7 +558,12 @@ function createTray() {
   });
 }
 
+if (gotSingleInstanceLock) {
+  app.on('second-instance', focusMainWindow);
+}
+
 app.whenReady().then(async () => {
+  if (!gotSingleInstanceLock) return;
   try {
     await startServer();
     createTray();
@@ -569,22 +658,23 @@ app.on('activate', () => {
 });
 
 app.on('before-quit', (event) => {
-  if (serverProcess) {
+  if (!serverProcess || serverProcess.exitCode !== null) return;
+  if (app.isQuitting) {
     event.preventDefault();
-
-    console.log('Shutting down server...');
-    serverProcess.kill('SIGTERM');
-
-    setTimeout(() => {
-      if (serverProcess) {
-        serverProcess.kill('SIGKILL');
-      }
-      app.exit();
-    }, 5000);
-
-    serverProcess.on('close', () => {
-      serverProcess = null;
-      app.exit();
-    });
+    return;
   }
+  app.isQuitting = true;
+  event.preventDefault();
+  const proc = serverProcess;
+  console.log('Shutting down server...');
+  proc.kill('SIGTERM');
+  const timer = setTimeout(() => {
+    if (proc.exitCode === null) proc.kill('SIGKILL');
+    app.exit(0);
+  }, 5000);
+  if (typeof timer.unref === 'function') timer.unref();
+  proc.once('close', () => {
+    serverProcess = null;
+    app.exit(0);
+  });
 });

@@ -61,11 +61,14 @@ Astra exposes an OpenAI-compatible `/v1` endpoint and a guided path from creatin
 | Gateway | Model routing, channel adapters, protocol conversion, quotas, billing, request logging | `relay/`, `relaykit/`, `controller/` |
 | Agent | Planning, tool loop, sandbox, MCP, skills, subagents, workspaces, checkpoints, schedules, GitHub/CI | `controller/xj_agent*.go`, `cmd/xj-agent/`, `service/` |
 | Console | Chat, marketplace, wallet, points, API onboarding, settings and admin pages | `web/` |
+| Clients | Electron desktop shell (Windows/macOS/Linux), VSCode extension, installable PWA | `electron/`, `vscode-extension/`, `web/public/manifest.webmanifest` |
 | Operations | Channel and pricing management, finance views, notifications, tickets, health checks | `controller/xj_*.go`, `model/` |
 
 The repository also keeps shared packages for plugin integration (`pluginkit/`), relay conversion (`relaykit/`) and token accounting (`tokenkit/`).
 
 Project completeness plans: [Gateway](./docs/astra/GATEWAY_COMPLETENESS_PLAN.md) · [Agent Harness](./docs/astra/AGENT_MATURITY_PLAN.md) · [Combined](./docs/astra/COMPLETENESS_PLAN.md) · [Versioning](./docs/astra/VERSIONING.md).
+
+Compliance readiness: [SOC 2 / ISO 27001 readiness package](./docs/astra/compliance/README.md). Desktop packaging and signing: [electron/README.md](./electron/README.md). VSCode extension: [vscode-extension/README.md](./vscode-extension/README.md).
 
 ## Quick start
 
@@ -93,6 +96,8 @@ docker build -t astra .
 ```
 
 The default container port is `3000`. For a local production-like deployment, put Astra behind a reverse proxy with TLS and pin the session secret before exposing it.
+
+Desktop installers are built and signed in CI from the same tag (see above links); the mobile install path is the existing PWA with Web Push.
 
 One-command Docker Compose deployment (builds Astra locally, starts PostgreSQL + Redis + Astra):
 

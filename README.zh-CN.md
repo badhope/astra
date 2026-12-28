@@ -61,11 +61,14 @@ Astra 提供 OpenAI 兼容的 `/v1` 接口，并把创建密钥、复制接入�
 | 网关 | 模型路由、渠道适配、协议转换、额度、计费、请求日志 | `relay/`、`relaykit/`、`controller/` |
 | Agent | 规划、工具循环、沙箱、MCP、技能、子 Agent、工作区、检查点、定时任务、GitHub / CI | `controller/xj_agent*.go`、`cmd/xj-agent/`、`service/` |
 | 控制台 | 对话、模型广场、钱包、积分、接入引导、设置与管理页面 | `web/` |
+| 客户端 | Electron 桌面端（Windows/macOS/Linux）、VSCode 插件、可安装 PWA | `electron/`、`vscode-extension/`、`web/public/manifest.webmanifest` |
 | 运营 | 渠道与定价管理、财务视图、通知、工单、健康检查 | `controller/xj_*.go`、`model/` |
 
 工程内还保留了插件接入（`pluginkit/`）、中转转换（`relaykit/`）和 token 计费（`tokenkit/`）三个共享包。
 
 完整度计划：[中转网关](./docs/astra/GATEWAY_COMPLETENESS_PLAN.md) · [Agent Harness](./docs/astra/AGENT_MATURITY_PLAN.md) · [总计划](./docs/astra/COMPLETENESS_PLAN.md) · [版本规范](./docs/astra/VERSIONING.md)。
+
+合规就绪：[SOC 2 / ISO 27001 就绪包](./docs/astra/compliance/README.md)；桌面端打包与签名：[electron/README.md](./electron/README.md)；VSCode 插件：[vscode-extension/README.md](./vscode-extension/README.md)。
 
 ## 快速开始
 
@@ -93,6 +96,8 @@ docker build -t astra .
 ```
 
 容器默认端口为 `3000`。对外提供访问前，建议放在带 TLS 的反向代理后面，并固定会话密钥。
+
+桌面端安装包由同一 tag 的 CI 构建并按证书配置签名；移动端安装沿用现有 PWA + Web Push（添加到主屏幕）。
 
 Docker Compose 一键启动（本地构建 Astra，并启动 PostgreSQL、Redis 和 Astra 本体）：
 

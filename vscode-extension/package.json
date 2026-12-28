@@ -1,0 +1,172 @@
+{
+  "name": "astra-vscode",
+  "displayName": "Astra AI",
+  "description": "Astra 模型网关与 Agent 工作台的 VSCode 插件：侧边栏流式对话、选区提问/解释/审查。",
+  "version": "1.13.0",
+  "publisher": "badhope",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/badhope/astra"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "astra",
+    "ai",
+    "openai",
+    "chat",
+    "agent",
+    "code review"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onView:astra.chatView",
+    "onCommand:astra.openChat",
+    "onCommand:astra.askSelection",
+    "onCommand:astra.explainSelection",
+    "onCommand:astra.reviewSelection",
+    "onCommand:astra.setApiKey",
+    "onCommand:astra.clearApiKey",
+    "onCommand:astra.selectModel"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "astra",
+          "title": "Astra",
+          "icon": "media/astra.svg"
+        }
+      ]
+    },
+    "views": {
+      "astra": [
+        {
+          "type": "webview",
+          "id": "astra.chatView",
+          "name": "Astra 对话"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "astra.openChat",
+        "category": "Astra",
+        "title": "打开对话"
+      },
+      {
+        "command": "astra.askSelection",
+        "category": "Astra",
+        "title": "提问选中内容"
+      },
+      {
+        "command": "astra.explainSelection",
+        "category": "Astra",
+        "title": "解释选中内容"
+      },
+      {
+        "command": "astra.reviewSelection",
+        "category": "Astra",
+        "title": "审查选中内容"
+      },
+      {
+        "command": "astra.setApiKey",
+        "category": "Astra",
+        "title": "设置 API Key"
+      },
+      {
+        "command": "astra.clearApiKey",
+        "category": "Astra",
+        "title": "清除 API Key"
+      },
+      {
+        "command": "astra.selectModel",
+        "category": "Astra",
+        "title": "选择模型"
+      },
+      {
+        "command": "astra.clearChat",
+        "category": "Astra",
+        "title": "清空当前对话"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "astra.askSelection",
+          "when": "editorHasSelection",
+          "group": "navigation@92"
+        },
+        {
+          "command": "astra.explainSelection",
+          "when": "editorHasSelection",
+          "group": "navigation@91"
+        },
+        {
+          "command": "astra.reviewSelection",
+          "when": "editorHasSelection",
+          "group": "navigation@90"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "astra.selectModel",
+          "when": "view == astra.chatView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "astra.clearChat",
+          "when": "view == astra.chatView",
+          "group": "navigation@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Astra",
+      "properties": {
+        "astra.baseUrl": {
+          "type": "string",
+          "default": "https://astra.badhope.top",
+          "description": "Astra 服务地址（填站点根地址，例如 https://astra.badhope.top）"
+        },
+        "astra.model": {
+          "type": "string",
+          "default": "",
+          "description": "默认模型；留空时自动选择模型列表中的第一项"
+        },
+        "astra.systemPrompt": {
+          "type": "string",
+          "default": "",
+          "description": "追加到每次对话的系统提示词（可留空）"
+        },
+        "astra.maxTokens": {
+          "type": "number",
+          "default": 4096,
+          "minimum": 256,
+          "maximum": 32768,
+          "description": "单次回复最大输出 tokens"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test out/test/client.test.js",
+    "package": "vsce package --no-dependencies",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/vscode": "1.95.0",
+    "@vscode/vsce": "^3.2.1",
+    "typescript": "^5.7.2"
+  }
+}

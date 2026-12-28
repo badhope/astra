@@ -294,3 +294,11 @@
 - **验证与清理**：`/api/pricing` 183 条，新增 11 条均可见（Claude 9 + 国模 2）；`/brand/cache-probe.json` 已写入直测/网关数据；5 个 `-TK` GPT + 9 个 `-TK` Claude + 2 个 `-LX` 国模全部出现在 public pricing；`repair_margins.py` dry-run `models_audited 144 changes 0 drops 0 errors []`。
 - **失败未接入**：良心API `特惠Claude-kiro` 0.06x 5 款初测缓存 95%，随后所有请求读超时（new-api 重试 245->245->245，3 分钟 `upstream error: do request failed`），已删除临时渠道 #245、5 个 `-LX` Claude 模型、abilities 与定价项；`福利国模` 3/6 模型 503；`awsq-free` 返回 53k–67k 异常 prompt 且 cache 仅约 48%，未接；`gemini官逆` usage 不计系统前缀、缓存无法验证，未接。tk.8t `ds-wb`、`GLM` 组全部 503，未接。
 - **备份**：`backups/one-api.db.bak-extra-lines-20261228-225113`、`backups/one-api.db.bak-extra-adjust-20261228-230326`；`cache_proxy.py.bak-tkhost`；`repair_margins.py.bak-extralines`；`pricing_manual_guard.json.bak-extralines-*`；`cache-probe.json.bak-*`。
+
+## v1.12.20 CNY 官价模型计价口径修复与全量复算（2026-12-28 23:20）
+
+- **问题**：`repair_margins.py` 对非 USD 余额渠道一律用 `KNOWN[ch] / FX` 计成本，只有 USD 官方价的模型适用；CNY 官方价的国产模型被少算 7.3 倍成本，导致部分线路售价低于真实成本。用 LX `低价国模2` 实测账单校验（GLM-5.3、Qwen4-max 上游 quota）后确认。
+- **修复**：成本系数改为：`ch in USD_PRICED_CHANNELS or cur == "CNY"` 时取 `KNOWN[ch]`，否则取 `KNOWN[ch] / FX`。CNY 官价按同币种 1:1 计成本，USD 官价继续按 1 CNY=1 USD 额度折算。
+- **重算结果**（7 个历史 RN 国模按 20% 无缓存毛利修正）：`MiniMax-M4-RN` ¥1.02/¥3.95；`deepseek-v4-flash-RN`、`deepseek-v4.1-flash-1214-RN`、`deepseek-v4.1-flash-RN` ¥0.50/¥2.00；`glm-5.3-RN` ¥1.40/¥4.90；`glm-5.3-flash-RN` ¥0.14/¥0.49；`kimi-k3-RN` ¥6.25/¥32.69；`kimi-k3.1-pro-RN` ¥4.06/¥21.24。`glm-5.3-LX` 0.70855 与 `qwen4-max-LX` 0.885687 已移出 `state/pricing_manual_guard.json`，由统一公式继续计算，价格保持 ¥1.50/¥5.25 与 ¥1.87/¥5.61。
+- **校验**：公网 `/api/pricing` 描述已刷新；`repair_margins.py` dry-run `models_audited 144 changes 0 drops 0 errors []`；`refresh_catalog.py` `ratio_changed=0 desc_changed=0`；数据一致性清理与运维脚本入仓见 `QUALITY_AUDIT_2026-12-28.md` v1.14.2。
+- **备份**：`repair_margins.py.bak-cnyfix`、`state/pricing_manual_guard.json.bak-cnyfix-*`、`backups/one-api.db.bak-cleanup-20261228-231456`。

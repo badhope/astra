@@ -211,3 +211,15 @@
 - **定价与毛利**：成本 0.039× → ¥0.312/¥1.56/M；`gpt-economy` **¥0.39/¥1.95**（毛利率 20%，较 LGD ¥0.50 再低 22%）；`gpt-standard` ×1.375 → ¥0.54/¥2.68；`gpt-default`/`cache-first` ×1.8125 → ¥0.71/¥3.53（毛利率约 56%）；缓存读 ¥0.0195/M（成本 ¥0.0156，毛利率 20%）。priority 710 > LGD 700 → 上述分组默认首选切到 YZ（LGD、CO 保留兜底）。
 - **验收**：`GET /api/pricing` 147 条，出现 `gpt-6.3-astra-YZ`（enable_groups: gpt-default/gpt-economy/gpt-standard/cache-first）；公网调用 `gpt-6.3-astra-YZ` 返回 `15`，日志 channel_id=240（quota 2，17 prompt / 5 completion，group universal-default）。
 - **备份**：`backups/one-api.db.bak-yzline-20261228-145128`。
+
+
+## v1.12.13 银子API 福利混池其余模型接入（2026-12-28 15:05）
+
+- **背景**：¥20 充值到账（quota 10,958,669）；用「上游3-gpt福利混池」(0.039×) 对分组内其余 14 款模型做固定前缀缓存探针（每款 3 次，120 行材料，剔除首条冷启动后算稳态 token 命中）。
+- **探针结果**：
+  - **上架 6 款**：`gpt-6.2-astra` 88.9%、`gpt-6-astra` 88.9%、`gpt-6.2-sol` 86.5%、`gpt-6.1-sol` 90.5%、`gpt-6.1-terra` 99.96%、`gpt-5.6-terra` 88.1%。
+  - 未上：`gpt-6-sol` 两次复测稳态仅 64.8%（多次冷启动 miss）；`gpt-6-luna` 该组 404 无账号；`gpt-5.3-codex-spark`、`gpt-5.6-sol-openai-compact` 503 全忙；`gpt-5.6` mr=37.5（约官方 1.46×）；`gpt-5.6-sol` 银子 mr=2.5 是官方基准 2.0 的 1.25 倍（实际 0.0488×），repair_margins 按官方基准只能定到成本价（0 毛利），本轮不上。
+- **接入**：沿用渠道 **#240**，models 增加 6 个别名（`gpt-6.2-astra-YZ` / `gpt-6-astra-YZ` / `gpt-6.2-sol-YZ` / `gpt-6.1-sol-YZ` / `gpt-6.1-terra-YZ` / `gpt-5.6-terra-YZ`），model_mapping 映射到各自上游模型名；每个别名 abilities 4 行（universal-default / gpt-default / cache-first / internal，priority 710）；`CompletionRatio` 5（5.6-terra 6）；`CacheRatio` 按上游实测缓存折扣（0.05 或 0.1）；`CreateCacheRatio` 1.25；ModelRatio 由 repair_margins 按 20% 毛利统一计算；description 由 refresh_catalog 自动生成。
+- **售价（gpt-default / cache-first，毛利率 20%）**：`gpt-6.2-astra-YZ` **¥0.39/¥1.95**（原最低 ¥0.80）；`gpt-6-astra-YZ` **¥0.49/¥2.44**（原 ¥1.00）；`gpt-6.2-sol-YZ`、`gpt-6.1-sol-YZ` **¥0.10/¥0.49**（原 ¥0.13）；`gpt-5.6-terra-YZ` **¥0.10/¥0.59**（原 ¥0.16）；`gpt-6.1-terra-YZ` **¥0.05/¥0.24**（原 ¥0.16）。缓存读价 = 输入价×CacheRatio，同为 20% 毛利。
+- **验收**：`/api/pricing` 147 → **153** 条，6 条 `-YZ` 均在 gpt-default/cache-first；公网调用 `gpt-6.2-astra-YZ` / `gpt-6.1-terra-YZ` / `gpt-6-astra-YZ` 均返回 15，日志 channel_id=240（quota 1）；repair_margins dry-run changes 0；两份 cache-probe 已写入对应 hit。
+- **备份**：`backups/one-api.db.bak-yzmulti-20261228-150406`。插曲：首次写入把 5.6 系上游倍率误填成 6，`xj-catalog-refresh` 定时器的 repair_margins 已自动纠正为 0.046056 等正确值；`gpt-5.6-sol-YZ` 已删除。

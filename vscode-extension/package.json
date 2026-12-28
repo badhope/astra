@@ -2,7 +2,7 @@
   "name": "astra-vscode",
   "displayName": "Astra AI",
   "description": "Astra 模型网关与 Agent 工作台的 VSCode 插件：侧边栏流式对话、选区提问/解释/审查。",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "publisher": "badhope",
   "license": "AGPL-3.0-only",
   "repository": {

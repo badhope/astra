@@ -16,7 +16,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -363,7 +362,7 @@ func xjAgentSearchFilesTool(workDir, raw string) (string, error) {
 		if e != nil || !fi.Mode().IsRegular() || fi.Size() > xjAgentMaxSearchFileBytes {
 			return
 		}
-		f, e := os.OpenFile(abs, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+		f, e := os.OpenFile(abs, os.O_RDONLY|openNoFollow, 0)
 		if e != nil {
 			return
 		}
@@ -570,7 +569,7 @@ func xjAgentPrepareSandboxWork(work string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.Chown(work, uid, gid); err != nil {
+	if err := xjAgentChown(work, uid, gid); err != nil {
 		return err
 	}
 	_ = os.Chmod(work, 0o700)
@@ -796,7 +795,7 @@ func xjAgentEnsureBgDir(work string, uid, gid int) (string, error) {
 	if bi, e := os.Lstat(bgDir); e != nil || !bi.IsDir() || bi.Mode()&os.ModeSymlink != 0 {
 		return "", fmt.Errorf("后台任务目录异常")
 	}
-	_ = os.Chown(bgDir, uid, gid)
+	_ = xjAgentChown(bgDir, uid, gid)
 	_ = os.Chmod(bgDir, 0o700)
 	return bgDir, nil
 }
@@ -819,7 +818,7 @@ func xjAgentBgMetaWrite(work string, p *xjAgentBgProc) error {
 	}
 	metaPath := xjAgentBgMetaPath(work, p.ID)
 	tmp := fmt.Sprintf("%s.tmp-%d-%d", metaPath, os.Getpid(), time.Now().UnixNano())
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0o600)
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY|openNoFollow, 0o600)
 	if err != nil {
 		return err
 	}
@@ -846,7 +845,7 @@ func xjAgentBgMetaRead(work string, taskId int, id string) (*xjAgentBgProc, erro
 	if _, err := xjAgentBgDirSafe(work); err != nil {
 		return nil, err
 	}
-	f, err := os.OpenFile(xjAgentBgMetaPath(work, id), os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	f, err := os.OpenFile(xjAgentBgMetaPath(work, id), os.O_RDONLY|openNoFollow, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -922,7 +921,7 @@ func xjAgentBgTail(path string, maxChars int) string {
 	if di, err := os.Lstat(filepath.Dir(path)); err != nil || !di.IsDir() || di.Mode()&os.ModeSymlink != 0 {
 		return ""
 	}
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	f, err := os.OpenFile(path, os.O_RDONLY|openNoFollow, 0)
 	if err != nil {
 		return ""
 	}
@@ -973,7 +972,7 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 	unit := xjAgentBgUnit(taskId, id)
 	scriptPath := filepath.Join(bgDir, id+".sh")
 	script := "#!/bin/bash\nset -o pipefail\n" + command + "\n"
-	sf, err := os.OpenFile(scriptPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0o700)
+	sf, err := os.OpenFile(scriptPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY|openNoFollow, 0o700)
 	if err != nil {
 		return "", fmt.Errorf("写入后台脚本失败：%w", err)
 	}
@@ -986,7 +985,7 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 		}
 		return "", fmt.Errorf("写入后台脚本失败：%w", cerr)
 	}
-	_ = os.Chown(scriptPath, uid, gid)
+	_ = xjAgentChown(scriptPath, uid, gid)
 	if err := os.Chmod(scriptPath, 0o700); err != nil {
 		_ = os.Remove(scriptPath)
 		return "", fmt.Errorf("设置后台脚本权限失败：%w", err)

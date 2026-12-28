@@ -172,7 +172,8 @@ func xjAgentRunGitSandbox(dir string, timeout time.Duration, args ...string) (st
 	full := append([]string{"-c", "safe.directory=*", "-C", dir}, args...)
 	cmd := exec.CommandContext(ctx, "git", full...)
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=/bin/true", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "HOME=/var/lib/xj-agent-runs")
-	cmd.SysProcAttr = &syscall.SysProcAttr{Credential: &syscall.Credential{Uid: uint32(uid), Gid: uint32(gid)}}
+	cmd.SysProcAttr = &syscall.SysProcAttr{}
+	setProcessCredential(cmd.SysProcAttr, uid, gid)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -227,8 +228,8 @@ func xjAgentEnsureGitExclude(projectDir string) error {
 		}
 	}
 	if uid, gid, e := xjAgentSandboxIDs(); e == nil {
-		_ = os.Chown(infoDir, uid, gid)
-		_ = os.Chown(path, uid, gid)
+		_ = xjAgentChown(infoDir, uid, gid)
+		_ = xjAgentChown(path, uid, gid)
 	}
 	return nil
 }
@@ -307,7 +308,7 @@ func xjAgentEnsureWorktreesRoot(project *model.XjAgentProject) (string, error) {
 	} else {
 		return "", err
 	}
-	if err := os.Chown(root, uid, gid); err != nil {
+	if err := xjAgentChown(root, uid, gid); err != nil {
 		return "", err
 	}
 	_ = os.Chmod(root, 0o700)

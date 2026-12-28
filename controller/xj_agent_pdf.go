@@ -80,7 +80,7 @@ func xjAgentRunPDFExtract(ctx context.Context, work, rel string, startPage, endP
 		return "", err
 	}
 	if fi, e := os.Lstat(full); e == nil && fi.Mode().IsRegular() && fi.Mode()&os.ModeSymlink == 0 {
-		_ = os.Chown(full, uid, gid)
+		_ = xjAgentChown(full, uid, gid)
 	}
 	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()

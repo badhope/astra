@@ -82,7 +82,7 @@ func xjAgentChownTree(dir string, uid, gid int) error {
 			_ = os.Lchown(path, uid, gid)
 			return nil
 		}
-		if err := os.Chown(path, uid, gid); err != nil {
+		if err := xjAgentChown(path, uid, gid); err != nil {
 			return err
 		}
 		if d.IsDir() {

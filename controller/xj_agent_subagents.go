@@ -13,7 +13,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/badhope/astra/model"
@@ -175,7 +174,7 @@ func xjAgentSubagentHash(data []byte) string {
 }
 
 func xjAgentSubagentReadNoFollow(full string) ([]byte, error) {
-	f, err := os.OpenFile(full, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	f, err := os.OpenFile(full, os.O_RDONLY|openNoFollow, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -284,7 +283,7 @@ func xjAgentSubagentCopyWorkspace(parent, shadow string) (map[string]string, int
 		return nil, 0, fmt.Errorf("子 Agent 工作区不存在或不安全")
 	}
 	if uid, gid, e := xjAgentSandboxIDs(); e == nil {
-		_ = os.Chown(shadow, uid, gid)
+		_ = xjAgentChown(shadow, uid, gid)
 	}
 	_ = os.Chmod(shadow, 0o700)
 	files, skipped := xjAgentSubagentReadTree(parent)

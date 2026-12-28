@@ -24,7 +24,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -42,10 +41,13 @@ const (
 	xjAgentLeaseSeconds       = int64(90)
 	xjAgentHeartbeatSeconds   = 5
 	xjAgentNoProgressSeconds  = int64(1800)
-	xjAgentSandboxRoot        = "/var/lib/xj-agent-runs"
 	xjAgentStepTimeoutSeconds = 45
 	xjAgentModelTimeoutSecs   = 90
+)
 
+var xjAgentSandboxRoot = xjAgentDefaultSandboxRoot()
+
+const (
 	// 沙箱与产物回收的资源上限，避免用户代码通过输出/文件把宿主内存或磁盘打满。
 	xjAgentMaxOutputBytes   = 64 << 10
 	xjAgentMaxArtifactBytes = 30 << 20
@@ -1185,7 +1187,7 @@ func xjAgentSaveArtifact(taskId int, name string, content []byte) (xjAgentArtifa
 	full := filepath.Join(dir, name)
 	// 覆盖同名产物前，把旧内容归档到 .history，供前端查看历史 / Diff / 恢复。
 	xjAgentArchiveArtifactVersion(taskId, name)
-	f, err := os.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|syscall.O_NOFOLLOW, 0o600)
+	f, err := os.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|openNoFollow, 0o600)
 	if err != nil {
 		return xjAgentArtifact{}, err
 	}
@@ -1206,6 +1208,9 @@ var (
 )
 
 func xjAgentSandboxIDs() (int, int, error) {
+	if xjAgentSkipUnixOwnership() {
+		return 0, 0, nil
+	}
 	xjSandboxIDsOnce.Do(func() {
 		if u, err := user.Lookup("xjagent"); err == nil {
 			if uid, e := strconv.Atoi(u.Uid); e == nil {
@@ -1271,14 +1276,14 @@ func xjAgentEnsureWorkspace(task *model.XjAgentTask) (string, error) {
 			}
 			return "", fmt.Errorf("项目工作区不存在或已被删除")
 		}
-		_ = os.Chown(dir, uid, gid)
+		_ = xjAgentChown(dir, uid, gid)
 		_ = os.Chmod(dir, 0o700)
 		task.Workspace = p.Workspace
 		return dir, nil
 	}
 	if dir, ok := xjAgentWorkspacePath(task.Id, task.Workspace); ok {
 		if fi, e := os.Lstat(dir); e == nil && fi.IsDir() && fi.Mode()&os.ModeSymlink == 0 {
-			_ = os.Chown(dir, uid, gid)
+			_ = xjAgentChown(dir, uid, gid)
 			_ = os.Chmod(dir, 0o700)
 			return dir, nil
 		}
@@ -1296,7 +1301,7 @@ func xjAgentEnsureWorkspace(task *model.XjAgentTask) (string, error) {
 			}
 			return "", err
 		}
-		if err := os.Chown(dir, uid, gid); err != nil {
+		if err := xjAgentChown(dir, uid, gid); err != nil {
 			_ = os.RemoveAll(dir)
 			return "", err
 		}
@@ -1336,7 +1341,7 @@ func xjAgentWriteWorkspaceFile(workDir, name string, content []byte) error {
 	}
 	name = xjSanitizeFileName(name)
 	full := filepath.Join(workDir, name)
-	f, err := os.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|syscall.O_NOFOLLOW, 0o600)
+	f, err := os.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|openNoFollow, 0o600)
 	if err != nil {
 		return err
 	}
@@ -1347,7 +1352,7 @@ func xjAgentWriteWorkspaceFile(workDir, name string, content []byte) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	if err := os.Chown(full, uid, gid); err != nil {
+	if err := xjAgentChown(full, uid, gid); err != nil {
 		return err
 	}
 	return os.Chmod(full, 0o600)
@@ -1365,7 +1370,7 @@ func xjAgentWriteMainPy(workDir string, code []byte) error {
 	if err := os.Remove(mainPath); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	f, err := os.OpenFile(mainPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
+	f, err := os.OpenFile(mainPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL|openNoFollow, 0o600)
 	if err != nil {
 		return err
 	}
@@ -1376,7 +1381,7 @@ func xjAgentWriteMainPy(workDir string, code []byte) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	if err := os.Chown(mainPath, uid, gid); err != nil {
+	if err := xjAgentChown(mainPath, uid, gid); err != nil {
 		return err
 	}
 	return os.Chmod(mainPath, 0o600)
@@ -1417,7 +1422,7 @@ func xjAgentReadArtifactFile(workDir, name string) ([]byte, error) {
 	if li.Size() > xjAgentMaxArtifactBytes {
 		return nil, fmt.Errorf("file too large")
 	}
-	f, err := os.OpenFile(full, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	f, err := os.OpenFile(full, os.O_RDONLY|openNoFollow, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -1510,7 +1515,7 @@ func xjAgentReadWorkspaceFiles(work string) ([]xjAgentWorkspaceFile, bool) {
 				skipped = true
 				continue
 			}
-			f, err := os.OpenFile(full, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+			f, err := os.OpenFile(full, os.O_RDONLY|openNoFollow, 0)
 			if err != nil {
 				skipped = true
 				continue
@@ -1559,7 +1564,7 @@ func xjAgentRunPython(ctx context.Context, taskId int, work string, step int, co
 	if err != nil {
 		return "", nil, err
 	}
-	if err := os.Chown(work, uid, gid); err != nil {
+	if err := xjAgentChown(work, uid, gid); err != nil {
 		return "", nil, err
 	}
 	_ = os.Chmod(work, 0o700)
@@ -1570,7 +1575,7 @@ func xjAgentRunPython(ctx context.Context, taskId int, work string, step int, co
 	if err := os.MkdirAll(mplDir, 0o700); err != nil {
 		return "", nil, err
 	}
-	_ = os.Chown(mplDir, uid, gid)
+	_ = xjAgentChown(mplDir, uid, gid)
 	if err := xjAgentWriteMainPy(work, []byte(code)); err != nil {
 		return "", nil, err
 	}

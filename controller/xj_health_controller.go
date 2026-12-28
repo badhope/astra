@@ -9,7 +9,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/badhope/astra/common"
@@ -89,10 +88,9 @@ func XjHealth(c *gin.Context) {
 
 	var diskTotalGB, diskFreeGB float64
 	diskOK := false
-	var st syscall.Statfs_t
-	if err := syscall.Statfs("/", &st); err == nil && st.Blocks > 0 {
-		diskTotalGB = float64(st.Blocks) * float64(st.Bsize) / (1024 * 1024 * 1024)
-		diskFreeGB = float64(st.Bavail) * float64(st.Bsize) / (1024 * 1024 * 1024)
+	if total, free, err := xjDiskStats("/"); err == nil && total > 0 {
+		diskTotalGB = total
+		diskFreeGB = free
 		diskOK = true
 	}
 	diskUsedPct := 0.0

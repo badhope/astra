@@ -163,7 +163,7 @@ func xjAgentMaterializeAttachments(workDir string, atts []xjAgentAttachment) ([]
 			}
 			continue
 		}
-		_ = os.Chown(full, uid, gid)
+		_ = xjAgentChown(full, uid, gid)
 		_ = os.Chmod(full, 0o600)
 		saved = append(saved, rel)
 	}

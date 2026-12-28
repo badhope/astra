@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 )
 
 // Codex 风格的 apply_patch 工具：支持 Add / Update / Delete / Move，并在工作区内做路径与符号链接防护。
@@ -128,7 +127,7 @@ func xjAgentEnsureWorkspaceParentDirs(workDir, rel string) (string, error) {
 			if err := os.Mkdir(cur, 0o700); err != nil && !os.IsExist(err) {
 				return "", err
 			}
-			_ = os.Chown(cur, uid, gid)
+			_ = xjAgentChown(cur, uid, gid)
 			_ = os.Chmod(cur, 0o700)
 			continue
 		}
@@ -157,7 +156,7 @@ func xjAgentReadWorkspaceRegular(workDir, rel string) ([]byte, bool, error) {
 	if fi.Mode()&os.ModeSymlink != 0 || !fi.Mode().IsRegular() {
 		return nil, false, fmt.Errorf("不是普通文件：%s", rel)
 	}
-	f, err := os.OpenFile(full, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	f, err := os.OpenFile(full, os.O_RDONLY|openNoFollow, 0)
 	if err != nil {
 		return nil, false, err
 	}
@@ -194,7 +193,7 @@ func xjAgentWriteWorkspaceRegular(workDir, rel string, content []byte) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|syscall.O_NOFOLLOW, 0o600)
+	f, err := os.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|openNoFollow, 0o600)
 	if err != nil {
 		return err
 	}
@@ -205,7 +204,7 @@ func xjAgentWriteWorkspaceRegular(workDir, rel string, content []byte) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	_ = os.Chown(full, uid, gid)
+	_ = xjAgentChown(full, uid, gid)
 	return os.Chmod(full, 0o600)
 }
 

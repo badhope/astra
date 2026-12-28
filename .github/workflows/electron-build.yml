@@ -83,7 +83,7 @@ jobs:
             PGO_FLAG=(-pgo="$PGO_DIR/default.pgo")
           fi
           if [ "${{ matrix.platform }}" = "win" ]; then
-            go build -trimpath "${PGO_FLAG[@]}" -ldflags "-s -w -X 'github.com/badhope/astra/common.Version=$VERSION'" -o astra.exe .
+            CGO_ENABLED=0 go build -trimpath "${PGO_FLAG[@]}" -ldflags "-s -w -X 'github.com/badhope/astra/common.Version=$VERSION'" -o astra.exe .
           else
             CGO_ENABLED=1 go build -trimpath "${PGO_FLAG[@]}" -ldflags "-s -w -X 'github.com/badhope/astra/common.Version=$VERSION'" -o astra .
           fi

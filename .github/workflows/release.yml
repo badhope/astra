@@ -154,7 +154,7 @@ jobs:
       - name: Build Backend
         run: |
           go mod download
-          go build -pgo="$(go list -m -f '{{.Dir}}' github.com/MoeForge/moejs)/default.pgo" -ldflags "-s -w -X 'github.com/badhope/astra/common.Version=$VERSION'" -o astra-$VERSION.exe
+          CGO_ENABLED=0 go build -pgo="$(go list -m -f '{{.Dir}}' github.com/MoeForge/moejs)/default.pgo" -ldflags "-s -w -X 'github.com/badhope/astra/common.Version=$VERSION'" -o astra-$VERSION.exe
       - name: Generate checksums
         run: sha256sum astra-*.exe > checksums-windows.txt
 

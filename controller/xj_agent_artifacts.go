@@ -12,7 +12,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/badhope/astra/common"
@@ -113,7 +112,7 @@ func xjAgentArchiveArtifactVersion(taskId int, name string) {
 		if _, e := os.Lstat(candidate); e == nil {
 			continue
 		}
-		f, err = os.OpenFile(candidate, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
+		f, err = os.OpenFile(candidate, os.O_WRONLY|os.O_CREATE|os.O_EXCL|openNoFollow, 0o600)
 		if err == nil {
 			break
 		}
@@ -139,7 +138,7 @@ func xjAgentArchiveArtifactVersion(taskId int, name string) {
 }
 
 func xjAgentFileSHA256(path string) string {
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	f, err := os.OpenFile(path, os.O_RDONLY|openNoFollow, 0)
 	if err != nil {
 		return ""
 	}

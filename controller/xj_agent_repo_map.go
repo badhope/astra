@@ -9,7 +9,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"syscall"
 )
 
 var (
@@ -428,7 +427,7 @@ func xjAgentFindReferencesTool(workDir, raw string) (string, error) {
 					continue
 				}
 			}
-			f, e := os.OpenFile(filepath.Join(abs, name), os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+			f, e := os.OpenFile(filepath.Join(abs, name), os.O_RDONLY|openNoFollow, 0)
 			if e != nil {
 				continue
 			}

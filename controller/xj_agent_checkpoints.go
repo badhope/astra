@@ -13,7 +13,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/badhope/astra/common"
@@ -128,7 +127,7 @@ func xjAgentCheckpointWriteManifest(taskId int, cp *xjAgentCheckpoint) error {
 	}
 	full := filepath.Join(dir, "manifest.json")
 	tmp := full + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|syscall.O_NOFOLLOW, 0o600)
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|openNoFollow, 0o600)
 	if err != nil {
 		return err
 	}
@@ -153,7 +152,7 @@ func xjAgentCheckpointStoreBlob(taskId int, sha string, data []byte) error {
 	if st, err := os.Lstat(full); err == nil && st.Mode().IsRegular() && st.Mode()&os.ModeSymlink == 0 && st.Size() == int64(len(data)) {
 		return nil
 	}
-	f, err := os.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|syscall.O_NOFOLLOW, 0o600)
+	f, err := os.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|openNoFollow, 0o600)
 	if err != nil {
 		return err
 	}
@@ -586,7 +585,7 @@ func xjAgentCheckpointWriteWorkspaceFile(workDir, rel string, data []byte) error
 	if err != nil {
 		return err
 	}
-	f, err := os.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|syscall.O_NOFOLLOW, 0o600)
+	f, err := os.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|openNoFollow, 0o600)
 	if err != nil {
 		return err
 	}
@@ -598,7 +597,7 @@ func xjAgentCheckpointWriteWorkspaceFile(workDir, rel string, data []byte) error
 		return err
 	}
 	if uid, gid, e := xjAgentSandboxIDs(); e == nil {
-		_ = os.Chown(full, uid, gid)
+		_ = xjAgentChown(full, uid, gid)
 	}
 	return os.Chmod(full, 0o600)
 }

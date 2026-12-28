@@ -127,3 +127,8 @@
 - **VSCode 插件**：`vscode-extension/` 完成 SSE 跨分片解析、模型列表、流式聊天、选区上下文、模型选择与 API Key SecretStorage；`npm test` 5 项通过（Node `node:test`），`vsce` 打包 VSIX 约 29KB；`.github/workflows/vscode-extension.yml` 在 tag 上跑测试并上传 Release。
 - **合规就绪**：`docs/astra/compliance/` 新增 `README.md`、`CONTROL_MATRIX.md`、`POLICIES.md`、`EVIDENCE_COLLECTION.md` 与 `scripts/ops/compliance_evidence.py`；矩阵覆盖 SOC 2 CC/A/C/P/PI 与 ISO 27001:2022 附录 A，明确“已落地/流程/外部依赖”三类口径；公开仓不包含生产密钥或内部主机信息。
 - **边界**：正式 SOC 2 Type I/II 报告、ISO/IEC 27001 证书、Apple/Windows 代码签名证书与第三方渗透测试需外部机构/证书持有人完成；缺失时会跳过签名/公证并保留未签名产物，不伪造认证或签名。
+
+### v1.13.1 Windows 构建修复
+
+- Windows 使用 `xj_agent_platform_windows.go` 提供 `O_NOFOLLOW` 空实现、无操作 `os.Chown` 包装、`GetDiskFreeSpaceEx` 磁盘统计和 `LocalAppData/Astra/agent-runs` 沙箱目录；Unix 继续使用 `xj_agent_platform_unix.go` 保持原行为。
+- `electron-build.yml` 与 `release.yml` 的 Windows 后端构建显式设置 `CGO_ENABLED=0`；本地已交叉编译 Windows amd64 与 Linux amd64 后端验证。

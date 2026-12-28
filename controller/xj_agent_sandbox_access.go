@@ -132,7 +132,7 @@ func xjAgentEnsureDependencyCacheDir(userId int) (string, error) {
 		if err := os.MkdirAll(full, 0o755); err != nil {
 			return "", err
 		}
-		if err := os.Chown(full, uid, gid); err != nil {
+		if err := xjAgentChown(full, uid, gid); err != nil {
 			return "", err
 		}
 		if err := os.Chmod(full, 0o755); err != nil {

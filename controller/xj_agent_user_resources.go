@@ -8,7 +8,6 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -54,12 +53,9 @@ func xjAgentHostCapacitySnapshot() xjAgentHostCapacity {
 	if c.MemoryTotalMB > 0 {
 		c.MemoryUsagePct = (c.MemoryTotalMB - c.MemoryAvailMB) / c.MemoryTotalMB * 100
 	}
-	var st syscall.Statfs_t
-	if err := syscall.Statfs("/", &st); err == nil {
-		total := float64(st.Blocks) * float64(st.Bsize)
-		free := float64(st.Bavail) * float64(st.Bsize)
-		c.DiskTotalGB = total / 1024 / 1024 / 1024
-		c.DiskFreeGB = free / 1024 / 1024 / 1024
+	if total, free, err := xjDiskStats("/"); err == nil {
+		c.DiskTotalGB = total
+		c.DiskFreeGB = free
 		if total > 0 {
 			c.DiskUsagePct = (total - free) / total * 100
 		}

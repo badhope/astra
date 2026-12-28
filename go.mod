@@ -82,7 +82,6 @@ require (
 	github.com/mattn/go-sqlite3 v1.14.22 // indirect
 	github.com/paulmach/orb v0.12.0 // indirect
 	github.com/pierrec/lz4/v4 v4.1.25 // indirect
-	github.com/rogpeppe/go-internal v1.13.1 // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/yuin/gopher-lua v1.1.1 // indirect
 	go.opentelemetry.io/otel v1.47.0 // indirect
@@ -175,9 +174,9 @@ require (
 	github.com/badhope/astra/pluginkit v0.0.0
 	github.com/badhope/astra/relaykit v0.3.8
 	github.com/badhope/astra/tokenkit v0.0.0
-	github.com/beevik/etree v1.5.0
-	github.com/russellhaering/gosaml2 v0.10.0
-	github.com/russellhaering/goxmldsig v1.5.0
+	github.com/beevik/etree v1.7.0
+	github.com/russellhaering/gosaml2 v0.12.0
+	github.com/russellhaering/goxmldsig v1.6.1
 	golang.org/x/term v0.43.0
 	gorm.io/driver/sqlite v1.6.0
 )

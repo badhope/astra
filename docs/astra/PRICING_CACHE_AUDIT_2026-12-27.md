@@ -246,3 +246,13 @@
 - **验收**：ops 令牌调 `gpt-6.3-astra-YZ` → prompt 12→**1128**，cached **1125**（99.7%），quota 仍 2；`gpt-6.3-astra-CO` prompt 4580（1116 锚点 + CodeKey 隐藏 ~3452）；`gpt-6-astra-YZ` 不受影响（prompt 12）。
 - **影响**：每个 6.3 chat 请求 +1116 tokens（命中按 5% 计费 ≈56 token 当量；首个未命中全价 ≈¥0.0004）；内容为中性 system 协作约定，不改任务语义；未覆盖 /v1/responses（input 格式）与其他模型。用户 0 命中触发缓存红线，CG2、OLG02 两条 6.3 线路已被 cache_prune 下架（/api/pricing 153→151）。
 - **备份**：`backups/one-api.db.bak-anchor-20261228-153955`（测试通道）、`backups/one-api.db.bak-anchor-prod-20261228-154530`（上线规则）。
+
+### v1.12.7 追加：按最新定价规范回填低缓存线路（2026-12-28 15:50）
+
+- **最新定价规则落地**：上游成本先核验币种（1:1 人民币额度渠道按 `ratio/FX`，OpenLux USD 计费渠道单独按 USD），所有 token 模型按无缓存最坏情况保留 20% 毛利底线；阶梯/动态模型统一转成含缓存读/写与 12h 缓存项的 `tiered_expr`，展示价与实扣一致；人工审计模型写入 `state/pricing_manual_guard.json`。
+- **恢复线路定价归一**：执行 `scripts/ops/fix_pricing_edge_cases.py --apply`（同时把 `gpt-6.3-astra-XDG01` 纳入 `REGEN_EXPR_MODELS`），28 项变更、guard 28 个模型。5 条 6.3 恢复线路按新规范重算：
+  - `gpt-6.3-astra-TOG01` ¥0.65/¥3.25（20% 毛利），`gpt-6.3-astra-TOG02` ¥1.50/¥7.50，`gpt-6.3-astra-CG2` ¥4.29/¥21.45，`gpt-6.3-astra-OLG02` ¥5.37/¥26.85，`gpt-6.3-astra-XDG01` ¥1.00/¥5.00；缓存读 0.05、缓存写 2.5，表达式含 `cc` / `cc12h`（上游支持时）。
+  - 其余 6 条恢复线路由 `repair_margins.py` 按 20% 无缓存底线校验（`changes 0 drops 0`）：Claude TOG04 ¥0.32/¥1.60、¥0.16/¥0.80，codex-auto-review-TOG03 ¥0.06/¥0.36，gpt-5.6-sol-TOG01 ¥0.32/¥1.92，gpt-6.2-astra-TOG01 ¥0.65/¥3.25，gpt-6.2-astra-TOG03 ¥2.50/¥12.50。
+- **缓存策略与低价共存**：`cache_strategy_sync.py` 改为 `warn_not_hide` 策略——低缓存线路保留普通公开分组，不再删除 public abilities；只从 `cache-first` 高命中池移除低缓存模型，并继续把 ≥85% 高命中付费模型镜像进 `cache-first`。`cache_policy_audit.json` 显示 `low_public_kept=11`、`changes=0`。
+- **元数据规范**：恢复 11 条线路的 `vendor/icon/tags/description` 对齐最新实价（OpenAI/Anthropic 图标、官方价、本站价、约官方百分比），不再保留旧描述中的过期价格。
+- **验证**：`/api/pricing` 162 条、11 条低缓存全部在公开目录；`cache_low_warnings.json` 11 条；`cache-policy-audit.json` `low_public_kept=11`；`repair_margins.py --dry-run` `changes 0 drops 0`；修复脚本 `fix_pricing_edge_cases.py` 已同步登记到 `scripts/ops/`。

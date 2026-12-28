@@ -37,7 +37,7 @@ def main():
     active = set()
     for row in con.execute(
         "SELECT DISTINCT a.model FROM abilities a JOIN channels ch ON ch.id=a.channel_id "
-        "WHERE a.enabled=1 AND ch.status=1 AND a.\"group\" NOT IN ('internal','free')"
+        "WHERE a.enabled=1 AND ch.status=1 AND a.\"group\" NOT IN ('free')"
     ):
         model = row[0]
         if float(mr.get(model) or 0) > 0 and float(mp.get(model) or 0) <= 0:

@@ -37,3 +37,13 @@
 - 协议/适配器/计费/路由相关 Go 单元测试通过；
 - 线上 `https://astra.badhope.top/v1/models`、`/v1/chat/completions`、`/v1/messages/count_tokens` 等链路冒烟通过；
 - 发布后 `/api/status` 版本号、三端仓库同步、私有运维仓备份同步一致。
+
+## 定价与缓存治理规范（2026-12-28 生效）
+
+- [x] 上游成本先核验币种：1:1 人民币额度渠道按 `ratio / FX` 计成本，OpenLux 等 USD 计费渠道单独按 USD 口径核算，不混用。
+- [x] 所有 token 模型按「无缓存最坏情况」保留 20% 毛利底线；最低公开分组不得低于成本，展示价必须等于实扣价。
+- [x] 阶梯 / 动态计费统一转成 `tiered_expr`，表达式包含缓存读、缓存写与 12h 缓存项（上游支持时），并回写 `ModelRatio / CompletionRatio / CacheRatio / CreateCacheRatio`。
+- [x] 人工审计定价模型登记 `state/pricing_manual_guard.json`，自动重算脚本跳过 guard 模型，避免覆盖。
+- [x] 低缓存线路不自动下架：保留普通公开分组并在模型卡片、展开线路、模型详情与速度榜加 `! 低缓存` 警告；`cache-first` 仅保留 ≥85% 高命中线路。
+- [x] 缓存命中统计剔除每用户/模型首条冷启动请求，以稳态命中为准；自动缓存脚本只做 warn-only 与 audit，不删除公开能力。
+- [x] 每次定价 / 缓存变更先在本计划与 `PRICING_CACHE_AUDIT_2026-12-27.md` 记录方案，执行后回填实测数据并同步 GitHub / Gitee / GitCode 三端。

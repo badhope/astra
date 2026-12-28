@@ -462,11 +462,13 @@ def adjust_gateway_request(body: Dict[str, Any], path: str = "", allow_anchor: b
     """Force-adjust chat/messages/responses requests at the gateway.
 
     - Deterministic normalization of system/tools (never rewrites user/assistant text).
-    - Prepends the fixed cache anchor to paid token chat models so even a changing
+    - Prepends the fixed cache anchor to EVERY chat/messages/responses model,
+      including free, per-request and newly onboarded models, so even a changing
       user question still shares a >1k-token stable prefix with previous requests.
+      Only non-chat modalities (image/video/embedding/rerank/audio/tts/moderation)
+      and count_tokens are skipped.
     - gpt-6.3-astra chat keeps using the existing channel-affinity anchor (skip to
       avoid double injection); its /v1/responses path is handled here.
-    - Free / per-request / image / count_tokens requests are left without an anchor.
     """
     if not isinstance(body, dict) or not path:
         return body, {"changed": False, "anchor_added": False}
@@ -485,13 +487,15 @@ def adjust_gateway_request(body: Dict[str, Any], path: str = "", allow_anchor: b
     anchor_added = False
     skip_reason = ""
     anchor = get_cache_anchor()
+    ml = model.lower()
+    non_chat = any(k in ml for k in ("image", "video", "embedding", "rerank", "whisper", "tts", "audio", "banana", "moderation"))
     if not allow_anchor:
-        skip_reason = "free_or_disabled"
+        skip_reason = "disabled"
     elif not anchor:
         skip_reason = "anchor_missing"
-    elif not prof.get("paid_token") or prof.get("family") == "image":
-        skip_reason = "non_token_or_image"
-    elif is_chat and model.lower().startswith("gpt-6.3-astra"):
+    elif prof.get("family") == "image" or non_chat:
+        skip_reason = "non_chat_modality"
+    elif is_chat and ml.startswith("gpt-6.3-astra"):
         skip_reason = "channel_affinity_anchor"
     elif _has_anchor(out, kind):
         skip_reason = "already_anchored"

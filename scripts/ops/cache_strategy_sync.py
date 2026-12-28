@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Enforce cache strategy without hiding low-cache lines.
+"""Cache policy: list every model/line; never hide based on cache hit.
 
-Policy (2026-12-28):
-- Low-cache paid token lines stay callable in their normal public groups and are
-  shown with an explicit warning in the product UI. Never delete their public
-  abilities here.
-- `cache-first` is a high-hit pool: remove low-cache models from `cache-first`
-  only, and mirror verified >=85% high-hit paid token models into it.
-- Free / per-call models are untouched (token caching N/A).
+2026-12-28 user policy:
+- The old "cache hit below 85% => don't list" threshold is abolished.
+- Every configured public/free/cache-first line stays listed and callable.
+- Low cache is only a visible warning; both real cache and probe cache are labeled.
+- This script no longer deletes or adds abilities; it only writes an audit snapshot.
 """
 import json
 import os
@@ -20,7 +18,7 @@ WARN = "/opt/astra/state/cache_low_warnings.json"
 STATS = "/opt/astra/static/cache-stats.json"
 PROBE = "/opt/astra/static/cache-probe.json"
 AUDIT = "/opt/astra/static/cache-policy-audit.json"
-THRESHOLD = 0.85
+WARN_THRESHOLD = 0.85
 
 
 def load(path, default):
@@ -31,7 +29,6 @@ def load(path, default):
 
 
 def main():
-    apply = "--apply" in sys.argv
     con = sqlite3.connect(DB, timeout=120)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA busy_timeout=120000")
@@ -44,106 +41,68 @@ def main():
     stats = (load(STATS, {}) or {}).get("models") or {}
     probe = (load(PROBE, {}) or {}).get("models") or {}
 
-    # Combine collected warnings with explicit probe low flags so a stale state
-    # file cannot accidentally lose a low-cache warning.
     low = set(warn)
     for name, p in probe.items():
         if not isinstance(p, dict):
             continue
         if p.get("low") is True:
             low.add(name)
-        elif p.get("hit") is not None and float(p["hit"]) < THRESHOLD:
+        elif p.get("hit") is not None and float(p["hit"]) < WARN_THRESHOLD:
             low.add(name)
     for name, rec in stats.items():
-        if not isinstance(rec, dict) or not rec.get("steady_sample_ok"):
+        if not isinstance(rec, dict):
             continue
-        hit = rec.get("steady_cache_hit_rate")
-        if hit is not None and float(hit) < THRESHOLD:
+        real = rec.get("steady_cache_hit_rate") if rec.get("steady_sample_ok") else rec.get("cache_hit_rate")
+        probe_rate = rec.get("probe_cache_hit_rate")
+        if rec.get("steady_sample_ok") and real is not None and float(real) < WARN_THRESHOLD:
+            low.add(name)
+        if probe_rate is not None and float(probe_rate) < WARN_THRESHOLD:
             low.add(name)
 
     rows = list(con.execute(
-        'select rowid as rid, model, channel_id, "group" as g, enabled, priority, weight, tag '
-        'from abilities where enabled=1'
+        'select model, channel_id, "group" as g, enabled from abilities where enabled=1'
     ))
-    by = {}
+    public = set()
+    cf = set()
     for r in rows:
-        if r["g"] in ("free", "internal") or r["channel_id"] not in channels or channels[r["channel_id"]]["status"] != 1:
+        if r["g"] in ("free", "internal"):
             continue
-        if float(mr.get(r["model"]) or 0) <= 0 or float(mp.get(r["model"]) or 0) > 0:
+        if r["channel_id"] not in channels or channels[r["channel_id"]]["status"] != 1:
             continue
-        by.setdefault(r["model"], []).append(r)
-
-    # Low-cache models remain public; only their cache-first mirror is removed.
-    low_cf_rows = [r for r in rows if r["model"] in low and r["g"] == "cache-first"]
-    low_public_kept = sorted(m for m in low if m in by)
-    low_without_public = sorted(m for m in low if m not in by and float(mr.get(m) or 0) > 0 and float(mp.get(m) or 0) <= 0)
-
-    add_cf = []
-    for m, rs in sorted(by.items()):
-        if m in low:
-            continue
-        if any(r["g"] == "cache-first" for r in rs):
-            continue
-        rec = stats.get(m) or {}
-        pr = probe.get(m) or {}
-        hit = None
-        if rec.get("steady_sample_ok") and rec.get("steady_cache_hit_rate") is not None:
-            hit = float(rec["steady_cache_hit_rate"])
-        elif pr.get("hit") is not None:
-            hit = float(pr["hit"])
-        elif rec.get("cache_hit_rate") is not None and rec.get("requests", 0) >= 3:
-            hit = float(rec["cache_hit_rate"])
-        if hit is not None and hit >= THRESHOLD:
-            best = {}
-            for r in rs:
-                cid = r["channel_id"]
-                key = (int(r["priority"] or 0), int(r["weight"] or 0))
-                if cid not in best or key > best[cid]:
-                    best[cid] = key
-            for cid in sorted(best):
-                add_cf.append((m, cid, int(rs[0]["priority"] or 0)))
-
-    print("low_cache_public_kept", len(low_public_kept), low_public_kept)
-    print("low_cache_without_public", len(low_without_public), low_without_public)
-    print("low_cache_first_to_remove", len(low_cf_rows))
-    print("high_cache_missing_cache_first", len(add_cf), add_cf)
-    if not apply:
-        print("DRY_RUN")
-        return 0
-
-    changed = 0
-    removed_cf = 0
-    for r in low_cf_rows:
-        con.execute("delete from abilities where rowid=?", (r["rid"],))
-        removed_cf += 1
-        changed += 1
-    for m, cid, prio in add_cf:
-        exists = con.execute(
-            'select 1 from abilities where "group"=? and model=? and channel_id=? and enabled=1 limit 1',
-            ("cache-first", m, cid)).fetchone()
-        if not exists:
-            con.execute(
-                'insert into abilities ("group", model, channel_id, enabled, priority, weight, tag) values (?,?,?,1,?,1,?)',
-                ("cache-first", m, cid, max(500, prio), ""))
-            changed += 1
-    if changed:
-        con.commit()
-    con.close()
+        public.add(r["model"])
+        if r["g"] == "cache-first":
+            cf.add(r["model"])
+    low_public_kept = sorted(m for m in low if m in public)
+    low_without_public = sorted(
+        m for m in low
+        if m not in public and float(mr.get(m) or 0) > 0 and float(mp.get(m) or 0) <= 0
+    )
+    paid = {m for m in public if float(mr.get(m) or 0) > 0 or float(mp.get(m) or 0) > 0}
     audit = {
         "updated": int(time.time()),
-        "policy": "warn_not_hide",
-        "threshold": THRESHOLD,
+        "policy": "all_public_listed_warn_only",
+        "warn_threshold": WARN_THRESHOLD,
+        "listing_policy": "all models and lines remain listed; cache hit never gates listing",
+        "public_paid_models": len(paid),
+        "cache_first_models": len(cf & paid),
         "low_public_kept": low_public_kept,
+        "low_public_kept_count": len(low_public_kept),
         "low_without_public": low_without_public,
-        "low_cache_first_removed": removed_cf,
-        "cache_first_added": len(add_cf),
-        "changes": changed,
+        "cache_first_removed": 0,
+        "cache_first_added": 0,
+        "changes": 0,
     }
-    tmp = AUDIT + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(audit, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, AUDIT)
-    print("APPLIED changes=%d low_cf_removed=%d cache_first_added=%d" % (changed, removed_cf, len(add_cf)))
+    if "--apply" in sys.argv:
+        tmp = AUDIT + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(audit, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, AUDIT)
+    print(
+        "policy=%s public_paid=%d cache_first=%d low_public_kept=%d low_without_public=%d changes=0"
+        % (audit["policy"], len(paid), len(cf & paid), len(low_public_kept), len(low_without_public))
+    )
+    print("DRY_RUN" if "--apply" not in sys.argv else "AUDIT_WRITTEN (no ability changes)")
+    con.close()
     return 0
 
 

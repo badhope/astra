@@ -17,7 +17,7 @@
    - OpenAI 聊天格式 `/v1/chat/completions`：写入第一条 system/developer 消息之前；没有 system 则新建一条 system 消息。
    - Anthropic 原生格式 `/v1/messages`：写入顶层 `system`（字符串直接前置；数组则前置 text block）。
    - Responses 格式 `/v1/responses`：写入 `instructions` 之前；无 instructions 则新建。
-   - 跳过以下请求：免费模型（避免浪费免费额度）、按次/图像/视频模型、`count_tokens`、已带锚点的请求。
+   - 跳过以下请求：非对话模态（image/video/embedding/rerank/audio/tts/whisper/moderation）、`count_tokens`、已带锚点的请求。2026-12-28 更新：免费、按次、新上线对话模型也全部注入锚点。
    - `gpt-6.3-astra*` 的 chat 请求继续由 `channel_affinity_setting.rules.shared-cache` 的内置锚点操作注入（日志确认跳过避免双锚点）；其 `/v1/responses` 由 logproxy 注入。
 3. **Claude 代理侧修复**：
    - `cache_proxy.py` 原先用 `字符数 / 3.2` 估算 token，中文锚点被低估为 ~480 tokens (<1024)，导致 Claude 不注入 `cache_control`。
@@ -41,7 +41,7 @@
   - 两次均 200；`input_tokens=105/131`，`cache_read_input_tokens=1264/1236`，缓存占比约 92%/90%，证明 Claude 锚点 + `cache_control` 生效。
 - 测试 `/v1/responses` 对不支持该端点的 `gpt-6.3-astra-TOG01`：logproxy 自动回退 raw 重试，最终仍返回上游原始 400（未造成额外错误）。
 - 裸路径 `/chat/completions` 同样返回 200、prompt_tokens=1128。
-- 免费模型正常返回 200；`/api/pricing`、`/prompt-helper` 200；`astra-logproxy`、`astra-cache-proxy`、`astra-tools`、`astra-api@3011` 均 active。
+- 免费模型也注入锚点（`agnes-2.5-flash-AG` prompt_tokens 从 79 升至 1054）；`/api/pricing`、`/prompt-helper` 200；`astra-logproxy`、`astra-cache-proxy`、`astra-tools`、`astra-api@3011` 均 active。
 - 公开仓已同步 `scripts/ops/request_policy.py` 与本文档；私有运维侧已同步 `logproxy.py` / `cache_proxy.py`。
 
 ## 注意

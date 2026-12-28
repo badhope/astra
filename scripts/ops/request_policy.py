@@ -411,10 +411,46 @@ def _has_anchor(body: Dict[str, Any], path_kind: str) -> bool:
     return False
 
 
-def _inject_anchor_chat(body: Dict[str, Any], anchor: str) -> bool:
+def _uses_developer_role(model: str) -> bool:
+    """Must match new-api's UseDeveloperRole capability families.
+
+    new-api rewrites messages[0] role=system to developer for these models.
+    Some custom upstreams (e.g. Token88 GPT-6.2) only trigger their built-in
+    cached system prefix when a role=system message is present, so we keep a
+    placeholder system at index 0 (converted to developer) and put the anchor
+    in a second system message that survives conversion.
+    """
+    m = (model or "").lower()
+    return m.startswith((
+        "o1", "o3", "o4", "gpt-5", "gpt-6-sol", "gpt-6-luna",
+        "gpt-6-astra", "gpt-6.1", "gpt-6.2",
+    ))
+
+
+def _inject_anchor_chat(body: Dict[str, Any], anchor: str, model: str = "", source: str = "") -> bool:
     msgs = body.get("messages")
     if not isinstance(msgs, list):
         return False
+    if _uses_developer_role(model) and source == "Token88":
+        placeholder = {"role": "system", "content": " "}
+        first_idx = None
+        for i, m in enumerate(msgs):
+            if isinstance(m, dict) and m.get("role") in ("system", "developer"):
+                first_idx = i
+                break
+        if first_idx == 0:
+            orig = msgs[0]
+            content = orig.get("content")
+            if isinstance(content, str):
+                anchor_content: Any = anchor + ("\n\n" + content if content.strip() else "")
+            elif isinstance(content, list):
+                anchor_content = [{"type": "text", "text": anchor}] + content
+            else:
+                anchor_content = anchor
+            body["messages"] = [placeholder, {"role": "system", "content": anchor_content}] + msgs[1:]
+            return True
+        body["messages"] = [placeholder, {"role": "system", "content": anchor}] + msgs
+        return True
     for m in msgs:
         if not isinstance(m, dict) or m.get("role") not in ("system", "developer"):
             continue
@@ -501,7 +537,7 @@ def adjust_gateway_request(body: Dict[str, Any], path: str = "", allow_anchor: b
         skip_reason = "already_anchored"
     else:
         if kind == "chat":
-            anchor_added = _inject_anchor_chat(out, anchor)
+            anchor_added = _inject_anchor_chat(out, anchor, model, prof.get("source", ""))
         elif kind == "messages":
             anchor_added = _inject_anchor_messages(out, anchor)
         else:

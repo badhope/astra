@@ -231,3 +231,18 @@
 - **低缓存标注**：`/brand/cache-probe.json` 对低缓存线路标记 `low:true` 与历史说明；有明确历史探针值的保留 `hit`（TOG02 79.8%、codex-auto-review-TOG03 73.6%、gpt-6.2-astra-TOG03 82.1%），无明确探针值的只标警告，不伪造数值。
 - **前端**：模型卡片线路徽标显示 `! 低缓存 X%` / `! 低缓存`，卡片标题显示 `! N 条低缓存`，模型详情「性能」页增加 `! 缓存命中偏低` 提示横幅与 `!` 统计值，价格口径/计算器同步标 `!`。阈值 85%。
 - **线上验收**：`/api/pricing` 162 条（78 个模型）；11 条全部回归；`/brand/cache-stats.json` 9 个模型，TOG01 真实稳态命中 36.71%、CG2/OLG02/Claude TOG04 0%；`/state/cache_low_warnings.json` 11 条；桌面模型广场首屏可见 `gpt-6.3-astra · 11 条线路 ! 5 条低缓存`、`claude-opus-5-5 · 6 条线路 ! 1 条低缓存`，详情性能页横幅与徽标正常。
+
+
+## v1.12.14 内置缓存锚点（cache anchor）上线（2026-12-28 15:45）
+
+- **背景**：真人流量缓存偏低——用户 吃不吃马铃薯 109 次 / 14.57M prompt 命中仅 32.6%（每次前缀都不同）。经用户批准，做「网关内置固定前缀」，让 6.3 流量稳定命中同一段前缀。
+- **方案**：在 `channel_affinity_setting.rules` 的 `shared-cache` 规则 `param_override_template` 增加 operations：**当请求 JSON 的 `model` 以 `gpt-6.3-astra` 开头且存在 `messages` 数组时**，把一条固定 system 消息（锚点 v2，1546 字 / 实测 1116 tokens）prepend 到 messages 最前；条件不满足（/v1/responses 的 input、Claude 等其它格式或模型）则跳过，不影响其他流量。
+- **锚点文件**：`/opt/astra/cache_anchor_v2.txt`；ops 模板：`/opt/astra/cache_anchor_ops_v2.json`。
+- **离线测试**：先建 internal-only 通道 **#241 [YZ02] 银子API 缓存锚测试**（alias `gpt-6.3-astra-ANCH` → gpt-6.3-astra，param_override 同 ops，仅 internal 组可见，不进公开目录）：
+  - v1（817 tokens）：< 1024 自动缓存阈值，cached 0；
+  - v2（1128 tokens，含用户 12 tokens）：5/5 次 `cached_tokens=1125`（99.7%）；
+  - 加上 `model` 前缀条件后再测 2 次仍 1128 / 1125。
+- **上线**：shared-cache 规则模板加入同一 ops（配置 15 秒热加载生效）。
+- **验收**：ops 令牌调 `gpt-6.3-astra-YZ` → prompt 12→**1128**，cached **1125**（99.7%），quota 仍 2；`gpt-6.3-astra-CO` prompt 4580（1116 锚点 + CodeKey 隐藏 ~3452）；`gpt-6-astra-YZ` 不受影响（prompt 12）。
+- **影响**：每个 6.3 chat 请求 +1116 tokens（命中按 5% 计费 ≈56 token 当量；首个未命中全价 ≈¥0.0004）；内容为中性 system 协作约定，不改任务语义；未覆盖 /v1/responses（input 格式）与其他模型。用户 0 命中触发缓存红线，CG2、OLG02 两条 6.3 线路已被 cache_prune 下架（/api/pricing 153→151）。
+- **备份**：`backups/one-api.db.bak-anchor-20261228-153955`（测试通道）、`backups/one-api.db.bak-anchor-prod-20261228-154530`（上线规则）。

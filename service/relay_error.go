@@ -40,6 +40,12 @@ func DecideRelayRetry(c *gin.Context, err *types.NewAPIError, retryTimes int) Po
 	if retryTimes <= 0 {
 		return PolicyDecision{Action: "stop", Reason: "attempt_budget_exhausted", Source: "global"}
 	}
+	// 失败分类优先于状态码白名单：上游常把余额、模型、凭证错误塞进 400/403/404，
+	// 也会把限流写成 5xx。先按语义归类，识别不了的 unknown 再回退到原有状态码配置。
+	class := ClassifyFailure(err)
+	if class == FailureClassCancelled || class == FailureClassTimeout {
+		return PolicyDecision{Action: "stop", Reason: string(class) + "_stop", Source: "failure_class", FailureClass: class}
+	}
 	code := err.StatusCode
 	if code >= 200 && code < 300 {
 		return PolicyDecision{Action: "stop", Reason: "system_retry_exclusion", Source: "system"}
@@ -47,8 +53,20 @@ func DecideRelayRetry(c *gin.Context, err *types.NewAPIError, retryTimes int) Po
 	if code < 100 || code > 599 {
 		return PolicyDecision{Action: "retry", Reason: "unrecognized_status", Source: "system"}
 	}
-	if operation_setting.IsAlwaysSkipRetryCode(err.GetErrorCode()) || operation_setting.IsAlwaysSkipRetryStatusCode(code) {
+	if operation_setting.IsAlwaysSkipRetryStatusCode(code) {
 		return PolicyDecision{Action: "stop", Reason: "system_retry_exclusion", Source: "system"}
+	}
+	if class == FailureClassCallerFault {
+		return PolicyDecision{Action: "stop", Reason: "caller_fault_stop", Source: "failure_class", FailureClass: class}
+	}
+	if class.Retryable() && class != FailureClassTransient {
+		return PolicyDecision{Action: "retry", Reason: string(class) + "_retry", Source: "failure_class", FailureClass: class}
+	}
+	if operation_setting.IsAlwaysSkipRetryCode(err.GetErrorCode()) {
+		return PolicyDecision{Action: "stop", Reason: "system_retry_exclusion", Source: "system"}
+	}
+	if class == FailureClassTransient {
+		return PolicyDecision{Action: "retry", Reason: "transient_retry", Source: "failure_class", FailureClass: class}
 	}
 	if operation_setting.ShouldRetryByStatusCode(code) {
 		return PolicyDecision{Action: "retry", Reason: "retry_status_matched", Source: "global"}

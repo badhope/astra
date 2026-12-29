@@ -79,6 +79,12 @@ func ShouldDisableChannel(err *types.NewAPIError) bool {
 	case "local":
 		return false
 	}
+	// 调用方自身的问题（参数错、内容拦截、取消/超时）不代表渠道坏了，
+	// 即使文案碰巧命中停用关键词也不能自动禁用渠道。
+	switch ClassifyFailure(err) {
+	case FailureClassCallerFault, FailureClassCancelled, FailureClassTimeout:
+		return false
+	}
 	if types.IsSkipRetryError(err) {
 		return false
 	}

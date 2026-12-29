@@ -32,6 +32,9 @@ import { LoadingState } from '@/components/loading-state'
 import { RouterLink } from '@/components/router-link'
 import { WorkspaceShell, AstraMark } from '@/components/layout/workspace-shell'
 import { Markdown } from '@/components/ui/markdown'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { useAuthStore } from '@/stores/auth-store'
@@ -339,6 +342,8 @@ export function AstraChatPage() {
   const [query, setQuery] = useState('')
   const [folderFilter, setFolderFilter] = useState('')
   const [menuId, setMenuId] = useState<string | null>(null)
+  const [sidebarDialog, setSidebarDialog] = useState<{ kind: 'rename' | 'folder' | 'delete'; conv: Conversation } | null>(null)
+  const [dialogValue, setDialogValue] = useState('')
   const [comparePickerOpen, setComparePickerOpen] = useState(false)
   const [advOpen, setAdvOpen] = useState(false)
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false)
@@ -918,9 +923,15 @@ export function AstraChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // ZCode 参照：project-sidebar 的行操作弹层 —— 用应用内对话框替代 window.prompt/confirm。
   const deleteConv = (id: string) => {
-    if (!window.confirm('删除这条对话？删除后不可恢复。')) return
+    const conv = convs.find((c) => c.id === id)
+    if (!conv) return
     setMenuId(null)
+    setSidebarDialog({ kind: 'delete', conv })
+  }
+
+  const confirmDeleteConv = (id: string) => {
     let rest = convs.filter((c) => c.id !== id)
     if (rest.length === 0) {
       rest = [createConversation(loadDefaultTier())]
@@ -929,19 +940,31 @@ export function AstraChatPage() {
       setActiveId(rest[0].id)
     }
     setConvs(rest)
+    setSidebarDialog(null)
   }
 
   const renameConv = (c: Conversation) => {
-    const t = window.prompt('重命名对话', c.title)
     setMenuId(null)
-    if (t && t.trim()) patchConv(c.id, { title: t.trim().slice(0, 60) })
+    setDialogValue(c.title || '')
+    setSidebarDialog({ kind: 'rename', conv: c })
   }
 
   const moveFolder = (c: Conversation) => {
-    const f = window.prompt('移动到文件夹（留空表示不分类）', c.folder || '')
     setMenuId(null)
-    if (f === null) return
-    patchConv(c.id, { folder: f.trim() ? f.trim().slice(0, 20) : undefined })
+    setDialogValue(c.folder || '')
+    setSidebarDialog({ kind: 'folder', conv: c })
+  }
+
+  const submitSidebarDialog = () => {
+    if (!sidebarDialog) return
+    if (sidebarDialog.kind === 'rename') {
+      const next = dialogValue.trim()
+      if (next) patchConv(sidebarDialog.conv.id, { title: next.slice(0, 60) })
+    } else if (sidebarDialog.kind === 'folder') {
+      const next = dialogValue.trim()
+      patchConv(sidebarDialog.conv.id, { folder: next ? next.slice(0, 20) : undefined })
+    }
+    setSidebarDialog(null)
   }
 
   const exportConv = (c: Conversation) => {
@@ -2732,6 +2755,70 @@ export function AstraChatPage() {
           </div>
         </div>
       )}
+
+      <Dialog
+        open={!!sidebarDialog}
+        onOpenChange={(open) => {
+          if (!open) setSidebarDialog(null)
+        }}
+      >
+        <DialogContent className='sm:max-w-[400px]'>
+          {sidebarDialog?.kind === 'delete' ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className='text-ui-lg font-semibold'>删除对话</DialogTitle>
+                <DialogDescription className='text-ui-caption text-foreground-subtle'>
+                  删除「{sidebarDialog.conv.title || '新对话'}」后不可恢复。
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className='mt-2'>
+                <Button type='button' variant='outline' onClick={() => setSidebarDialog(null)}>
+                  取消
+                </Button>
+                <Button
+                  type='button'
+                  className='bg-destructive text-white hover:bg-destructive/90'
+                  onClick={() => confirmDeleteConv(sidebarDialog.conv.id)}
+                >
+                  删除
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                submitSidebarDialog()
+              }}
+            >
+              <DialogHeader>
+                <DialogTitle className='text-ui-lg font-semibold'>
+                  {sidebarDialog?.kind === 'folder' ? '移动到文件夹' : '重命名对话'}
+                </DialogTitle>
+                <DialogDescription className='text-ui-caption text-foreground-subtle'>
+                  {sidebarDialog?.kind === 'folder'
+                    ? '留空表示不分类；最多 20 个字符。'
+                    : '用于在最近对话列表中识别这段会话。'}
+                </DialogDescription>
+              </DialogHeader>
+              <Input
+                autoFocus
+                value={dialogValue}
+                onChange={(e) => setDialogValue(e.target.value)}
+                maxLength={sidebarDialog?.kind === 'folder' ? 20 : 60}
+                placeholder={sidebarDialog?.kind === 'folder' ? '例如：工作 / 学习（留空取消分类）' : '输入对话名称'}
+                className='mt-3 h-9'
+              />
+              <DialogFooter className='mt-4'>
+                <Button type='button' variant='outline' onClick={() => setSidebarDialog(null)}>
+                  取消
+                </Button>
+                <Button type='submit'>{sidebarDialog?.kind === 'folder' ? '移动' : '保存'}</Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {toast && (
         <div className='pointer-events-none fixed bottom-24 left-1/2 z-[60] -translate-x-1/2 rounded-full bg-foreground/90 px-4 py-1.5 text-xs text-background shadow-lg'>

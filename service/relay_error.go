@@ -83,6 +83,11 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 		return
 	}
 	upstreamURLs := common.UpstreamAddresses(c)
+	if channelError.IsMultiKey {
+		if class := ClassifyFailure(err); class.IsPerKey() {
+			MarkFailedKey(c, channelError.ChannelId, common.GetContextKeyInt(c, constant.ContextKeyChannelMultiKeyIndex))
+		}
+	}
 	logger.LogError(c, common.LogText("channel error (channel #%d, status code: %d): %s", channelError.ChannelId, err.StatusCode, common.LocalLogPreview(err.MaskSensitiveErrorWithStatusCode(upstreamURLs...))))
 	if ShouldDisableChannel(err) && channelError.AutoBan {
 		reason := err.MaskSensitiveErrorWithStatusCode(upstreamURLs...)

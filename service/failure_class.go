@@ -445,7 +445,7 @@ func modelSignals(status int, errType, code, lower string, body bool) (isModel, 
 		}
 	}
 	// 400/422 等状态里出现明确的“模型不存在/无可用渠道/模型已下线”也按模型类处理。
-	if retired && strings.Contains(lower, "model") {
+	if retired && (strings.Contains(lower, "model") || strings.Contains(lower, "模型")) {
 		return true, true
 	}
 	if containsAnyText(lower, modelAccessMarkers) && (strings.Contains(lower, "model") || strings.Contains(lower, "模型")) {

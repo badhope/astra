@@ -55,6 +55,41 @@ type RequestPolicyState struct {
 	events            []PolicyEvent
 }
 
+const failedKeyIndexesContextKey = "relay_failed_key_indexes"
+
+// MarkFailedKey 记录本次请求中某个多 Key 渠道已经失败过的 key 下标，
+// 同一请求重试时优先换另一把 key（只影响当前请求，不改动全局 key 状态）。
+func MarkFailedKey(c *gin.Context, channelID, keyIndex int) {
+	if c == nil || channelID == 0 || keyIndex < 0 {
+		return
+	}
+	var failed map[int]map[int]bool
+	if value, ok := c.Get(failedKeyIndexesContextKey); ok {
+		failed, _ = value.(map[int]map[int]bool)
+	}
+	if failed == nil {
+		failed = make(map[int]map[int]bool)
+		c.Set(failedKeyIndexesContextKey, failed)
+	}
+	if failed[channelID] == nil {
+		failed[channelID] = make(map[int]bool)
+	}
+	failed[channelID][keyIndex] = true
+}
+
+// FailedKeyIndexes 返回本次请求中该渠道已经失败过的 key 下标集合。
+func FailedKeyIndexes(c *gin.Context, channelID int) map[int]bool {
+	if c == nil {
+		return nil
+	}
+	value, ok := c.Get(failedKeyIndexesContextKey)
+	if !ok {
+		return nil
+	}
+	failed, _ := value.(map[int]map[int]bool)
+	return failed[channelID]
+}
+
 func RequestPolicy(c *gin.Context) *RequestPolicyState {
 	if c != nil {
 		if value, ok := c.Get(requestPolicyContextKey); ok {

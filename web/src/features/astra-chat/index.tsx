@@ -949,6 +949,13 @@ export function AstraChatPage() {
     }
     setConvs(rest)
     setSidebarDialog(null)
+    // 从云端加载的对话不在 syncedRef 里，删除时必须显式调用远端删除，否则重新登录/换设备会复活。
+    if (isLoggedIn) {
+      syncedRef.current.delete(id)
+      void deleteRemoteConversation(id).then((ok) => {
+        if (!ok) showToast('云端删除失败，刷新后这条对话可能还会出现')
+      })
+    }
   }
 
   const renameConv = (c: Conversation) => {

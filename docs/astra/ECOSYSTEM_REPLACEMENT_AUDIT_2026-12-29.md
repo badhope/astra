@@ -132,3 +132,40 @@
 - Go：`go test ./... -count=1` 全部通过（56 个包含测试的包），嵌套模块 `pluginkit`、`relaykit`、`tokenkit` 单独测试通过，`go vet ./...` 无输出。
 - 前端：`bun run typecheck` 通过；`bun run test` 48 项通过（新增 Passkey 封装、密码强度、公共出站校验与搜索/HTML 解析、WebM 时长回归测试）；`bun run lint` 0 errors；`bun run build:check` 通过，线上入口 `index.13cb99cdeb.js` 与本地构建一致。
 - 部署：v1.15.2 已发布到 `https://astra.badhope.top`（active 槽 3012），三端 main 与 tag `v1.15.2` 已同步。
+
+## 第二轮深挖（2026-12-29 09:20，只读）
+
+范围：把第一轮没展开的 `pkg/`、`relay/requestplugin/`、`relay/helper/`、`service/`、`controller/`、`cmd/xj-agent/`、`web/src/lib/` 再扫了一遍，并对上轮遗留的 P1 做了库选型核对。**新找到 5 处可换**，另有 1 处「依赖孤儿」和上轮遗留待办。
+
+### 新发现
+
+| 优先级 | 位置 | 手写量 | 现状 | 推荐生态 | 成本 |
+| --- | --- | --- | --- | --- | --- |
+| P1 | `pkg/requestpatch/patch.go` | 844 行（其中 node/apply ~500 行） | 手写 RFC 6902 JSON Patch：`parseDocument`/`parseNode`/`encode`/`clone`/`member` + `applyOperations` 完整支持 add/remove/replace/move/copy/test，外加深度与编码体积预算 | `github.com/evanphx/json-patch/v5`（BSD-3，事实标准） | 中 |
+| P1 | `relay/requestplugin/pdf.go` | 1,404 行 | `ledongthuc/pdf` 之上自写 `pdfLexer`、`pdfCheck`（对象/深度/列数/解压字节上限）、内容流解释（Tj/TJ/Form XObject/CMap/Differences/ToUnicode） | 纯 Go 提取库：`pdfcpu`（`api.ExtractContent` 回调读页）/ `mgilbir/pdf0`（ToUnicode+Encoding 回退、ActualText）/ `AOShei/go-fast-pdf`（宣称时间内存有界）；仍需保留页数/体积守卫并重跑 `pdf_test.go` | 中-高 |
+| P1 | `controller/xj_agent_artifacts.go` 的 `xjAgentUnifiedDiff`（L213–L297）+ `xjAgentSplitDiffLines` | ~100 行 | 手写 `dp[n+1][m+1]int32` LCS + 回溯，生成单 hunk unified diff；checkpoint/artifact diff 共用 | `github.com/pmezard/go-difflib`（已在 go.sum，`UnifiedDiff`）；前端 `DiffLines` 只看行首前缀，多 hunk 无碍；保留 `n*m > 400000` 摘要回退 | 低 |
+| P2 | `controller/xj_agent_workspace.go` `xjAgentSearchFilesTool`（L309–L465） | ~157 行 | 手写递归 `walk` + `filepath.Match`（不支持 `**`）+ bufio 逐行正则 | 遍历换 `filepath.WalkDir`，glob 换 go.mod 已有（indirect）的 `bmatcuk/doublestar/v4` 的 `doublestar.Match`，`search_files` 的 `glob` 参数直接支持 `**` | 低 |
+| P2 | `service/file_service.go` `decodeImageConfig`/`detectHEIF`/`parseHEIFDimensions`/`findISPE` | ~120 行 | 手写 ISOBMFF box 树（`meta→iprp→ipco→ispe`）取 HEIC/HEIF 宽高（jpeg/png/webp 已用 `image.DecodeConfig`/`x/image/webp`） | `github.com/gen2brain/heic` 的 `DecodeConfig`（CGo-free，内嵌 WASM，另备 libheif 动态库）；注意会带进 wazero 依赖，若不想加就保留并补测试 | 低-中 |
+
+### 依赖与清理发现
+
+- `web/package.json` 里 `js-cookie@3.0.7` 是**孤依赖**：全仓无任何 import；`web/src/lib/cookies.ts`（61 行）注释还写着「Replaces js-cookie dependency」。要么删依赖、要么用 js-cookie 替掉手写三函数并删文件。
+- `web` 跑 `knip`：321 个未用 export + 126 个未用导出类型（大量是 `types.ts` 里的接口，不影响运行但可顺手清）。
+
+### 上轮遗留（这轮核对过选型，仍未动）
+
+- **前端计费表达式** `features/pricing/lib/billing-expression/*` 2,478 行 + `billing-expr.ts` 873 行（最大项）：推荐后端 `expr-lang/expr` 的 `parser.Parse` 输出 AST、前端删 `parser.ts`；或 JS 侧 `expr-eval`。
+- **`pluginkit/config_schema.go`** 918 行：`github.com/santhosh-tekuri/jsonschema/v6`（draft 2020-12，支持自定义关键字扩展；`enumTitles`/`visibleWhen` 留在外层，错误文案测试要跟着改）。
+- **`common/limiter`** 105 行 + Lua 43 行：`github.com/go-redis/redis_rate/v9`——项目用 `go-redis/redis/v8`，**别装 v10**（v10 依赖 `redis/go-redis/v9`）。GCRA 语义与现在令牌桶不同，测试要重写。
+- **`web/src/hooks`** `use-debounce` 41 / `use-media-query` 50 / `use-countdown` 74 行：`usehooks-ts`，收益低。
+- **`cmd/xj-agent` TUI**：`tui.go` 707 行 + `tui_editor.go` + `completion.go`，原始 `golang.org/x/term` 自绘；可换 `charmbracelet/bubbletea`/`bubbles`（重写成本高，看 CLI 投入再说）。
+- 明确不换：`pluginkit/json_state.go`（480 行流式 JSON 变更协议，带 JS 运行时互操作和字节预算）、`controller/xj_agent_patch.go`（637 行 Codex `apply_patch` 私有格式）、`relay/helper/stream_scanner.go`、`common/audio.go` 的 `getAACDuration`（ADTS 头解析，无成熟 Go 库）、`middleware/rate-limit.go` 固定窗口 Lua（注释已声明刻意如此）。
+
+### 建议顺序
+
+1. `xjAgentUnifiedDiff` → go-difflib（低风险，单函数）
+2. `xjAgentSearchFilesTool` → WalkDir + doublestar（低风险）
+3. `pkg/requestpatch` JSON Patch → evanphx/json-patch/v5（需对照 237 行测试）
+4. `service/file_service.go` HEIC → gen2brain/heic（或保留）
+5. `relay/requestplugin/pdf.go` → 纯 Go PDF 提取库（最大风险，单独一轮）
+6. 计费表达式 AST / config_schema / limiter 三项大件

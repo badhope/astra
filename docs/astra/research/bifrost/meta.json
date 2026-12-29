@@ -1,0 +1,21 @@
+{
+  "project": "bifrost",
+  "repo": "https://github.com/maximhq/bifrost",
+  "commit": "74ee83a",
+  "commit_date": "2026-12-28",
+  "license": "Apache-2.0",
+  "snapshot_dir": "refs/bifrost",
+  "wave": 0,
+  "stats": {
+    "key_files": [
+      "core/failureclass.go",
+      "core/schemas/failureclass.go",
+      "core/bifrost.go (重试主循环 ~8225-8400 行)",
+      "core/keyselectors/weightedrandom.go",
+      "core/sessionaffinity.go",
+      "core/promptcache*.go",
+      "framework/routing/"
+    ]
+  },
+  "scope": "失败分类驱动的重试/换 key/停用决策，多 key 加权选择，会话粘性与提示缓存"
+}

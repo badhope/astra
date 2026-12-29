@@ -41,8 +41,9 @@ TASKS = {
     "logs":     (f"{BASE}/logs_cleanup.py", [], 1440, 300, "日志保留清理"),
     "discover": (f"{BASE}/scripts/ops/upstream_discovery.py", ["--workers", "8"], 720, 900, "上游发现"),
     "gongyi":   (f"{BASE}/gongyi_accounts_sync.py", ["--refresh"], 720, 600, "公益账号同步"),
+    "meta":     (f"{BASE}/sync_model_meta.py", ["--quiet"], 720, 120, "模型元数据同步"),
 }
-ORDER = ["limits", "savings", "channel", "guard", "cost", "order", "catalog", "free", "logs", "discover", "gongyi"]
+ORDER = ["limits", "savings", "channel", "guard", "cost", "order", "catalog", "free", "logs", "discover", "gongyi", "meta"]
 
 
 def load_state():

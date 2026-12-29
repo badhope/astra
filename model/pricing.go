@@ -33,6 +33,14 @@ type Pricing struct {
 	Icon                   string                               `json:"icon,omitempty"`
 	Tags                   string                               `json:"tags,omitempty"`
 	VendorID               int                                  `json:"vendor_id,omitempty"`
+	ContextLength          int                                  `json:"context_length,omitempty"`
+	MaxOutputTokens        int                                  `json:"max_output_tokens,omitempty"`
+	KnowledgeCutoff        string                               `json:"knowledge_cutoff,omitempty"`
+	ReleaseDate            string                               `json:"release_date,omitempty"`
+	ParameterCount         string                               `json:"parameter_count,omitempty"`
+	InputModalities        []string                             `json:"input_modalities,omitempty"`
+	OutputModalities       []string                             `json:"output_modalities,omitempty"`
+	Capabilities           []string                             `json:"capabilities,omitempty"`
 	QuotaType              int                                  `json:"quota_type"`
 	ModelRatio             float64                              `json:"model_ratio"`
 	ModelPrice             float64                              `json:"model_price"`
@@ -214,6 +222,19 @@ func appendPricingEndpoint(endpoints []string, endpoint string) []string {
 	return append(endpoints, endpoint)
 }
 
+// parseModelMetaList 解析 models 表里保存的 JSON 数组文本，非法值返回 nil。
+func parseModelMetaList(raw string) []string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	var list []string
+	if err := common.Unmarshal([]byte(raw), &list); err != nil {
+		return nil
+	}
+	return list
+}
+
 func updatePricing() {
 	//modelRatios := common.GetModelRatios()
 	enableAbilities, err := GetAllEnableAbilityWithChannels()
@@ -379,6 +400,14 @@ func updatePricing() {
 			pricing.Icon = meta.Icon
 			pricing.Tags = meta.Tags
 			pricing.VendorID = meta.VendorID
+			pricing.ContextLength = meta.ContextLength
+			pricing.MaxOutputTokens = meta.MaxOutputTokens
+			pricing.KnowledgeCutoff = meta.KnowledgeCutoff
+			pricing.ReleaseDate = meta.ReleaseDate
+			pricing.ParameterCount = meta.ParameterCount
+			pricing.InputModalities = parseModelMetaList(meta.InputModalities)
+			pricing.OutputModalities = parseModelMetaList(meta.OutputModalities)
+			pricing.Capabilities = parseModelMetaList(meta.Capabilities)
 		}
 		modelPrice, findPrice := ratio_setting.GetModelPrice(model, false)
 		if findPrice {

@@ -1,0 +1,17 @@
+{
+  "project": "models.dev",
+  "repo": "https://github.com/sst/models.dev",
+  "commit": "ec593eac",
+  "commit_date": "2026-12-29",
+  "license": "MIT",
+  "snapshot_dir": "refs/models.dev",
+  "wave": 0,
+  "stats": {
+    "providers": 340,
+    "canonical_models": 1192,
+    "provider_model_files": 12577,
+    "model_schema": "schema-v2 (packages/core/src/schema-v2.ts)",
+    "public_api": ["https://models.dev/api.json", "https://models.dev/catalog.json", "https://models.dev/model-schema.json"]
+  },
+  "scope": "模型目录与元数据标准：上下文/输出上限、模态、能力、知识截止、发布日期"
+}

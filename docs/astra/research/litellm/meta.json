@@ -1,0 +1,15 @@
+{
+  "project": "litellm",
+  "repo": "https://github.com/BerriAI/litellm",
+  "commit": "3218e8d5",
+  "commit_date": "2026-12-29",
+  "license": "MIT（litellm/enterprise 为单独授权目录，不参考）",
+  "snapshot_dir": "refs/litellm",
+  "wave": 0,
+  "stats": {
+    "price_table": "model_prices_and_context_window.json",
+    "entries": 7940,
+    "price_table_bytes": 6811196
+  },
+  "scope": "价格与上下文表字段规范、Router 多部署路由/冷却/回退策略"
+}

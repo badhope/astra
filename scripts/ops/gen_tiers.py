@@ -8,7 +8,6 @@ import sqlite3, json, urllib.request, collections, time, re, os
 
 DB   = "/opt/astra/one-api.db"
 OUT  = "/opt/astra/static/tiers.json"
-CODES = "/opt/astra/model_codes.json"
 API  = "http://127.0.0.1:" + open("/opt/astra/deploy/active_port").read().strip() + "/api/pricing"
 
 ANCHORS = ["经济", "标准", "优选", "尊享", "旗舰"]
@@ -50,10 +49,6 @@ def infer_vendor(base):
 
 
 def main():
-    mj = json.load(open(CODES))
-    base2name = {v: k for k, v in mj["model"].items()}
-    seq = mj.get("seq", {})
-
     with urllib.request.urlopen(API, timeout=30) as r:
         data = json.loads(r.read().decode())["data"]
 
@@ -77,12 +72,7 @@ def main():
 
     raw_base = {}
     for name in rows:
-        if name.startswith("astra-"):
-            b = name.rsplit("-c", 1)[0]
-            base = base2name.get(b, name)
-        else:
-            base = normalize_base(name)
-        raw_base[name] = base
+        raw_base[name] = normalize_base(name)
     # 厂商前缀别名（如 stepfun-ai/step-5-preview、minimaxai/minimax-m3.1-flash）并入同名模型组
     raw_values = set(raw_base.values())
     for name, base in list(raw_base.items()):
@@ -108,7 +98,7 @@ def main():
     for base, items in groups.items():
         def price_key(it):
             return round(it["ratio"] if it["quota_type"] == 0 else it["price"], 4)
-        items.sort(key=lambda x: (price_key(x), 0 if not x["model"].startswith("astra-") else 1))
+        items.sort(key=lambda x: price_key(x))
         names = tier_names(len(items))
         tiers = []
         for nm, it in zip(names, items):

@@ -20,7 +20,7 @@ os.makedirs(f"{BASE}/ops", exist_ok=True)
 os.makedirs(f"{BASE}/alerts", exist_ok=True)
 
 ENV = dict(os.environ)
-ENV["XJ_API"] = "http://127.0.0.1:3000/api/pricing"
+ENV["ASTRA_API"] = "http://127.0.0.1:3000/api/pricing"
 try:
     import sqlite3
     _c = sqlite3.connect("/opt/astra/one-api.db")

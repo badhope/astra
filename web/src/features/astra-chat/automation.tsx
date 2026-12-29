@@ -1,3 +1,4 @@
+import { confirmAction } from '@/components/ui/confirm-host'
 import { Check, Copy, GitBranch, Loader2, Plus, RefreshCw, Send, Terminal, Trash2, Webhook } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -585,7 +586,7 @@ export function AgentAutomationPanel({
 
   const pushReviewFix = async (rv: GitReview) => {
     if (pushingReviewId || fixingReviewId) return
-    if (!window.confirm(`确认把修复分支 ${rv.fix_branch || ''} 推送到远端分支 ${rv.fix_remote_ref || ''} 并在 PR/MR 回评？`)) return
+    if (!(await confirmAction({ title: '推送修复分支', description: `确认把修复分支 ${rv.fix_branch || ''} 推送到远端分支 ${rv.fix_remote_ref || ''} 并在 PR/MR 回评？`, confirmLabel: '推送并回评' }))) return
     setPushingReviewId(rv.id)
     try {
       const r = await agentJson<{ fix_commit?: string; comment_posted?: boolean; review_retriggered?: boolean; retrigger_message?: string }>(`/api/astra/agent/reviews/${rv.id}/fix/push`, {

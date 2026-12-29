@@ -1,3 +1,4 @@
+import { confirmAction } from '@/components/ui/confirm-host'
 import {
   AlertCircle,
   ArrowLeft,
@@ -441,7 +442,12 @@ function CheckpointPanel({
 
   const restore = async (cp: AgentCheckpointSummary) => {
     if (active || restoreId) return
-    if (!window.confirm(`确认把工作区回退到检查点「${cp.label || cp.action}」（第 ${cp.step} 步）吗？当前状态会自动保存为恢复前快照。`)) return
+    const ok = await confirmAction({
+      title: '回退工作区',
+      description: `确认把工作区回退到检查点「${cp.label || cp.action}」（第 ${cp.step} 步）吗？当前状态会自动保存为恢复前快照。`,
+      confirmLabel: '回退',
+    })
+    if (!ok) return
     setRestoreId(cp.id)
     setError('')
     const r = await restoreAgentCheckpoint(taskId, cp.id)

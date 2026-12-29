@@ -36,6 +36,7 @@ import { Markdown } from '@/components/ui/markdown'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ConfirmHost } from '@/components/ui/confirm-host'
 import { cn } from '@/lib/utils'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { useAuthStore } from '@/stores/auth-store'
@@ -2781,6 +2782,7 @@ export function AstraChatPage() {
           }
         }}
       />
+      <ConfirmHost />
       <MemoryPanel state={memory} />
       <AgentSkillsPanel state={agentSkills} />
       <AgentPromptsPanel state={agentPrompts} />

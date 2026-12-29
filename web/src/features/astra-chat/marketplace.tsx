@@ -1,3 +1,4 @@
+import { confirmAction } from '@/components/ui/confirm-host'
 import { Boxes, Check, Copy, Download, Loader2, Plug, Share2, Sparkles, Trash2, Workflow } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
@@ -145,7 +146,7 @@ export function AgentMarketplacePanel({
 
   const unpublish = async (row: CommunitySkill) => {
     if (unpublishing) return
-    if (typeof window !== 'undefined' && !window.confirm(`取消分享「${row.name}」？其他用户已安装的副本不会被删除，但市场中不再展示。`)) return
+    if (!(await confirmAction({ title: '取消分享', description: `取消分享「${row.name}」？其他用户已安装的副本不会被删除，但市场中不再展示。`, confirmLabel: '取消分享' }))) return
     setUnpublishing(row.share_id)
     const r = await agentJson(`/api/astra/agent/marketplace/community-skills/${row.share_id}`, { method: 'DELETE' })
     setUnpublishing(0)

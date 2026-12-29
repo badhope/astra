@@ -1,5 +1,6 @@
 import {
   CalendarCheck,
+  ChevronDown,
   Clock,
   Menu,
   MessageSquare,
@@ -164,79 +165,69 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
   }
   const isAdmin = Boolean(user && Number(user.role) >= ROLE.ADMIN)
 
+  // ZCode 参照：project-sidebar —— 非聊天页也使用同一套侧栏结构（最近对话为主，业务入口收进可折叠“更多服务”）。
   return (
-    <div className={cn('astra-v-side', className)}>
-      <div className='astra-v-side-brand'>
-        <RouterLink href='/' className='astra-v-brand-link' onClick={onNavigate}>
-          <AstraMark />
-          <span className='astra-v-brand-text'>
-            <span>Astra</span>
-          </span>
+    <div className={cn('astra-v-side text-foreground flex h-full flex-col', className)}>
+      <div className='flex h-12 shrink-0 items-center justify-between px-3'>
+        <RouterLink href='/' className='text-foreground flex items-center gap-2 text-ui-base font-semibold tracking-tight' onClick={onNavigate}>
+          <AstraMark className='size-4' />
+          <span>Astra</span>
         </RouterLink>
         {closeButton ? (
-          <button type='button' onClick={onClose} className='astra-v-icon-btn md:hidden' aria-label='关闭侧栏'>
-            <X className='h-4 w-4' />
+          <button type='button' onClick={onClose} className='text-foreground-subtle hover:bg-hover hover:text-foreground inline-flex size-9 items-center justify-center rounded-lg md:hidden' aria-label='关闭侧栏'>
+            <X className='size-4' />
           </button>
         ) : null}
       </div>
 
       {!compact && (
         <>
-          <RouterLink href='/?view=chat&new=yes' className='astra-v-newchat' onClick={onNavigate}>
-            <Plus className='h-4 w-4' />
+          <RouterLink
+            href='/?view=chat&new=yes'
+            className='text-foreground-subtle hover:bg-hover hover:text-foreground mx-2 mb-1 flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-ui-base transition-colors'
+            onClick={onNavigate}
+          >
+            <Plus className='size-4' />
             新对话
           </RouterLink>
-          <div className='astra-v-searchbox'>
-            <Search className='h-[15px] w-[15px]' />
+          <div className='relative mx-2 mb-1 shrink-0'>
+            <Search className='text-foreground-subtlest pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2' />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder='搜索对话'
               aria-label='搜索对话'
+              className='border-border bg-card text-foreground placeholder:text-foreground-subtlest focus:border-brand h-8 w-full rounded-lg border pl-8 pr-2 text-ui-caption outline-none'
             />
+          </div>
+          <div className='text-foreground-subtlest flex shrink-0 items-center justify-between px-2.5 pb-1 pt-2 text-ui-sm font-medium'>
+            <span>最近对话</span>
           </div>
         </>
       )}
 
-      <nav className='astra-v-nav' aria-label='站内导航'>
-        {NAV_GROUPS.map((group) => (
-          <div className='astra-v-nav-group' key={group.label}>
-            <div className='astra-v-nav-label'>{group.label}</div>
-            {group.items.map((item) => {
-              const Icon = item.icon
-              return (
-                <RouterLink
-                  key={item.key}
-                  href={item.href}
-                  onClick={onNavigate}
-                  className={cn('astra-v-nav-item', active === item.key && 'on')}
-                >
-                  <Icon className='h-4 w-4' />
-                  {item.label}
-                  {item.meta ? <span className='astra-v-nav-count'>{item.meta}</span> : null}
-                </RouterLink>
-              )
-            })}
-          </div>
-        ))}
-      </nav>
-
       {!compact && (
-        <div className='astra-v-side-scroll'>
-          <div className='astra-v-side-label'>最近对话</div>
+        <div className='min-h-0 flex-1 overflow-y-auto px-2 pb-2'>
           {shown.length === 0 ? (
-            <div className='astra-v-side-empty'>还没有对话<br />从上面开始你的第一个问题</div>
+            <p className='text-foreground-subtlest px-2.5 py-2 text-ui-sm leading-5'>
+              {query.trim() ? '没有匹配的对话' : '还没有对话，从上面开始第一个任务。'}
+            </p>
           ) : (
-            <div className='astra-v-conv-list'>
+            <div className='flex flex-col gap-px'>
               {shown.map((c) => (
                 <button
                   key={c.id}
                   type='button'
-                  className={cn('astra-v-conv', c.id === activeId && active === 'chat' && 'on')}
+                  className={cn(
+                    'flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-ui-base transition-colors',
+                    c.id === activeId && active === 'chat'
+                      ? 'bg-selected text-foreground'
+                      : 'text-foreground-subtle hover:bg-hover hover:text-foreground'
+                  )}
                   onClick={() => selectConv(c.id)}
                   title={c.title}
                 >
-                  <span>{c.title || '新对话'}</span>
+                  <span className='min-w-0 flex-1 truncate'>{c.title || '新对话'}</span>
                 </button>
               ))}
             </div>
@@ -244,35 +235,68 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
         </div>
       )}
 
-      <div className='astra-v-side-bottom'>
+      <div className='border-border shrink-0 border-t px-2 py-2'>
+        <details className='group' open>
+          <summary className='text-foreground-subtle hover:bg-hover hover:text-foreground flex cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-1.5 text-ui-sm transition-colors [&::-webkit-details-marker]:hidden'>
+            <Layers className='size-3.5' />
+            <span className='flex-1'>更多服务</span>
+            <ChevronDown className='size-3.5 transition-transform group-open:rotate-180' />
+          </summary>
+          <div className='grid grid-cols-2 gap-0.5 pb-1 pt-1'>
+            {NAV_GROUPS.flatMap((group) => group.items).map((item) => {
+              const Icon = item.icon
+              return (
+                <RouterLink
+                  key={item.key}
+                  href={item.href}
+                  onClick={onNavigate}
+                  className={cn(
+                    'flex h-7 items-center gap-1.5 rounded-md px-2 text-ui-sm transition-colors',
+                    active === item.key
+                      ? 'bg-selected text-foreground font-medium'
+                      : 'text-foreground-subtle hover:bg-hover hover:text-foreground'
+                  )}
+                >
+                  <Icon className='size-3.5 shrink-0' />
+                  <span className='truncate'>{item.label}</span>
+                </RouterLink>
+              )
+            })}
+          </div>
+        </details>
+      </div>
+
+      <div className='border-border shrink-0 border-t px-2 py-2'>
         {user ? (
           <>
-            <div className='astra-v-account-row'>
-              <RouterLink href='/settings/profile' className='astra-v-account-main' onClick={onNavigate}>
-                <span className='astra-v-avatar'>{(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}</span>
-                <span className='astra-v-account-text'>
-                  <b>{user.display_name || user.username}</b>
-                  <small>余额 ¥{balance}</small>
+            <div className='flex items-center gap-2'>
+              <RouterLink href='/settings/profile' className='hover:bg-hover flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5' onClick={onNavigate}>
+                <span className='bg-primary text-primary-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-ui-sm font-medium'>
+                  {(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}
+                </span>
+                <span className='min-w-0 flex-1'>
+                  <b className='text-foreground block truncate text-ui-caption font-medium'>{user.display_name || user.username}</b>
+                  <small className='text-foreground-subtlest block truncate text-ui-xs'>余额 ¥{balance}</small>
                 </span>
               </RouterLink>
-              <RouterLink href='/settings' className='astra-v-icon-btn' aria-label='设置' onClick={onNavigate}>
-                <Settings className='h-[17px] w-[17px]' />
+              <RouterLink href='/settings' className='text-foreground-subtle hover:bg-hover hover:text-foreground inline-flex size-8 shrink-0 items-center justify-center rounded-lg' aria-label='设置' onClick={onNavigate}>
+                <Settings className='size-4' />
               </RouterLink>
             </div>
-            <div className='astra-v-side-links'>
-              {isAdmin ? <RouterLink href='/admin' onClick={onNavigate}>管理后台</RouterLink> : null}
-              <RouterLink href='/help' onClick={onNavigate}>帮助</RouterLink>
+            <div className='text-foreground-subtlest mt-1 flex items-center gap-3 px-2 text-ui-xs'>
+              {isAdmin ? <RouterLink href='/admin' className='hover:text-foreground' onClick={onNavigate}>管理后台</RouterLink> : null}
+              <RouterLink href='/help' className='hover:text-foreground' onClick={onNavigate}>帮助</RouterLink>
             </div>
           </>
         ) : (
           <>
-            <RouterLink href='/sign-in' className='astra-v-login-row' onClick={onNavigate}>
-              <LogIn className='h-4 w-4' />
+            <RouterLink href='/sign-in' className='bg-primary text-primary-foreground hover:bg-primary/90 flex h-8 items-center justify-center gap-2 rounded-lg text-ui-caption font-medium' onClick={onNavigate}>
+              <LogIn className='size-3.5' />
               登录 / 注册
             </RouterLink>
-            <div className='astra-v-side-links'>
-              <RouterLink href='/guide' onClick={onNavigate}>新手指南</RouterLink>
-              <RouterLink href='/help' onClick={onNavigate}>帮助</RouterLink>
+            <div className='text-foreground-subtlest mt-1 flex items-center gap-3 px-2 text-ui-xs'>
+              <RouterLink href='/guide' className='hover:text-foreground' onClick={onNavigate}>新手指南</RouterLink>
+              <RouterLink href='/help' className='hover:text-foreground' onClick={onNavigate}>帮助</RouterLink>
             </div>
           </>
         )}
@@ -383,7 +407,6 @@ export function WorkspaceShell({
   onDrawerOpenChange,
 }: ShellProps) {
   const user = useAuthStore((s) => s.auth.user)
-  const { balance } = useBalanceCNY()
   const pathname = useMemo(() => (typeof window === 'undefined' ? '/' : window.location.pathname), [])
   const meta = metaFromPath(pathname)
   const activeKey = active ?? meta.key
@@ -466,17 +489,13 @@ export function WorkspaceShell({
                 <div className='astra-v-topbar-actions'>
                   <NotificationBell />
                   {user ? (
-                    <RouterLink href='/wallet' className='astra-v-top-wallet'>
-                      <Wallet className='h-4 w-4' />
-                      ¥{balance}
-                    </RouterLink>
+                    <TopAccountMenu />
                   ) : (
                     <RouterLink href='/sign-in' className='astra-v-top-wallet'>
                       <LogIn className='h-4 w-4' />
                       登录
                     </RouterLink>
                   )}
-                  {user ? <TopAccountMenu /> : null}
                 </div>
               </>
             )}

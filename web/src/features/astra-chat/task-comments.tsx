@@ -1,3 +1,4 @@
+import { confirmAction } from '@/components/ui/confirm-host'
 import { AtSign, Loader2, MessageSquare, RefreshCw, Send, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -203,7 +204,7 @@ export function TaskCommentsPanel({
 
   const remove = async (item: CommentItem) => {
     if (deletingId || !item.can_delete) return
-    if (!window.confirm('删除这条评论？删除后无法恢复。')) return
+    if (!(await confirmAction({ title: '删除评论', description: '删除这条评论？删除后无法恢复。', confirmLabel: '删除' }))) return
     setDeletingId(item.id)
     try {
       const r = await agentJson<{ total: number }>(`/api/astra/agent/tasks/${taskId}/comments/${item.id}`, {

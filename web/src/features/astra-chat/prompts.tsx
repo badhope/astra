@@ -1,3 +1,4 @@
+import { confirmAction } from '@/components/ui/confirm-host'
 import { Command, Loader2, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -244,8 +245,13 @@ export function AgentPromptsPanel({ state }: { state: AgentPromptsState }) {
     if (ok) resetForm()
   }
   const askRemove = (tpl: AgentPromptTemplate) => {
-    if (!window.confirm(`删除自定义指令 /${tpl.name}？删除后无法恢复。`)) return
-    void remove(tpl.id)
+    void confirmAction({
+      title: '删除自定义指令',
+      description: `删除自定义指令 /${tpl.name}？删除后无法恢复。`,
+      confirmLabel: '删除',
+    }).then((ok) => {
+      if (ok) void remove(tpl.id)
+    })
   }
 
   return (

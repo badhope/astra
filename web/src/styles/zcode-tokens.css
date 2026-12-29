@@ -1,0 +1,621 @@
+/* ============================================================
+   ZCode Design Tokens（参考 zai-org/ZCode v4.2.0 DESIGN.md + packages/ui/src/styles.css）
+   Phase 0A：先建立唯一设计 token 层；旧暖纸覆盖层/内联 CHAT_CSS 已移除。
+   后续组件迁移直接使用 text-ui-* / --color-* / Tailwind 语义类，不再自创色值与字号。
+   ============================================================ */
+
+@theme inline {
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', monospace;
+  --text-ui-settings-title: calc(var(--ui-font-size) + 10px);
+  --text-ui-settings-title--line-height: calc(4 / 3);
+  --text-ui-settings-title-lg: calc(var(--ui-font-size) + 16px);
+  --text-ui-settings-title-lg--line-height: 1.2;
+  --text-ui-xl: calc(var(--ui-font-size) + 4px);
+  --text-ui-xl--line-height: 1.4;
+  --text-ui-lg: calc(var(--ui-font-size) + 2px);
+  --text-ui-lg--line-height: 1.45;
+  --text-ui-base: var(--ui-font-size);
+  --text-ui-base--line-height: 1.5;
+  --text-ui-caption: calc(var(--ui-font-size) - 1px);
+  --text-ui-caption--line-height: 1.5;
+  --text-ui-sm: calc(var(--ui-font-size) - 2px);
+  --text-ui-sm--line-height: 1.5;
+  --text-ui-xs: calc(var(--ui-font-size) - 4px);
+  --text-ui-xs--line-height: 1.45;
+  --text-mobile-input-safe: 16px;
+
+  --color-foreground-subtle: var(--zc-foreground-subtle);
+  --color-foreground-subtlest: var(--zc-foreground-subtlest);
+  --color-brand: var(--zc-brand);
+  --color-surface: var(--zc-surface);
+  --color-surface-hover: var(--zc-surface-hover);
+  --color-hover: var(--zc-hover);
+  --color-selected: var(--zc-selected);
+  --color-panel: var(--zc-panel);
+  --color-header: var(--zc-header);
+  --color-menu: var(--zc-menu);
+  --color-menu-hover: var(--zc-menu-hover);
+  --color-tab: var(--zc-panel);
+  --color-tab-active: var(--zc-card);
+  --color-success-surface: var(--zc-success-surface);
+  --color-success-surface-foreground: var(--zc-success-surface-foreground);
+  --color-warning-surface: var(--zc-warning-surface);
+  --color-warning-surface-foreground: var(--zc-warning-surface-foreground);
+  --color-destructive-surface: var(--zc-destructive-surface);
+  --color-destructive-surface-foreground: var(--zc-destructive-surface-foreground);
+  --color-diff-added: var(--zc-success);
+  --color-diff-removed: var(--zc-destructive);
+}
+
+:root {
+  --ui-font-size: 14px;
+  --zc-font-sans:
+    'Public Sans Variable', 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+
+  /* ZCode Zai Light / neutral + sky */
+  --zc-background: #fafafa;
+  --zc-foreground: #404040;
+  --zc-foreground-subtle: #6b6b6b;
+  --zc-foreground-subtlest: #9c9c9c;
+  --zc-sidebar: #f5f5f5;
+  --zc-panel: #f5f5f5;
+  --zc-header: #f5f5f5;
+  --zc-surface: rgb(10 10 10 / 3%);
+  --zc-surface-hover: rgb(10 10 10 / 5%);
+  --zc-hover: #e5e5e5;
+  --zc-selected: rgb(10 10 10 / 10%);
+  --zc-card: #ffffff;
+  --zc-popover: #ffffff;
+  --zc-menu: #ffffff;
+  --zc-menu-hover: #f5f5f5;
+  --zc-primary: #0a0a0a;
+  --zc-primary-foreground: #fafafa;
+  --zc-secondary: #d4d4d4;
+  --zc-muted: #f5f5f5;
+  --zc-accent: #f0f9ff;
+  --zc-border: rgb(10 10 10 / 10%);
+  --zc-input: #ffffff;
+  --zc-ring: #38bdf8;
+  --zc-brand: #38bdf8;
+  --zc-link: #0284c7;
+  --zc-destructive: #dc2626;
+  --zc-warning: #ca8a04;
+  --zc-success: #16a34a;
+  --zc-success-surface: #f0fdf4;
+  --zc-success-surface-foreground: #15803d;
+  --zc-warning-surface: #fefce8;
+  --zc-warning-surface-foreground: #a16207;
+  --zc-destructive-surface: #fef2f2;
+  --zc-destructive-surface-foreground: #b91c1c;
+
+  --font-ui-sans: var(--zc-font-sans);
+  --font-body: var(--zc-font-sans);
+  --font-sans: var(--zc-font-sans);
+
+  --background: var(--zc-background);
+  --foreground: var(--zc-foreground);
+  --card: var(--zc-card);
+  --card-foreground: var(--zc-foreground);
+  --popover: var(--zc-popover);
+  --popover-foreground: var(--zc-foreground);
+  --primary: var(--zc-primary);
+  --primary-foreground: var(--zc-primary-foreground);
+  --secondary: var(--zc-muted);
+  --secondary-foreground: var(--zc-foreground);
+  --muted: var(--zc-muted);
+  --muted-foreground: var(--zc-foreground-subtle);
+  --accent: var(--zc-muted);
+  --accent-foreground: var(--zc-foreground);
+  --destructive: var(--zc-destructive);
+  --destructive-foreground: #ffffff;
+  --warning: var(--zc-warning);
+  --success: var(--zc-success);
+  --border: var(--zc-border);
+  --input: var(--zc-border);
+  --ring: var(--zc-ring);
+  --radius: 0.75rem;
+  --sidebar: var(--zc-sidebar);
+  --sidebar-foreground: var(--zc-foreground);
+  --sidebar-primary: var(--zc-primary);
+  --sidebar-primary-foreground: var(--zc-primary-foreground);
+  --sidebar-accent: var(--zc-hover);
+  --sidebar-accent-foreground: var(--zc-foreground);
+  --sidebar-border: var(--zc-border);
+  --sidebar-ring: var(--zc-ring);
+}
+
+.dark {
+  --zc-background: #171717;
+  --zc-foreground: #e5e5e5;
+  --zc-foreground-subtle: #a3a3a3;
+  --zc-foreground-subtlest: #737373;
+  --zc-sidebar: #0a0a0a;
+  --zc-panel: #171717;
+  --zc-header: #171717;
+  --zc-surface: rgb(255 255 255 / 5%);
+  --zc-surface-hover: rgb(255 255 255 / 10%);
+  --zc-hover: rgb(255 255 255 / 10%);
+  --zc-selected: rgb(255 255 255 / 10%);
+  --zc-card: #262626;
+  --zc-popover: #262626;
+  --zc-menu: #262626;
+  --zc-menu-hover: rgb(255 255 255 / 10%);
+  --zc-primary: #fafafa;
+  --zc-primary-foreground: #0a0a0a;
+  --zc-secondary: #404040;
+  --zc-muted: #262626;
+  --zc-accent: rgb(8 47 73 / 50%);
+  --zc-border: rgb(250 250 250 / 10%);
+  --zc-input: #262626;
+  --zc-brand: #0ea5e9;
+  --zc-link: #38bdf8;
+  --zc-destructive: #ef4444;
+  --zc-warning: #eab308;
+  --zc-success: #22c55e;
+  --zc-success-surface: rgb(20 83 45 / 35%);
+  --zc-success-surface-foreground: #86efac;
+  --zc-warning-surface: rgb(113 63 18 / 35%);
+  --zc-warning-surface-foreground: #fde047;
+  --zc-destructive-surface: rgb(127 29 29 / 35%);
+  --zc-destructive-surface-foreground: #fca5a5;
+  --background: var(--zc-background);
+  --foreground: var(--zc-foreground);
+  --card: var(--zc-card);
+  --card-foreground: var(--zc-foreground);
+  --popover: var(--zc-popover);
+  --popover-foreground: var(--zc-foreground);
+  --primary: var(--zc-primary);
+  --primary-foreground: var(--zc-primary-foreground);
+  --secondary: var(--zc-muted);
+  --secondary-foreground: var(--zc-foreground);
+  --muted: var(--zc-muted);
+  --muted-foreground: var(--zc-foreground-subtle);
+  --accent: var(--zc-muted);
+  --accent-foreground: var(--zc-foreground);
+  --destructive: var(--zc-destructive);
+  --warning: var(--zc-warning);
+  --success: var(--zc-success);
+  --border: var(--zc-border);
+  --input: var(--zc-border);
+  --ring: var(--zc-ring);
+  --sidebar: var(--zc-sidebar);
+  --sidebar-foreground: var(--zc-foreground);
+  --sidebar-primary: var(--zc-primary);
+  --sidebar-primary-foreground: var(--zc-primary-foreground);
+  --sidebar-accent: var(--zc-hover);
+  --sidebar-accent-foreground: var(--zc-foreground);
+  --sidebar-border: var(--zc-border);
+  --sidebar-ring: var(--zc-ring);
+}
+
+/* ---------- 旧壳层变量统一映射到 ZCode tokens（逐步删除旧样式表） ---------- */
+.astra-v-shell,
+.astra-v-drawer,
+.astra-v-auth-shell {
+  --astra-v-paper: var(--zc-background);
+  --astra-v-surface: var(--zc-card);
+  --astra-v-ink: var(--zc-foreground);
+  --astra-v-sub: var(--zc-foreground-subtle);
+  --astra-v-faint: var(--zc-foreground-subtlest);
+  --astra-v-line: var(--zc-border);
+  --astra-v-line-soft: color-mix(in oklab, var(--zc-foreground) 6%, transparent);
+  --astra-v-hover: var(--zc-hover);
+  --astra-v-green: var(--zc-success);
+  --astra-v-green-soft: var(--zc-success-surface);
+  --astra-v-danger: var(--zc-destructive);
+  --aw-blue: var(--zc-link);
+  --aw-blue-soft: var(--zc-accent);
+  --aw-rail: var(--zc-sidebar);
+  --aw-serif: var(--zc-font-sans);
+  --aw-card-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  background: var(--zc-background);
+  color: var(--zc-foreground);
+  font-family: var(--zc-font-sans);
+}
+
+html,
+body {
+  background: var(--zc-background);
+  color: var(--zc-foreground);
+  font-family: var(--zc-font-sans);
+}
+
+.astra-v-shell :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--zc-font-sans);
+}
+
+/* 壳层/内容区统一 ZCode 纯色表面，去掉暖纸点阵和旧背景图 */
+.astra-v-shell,
+.astra-v-drawer,
+.astra-v-auth-shell {
+  background-image: none;
+}
+.astra-v-side-desktop {
+  width: 260px;
+  background: var(--zc-sidebar);
+  border-right: 1px solid var(--zc-border);
+}
+.astra-v-drawer,
+.astra-v-side {
+  background: var(--zc-sidebar);
+  color: var(--zc-foreground);
+}
+.astra-v-main {
+  background: var(--zc-background);
+}
+.astra-v-shell .astra-v-content,
+.astra-v-shell[data-active] .astra-v-content,
+.astra-v-shell .astra-v-section-main,
+.astra-v-shell[data-active] .astra-v-section-main {
+  background: var(--zc-background);
+  background-image: none;
+}
+.astra-v-shell[data-active='doc'] .cosmic-doc-sheet {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 顶栏：ZCode WorkspaceHeader 的紧凑中性样式 */
+.astra-v-topbar {
+  height: 48px;
+  background: var(--zc-background);
+  border-bottom: 1px solid var(--zc-border);
+  color: var(--zc-foreground);
+}
+.astra-v-topbar-title,
+.astra-v-topbar-crumb-brand {
+  color: var(--zc-foreground);
+  font-size: var(--text-ui-base);
+}
+.astra-v-chat-title {
+  font-size: var(--text-ui-base);
+  font-weight: 500;
+  color: var(--zc-foreground);
+}
+.astra-v-topbar-crumb .sep {
+  color: var(--zc-foreground-subtlest);
+}
+.astra-v-top-wallet,
+.astra-v-notify-btn {
+  background: transparent;
+  border: 1px solid var(--zc-border);
+  color: var(--zc-foreground-subtle);
+}
+.astra-v-top-wallet:hover,
+.astra-v-notify-btn:hover {
+  background: var(--zc-hover);
+  color: var(--zc-foreground);
+}
+.astra-v-top-avatar {
+  background: var(--zc-primary);
+  color: var(--zc-primary-foreground);
+}
+.dark .astra-v-top-avatar {
+  background: var(--zc-primary);
+  color: var(--zc-primary-foreground);
+}
+
+/* 侧栏旧样式（仅非聊天页还在使用，统一到 ZCode 中性色；后续迁移后删除） */
+.astra-v-side-brand {
+  height: 48px;
+  padding: 0 12px;
+}
+.astra-v-brand-link {
+  font-family: var(--zc-font-sans);
+  font-size: var(--text-ui-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  gap: 8px;
+  color: var(--zc-foreground);
+}
+.astra-v-brand-link svg {
+  width: 20px;
+  height: 20px;
+}
+.astra-v-brand-sub {
+  display: none;
+}
+.astra-v-newchat {
+  margin: 0 8px 2px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  padding: 0 8px;
+  gap: 8px;
+  color: var(--zc-foreground);
+  font-size: var(--text-ui-base);
+  font-weight: 500;
+}
+.astra-v-newchat:hover {
+  background: var(--zc-hover);
+  border-color: transparent;
+}
+.astra-v-searchbox {
+  margin: 4px 8px 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--zc-foreground-subtle);
+}
+.astra-v-searchbox:hover,
+.astra-v-searchbox:focus-within {
+  background: var(--zc-hover);
+}
+.astra-v-searchbox input {
+  font-size: var(--text-ui-base);
+  color: var(--zc-foreground);
+}
+.astra-v-nav-label,
+.astra-v-side-label {
+  font-family: var(--zc-font-sans);
+  font-size: var(--text-ui-caption);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--zc-foreground-subtle);
+}
+.astra-v-nav-item {
+  border-radius: 8px;
+  font-size: var(--text-ui-base);
+  color: var(--zc-foreground-subtle);
+}
+.astra-v-nav-item:hover {
+  background: var(--zc-hover);
+  color: var(--zc-foreground);
+}
+.astra-v-nav-item.on {
+  background: var(--zc-selected);
+  color: var(--zc-foreground);
+}
+.dark .astra-v-nav-item.on {
+  background: var(--zc-selected);
+  color: var(--zc-foreground);
+}
+.astra-v-nav-item.on svg {
+  color: var(--zc-foreground);
+}
+.astra-v-nav-count {
+  background: var(--zc-muted);
+  color: var(--zc-foreground-subtle);
+  font-family: var(--zc-font-mono, ui-monospace, monospace);
+  border-radius: 6px;
+}
+.astra-v-conv,
+.astra-v-conv-row .astra-v-conv {
+  height: 32px;
+  border-radius: 8px;
+  font-size: var(--text-ui-base);
+  color: var(--zc-foreground-subtle);
+}
+.astra-v-conv:hover {
+  background: var(--zc-hover);
+  color: var(--zc-foreground);
+}
+.astra-v-conv.on,
+.astra-v-conv-row.on {
+  background: var(--zc-selected);
+  color: var(--zc-foreground);
+  box-shadow: none;
+}
+.astra-v-side-bottom {
+  border-top: 1px solid var(--zc-border);
+}
+
+/* 聊天空态：参考 ZCode ConversationDraftEmptyState（无衬线问候 + 紧凑建议 chip） */
+.astra-v-welcome {
+  padding: 24px;
+}
+.astra-v-welcome-inner {
+  max-width: 800px;
+  padding-bottom: 32px;
+}
+.astra-v-hero-mark {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 10px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--zc-foreground);
+  box-shadow: none;
+}
+.astra-v-hero-mark svg {
+  width: 28px;
+  height: 28px;
+}
+.astra-v-welcome-hero h1 {
+  font-family: var(--zc-font-sans);
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--zc-foreground);
+}
+.astra-v-welcome-hero p {
+  margin-top: 8px;
+  max-width: 560px;
+  font-size: var(--text-ui-caption);
+  line-height: 1.55;
+  color: var(--zc-foreground-subtle);
+  letter-spacing: 0;
+}
+.astra-v-onboard-link {
+  border: 0;
+  background: var(--zc-surface);
+  color: var(--zc-foreground-subtle);
+  font-size: var(--text-ui-xs);
+  border-radius: 999px;
+}
+.astra-v-welcome-composer {
+  margin-top: 20px;
+}
+.astra-v-suggest {
+  max-width: 720px;
+  margin-top: 16px;
+}
+.astra-v-suggest-label {
+  padding: 0 2px 6px;
+  font-size: var(--text-ui-caption);
+  font-weight: 500;
+  color: var(--zc-foreground-subtlest);
+}
+.astra-v-suggest-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.astra-v-sg {
+  min-height: 0;
+  height: 32px;
+  padding: 0 10px;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  background: var(--zc-card);
+  border: 1px solid var(--zc-border);
+  color: var(--zc-foreground);
+}
+.astra-v-sg:hover {
+  background: var(--zc-hover);
+  border-color: var(--zc-border);
+}
+.astra-v-sg-top {
+  gap: 6px;
+}
+.astra-v-sg-top svg {
+  width: 14px;
+  height: 14px;
+  color: var(--zc-foreground-subtle);
+}
+.astra-v-sg b {
+  font-size: var(--text-ui-caption);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.astra-v-sg small {
+  display: none;
+}
+
+/* 聊天消息排版（替代已删除的 CHAT_CSS；后续 Phase 2 换 streamdown） */
+.astra-v-thread .prose {
+  --tw-prose-body: var(--zc-foreground);
+  --tw-prose-headings: var(--zc-foreground);
+  --tw-prose-links: var(--zc-link);
+  --tw-prose-bold: var(--zc-foreground);
+  --tw-prose-counters: var(--zc-foreground-subtle);
+  --tw-prose-bullets: var(--zc-foreground-subtlest);
+  --tw-prose-hr: var(--zc-border);
+  --tw-prose-quotes: var(--zc-foreground-subtle);
+  --tw-prose-quote-borders: var(--zc-border);
+  --tw-prose-code: var(--zc-foreground);
+  --tw-prose-pre-code: var(--zc-foreground);
+  --tw-prose-pre-bg: var(--zc-muted);
+  --tw-prose-th-borders: var(--zc-border);
+  --tw-prose-td-borders: var(--zc-border);
+  color: var(--zc-foreground);
+}
+.astra-v-thread .prose pre {
+  border-radius: 0.5rem;
+  border: 1px solid var(--zc-border);
+  background: var(--zc-muted);
+  color: var(--zc-foreground);
+}
+.dark .astra-v-thread .prose pre {
+  background: var(--zc-muted);
+}
+.astra-v-thread .prose :where(code):not(:where(pre *)) {
+  background: var(--zc-muted);
+  color: var(--zc-foreground);
+  border-radius: 4px;
+  padding: 0.1rem 0.3rem;
+  font-weight: 400;
+}
+.astra-v-thread .prose :where(code):not(:where(pre *))::before,
+.astra-v-thread .prose :where(code):not(:where(pre *))::after {
+  content: none;
+}
+.astra-v-thread .prose table {
+  display: block;
+  overflow-x: auto;
+}
+.astra-v-thread textarea::placeholder,
+.astra-v-thread input::placeholder,
+.astra-chat textarea::placeholder,
+.astra-chat input::placeholder {
+  color: var(--zc-foreground-subtlest);
+  opacity: 1;
+}
+.astra-scrollbar-none {
+  scrollbar-width: none;
+}
+.astra-scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .astra-v-side-desktop {
+    width: 280px;
+  }
+  .astra-v-topbar {
+    height: 44px;
+  }
+  .astra-v-welcome {
+    padding: 16px;
+  }
+  .astra-v-welcome-inner {
+    padding: 0 0 12px;
+  }
+  .astra-v-hero-mark {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 8px;
+  }
+  .astra-v-hero-mark svg {
+    width: 24px;
+    height: 24px;
+  }
+  .astra-v-welcome-hero h1 {
+    font-size: 22px;
+  }
+  .astra-v-suggest {
+    margin-top: 12px;
+  }
+  .astra-v-sg {
+    height: 34px;
+  }
+  .astra-v-tabbar {
+    background: var(--zc-background);
+    border-top-color: var(--zc-border);
+  }
+  .dark .astra-v-tabbar {
+    background: var(--zc-background);
+  }
+}
+
+.dark .astra-v-shell,
+.dark .astra-v-drawer,
+.dark .astra-v-auth-shell {
+  --astra-v-paper: var(--zc-background);
+  --astra-v-surface: var(--zc-card);
+  --astra-v-ink: var(--zc-foreground);
+  --astra-v-sub: var(--zc-foreground-subtle);
+  --astra-v-faint: var(--zc-foreground-subtlest);
+  --astra-v-line: var(--zc-border);
+  --astra-v-line-soft: color-mix(in oklab, var(--zc-foreground) 6%, transparent);
+  --astra-v-hover: var(--zc-hover);
+  --astra-v-green: var(--zc-success);
+  --astra-v-green-soft: var(--zc-success-surface);
+  --astra-v-danger: var(--zc-destructive);
+  --aw-blue: var(--zc-link);
+  --aw-blue-soft: var(--zc-accent);
+  --aw-rail: var(--zc-sidebar);
+  --aw-card-shadow: none;
+  background: var(--zc-background);
+  color: var(--zc-foreground);
+}

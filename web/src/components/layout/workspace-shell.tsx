@@ -438,17 +438,13 @@ export function WorkspaceShell({
                 <div className='astra-v-topbar-actions'>
                   <NotificationBell />
                   {user ? (
-                    <RouterLink href='/wallet' className='astra-v-top-wallet'>
-                      <Wallet className='h-4 w-4' />
-                      ¥{balance}
-                    </RouterLink>
+                    <TopAccountMenu />
                   ) : (
                     <RouterLink href='/sign-in' className='astra-v-top-wallet'>
                       <LogIn className='h-4 w-4' />
                       登录
                     </RouterLink>
                   )}
-                  {user ? <TopAccountMenu /> : null}
                 </div>
               </>
             ) : (

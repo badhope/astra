@@ -5,7 +5,6 @@ import {
   Code2,
   Command,
   Copy,
-  Download,
   Folder,
   GitBranch,
   Globe,
@@ -13,23 +12,15 @@ import {
   Layers,
   Loader2,
   LogIn,
-  MoreHorizontal,
   Paperclip,
-  Pencil,
   PenLine,
-  Pin,
-  PinOff,
-  Plus,
   RefreshCw,
   RotateCcw,
   Search,
   Send,
   Settings2,
-  Share2,
-  ShieldCheck,
   Sparkles,
   Square,
-  Trash2,
   Wallet,
   X,
   Zap,
@@ -39,7 +30,7 @@ import { useCallback, useEffect, useMemo, useRef, useState,type ReactNode } from
 
 import { LoadingState } from '@/components/loading-state'
 import { RouterLink } from '@/components/router-link'
-import { NAV_GROUPS, WorkspaceShell, AstraMark } from '@/components/layout/workspace-shell'
+import { WorkspaceShell, AstraMark } from '@/components/layout/workspace-shell'
 import { Markdown } from '@/components/ui/markdown'
 import { cn } from '@/lib/utils'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
@@ -73,6 +64,7 @@ import { estimateSendCost, orderedCandidates,type ChatScenario } from './scenari
 import { AgentProjectModal, useAgentProjects } from './projects'
 import { ProviderSettingsModal } from './provider-settings'
 import { getProviderConfig, providerReady, providerToTierData, selectProviderModel, type ProviderConfig } from './provider'
+import { ZCodeChatSidebar } from './zcode-chat-sidebar'
 import { streamChat } from './stream'
 import { deleteRemoteConversation, fetchRemoteConversations, importRemoteConversations, saveRemoteConversation } from './sync'
 import { activeTaskOptionLabels, agentTaskOptionsFromConversation } from './task-options'
@@ -326,20 +318,6 @@ function initScope(scope: string): { convs: Conversation[]; activeId: string } {
   return { convs, activeId }
 }
 
-const CHAT_CSS = `
-.astra-chat { color-scheme: light; }
-.dark .astra-chat { color-scheme: dark; }
-.astra-chat .prose { --tw-prose-body: #344054; --tw-prose-headings: #101828; --tw-prose-links: #2563eb; --tw-prose-bold: #101828; --tw-prose-counters: #667085; --tw-prose-bullets: #d0d5dd; --tw-prose-hr: #eaecf0; --tw-prose-quotes: #475467; --tw-prose-quote-borders: #e4e7ec; --tw-prose-code: #101828; --tw-prose-pre-code: #e5e7eb; --tw-prose-pre-bg: #111827; --tw-prose-th-borders: #e4e7ec; --tw-prose-td-borders: #f2f4f7; color: #344054; }
-.dark .astra-chat .prose { --tw-prose-body: #d0d5dd; --tw-prose-headings: #f2f4f7; --tw-prose-bold: #f9fafb; --tw-prose-quotes: #cbd5e1; color: #d0d5dd; }
-.astra-chat .prose pre { border-radius: 0.875rem; border: 1px solid rgba(255,255,255,0.06); }
-.astra-chat .prose :where(code):not(:where(pre *)) { background: #f2f4f7; padding: 0.12rem 0.34rem; border-radius: 0.35rem; font-weight: 500; }
-.dark .astra-chat .prose :where(code):not(:where(pre *)) { background: rgba(255,255,255,0.08); }
-.astra-chat .prose :where(code):not(:where(pre *))::before, .astra-chat .prose :where(code):not(:where(pre *))::after { content: none; }
-.astra-chat .prose table { display: block; overflow-x: auto; }
-.astra-chat textarea::placeholder, .astra-chat input::placeholder { color: #98a2b3; opacity: 1; }
-.astra-scrollbar-none { scrollbar-width: none; }
-.astra-scrollbar-none::-webkit-scrollbar { display: none; }
-`
 
 export function AstraChatPage() {
   const user = useAuthStore((s) => s.auth.user)
@@ -1893,298 +1871,48 @@ export function AstraChatPage() {
   }, [cloudReady, jumpToAgentTask, loadedScope, rootSearch.task, scope])
 
   const sidebarNode = (
-    <div className='astra-v-side'>
-      <div className='astra-v-side-brand'>
-        <RouterLink href='/' className='astra-v-brand-link'>
-          <AstraMark className='h-[20px] w-[20px]' />
-          <span className='astra-v-brand-text'>
-            <span>Astra</span>
-            <small className='astra-v-brand-sub'>MODEL WORKSPACE</small>
-          </span>
-        </RouterLink>
-        <button
-          type='button'
-          aria-label='关闭侧栏'
-          onClick={() => setSidebarOpen(false)}
-          className='astra-v-icon-btn md:hidden'
-        >
-          <X className='h-4 w-4' />
-        </button>
-      </div>
-
-      <div className='astra-v-side-remote'>
-        <span className='astra-v-side-remote-dot' aria-hidden='true' />
-        <span className='astra-v-side-remote-text'>
-          <b>Astra 工作区</b>
-          <small>云端在线 · 实时同步</small>
-        </span>
-      </div>
-
-      <button
-        type='button'
-        onClick={() => {
-          newChat()
-          setSidebarOpen(false)
-        }}
-        className='astra-v-newchat'
-      >
-        <Plus className='h-4 w-4' />
-        新对话
-      </button>
-
-      <div className='astra-v-searchbox'>
-        <Search className='h-[15px] w-[15px]' />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder='搜索对话'
-          aria-label='搜索对话'
-        />
-      </div>
-
-      <nav className='astra-v-nav astra-v-chat-side-nav' aria-label='站内导航'>
-        {NAV_GROUPS.map((group) => {
-          const items = group.items.filter((item) => item.key !== 'chat')
-          if (!items.length) return null
-          return (
-            <div className='astra-v-nav-group' key={group.label}>
-              <div className='astra-v-nav-label'>{group.label}</div>
-              {items.map((item) => {
-                const Icon = item.icon
-                return (
-                  <RouterLink key={item.key} href={item.href} className='astra-v-nav-item'>
-                    <Icon className='h-4 w-4' />
-                    {item.label}
-                  </RouterLink>
-                )
-              })}
-            </div>
-          )
-        })}
-        {isLoggedIn && (
-          <div className='astra-v-nav-group'>
-            <div className='astra-v-nav-label'>偏好</div>
-            <RouterLink href='/settings' className='astra-v-nav-item'>
-              <Settings2 className='h-4 w-4' />
-              设置
-            </RouterLink>
-            {(Number(user?.role) || 0) >= 10 ? (
-              <RouterLink href='/admin' className='astra-v-nav-item'>
-                <ShieldCheck className='h-4 w-4' />
-                管理后台
-              </RouterLink>
-            ) : null}
-          </div>
-        )}
-      </nav>
-
-      <div className='astra-v-side-scroll'>
-        {agentQueue.length > 0 && (
-          <div className='astra-v-agent-queue' aria-label='Agent 任务队列'>
-            <div className='astra-v-agent-queue-head'>
-              <span>Agent 队列</span>
-              <em>{agentQueue.length}/3</em>
-            </div>
-            {agentQueue.map((t) => (
-              <div key={t.id} className={cn('astra-v-agent-queue-row', t.status)}>
-                <button
-                  type='button'
-                  className='astra-v-agent-queue-main'
-                  title={t.title}
-                  onClick={() => jumpToAgentTask(t.id)}
-                >
-                  <i className='astra-v-agent-queue-dot' />
-                  <span className='astra-v-agent-queue-text'>
-                    <b>{t.title}</b>
-                    <small>
-                      {t.status === 'waiting_approval' ? '待审批' : t.status === 'running' ? '运行中' : '排队中'}
-                      {t.model ? ` · ${t.model}` : ''}
-                      {t.max_steps ? ` · ${t.step_count || 0}/${t.max_steps} 步` : ''}
-                    </small>
-                  </span>
-                </button>
-                <button
-                  type='button'
-                  className='astra-v-agent-queue-stop'
-                  aria-label={`停止任务 ${t.title}`}
-                  title={t.status === 'queued' ? '取消排队' : '停止任务'}
-                  disabled={queueBusyId === t.id}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    void stopQueueTask(t.id)
-                  }}
-                >
-                  {queueBusyId === t.id ? <Loader2 className='h-3 w-3 animate-spin' /> : <Square className='h-3 w-3' />}
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className='astra-v-side-label'>最近对话</div>
-        {folders.length > 0 && (
-          <div className='astra-v-folders'>
-            {['', ...folders].map((f) => (
-              <button
-                key={f || 'all'}
-                type='button'
-                onClick={() => setFolderFilter(f)}
-                className={cn('astra-v-folder-pill', folderFilter === f && 'on')}
-              >
-                {f || '全部'}
-              </button>
-            ))}
-          </div>
-        )}
-        {visibleConvs.length === 0 && (
-          <div className='astra-v-side-empty'>
-            还没有对话
-            <br />
-            从上面开始你的第一个问题
-          </div>
-        )}
-        <div className='astra-v-conv-list'>
-          {visibleConvs.map((c) => (
-            <div key={c.id} className={cn('astra-v-conv-row', c.id === activeId && 'on')}>
-              <button
-                type='button'
-                className='astra-v-conv'
-                onClick={() => {
-                  selectConv(c.id)
-                  setSidebarOpen(false)
-                }}
-              >
-                {c.pinned ? <Pin className='h-3 w-3 shrink-0 opacity-55' /> : null}
-                {c.folder ? <Folder className='h-3 w-3 shrink-0 opacity-55' /> : null}
-                <span>{c.title || '新对话'}</span>
-                {(() => {
-                  const states = (c.turns || [])
-                    .map((t) => (t.agentTaskId ? agentTaskState[t.agentTaskId] : null))
-                    .filter(Boolean) as Array<{ status: string; title: string }>
-                  if (!states.length) return null
-                  const waiting = states.some((x) => x.status === 'waiting_approval')
-                  const running = states.some((x) => x.status === 'running')
-                  const queued = states.some((x) => x.status === 'queued')
-                  if (!waiting && !running && !queued) return null
-                  return (
-                    <i
-                      className={cn('astra-v-conv-agent', waiting ? 'waiting' : running ? 'running' : 'queued')}
-                      title={waiting ? 'Agent 任务等待你审批' : running ? 'Agent 正在执行' : 'Agent 正在排队'}
-                    >
-                      {waiting ? '待审批' : running ? '运行中' : '排队'}
-                    </i>
-                  )
-                })()}
-              </button>
-              <button
-                type='button'
-                aria-label='对话操作'
-                className='astra-v-conv-more'
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setMenuId(menuId === c.id ? null : c.id)
-                }}
-              >
-                <MoreHorizontal className='h-3.5 w-3.5' />
-              </button>
-              {menuId === c.id && (
-                <div className='astra-v-conv-menu'>
-                  <MenuItem icon={<Pencil className='h-3.5 w-3.5' />} label='重命名' onClick={() => renameConv(c)} />
-                  <MenuItem
-                    icon={c.pinned ? <PinOff className='h-3.5 w-3.5' /> : <Pin className='h-3.5 w-3.5' />}
-                    label={c.pinned ? '取消置顶' : '置顶'}
-                    onClick={() => {
-                      setMenuId(null)
-                      patchConv(c.id, { pinned: !c.pinned })
-                    }}
-                  />
-                  <MenuItem icon={<Folder className='h-3.5 w-3.5' />} label='移动到文件夹' onClick={() => moveFolder(c)} />
-                  <MenuItem icon={<Download className='h-3.5 w-3.5' />} label='导出 Markdown' onClick={() => exportConv(c)} />
-                  <MenuItem icon={<Share2 className='h-3.5 w-3.5' />} label='分享只读链接' onClick={() => void shareConv(c)} />
-                  <MenuItem icon={<Trash2 className='h-3.5 w-3.5' />} label='删除' danger onClick={() => deleteConv(c.id)} />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <details className='astra-v-side-more'>
-        <summary>
-          <span>更多入口</span>
-          <small>模型 · 工具 · 钱包 · 设置</small>
-          <ChevronDown className='h-3.5 w-3.5' />
-        </summary>
-        <div className='astra-v-side-more-body'>
-          {NAV_GROUPS.map((group) => {
-            const items = group.items.filter((item) => item.key !== 'chat')
-            if (!items.length) return null
-            return (
-              <div className='astra-v-side-more-group' key={group.label}>
-                <div className='astra-v-side-more-label'>{group.label}</div>
-                {items.map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <RouterLink
-                      key={item.key}
-                      href={item.href}
-                      className='astra-v-nav-item'
-                      onClick={() => setSidebarOpen(false)}
-                    >
-                      <Icon className='h-4 w-4' />
-                      {item.label}
-                    </RouterLink>
-                  )
-                })}
-              </div>
-            )
-          })}
-          {isLoggedIn && (
-            <div className='astra-v-side-more-group'>
-              <div className='astra-v-side-more-label'>偏好</div>
-              <RouterLink href='/settings' className='astra-v-nav-item' onClick={() => setSidebarOpen(false)}>
-                <Settings2 className='h-4 w-4' />
-                设置
-              </RouterLink>
-              {(Number(user?.role) || 0) >= 10 ? (
-                <RouterLink href='/admin' className='astra-v-nav-item' onClick={() => setSidebarOpen(false)}>
-                  <ShieldCheck className='h-4 w-4' />
-                  管理后台
-                </RouterLink>
-              ) : null}
-            </div>
-          )}
-        </div>
-      </details>
-
-      <div className='astra-v-side-bottom'>
-        {isLoggedIn ? (
-          <div className='astra-v-account-row'>
-            <RouterLink href='/settings/profile' className='astra-v-account-main'>
-              <span className='astra-v-avatar'>{(user?.display_name || user?.username || 'U').slice(0, 1).toUpperCase()}</span>
-              <span className='astra-v-account-text'>
-                <b>{user?.display_name || user?.username}</b>
-                <small>{user?.email || '已登录'}</small>
-              </span>
-            </RouterLink>
-            <RouterLink href='/settings' className='astra-v-icon-btn' aria-label='设置'>
-              <Settings2 className='h-[17px] w-[17px]' />
-            </RouterLink>
-          </div>
-        ) : (
-          <RouterLink href='/sign-in' className='astra-v-login-row'>
-            <LogIn className='h-4 w-4' />
-            登录 / 注册
-          </RouterLink>
-        )}
-        <div className='astra-v-side-links'>
-          <RouterLink href='/guide'>新手指南</RouterLink>
-          <button type='button' onClick={() => memory.setOpen(true)}>记忆</button>
-          <button type='button' onClick={() => agentSkills.setOpen(true)}>技能</button>
-          <button type='button' onClick={() => agentPrompts.setOpen(true)}>指令</button>
-          <RouterLink href='/help'>帮助</RouterLink>
-        </div>
-      </div>
-    </div>
+    <ZCodeChatSidebar
+      user={user}
+      isLoggedIn={isLoggedIn}
+      query={query}
+      onQueryChange={setQuery}
+      folders={folders}
+      folderFilter={folderFilter}
+      onFolderFilter={setFolderFilter}
+      conversations={visibleConvs}
+      activeId={activeId}
+      agentQueue={agentQueue}
+      queueBusyId={queueBusyId}
+      agentTaskState={agentTaskState}
+      menuId={menuId}
+      onMenuId={setMenuId}
+      onNewChat={() => {
+        newChat()
+        setSidebarOpen(false)
+      }}
+      onSelectConv={(id) => {
+        selectConv(id)
+        setSidebarOpen(false)
+      }}
+      onClose={() => setSidebarOpen(false)}
+      onJumpTask={(id) => {
+        jumpToAgentTask(id)
+        setSidebarOpen(false)
+      }}
+      onStopQueueTask={(id) => void stopQueueTask(id)}
+      onRename={renameConv}
+      onPin={(conv) => {
+        setMenuId(null)
+        patchConv(conv.id, { pinned: !conv.pinned })
+      }}
+      onMoveFolder={moveFolder}
+      onExport={(conv) => void exportConv(conv)}
+      onShare={(conv) => void shareConv(conv)}
+      onDelete={(id) => deleteConv(id)}
+      onOpenMemory={() => memory.setOpen(true)}
+      onOpenSkills={() => agentSkills.setOpen(true)}
+      onOpenPrompts={() => agentPrompts.setOpen(true)}
+    />
   )
 
   const providerGateNode = active ? (
@@ -2774,7 +2502,6 @@ export function AstraChatPage() {
       onDrawerOpenChange={setSidebarOpen}
       contentClassName='astra-v-content astra-v-content-chat'
     >
-      <style>{CHAT_CSS}</style>
       {menuId && <div className='fixed inset-0 z-30' onClick={() => setMenuId(null)} />}
 
       {site?.announcement && !announceDismissed && (
@@ -2795,7 +2522,7 @@ export function AstraChatPage() {
                   <AstraMark className='h-[26px] w-[26px]' />
                 </div>
                 <h1>{site?.welcomeTitle || '有什么可以帮你？'}</h1>
-                <p>{isLoggedIn ? '可使用站内余额，也可以切换到自己的 API Key。直接问，或从下面选一个开始；文件、代码和生成类任务会自动交给 Agent 完成。' : '登录后即可使用 Agent：支持站内余额与自带 API Key 两种方式。'}</p>
+                <p>{isLoggedIn ? '直接问，或者把任务交给 Agent；代码、文件和资料处理都在同一个对话里完成。' : '登录后即可开始使用 Astra，支持站内余额与自带 API Key。'}</p>
                 {isLoggedIn && predictedModel && (
                   <div className='astra-v-onboard' aria-label='模型接入'>
                     <span className='astra-v-onboard-link' title={predictedModel.model}>
@@ -2824,7 +2551,7 @@ export function AstraChatPage() {
 
               {active && isLoggedIn && (
                 <div className='astra-v-suggest'>
-                  <div className='astra-v-suggest-label'>试试这样开始</div>
+                  <div className='astra-v-suggest-label'>试试这样</div>
                   <div className='astra-v-suggest-grid'>
                     {[
                       { icon: Zap, label: '快速问答', hint: '直接问任何问题', prompt: '帮我用三句话解释一下什么是缓存命中' },
@@ -3011,32 +2738,6 @@ export function AstraChatPage() {
         </div>
       )}
     </WorkspaceShell>
-  )
-}
-
-function MenuItem({
-  icon,
-  label,
-  onClick,
-  danger,
-}: {
-  icon: ReactNode
-  label: string
-  onClick: () => void
-  danger?: boolean
-}) {
-  return (
-    <button
-      type='button'
-      onClick={onClick}
-      className={cn(
-        'flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent',
-        danger ? 'text-red-600 hover:bg-red-50' : 'text-foreground'
-      )}
-    >
-      {icon}
-      {label}
-    </button>
   )
 }
 

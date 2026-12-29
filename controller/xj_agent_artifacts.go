@@ -17,6 +17,7 @@ import (
 	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
+	"github.com/pmezard/go-difflib/difflib"
 )
 
 // 模块 11：产物版本历史 / Diff / 恢复，以及运行 Trace 与断点续跑接口。
@@ -208,8 +209,9 @@ func xjAgentSplitDiffLines(s string) []string {
 	return lines
 }
 
-// xjAgentUnifiedDiff 生成单 hunk 的 unified diff 文本，并返回新增/删除行数。
-// 行数过大时使用 LCS 以外的摘要回退，避免占用过多内存。
+// xjAgentUnifiedDiff 使用 difflib 的匹配块生成单 hunk 全文件 unified diff（保持
+// `@@ -1,n +1,m @@` 格式，供 CLI --apply 组装 git patch），并返回新增/删除行数。
+// 行数过大时使用摘要回退，避免 difflib 在大文件上耗时过多。
 func xjAgentUnifiedDiff(name, oldText, newText string) (string, int, int) {
 	if oldText == newText {
 		return "", 0, 0
@@ -217,7 +219,7 @@ func xjAgentUnifiedDiff(name, oldText, newText string) (string, int, int) {
 	oldLines := xjAgentSplitDiffLines(oldText)
 	newLines := xjAgentSplitDiffLines(newText)
 	added, deleted := 0, 0
-	ops := []string{}
+	ops := make([]string, 0, len(oldLines)+len(newLines))
 	n, m := len(oldLines), len(newLines)
 	if n*m > 400000 || n+m > 3000 {
 		// 摘要回退
@@ -239,46 +241,33 @@ func xjAgentUnifiedDiff(name, oldText, newText string) (string, int, int) {
 			}
 		}
 	} else {
-		dp := make([][]int32, n+1)
-		for i := range dp {
-			dp[i] = make([]int32, m+1)
-		}
-		for i := n - 1; i >= 0; i-- {
-			for j := m - 1; j >= 0; j-- {
-				if oldLines[i] == newLines[j] {
-					dp[i][j] = dp[i+1][j+1] + 1
-				} else if dp[i+1][j] >= dp[i][j+1] {
-					dp[i][j] = dp[i+1][j]
-				} else {
-					dp[i][j] = dp[i][j+1]
+		matcher := difflib.NewMatcher(oldLines, newLines)
+		for _, block := range matcher.GetOpCodes() {
+			switch block.Tag {
+			case 'e':
+				for _, line := range oldLines[block.I1:block.I2] {
+					ops = append(ops, " "+line)
+				}
+			case 'd':
+				for _, line := range oldLines[block.I1:block.I2] {
+					ops = append(ops, "-"+line)
+					deleted++
+				}
+			case 'i':
+				for _, line := range newLines[block.J1:block.J2] {
+					ops = append(ops, "+"+line)
+					added++
+				}
+			case 'r':
+				for _, line := range oldLines[block.I1:block.I2] {
+					ops = append(ops, "-"+line)
+					deleted++
+				}
+				for _, line := range newLines[block.J1:block.J2] {
+					ops = append(ops, "+"+line)
+					added++
 				}
 			}
-		}
-		i, j := 0, 0
-		for i < n && j < m {
-			if oldLines[i] == newLines[j] {
-				ops = append(ops, " "+oldLines[i])
-				i++
-				j++
-			} else if dp[i+1][j] >= dp[i][j+1] {
-				ops = append(ops, "-"+oldLines[i])
-				deleted++
-				i++
-			} else {
-				ops = append(ops, "+"+newLines[j])
-				added++
-				j++
-			}
-		}
-		for i < n {
-			ops = append(ops, "-"+oldLines[i])
-			deleted++
-			i++
-		}
-		for j < m {
-			ops = append(ops, "+"+newLines[j])
-			added++
-			j++
 		}
 	}
 	var b strings.Builder

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,6 +21,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/badhope/astra/model"
+	"github.com/bmatcuk/doublestar/v4"
 )
 
 // 模块 12：对标 Codex 的工作区工具链。
@@ -332,7 +334,7 @@ func xjAgentSearchFilesTool(workDir, raw string) (string, error) {
 		return "", fmt.Errorf("搜索表达式无效：%v", err)
 	}
 	if glob != "" {
-		if _, err := filepath.Match(glob, "probe"); err != nil {
+		if _, err := doublestar.Match(glob, "probe"); err != nil {
 			return "", fmt.Errorf("glob 模式无效：%v", err)
 		}
 	}
@@ -346,17 +348,6 @@ func xjAgentSearchFilesTool(workDir, raw string) (string, error) {
 	processFile := func(abs, relPath string) {
 		if truncated || filesScanned >= xjAgentMaxSearchFiles {
 			return
-		}
-		if glob != "" {
-			matched := false
-			if strings.Contains(glob, "/") {
-				matched, _ = filepath.Match(glob, relPath)
-			} else {
-				matched, _ = filepath.Match(glob, filepath.Base(relPath))
-			}
-			if !matched {
-				return
-			}
 		}
 		fi, e := os.Lstat(abs)
 		if e != nil || !fi.Mode().IsRegular() || fi.Size() > xjAgentMaxSearchFileBytes {
@@ -406,40 +397,56 @@ func xjAgentSearchFilesTool(workDir, raw string) (string, error) {
 			}
 		}
 	}
-	var walk func(abs, relDir string, depth int)
-	walk = func(abs, relDir string, depth int) {
-		if truncated || filesScanned >= xjAgentMaxSearchFiles || depth > 6 {
-			return
+	walkErr := filepath.WalkDir(full, func(abs string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
 		}
-		entries, e := os.ReadDir(abs)
-		if e != nil {
-			return
+		if truncated || filesScanned >= xjAgentMaxSearchFiles {
+			return fs.SkipAll
 		}
-		for _, ent := range entries {
-			if truncated || filesScanned >= xjAgentMaxSearchFiles {
-				return
-			}
-			name := ent.Name()
-			if strings.HasPrefix(name, ".") || (relDir == "" && name == "main.py") {
-				continue
-			}
-			info, e := ent.Info()
-			if e != nil || info.Mode()&os.ModeSymlink != 0 {
-				continue
-			}
-			childAbs := filepath.Join(abs, name)
-			childRel := name
-			if relDir != "" {
-				childRel = relDir + "/" + name
-			}
-			if info.IsDir() {
-				walk(childAbs, childRel, depth+1)
-				continue
-			}
-			processFile(childAbs, childRel)
+		relToWork, relErr := filepath.Rel(workDir, abs)
+		if relErr != nil {
+			return nil
 		}
+		relPath := filepath.ToSlash(relToWork)
+		if relPath == "." {
+			return nil
+		}
+		name := entry.Name()
+		if strings.HasPrefix(name, ".") {
+			if entry.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		depth := strings.Count(relPath, "/") + 1
+		if depth == 1 && cleanRel == "" && name == "main.py" && !entry.IsDir() {
+			return nil
+		}
+		if entry.IsDir() {
+			if depth >= 6 {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if entry.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
+		if glob != "" {
+			pattern := relPath
+			if !strings.Contains(glob, "/") {
+				pattern = name
+			}
+			if matched, _ := doublestar.Match(glob, pattern); !matched {
+				return nil
+			}
+		}
+		processFile(abs, relPath)
+		return nil
+	})
+	if walkErr != nil {
+		return "", fmt.Errorf("搜索失败：%v", walkErr)
 	}
-	walk(full, cleanRel, 1)
 	var b strings.Builder
 	target := "工作区"
 	if cleanRel != "" {

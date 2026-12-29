@@ -2,6 +2,8 @@ import { cjk } from '@streamdown/cjk'
 import { code } from '@streamdown/code'
 import { createMathPlugin } from '@streamdown/math'
 import { mermaid } from '@streamdown/mermaid'
+import 'katex/dist/katex.min.css'
+
 import { useMemo } from 'react'
 import { Streamdown } from 'streamdown'
 

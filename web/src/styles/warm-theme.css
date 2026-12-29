@@ -730,3 +730,20 @@
     padding: 20px 16px 84px !important;
   }
 }
+
+/* 移动端接入中心二级导航：四项完整显示，避免最后一项被截断 */
+@media (max-width: 767px) {
+  .astra-v-shell .section-tabs {
+    gap: 2px;
+    margin-bottom: 12px;
+  }
+  .astra-v-shell .section-tab {
+    height: 32px;
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .astra-v-shell .section-tab svg {
+    display: none;
+  }
+}

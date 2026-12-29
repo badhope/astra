@@ -620,3 +620,26 @@ body {
   background: var(--zc-background);
   color: var(--zc-foreground);
 }
+
+
+/* 命令面板输入框：统一用 ZCode 中性聚焦样式，覆盖旧全局 input 黑色 outline */
+[cmdk-input] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+[cmdk-input]:focus,
+[cmdk-input]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+[data-slot='command-input-wrapper'] [data-slot='input-group'] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+[data-slot='command-input-wrapper'] [data-slot='input-group']:focus-within {
+  border-color: transparent;
+  box-shadow: none;
+}

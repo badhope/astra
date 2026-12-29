@@ -94,7 +94,13 @@ export function ZCodeCommandPalette({
   if (isAdmin) pages.push({ label: '管理后台', href: '/admin', icon: Shield })
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title='命令面板' description='搜索对话或执行操作'>
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title='命令面板'
+      description='搜索对话或执行操作'
+      className='sm:max-w-[560px]'
+    >
       <Command className='rounded-none border-0 bg-transparent'>
         <CommandInput placeholder='搜索对话或输入命令…' />
         <CommandList className='max-h-[420px]'>

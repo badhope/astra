@@ -127,4 +127,8 @@
 - **Turnstile**：`web/src/components/turnstile.tsx` 改用 `@marsidev/react-turnstile`。
 - **未做（保留现状）**：前端计费表达式换后端 AST（改动面大，需单独一轮）、`pluginkit/config_schema` 换 JSON Schema 库（错误文案测试需重写）、`common/limiter` 换 `redis_rate`（令牌桶语义会变）、`usehooks-ts` 小 hook、`stream_scanner`、`apply_patch`。
 
-验证：`go test ./common ./controller` 通过；`go build ./common ./controller` 通过；`bun run typecheck` 通过；`bun run test` 42 项通过；`bun run lint` 0 errors。
+验证（v1.15.2 全量回归）：
+
+- Go：`go test ./... -count=1` 全部通过（56 个包含测试的包），嵌套模块 `pluginkit`、`relaykit`、`tokenkit` 单独测试通过，`go vet ./...` 无输出。
+- 前端：`bun run typecheck` 通过；`bun run test` 48 项通过（新增 Passkey 封装、密码强度、公共出站校验与搜索/HTML 解析、WebM 时长回归测试）；`bun run lint` 0 errors；`bun run build:check` 通过，线上入口 `index.13cb99cdeb.js` 与本地构建一致。
+- 部署：v1.15.2 已发布到 `https://astra.badhope.top`（active 槽 3012），三端 main 与 tag `v1.15.2` 已同步。

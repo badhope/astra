@@ -361,16 +361,15 @@ export function AgentTasksPage() {
         <div className='mx-auto w-full max-w-[1040px] px-4 pb-10 pt-4 sm:px-6 sm:pt-6'>
           <header className='flex flex-wrap items-start justify-between gap-3'>
             <div className='min-w-0'>
-              <div className='flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase'>
-                <span>ASTRA AGENT TASKS</span>
+              <div className='flex flex-wrap items-center gap-2'>
+                <h1 className='text-xl font-semibold tracking-tight sm:text-2xl'>Agent 任务中心</h1>
                 {counts.active > 0 ? (
-                  <span className='inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-normal text-sky-700'>
+                  <span className='inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-700'>
                     <span className='size-1.5 animate-pulse rounded-full bg-sky-500' />
                     {counts.active} 个进行中
                   </span>
                 ) : null}
               </div>
-              <h1 className='mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl'>Agent 任务中心</h1>
               <p className='mt-1 max-w-2xl text-sm leading-6 text-muted-foreground'>
                 跨项目查看你参与的 Agent 任务：排队、运行、待审批和终态一目了然；可以直接查看结果与产物，或停止仍在运行的任务。
               </p>

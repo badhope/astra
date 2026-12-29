@@ -418,12 +418,12 @@ export function UsersTab() {
                       <td className='px-3 py-2.5 text-right font-mono text-xs'>
                         {Number(u.request_count || 0).toLocaleString()}
                       </td>
-                      <td className='px-3 py-2.5'>
+                      <td className='whitespace-nowrap px-3 py-2.5'>
                         <StatusPill ok={enabled} okText='正常' badText='禁用' />
                       </td>
-                      <td className='px-3 py-2.5'>
+                      <td className='whitespace-nowrap px-3 py-2.5'>
                         {canManage ? (
-                          <div className='flex flex-wrap justify-end gap-1.5'>
+                          <div className='flex flex-nowrap justify-end gap-1'>
                             <Button
                               variant='outline'
                               size='sm'

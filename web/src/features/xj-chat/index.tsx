@@ -1866,6 +1866,20 @@ export function AstraChatPage() {
 
   // 站内通知深链：/?view=chat&task=<id> 自动跳到包含该任务的对话。
   const rootSearch = useSearch({ from: '/' })
+  const promptParamRef = useRef('')
+  useEffect(() => {
+    const q = typeof rootSearch.q === 'string' ? rootSearch.q.trim() : ''
+    if (!q || promptParamRef.current === q) return
+    promptParamRef.current = q
+    setInput(q)
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('q')
+      window.history.replaceState({}, '', url.pathname + url.search)
+    } catch {
+      // ignore
+    }
+  }, [rootSearch.q])
   const deepLinkTaskRef = useRef(0)
   useEffect(() => {
     const taskId = Number(rootSearch.task || 0)

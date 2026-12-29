@@ -6,6 +6,7 @@ import {
   KeyRound,
   Layers,
   LogIn,
+  LogOut,
   Plug,
   Plus,
   Search,
@@ -14,9 +15,11 @@ import {
   Wallet,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { RouterLink } from '@/components/router-link'
+import { logout } from '@/features/auth/api'
+import { clearAuthentication } from '@/lib/api'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import { cn } from '@/lib/utils'
 import { ROLE } from '@/lib/roles'
@@ -278,6 +281,82 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
   )
 }
 
+function TopAccountMenu() {
+  const user = useAuthStore((s) => s.auth.user)
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const isAdmin = Boolean(user && Number(user.role) >= ROLE.ADMIN)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  if (!user) return null
+  const name = user.display_name || user.username || '用户'
+  const initial = name.slice(0, 1).toUpperCase()
+
+  const onLogout = async () => {
+    setOpen(false)
+    try {
+      await logout()
+    } catch {
+      // 即使接口失败也清理本地会话，避免停在失效状态
+    }
+    clearAuthentication()
+    window.location.href = '/sign-in'
+  }
+
+  return (
+    <div className='xjv-account-menu' ref={wrapRef}>
+      <button
+        type='button'
+        className='xjv-top-avatar'
+        aria-label='账户菜单'
+        aria-haspopup='menu'
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {initial}
+      </button>
+      {open ? (
+        <div className='xjv-account-pop' role='menu'>
+          <div className='xjv-account-pop-head'>
+            <b>{name}</b>
+            <small>{user.email || user.username}</small>
+          </div>
+          <RouterLink href='/settings/profile' className='xjv-account-pop-item' onClick={() => setOpen(false)}>
+            <User className='h-4 w-4' />个人设置
+          </RouterLink>
+          <RouterLink href='/wallet' className='xjv-account-pop-item' onClick={() => setOpen(false)}>
+            <Wallet className='h-4 w-4' />钱包与用量
+          </RouterLink>
+          {isAdmin ? (
+            <RouterLink href='/admin' className='xjv-account-pop-item' onClick={() => setOpen(false)}>
+              <Settings className='h-4 w-4' />管理后台
+            </RouterLink>
+          ) : null}
+          <div className='xjv-account-pop-sep' />
+          <button type='button' className='xjv-account-pop-item danger' role='menuitem' onClick={() => void onLogout()}>
+            <LogOut className='h-4 w-4' />退出登录
+          </button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 type ShellProps = {
   children: ReactNode
   active?: WorkspaceNavKey
@@ -358,15 +437,18 @@ export function WorkspaceShell({
                 </RouterLink>
                 <div className='xjv-topbar-actions'>
                   <NotificationBell />
-                  <RouterLink href='/wallet' className='xjv-top-wallet'>
-                    <Wallet className='h-4 w-4' />
-                    {user ? `¥${balance}` : '充值'}
-                  </RouterLink>
                   {user ? (
-                    <RouterLink href='/settings' className='xjv-top-avatar' aria-label='设置'>
-                      {(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}
+                    <RouterLink href='/wallet' className='xjv-top-wallet'>
+                      <Wallet className='h-4 w-4' />
+                      ¥{balance}
                     </RouterLink>
-                  ) : null}
+                  ) : (
+                    <RouterLink href='/sign-in' className='xjv-top-wallet'>
+                      <LogIn className='h-4 w-4' />
+                      登录
+                    </RouterLink>
+                  )}
+                  {user ? <TopAccountMenu /> : null}
                 </div>
               </>
             ) : (
@@ -387,15 +469,18 @@ export function WorkspaceShell({
                 </RouterLink>
                 <div className='xjv-topbar-actions'>
                   <NotificationBell />
-                  <RouterLink href='/wallet' className='xjv-top-wallet'>
-                    <Wallet className='h-4 w-4' />
-                    {user ? `¥${balance}` : '充值'}
-                  </RouterLink>
                   {user ? (
-                    <RouterLink href='/settings' className='xjv-top-avatar' aria-label='设置'>
-                      {(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}
+                    <RouterLink href='/wallet' className='xjv-top-wallet'>
+                      <Wallet className='h-4 w-4' />
+                      ¥{balance}
                     </RouterLink>
-                  ) : null}
+                  ) : (
+                    <RouterLink href='/sign-in' className='xjv-top-wallet'>
+                      <LogIn className='h-4 w-4' />
+                      登录
+                    </RouterLink>
+                  )}
+                  {user ? <TopAccountMenu /> : null}
                 </div>
               </>
             )}

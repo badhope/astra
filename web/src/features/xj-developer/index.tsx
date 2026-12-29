@@ -19,6 +19,8 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
+
+import { DeveloperSubnav } from './subnav'
 import { getApiKeys } from '@/features/keys/api'
 import { API_KEY_STATUS } from '@/features/keys/constants'
 import { buildCurl, buildJs, buildPython } from '@/features/keys/key-tools'
@@ -158,6 +160,7 @@ export function AccessCenterBody({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className={cn('x6-page x6-dev-v2', embedded && 'x6-embedded')}>
+      {!embedded && <DeveloperSubnav />}
       <header className='x6-page-head'>
         <div className='x6-page-head-main'>
           <span className='x6-kicker'>DEVELOPER HUB · 一个地址接入全部模型</span>

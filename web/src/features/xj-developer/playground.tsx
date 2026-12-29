@@ -17,6 +17,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
+
+import { DeveloperSubnav } from './subnav'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -384,6 +386,7 @@ for await (const chunk of stream) {
       <SectionPageLayout.Title>API 调试台</SectionPageLayout.Title>
       <SectionPageLayout.Content>
         <div className='x6-page x6-playground'>
+          <DeveloperSubnav />
           <section className='x6-card x6-pg-hero'>
             <span className='x6-ico'><Terminal className='h-[18px] w-[18px]' /></span>
             <div className='min-w-0 flex-1'>

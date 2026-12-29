@@ -155,6 +155,10 @@ export function Wallet() {
       <SectionPageLayout.Title>{t('Wallet')}</SectionPageLayout.Title>
       <SectionPageLayout.Content>
         <div className='x6-page x6-wallet'>
+          <header className='app-page-head'>
+            <h1>钱包与用量</h1>
+            <p>查看当前余额与累计消耗，购买或兑换卡密，并查看每次调用的明细。</p>
+          </header>
           <WalletStatsCard user={user} loading={userLoading} />
 
           {showOnline ? <OnlineTopupCard info={topupInfo} /> : null}

@@ -54,10 +54,10 @@ const GUIDES: Record<GuideKind, GuideMeta> = {
     ],
     steps: [
       {
-        title: '首页先认准两个入口',
-        desc: '首页就两条路：聊天点「对话」，在里面填自己的中转地址和 Key；要用本站的模型和余额调 API，就继续走下面几步。',
+        title: '首页就是对话入口',
+        desc: '输入框直接描述问题或贴入任务，按回车开始；想先看模型、接入客户端或查文档，从下方四张入口卡片进入。',
         img: homeImg,
-        alt: 'Astra首页：对话与模型广场两个入口',
+        alt: 'Astra 首页：对话输入框与模型广场、接入中心、客户端工具、API 文档四张入口卡片',
         link: { label: '去首页看看', href: '/' },
       },
       {
@@ -98,10 +98,10 @@ const GUIDES: Record<GuideKind, GuideMeta> = {
     ],
     mobile: {
       title: '手机上也能用，不是缩小的电脑版',
-      desc: '入口页、API 密钥页、模型广场都单独适配了窄屏：进来先选「对话」还是「模型广场」，底部导航随时切换，密钥一键创建，不会横向溢出。',
+      desc: '首页、API 密钥、模型广场都单独适配了窄屏：首页输入框直接提问，下方四张入口卡片切换模型、接入、工具与文档，底部导航随时切换，不会横向溢出。',
       shots: [
-        { img: mobileHomeImg, alt: '手机端入口页：选择进入对话或模型广场，下方速度榜、接入 API、钱包、文档', label: '首页入口' },
-        { img: mobileKeysImg, alt: '手机端 API 密钥页：全模型 API 密钥卡片、复制密钥信息与下一步去模型广场的提示', label: 'API 密钥' },
+        { img: mobileHomeImg, alt: '手机端首页：对话输入框与模型广场、接入中心、客户端工具、API 文档入口卡片', label: '首页对话入口' },
+        { img: mobileKeysImg, alt: '手机端 API 密钥页：模型 API 密钥卡片、复制密钥信息与新建密钥按钮', label: 'API 密钥' },
       ],
     },
   },

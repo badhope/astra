@@ -455,8 +455,7 @@ export function SettingsTab(props: { canEdit: boolean }) {
       ) : (
         <div className='space-y-3'>
           <div className='px-1'>
-            <div className='text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase'>{active.kicker}</div>
-            <div className='mt-0.5 text-base font-semibold'>{active.title}</div>
+            <div className='text-base font-semibold'>{active.title}</div>
             <div className='text-muted-foreground mt-1 text-xs leading-5'>{active.desc}</div>
           </div>
           {active.cards.map((card) => (

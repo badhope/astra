@@ -273,15 +273,14 @@ export function NotificationsPage() {
         <div className='mx-auto w-full max-w-[920px] px-4 pb-8 pt-4 sm:px-6 sm:pt-6'>
           <header className='flex flex-wrap items-start justify-between gap-3'>
             <div className='min-w-0'>
-              <div className='flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase'>
-                <span>ASTRA NOTIFICATIONS</span>
+              <div className='flex flex-wrap items-center gap-2'>
+                <h1 className='text-xl font-semibold tracking-tight sm:text-2xl'>通知中心</h1>
                 {unread > 0 ? (
-                  <span className='rounded-full bg-[var(--xjv-danger)]/10 px-2 py-0.5 text-[10px] font-semibold tracking-normal text-[var(--xjv-danger)]'>
+                  <span className='rounded-full bg-[var(--xjv-danger)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--xjv-danger)]'>
                     {unread} 条未读
                   </span>
                 ) : null}
               </div>
-              <h1 className='mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl'>通知中心</h1>
               <p className='mt-1 text-sm leading-6 text-muted-foreground'>
                 Agent 任务终态、审批等待、工单回复和系统告警都会汇总在这里，点开即可跳到对应页面。
               </p>

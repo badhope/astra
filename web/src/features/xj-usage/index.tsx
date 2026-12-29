@@ -8,6 +8,8 @@ import {
 } from 'lucide-react'
 
 import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
+
+import { DeveloperSubnav } from '@/features/xj-developer/subnav'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { getFreshAuthHeaders } from '@/lib/api'
@@ -92,6 +94,7 @@ export function SimpleUsageLogs() {
       <SectionPageLayout.Title>用量记录</SectionPageLayout.Title>
       <SectionPageLayout.Content>
       <div className='x6-page x6-usage'>
+      <DeveloperSubnav />
       <header className='x6-page-head'>
         <div className='x6-page-head-main'>
           <span className='x6-kicker'>用量日志</span>

@@ -23,6 +23,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
+
+import { DeveloperSubnav } from '@/features/xj-developer/subnav'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -502,6 +504,7 @@ export function XjApiKeysPage() {
       <SectionPageLayout.Title>API 密钥</SectionPageLayout.Title>
       <SectionPageLayout.Content>
         <div className='x6-page x6-keys-page'>
+          <DeveloperSubnav />
           <header className='x6-page-head'>
             <div className='x6-page-head-main'>
               <span className='x6-kicker'>模型 API 密钥</span>

@@ -259,3 +259,488 @@
     visibility: hidden;
   }
 }
+
+/* ---------------- v1.17.0：对话式访客首页与全站收尾 ---------------- */
+.app-page-head {
+  margin: 0 0 18px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--xjv-line-soft);
+}
+.app-page-head h1 {
+  margin: 0;
+  color: var(--xjv-ink);
+  font-family: var(--aw-serif);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.app-page-head p {
+  max-width: 700px;
+  margin: 5px 0 0;
+  color: var(--xjv-sub);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* 二级导航 tabs */
+.section-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 2px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.section-tabs::-webkit-scrollbar {
+  display: none;
+}
+.section-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--xjv-sub);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.section-tab:hover {
+  background: var(--xjv-hover);
+  color: var(--xjv-ink);
+}
+.section-tab.active {
+  background: #e9eaef;
+  color: var(--xjv-ink);
+  font-weight: 600;
+}
+.dark .section-tab.active {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+/* 访客首页：ChatGPT / 豆包式对话入口 */
+.astra-home {
+  display: flex;
+  justify-content: center;
+  min-height: 100%;
+  padding: clamp(44px, 9vh, 96px) 24px 56px;
+  background: var(--xjv-surface);
+}
+.astra-home-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 780px;
+  text-align: center;
+}
+.astra-home-brand {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--xjv-ink);
+  color: var(--xjv-surface);
+}
+.astra-home h1 {
+  margin: 0;
+  color: var(--xjv-ink);
+  font-family: var(--aw-serif);
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.astra-home-sub {
+  margin: 8px 0 0;
+  color: var(--xjv-sub);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.astra-home-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: 100%;
+  margin-top: 28px;
+  padding: 16px 16px 12px;
+  border: 1px solid var(--xjv-line);
+  border-radius: 22px;
+  background: var(--xjv-surface);
+  box-shadow: 0 2px 12px rgba(15, 17, 21, 0.05);
+  color: var(--xjv-sub);
+  text-align: left;
+  text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.astra-home-composer:hover {
+  border-color: #d2d7df;
+  box-shadow: 0 4px 18px rgba(15, 17, 21, 0.08);
+}
+.astra-home-placeholder {
+  padding: 2px 4px 0;
+  color: var(--xjv-faint);
+  font-size: 15px;
+}
+.astra-home-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.astra-home-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.astra-home-tools span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--xjv-line-soft);
+  border-radius: 999px;
+  background: var(--xjv-paper);
+  color: var(--xjv-sub);
+  font-size: 12px;
+}
+.astra-home-send {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--xjv-ink);
+  color: var(--xjv-surface);
+}
+.astra-home-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+}
+.astra-prompt-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--xjv-line-soft);
+  border-radius: 999px;
+  background: var(--xjv-surface);
+  color: var(--xjv-sub);
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.astra-prompt-chip:hover {
+  background: var(--xjv-hover);
+  color: var(--xjv-ink);
+}
+.astra-home-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 34px;
+  text-align: left;
+}
+.astra-home-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--xjv-line-soft);
+  border-radius: 14px;
+  background: var(--xjv-surface);
+  color: var(--xjv-ink);
+  text-decoration: none;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.astra-home-card:hover {
+  border-color: var(--xjv-line);
+  background: var(--xjv-paper);
+}
+.astra-home-card-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 4px;
+  border-radius: 9px;
+  background: var(--xjv-paper);
+  color: var(--xjv-sub);
+}
+.astra-home-card b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.astra-home-card small {
+  flex: 1;
+  color: var(--xjv-sub);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.astra-home-card em {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+  color: var(--xjv-sub);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 500;
+}
+.astra-home-card:hover em {
+  color: var(--xjv-ink);
+}
+.astra-home-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 30px;
+  color: var(--xjv-faint);
+  font-size: 12px;
+}
+.astra-home-footer a {
+  color: var(--xjv-sub);
+  text-decoration: none;
+}
+.astra-home-footer a:hover {
+  color: var(--xjv-ink);
+}
+
+/* 隐藏剩余页面级英文眉题与等宽 kicker */
+.xjv-shell .xjapps-eyebrow,
+.xjv-shell .xjapps-kicker,
+.xjv-shell .xvg-kicker,
+.xjv-shell .xjp-kicker,
+.xjv-shell .cosmic-doc-sheet > header .uppercase {
+  display: none !important;
+}
+
+/* 客户端与工具页：从营销长页收敛为应用目录 */
+.xjv-shell .xjapps-header {
+  align-items: center;
+  margin-bottom: 16px;
+}
+.xjv-shell .xjapps-header h1 {
+  margin: 0 0 4px !important;
+}
+.xjv-shell .xjapps-sub {
+  max-width: 760px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.xjv-shell .xjapps-hero {
+  gap: 18px;
+  padding: 18px 20px;
+  border-color: var(--xjv-line-soft);
+  border-radius: 12px;
+  background: var(--xjv-surface);
+  box-shadow: none;
+}
+.xjv-shell .xjapps-hero h2 {
+  margin: 0 0 6px;
+  font-family: var(--aw-serif);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.xjv-shell .xjapps-hero h2 br {
+  display: none;
+}
+.xjv-shell .xjapps-hero-copy p {
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.xjv-shell .xjapps-setup-point {
+  font-size: 11px;
+}
+.xjv-shell .xjapps-proto-card,
+.xjv-shell .xjapps-panel {
+  border-color: var(--xjv-line-soft);
+  border-radius: 12px;
+  background: var(--xjv-surface);
+  box-shadow: none;
+}
+.xjv-shell .xjapps-panel {
+  padding: 18px 20px;
+}
+.xjv-shell .xjapps-panel h2 {
+  font-family: var(--aw-serif);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+/* 文档页：去点阵，收敛顶部留白与标题 */
+.xjv-shell[data-active='doc'] .xjv-content {
+  background: var(--xjv-surface) !important;
+  background-image: none !important;
+}
+.xjv-shell[data-active='doc'] .cosmic-doc-sheet {
+  max-width: 1160px !important;
+  margin: 16px auto 0 !important;
+  padding: 0 32px 44px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.xjv-shell[data-active='doc'] .cosmic-doc-sheet > header {
+  margin-bottom: 16px !important;
+  padding-bottom: 14px !important;
+}
+.xjv-shell[data-active='doc'] .cosmic-doc-sheet > header h1 {
+  font-size: 26px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.25 !important;
+}
+.xjv-shell[data-active='doc'] .site-doc section,
+.xjv-shell[data-active='doc'] .site-doc .lead {
+  border-color: var(--xjv-line-soft) !important;
+  background: var(--xjv-surface) !important;
+  box-shadow: none !important;
+}
+
+/* 密钥页：操作按钮收敛为浅色描边，降低表格噪音 */
+.xjv-shell .x6-keys-page .x6-key-secret [data-slot='button'],
+.xjv-shell .x6-keys-page .x6-key-actions > [data-slot='button']:not(:last-child) {
+  border: 1px solid var(--xjv-line) !important;
+  background: var(--xjv-surface) !important;
+  color: var(--xjv-ink) !important;
+  box-shadow: none !important;
+}
+.xjv-shell .x6-keys-page .x6-key-secret [data-slot='button']:hover,
+.xjv-shell .x6-keys-page .x6-key-actions > [data-slot='button']:not(:last-child):hover {
+  background: var(--xjv-hover) !important;
+}
+.xjv-shell .x6-keys-page .x6-keys-list {
+  border-color: var(--xjv-line-soft) !important;
+  border-radius: 12px !important;
+  background: var(--xjv-surface) !important;
+}
+
+@media (max-width: 760px) {
+  .astra-home {
+    padding: 32px 16px 84px;
+  }
+  .astra-home h1 {
+    font-size: 25px;
+  }
+  .astra-home-sub {
+    font-size: 13px;
+  }
+  .astra-home-composer {
+    gap: 22px;
+    margin-top: 22px;
+    padding: 14px 12px 10px;
+    border-radius: 18px;
+  }
+  .astra-home-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 24px;
+  }
+  .astra-prompt-chip {
+    height: 30px;
+    font-size: 12px;
+  }
+  .xjv-shell .xjapps-hero {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+  .xjv-shell .xjapps-panel {
+    padding: 16px;
+  }
+  .xjv-shell[data-active='doc'] .cosmic-doc-sheet {
+    margin-top: 8px !important;
+    padding: 0 16px 32px !important;
+  }
+}
+
+/* 主按钮统一为 ChatGPT / 豆包式墨色 */
+.xjv-shell .xjv-content [data-slot='button'].bg-primary {
+  background-color: var(--xjv-ink) !important;
+  color: var(--xjv-surface) !important;
+}
+.xjv-shell .xjv-content [data-slot='button'].bg-primary:hover {
+  opacity: 0.88;
+}
+
+/* 顶栏账户菜单 */
+.xjv-account-menu {
+  position: relative;
+  display: inline-flex;
+}
+.xjv-account-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 70;
+  width: 218px;
+  padding: 6px;
+  border: 1px solid var(--xjv-line-soft);
+  border-radius: 12px;
+  background: var(--xjv-surface);
+  box-shadow: 0 10px 30px rgba(15, 17, 21, 0.14);
+}
+.xjv-account-pop-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 9px;
+  border-bottom: 1px solid var(--xjv-line-soft);
+  margin-bottom: 4px;
+}
+.xjv-account-pop-head b {
+  color: var(--xjv-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.xjv-account-pop-head small {
+  overflow: hidden;
+  color: var(--xjv-sub);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xjv-account-pop-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--xjv-ink);
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.xjv-account-pop-item:hover {
+  background: var(--xjv-hover);
+}
+.xjv-account-pop-item.danger {
+  color: var(--xjv-danger);
+}
+.xjv-account-pop-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--xjv-line-soft);
+}

@@ -6,7 +6,8 @@
    - 管理后台采用左侧分类导航 + 右侧内容区 */
 
 .xjv-shell,
-.xjv-drawer {
+.xjv-drawer,
+.xjv-auth-shell {
   --xjv-paper: #f6f6f7;
   --xjv-surface: #ffffff;
   --xjv-ink: #111318;
@@ -28,7 +29,8 @@
 }
 
 .dark .xjv-shell,
-.dark .xjv-drawer {
+.dark .xjv-drawer,
+.dark .xjv-auth-shell {
   --xjv-paper: #141518;
   --xjv-surface: #1a1c20;
   --xjv-ink: #f2f4f7;
@@ -714,4 +716,35 @@
   margin: 4px 0 8px;
   font-size: 32px;
   font-weight: 720;
+}
+
+/* 顶栏通知按钮：去掉红色圆环，保持简洁线性图标 + 右上角红点角标 */
+.xjv-notify-btn {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  color: var(--xjv-sub);
+}
+.xjv-notify-btn:hover {
+  border: 0;
+  background: var(--xjv-hover);
+  color: var(--xjv-ink);
+}
+.xjv-notify-btn.has-unread {
+  border: 0;
+  color: var(--xjv-ink);
+}
+.xjv-notify-btn.has-unread:hover {
+  background: var(--xjv-hover);
+}
+.xjv-notify-badge {
+  top: 1px;
+  right: 0;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border: 2px solid var(--xjv-surface);
+  font-size: 9px;
+  font-weight: 650;
 }

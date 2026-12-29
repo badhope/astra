@@ -406,7 +406,7 @@ export function WorkspaceShell({
       {active !== 'chat' && (
         <nav className='xjv-tabbar' aria-label='底部导航'>
           {[
-            { key: 'chat', label: '对话', href: '/', icon: MessageSquare },
+            { key: 'chat', label: '对话', href: '/?view=chat', icon: MessageSquare },
             { key: 'models', label: '模型', href: '/models', icon: Layers },
             { key: 'api', label: '接入', href: '/developer', icon: KeyRound },
             { key: 'apps', label: '工具', href: '/apps', icon: Plug },

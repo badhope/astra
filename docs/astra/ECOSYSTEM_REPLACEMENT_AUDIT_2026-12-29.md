@@ -1,0 +1,114 @@
+# Astra 手写实现换开源生态审计（2026-12-29，v1.15.1）
+
+对着「深挖所有模块，能用成熟开源生态替代的手写实现直接换掉」做了一轮只读审计。范围：Go 后端（controller / service / common / pkg / middleware / pluginkit / tokenkit / relaykit / relay / oauth / logger / i18n / model / router）、Web 前端（features / components / lib / hooks / context / stores）、VSCode 扩展、Electron。
+
+先说结论：**v1.14.0 / v1.14.1 那轮已经换过的（eventsource-parser、marked + DOMPurify、expr-lang、tiktoken-go、moejs、gosaml2、pquerna/otp、x/oauth2、samber/hot、TanStack Table/Query、react-day-picker、mammoth/pdfjs-dist/read-excel-file/jszip、dayjs、Intl）这次不重复列。** 深挖后仍能找到 6 处「真轮子」和 5 处可评估项。
+
+## 结论速览
+
+| 优先级 | 位置 | 手写量 | 现状 | 推荐生态 | 改动成本 |
+| --- | --- | --- | --- | --- | --- |
+| P0 | `controller/xj_agent_p8_cron.go` | 262 行 + 487 行调度 | 手写 5 段 cron 解析 + Next() + @preset | `github.com/robfig/cron/v3` | 低 |
+| P0 | `web/src/lib/passkey.ts` | 265 行 | 手写 base64url↔ArrayBuffer、WebAuthn 选项归一化 | `@simplewebauthn/browser` | 低 |
+| P0 | `controller/xj_agent_worker.go` L997–L1158 + `common/ssrf_protection.go` | 387 行 + ~160 行两份 SSRF | 两套 CIDR 黑名单、两套 URL 校验与安全 client | 合并进 `common` 一套；可选 `doyensec/safeurl` | 低 |
+| P0 | `controller/xj_search.go` L26–L180、`controller/xj_agent_worker.go` L925–L935 | 184 行 + ~10 行 | 正则剥 HTML 标签 + 手写 4 个实体替换 | `golang.org/x/net/html` / `html.UnescapeString`（抓取解析可上 `goquery`） | 低 |
+| P0 | `web/src/components/password-strength-utils.ts` | 201 行 | 手写 COMMON_PASSWORDS 词表 + 打分 | `@zxcvbn-ts/core`（建议动态加载） | 低-中 |
+| P1 | `web/src/features/pricing/lib/billing-expression/*` | 2,478 行 + `billing-expr.ts` 873 + `task-expr.ts` 422 | 前端重写了 expr-lang 子集的 Lexer/Parser/AST 求值/展示 | 方案 A：后端用已有 `expr-lang/expr` 的 `parser.Parse` 下发 AST；方案 B：`expr-eval` / `jsep` | 中 |
+| P1 | `pluginkit/config_schema.go` | 918 行 | 手写 JSON Schema 子集校验器 | `santhosh-tekuri/jsonschema/v6`（剥离自定义 keyword） | 中 |
+| P1 | `controller/xj_agent_p10_review.go` L373–L448 | 76 行 | 手写 unified diff 解析统计 | `bluekeyes/go-gitdiff` | 低 |
+| P1 | `common/limiter/limiter.go` + `lua/rate_limit.lua` | 105 + 43 行 | 手写 Redis 令牌桶 Lua | `go-redis/redis_rate/v9`（注意算法从令牌桶变成 GCRA） | 中 |
+| P2 | `common/audio.go` L279–L399 | ~120 行 | 手写 WebM(EBML)/AAC(ADTS) 时长解析（其余格式已用库） | `at-wat/ebml-go`；AAC 继续保留 | 低 |
+| P2 | `web/src/components/turnstile.tsx` + `hooks/use-turnstile.ts` | 76 行 | 手写 script 注入和回调 | `@marsidev/react-turnstile` | 低 |
+| P2 | `web/src/hooks/use-debounce.ts` / `use-media-query.ts` / `use-countdown.ts` | 41 / 50 / 74 行 | 三个小 hook | `usehooks-ts` | 低，收益也低 |
+| P2 | `relay/helper/stream_scanner.go` | 368 行 | SSE 扫描 + ping + 超时控制 | `tmaxmax/go-sse`（评估） | 高，建议保留 |
+| P2 | `controller/xj_agent_patch.go` | 637 行 | Codex V4A apply_patch 解析与回滚 | 无同构开源库，保留 | — |
+
+## P0 详细
+
+### 1. `controller/xj_agent_p8_cron.go` → `robfig/cron/v3`
+
+- 现状：自行实现 5 段 cron（含 `@yearly/@monthly/@weekly/@daily/@hourly/@minute...` preset、月份/星期英文别名、`7=周日`）解析，以及 `(s *xjCronSpec) Next(after time.Time)` 逐分钟向前找下一次触发。`go.mod` 里目前没有 cron 库。
+- 替换：`robfig/cron/v3` 的 `cron.ParseStandard(expr)`（5 段，支持 `@daily` 等 descriptor），`sched.Next(t)` 直接给下次时间；`controller/xj_agent_p8_schedule.go` 的调度循环保留不动，只把 `xjAgentCronNext` / `xjAgentCronNextUnix` 的实现改成调用库。
+- 注意：现有测试 `controller/xj_agent_p8_test.go` 覆盖了 preset、周日别名、非法表达式等，改完跑 `go test ./controller -run Cron` 回归；服务器统一北京时间，`cron.NewParser` 不涉时区，`Next()` 按传入 `time.Time` 的时区算，保持现状。
+- 省：262 行解析器。
+
+### 2. `web/src/lib/passkey.ts` → `@simplewebauthn/browser`
+
+- 现状：手写 `base64UrlToArrayBuffer` / `arrayBufferToBase64Url`（含 Node Buffer 兜底分支）、`normalizeCredentialOptions`、challenge 归一等；被 `features/security/components/passkey-card.tsx` 与 `features/auth/secure-verification/*` 使用。
+- 替换：库的 `startRegistration` / `startAuthentication` 做了 base64url、options 归一化、错误类型标准化；后端是 `go-webauthn/webauthn` 返回的 JSON options，协议兼容。注意该库大版本间调用签名变过（v9 传 `{ optionsJSON }`、v13 起直接传 options），装好后按当前版本 README 写并跑 `bun run typecheck`。
+- 调用方只保留一层薄封装（把库返回的 response 转成后端要的 JSON）。
+- 省：约 200 行编解码和归一化。
+
+### 3. SSRF 两份实现合并
+
+- 现状：
+  - `common/ssrf_protection.go`（387 行）：完整的 SSRFProtection 配置（域名/端口/白黑名单、与 fetch_setting 联动），校验入口 `ValidateURL` / `ValidateResolvedIP` / `IsIPAccessAllowed`，配合 `service/http_client.go` 里的 `ssrfProtectedHTTPClient` 使用。
+  - `controller/xj_agent_worker.go` L996–L1158（约 160 行）：另一份 `xjBlockedFetchCIDRs`、`xjPublicIP`、`xjLookupPublicIPs`、`xjValidateFetchURL`、`xjAgentSafeHTTPClient`、`xjAgentFetchURL`，给 Agent 的 fetch 工具用。
+- 问题：两份 CIDR 列表已经不一致（worker 版列了 `2001::/32`、`2002::/16`、`64:ff9b:1::/48`，common 版列了 `::ffff:0:0/96`、`2001::/23`），而且 common 的 `isPrivateIP` 没导出，worker 只能另写一份。以后加网段改了一份漏一份，就是漏洞面。
+- 建议：导出 common 的 `IsPrivateIP`（或新增 `ValidatePublicURL`），worker 的 6 个函数改成薄封装调用，只留一套 CIDR 表与一套校验；或抽到新的 `pkg/egressguard`。如果想引入现成库，可评估 `github.com/doyensec/safeurl`（带 DNS pin 的 SSRF-safe http.Client），但项目已有带测试的校验逻辑，**优先合并而非再引库**。
+
+### 4. HTML 清洗/抓取 → 标准库 `html` + `x/net/html`
+
+- `controller/xj_agent_worker.go` L925–L935 `xjStripHTML`：`<script>/<style>` 正则 + `<[^>]+>` 正则 + 手写 `&nbsp;/&amp;/&lt;/&gt;/&quot;` 五个实体替换（漏了 `&#39;` 等）。`golang.org/x/net/html` 已是依赖，直接用 tokenizer 跳过标签/脚本，实体用 `html.UnescapeString`。
+- `controller/xj_search.go`：正则抓头条搜索页的 `<a href>`、正则剥标签、再用 `html.UnescapeString`。可换 `github.com/PuerkitoBio/goquery`（`doc.Find("a")` 选标题/摘要），比正则可靠；如果不想加依赖，至少把 `xjCleanText` 换成 `x/net/html` tokenizer 遍历取文本。
+- 省：~40 行正则 + 消除正则解析 HTML 的边界问题。
+
+### 5. `web/src/components/password-strength-utils.ts` → `@zxcvbn-ts/core`
+
+- 现状：201 行，内置 `COMMON_PASSWORDS` 词表 + 长度/字符集/连续重复等打分，被 `components/password-strength.tsx` 使用。
+- 替换：`@zxcvbn-ts/core` + `@zxcvbn-ts/language-common`（可选 `language-zh`），`zxcvbn(password).score` 0–4 映射到现有等级。词典命中、键盘走位、日期、重复这些比手写准得多。
+- 注意体积：zxcvbn-ts 压缩后数百 KB，务必在密码输入框获得焦点/开始输入时 `import('@zxcvbn-ts/core')` 动态加载；保留现有 UI 的分级阈值。若不想承担体积，可维持现状（功能不复杂）。
+
+## P1 详细
+
+### 6. 前端计费表达式解析/求值器（2,478 行 + 辅助 1,295 行）
+
+- 文件：`billing-expression/parser.ts`(541)、`runtime.ts`(573)、`display.ts`(467)、`condition-display.ts`(267)、`task-display.ts`(330)、`types.ts`(213)、`structure.ts`(87)；外加 `pricing/lib/billing-expr.ts`(873)、`task-expr.ts`(422)。
+- 现状：`parser.ts` 自写 `Lexeme`/`BillingParser`/`PRECEDENCE`，实现的正是 Go 端 `pkg/billingexpr` 用的 **expr-lang/expr 语法子集**（`&& || == != < <= > >= + - * / %`、函数调用、条件表达式）；`runtime.ts` 再做 AST 求值。等于同一个 DSL 在 Go、TS 各写了一遍，语法一漂移（比如 Go 侧 expr-lang 加个函数、改个前缀规则）前端展示就错。
+- 方案 A（推荐，单一真源）：Go 侧 `pkg/billingexpr` 已经 import 了 `expr-lang/expr/parser`；给 `/api/pricing` 的每条模型表达式附带一份「编译后的 AST JSON」（或加一个 `POST /api/pricing/compile`），前端删掉 `parser.ts` 的 Lexer/Parser，改为反序列化 AST 后喂给现有 `runtime.ts` 的求值器 + `display.ts` 的展示。代价：一次 API 字段扩展 + `types.ts` 重写；收益：删 541 行解析器、语法永不再漂移。
+- 方案 B（不改后端）：用 `expr-eval`（30KB 左右，支持三元、比较、逻辑、自定义函数和变量）或 `jsep`（只解析，求值仍自己写）。需验证 `in`、`len()`、字符串方法、`??` 等 expr-lang 特性在 `expr-eval` 的支持度，不支持的用注册函数补齐。`mathjs` 体积太大不建议。
+- 说明：`dynamic-price.ts`(638)、`task-matrix-display.ts`、`breakdown-tier-match.ts` 是业务展示口径，不算轮子，不在此列。
+
+### 7. `pluginkit/config_schema.go` → JSON Schema 库
+
+- 现状：918 行手写校验器，支持 `type/title/description/default/examples/enum/enumTitles/items/properties/additionalProperties/visibleWhen` 等，外加深度上限、整数精度上限、URL host 提取。
+- 替换：`santhosh-tekuri/jsonschema/v6`（或 `xeipuuv/gojsonschema`）负责标准 keyword 校验；`enumTitles` / `visibleWhen` / `urlHosts` 这些自定义语义留在自己这层：先剥离自定义字段生成标准 schema 给库校验，再自己做 UI 语义与 host 收集。
+- 阻塞点：现有报错文案（中文路径式报错）在 `meta_test.go`（997 行）有断言，换库后错误格式会变，需要改断言或包一层错误映射；收益是标准 keyword 的边界（数组合并、allOf、pattern 等）不用自己维护。
+- 结论：值得做，排 P1；若短期不想碰，至少别再加新 keyword 手写分支。
+
+### 8. `controller/xj_agent_p10_review.go` L373–L448 `xjAgentReviewParseDiff` → `bluekeyes/go-gitdiff`
+
+- 现状：76 行手写 unified diff 解析（`diff --git`、`@@`、增删行计数、文件名）。`bluekeyes/go-gitdiff` 解析 unified diff 完整规范（包含 rename、二进制、quoted path）。
+- `controller/xj_agent_patch.go`（637 行）是 Codex 的 `apply_patch` 私有格式（`*** Add File:` / `*** Update File:` / `@@ context`），没有同构 Go 库，保留；只建议它内部的行级匹配可以独立成小函数加测试。
+- 前端 `features/xj-chat/agent-inline.tsx` L601–L623 `DiffLines` 是自绘的 diff 行着色，可用 `react-diff-viewer-continued` / `diff`（jsdiff）换，但只是渲染，收益低。
+
+### 9. `common/limiter` 手写 Redis 令牌桶 Lua → `go-redis/redis_rate/v9`
+
+- 现状：105 行 Go + 43 行 Lua（`HMGET tokens/last_time` + `TIME` + 手动补令牌），唯一调用方 `middleware/model-rate-limit.go`。
+- 替换：`redis_rate.NewLimiter(rdb)` + `Allow(ctx, key, rate.Limit(rate), rate.Burst(burst))`（GCRA 平滑限流），一次性删掉 lua 脚本和 SHA 缓存。
+- 注意：**算法变了**（令牌桶 → GCRA 平滑），并发边界行为会不同，`middleware/model_rate_limit_test.go` 需要重写断言；如果希望行为完全不变，就保留现状。
+- 另：`middleware/rate-limit.go` 的固定窗口 Lua 脚本注释里已经明确写了「刻意 fixed window，不要换 ZSET」，不动。
+
+## P2 小件
+
+- **`common/audio.go`** 的 `getWebMDuration`(L279–L313) / `getAACDuration`(L314–L399)：手写 EBML/ADTS 头解析；webm 可换 `at-wat/ebml-go`，AAC ADTS 的 2 字节头解析很短、没有好用的纯 Go 时长库，保留。
+- **`web/src/components/turnstile.tsx` + `hooks/use-turnstile.ts`**：手写 script 加载/回调，可换 `@marsidev/react-turnstile`（76 行 → 十几行），纯可选项。
+- **三个小 hooks**（`use-debounce` 41、`use-media-query` 50、`use-countdown` 74）：`usehooks-ts` 有现成实现，但省不了多少，建议保持现状不为此加依赖。
+- **`relay/helper/stream_scanner.go`**（368 行）：自定义 SSE 行扫描 + 心跳 + 客户端写超时（与网关 relay 生命周期耦合），`tmaxmax/go-sse` 只覆盖「发 SSE」，覆盖不了这些语义，**不建议换**。
+- **`midjourney`/`video` 等 relay 适配器、`relayconvert`（1.4M，90 个文件）**：各厂商协议往返转换是网关的核心业务代码，没有同构开源库（各官方 SDK 只能当单家 client，做不了双向网关转换），不动。
+
+## 已核实使用生态、不需要动（深挖抽查）
+
+- 前端：markdown = `marked` + `DOMPurify` + `katex` + `mermaid` + `shiki`；SSE = `eventsource-parser`；表格 = `@tanstack/react-table` + `@tanstack/react-query`；日期 = `react-day-picker` + `dayjs`；附件解析 = `mammoth` / `pdfjs-dist` / `read-excel-file` / `jszip`；数字/价格 = `Intl.NumberFormat`；密码传输 = WebCrypto RSA-OAEP；表单 = `react-hook-form` + `zod`；图标 = `lucide-react` + `@lobehub/icons`（`lib/lobe-icon.tsx` 只是动态加载器，不是轮子）。
+- Go：表达式 = `expr-lang/expr`（`pkg/billingexpr`）；token 计数 = `tiktoken-go`；JS 沙箱 = `moejs`/`moego`（`pluginkit`）；SAML = `gosaml2` + `goxmldsig`；2FA = `pquerna/otp`；OAuth = `golang.org/x/oauth2`；缓存 = `samber/hot`（`pkg/cachex`）；i18n = `go-i18n`；音频 = `go-mp4`/`go-audio`/`oggvorbis`/`flac`/`mp3`；日志转发、CPU 数据 = `pyroscope-go` + `gopsutil`；重试/并发 = `gopool`；单测 = `miniredis`。
+- 扩展/桌面端：VSCode 扩展已用 `eventsource-parser` + `marked` + `DOMPurify` + `esbuild`；Electron `main.js` 是后端子进程管理，无同类库可替。
+
+## 建议落地顺序（若开改）
+
+1. `robfig/cron/v3` 替 `xj_agent_p8_cron.go`（单文件、纯函数、已有测试，最稳）
+2. `@simplewebauthn/browser` 替 `lib/passkey.ts`（前端单模块）
+3. SSRF 合并到 `common` + `x/net/html` 替两处 HTML 正则
+4. 前端计费表达式：后端下发 expr-lang AST（方案 A）；退而求其次 `expr-eval`
+5. `zxcvbn-ts`（可选，注意动态加载）/ `pluginkit/config_schema` 换 JSON Schema 库（大件）
+
+本轮为只读审计，未改代码；以上每一项都可以单独提交、单独回归。

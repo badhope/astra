@@ -39,7 +39,6 @@ type PayChannel = {
   note?: string
 }
 
-// 支付通道走 /brand/pay-channels.json，新增通道改配置即可，不用重新构建前端
 const DEFAULT_CHANNELS: PayChannel[] = [
   {
     id: 'kufaka',
@@ -77,7 +76,6 @@ export function Wallet() {
   const [user, setUser] = useState<UserWalletData | null>(null)
   const [userLoading, setUserLoading] = useState(true)
   const [redemptionCode, setRedemptionCode] = useState('')
-  const [channels, setChannels] = useState<PayChannel[]>(DEFAULT_CHANNELS)
   const [topupInfo, setTopupInfo] = useState<any>(null)
   const { redeeming, redeemCode } = useRedemption()
 
@@ -122,22 +120,7 @@ export function Wallet() {
       onlineMethods.length > 0
   )
 
-  useEffect(() => {
-    let alive = true
-    fetch(`/brand/pay-channels.json?v=${  Date.now()}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (alive && Array.isArray(d?.channels) && d.channels.length > 0) {
-          setChannels(d.channels)
-        }
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  const primary = channels[0] ?? DEFAULT_CHANNELS[0]
+  const primary = DEFAULT_CHANNELS[0]
   let recoveryUrl = ''
   try {
     recoveryUrl = primary.order_url || `${new URL(primary.url).origin  }/order`

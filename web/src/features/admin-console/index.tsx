@@ -167,7 +167,7 @@ function StatCard(props: {
 function StatusPill(props: { ok: boolean; okText?: string; badText?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
         props.ok
           ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
           : 'bg-red-500/10 text-red-600 dark:text-red-400'
@@ -763,7 +763,7 @@ function ChannelsTab() {
 
       <Card className='gap-0 overflow-hidden py-0'>
         <div className='overflow-auto'>
-          <table className='w-full text-sm'>
+          <table className='w-full min-w-[860px] text-sm'>
             <thead className='text-muted-foreground bg-muted/30 text-left text-xs'>
               <tr>
                 <th className='px-3 py-2.5 font-medium'>渠道</th>
@@ -803,7 +803,7 @@ function ChannelsTab() {
                           #{c.id} · {c.group || '—'}
                         </div>
                       </td>
-                      <td className='px-3 py-2.5'>
+                      <td className='px-3 py-2.5 whitespace-nowrap'>
                         <StatusPill ok={enabled} okText='启用' badText='停用' />
                       </td>
                       <td className='px-3 py-2.5 text-right font-mono text-xs'>
@@ -819,7 +819,7 @@ function ChannelsTab() {
                         {Number(c.balance) > 0 ? `$${Number(c.balance).toFixed(2)}` : '—'}
                       </td>
                       <td className='px-3 py-2.5'>
-                        <div className='flex flex-wrap justify-end gap-1.5'>
+                        <div className='flex flex-nowrap justify-end gap-1.5 whitespace-nowrap'>
                           <Button
                             variant='outline'
                             size='sm'
@@ -1243,7 +1243,7 @@ function CardsTab() {
 
       <Card className='gap-0 overflow-hidden py-0'>
         <div className='overflow-auto'>
-          <table className='w-full text-sm'>
+          <table className='w-full min-w-[860px] text-sm'>
             <thead className='text-muted-foreground bg-muted/30 text-left text-xs'>
               <tr>
                 <th className='px-3 py-2.5 font-medium'>名称 / 卡密</th>
@@ -1304,7 +1304,7 @@ function CardsTab() {
                       {fmtTime(r.created_time)}
                     </td>
                     <td className='px-3 py-2.5'>
-                      <div className='flex flex-wrap justify-end gap-1.5'>
+                      <div className='flex flex-nowrap justify-end gap-1.5 whitespace-nowrap'>
                         <Button
                           variant='outline'
                           size='sm'
@@ -1527,15 +1527,15 @@ function ModelsTab() {
 
       <Card className='gap-0 overflow-hidden py-0'>
         <div className='overflow-auto'>
-          <table className='w-full text-sm'>
+          <table className='w-full min-w-[860px] text-sm'>
             <thead className='text-muted-foreground bg-muted/30 text-left text-xs'>
               <tr>
                 <th className='px-3 py-2.5 font-medium'>模型</th>
                 <th className='px-3 py-2.5 font-medium'>状态</th>
                 <th className='px-3 py-2.5 font-medium'>定价与说明</th>
                 <th className='px-3 py-2.5 font-medium'>标签</th>
-                <th className='px-3 py-2.5 text-right font-medium'>可用分组</th>
-                <th className='px-3 py-2.5 text-right font-medium'>操作</th>
+                <th className='px-3 py-2.5 text-right font-medium whitespace-nowrap'>可用分组</th>
+                <th className='px-3 py-2.5 text-right font-medium whitespace-nowrap'>操作</th>
               </tr>
             </thead>
             <tbody>
@@ -1564,7 +1564,7 @@ function ModelsTab() {
                           #{m.id} · {m.icon || '—'}
                         </div>
                       </td>
-                      <td className='px-3 py-2.5'>
+                      <td className='px-3 py-2.5 whitespace-nowrap'>
                         <StatusPill
                           ok={enabled}
                           okText='上架'
@@ -1581,7 +1581,7 @@ function ModelsTab() {
                         {Array.isArray(m.enable_groups) ? m.enable_groups.length : '—'}
                       </td>
                       <td className='px-3 py-2.5'>
-                        <div className='flex flex-wrap justify-end gap-1.5'>
+                        <div className='flex flex-nowrap justify-end gap-1.5 whitespace-nowrap'>
                           <Button
                             variant='outline'
                             size='sm'
@@ -1873,7 +1873,7 @@ function LogsTab() {
                       <td className='max-w-[420px] px-3 py-2.5 text-xs leading-relaxed'>
                         {r.content || r.route || '—'}
                       </td>
-                      <td className='px-3 py-2.5'>
+                      <td className='px-3 py-2.5 whitespace-nowrap'>
                         <StatusPill ok={r.success !== false} okText='成功' badText='失败' />
                       </td>
                       <td className='text-muted-foreground px-3 py-2.5 font-mono text-[11px]'>

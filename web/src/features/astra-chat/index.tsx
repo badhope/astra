@@ -70,6 +70,7 @@ import { AgentProjectModal, useAgentProjects } from './projects'
 import { ProviderSettingsModal } from './provider-settings'
 import { getProviderConfig, providerReady, providerToTierData, selectProviderModel, type ProviderConfig } from './provider'
 import { ZCodeChatSidebar } from './zcode-chat-sidebar'
+import { ZCodeCommandPalette } from './zcode-command-palette'
 import { ReasoningBlock } from './reasoning-block'
 import { streamChat } from './stream'
 import { deleteRemoteConversation, fetchRemoteConversations, importRemoteConversations, saveRemoteConversation } from './sync'
@@ -348,6 +349,7 @@ export function AstraChatPage() {
     | { kind: 'rename' | 'folder' | 'delete'; conv: Conversation }
     | { kind: 'confirm'; title: string; description: string; confirmLabel: string; onConfirm: () => void }
   const [sidebarDialog, setSidebarDialog] = useState<SidebarDialog | null>(null)
+  const [commandOpen, setCommandOpen] = useState(false)
   const [dialogValue, setDialogValue] = useState('')
   const [comparePickerOpen, setComparePickerOpen] = useState(false)
   const [advOpen, setAdvOpen] = useState(false)
@@ -1993,6 +1995,7 @@ export function AstraChatPage() {
       onOpenMemory={() => memory.setOpen(true)}
       onOpenSkills={() => agentSkills.setOpen(true)}
       onOpenPrompts={() => agentPrompts.setOpen(true)}
+      onOpenCommand={() => setCommandOpen(true)}
     />
   )
 
@@ -2783,6 +2786,18 @@ export function AstraChatPage() {
         }}
       />
       <ConfirmHost />
+      <ZCodeCommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        conversations={convs}
+        activeId={activeId}
+        isAdmin={Number(user?.role || 0) >= 10}
+        onNewChat={() => { newChat(); setSidebarOpen(false) }}
+        onSelectConv={(id) => { selectConv(id); setSidebarOpen(false) }}
+        onOpenMemory={() => memory.setOpen(true)}
+        onOpenSkills={() => agentSkills.setOpen(true)}
+        onOpenPrompts={() => agentPrompts.setOpen(true)}
+      />
       <MemoryPanel state={memory} />
       <AgentSkillsPanel state={agentSkills} />
       <AgentPromptsPanel state={agentPrompts} />

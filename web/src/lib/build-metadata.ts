@@ -168,3 +168,8 @@ export function installBuildMetadata(): void {
 export function getBuildRevision(): string {
   return computeBuildRevision()
 }
+
+/** 当前前端发布版本，例如 v1.22.1；未注入时返回空字符串。 */
+export function getAppVersion(): string {
+  return readEnvRevision() || ''
+}

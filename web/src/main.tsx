@@ -118,11 +118,30 @@ if (!rootElement.innerHTML) {
 }
 
 
-// Astra对话站：注册 PWA Service Worker（静态资源缓存，接口不缓存）
+// Astra对话站：注册 PWA Service Worker（静态资源缓存，接口不缓存）。
+// 新版本部署后：skipWaiting + clients.claim 接管页面时自动刷新一次，避免用户长时间看到旧壳。
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      // 浏览器不支持或注册失败时忽略，不影响正常使用
+    const hadController = Boolean(navigator.serviceWorker.controller)
+    let reloading = false
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return
+      reloading = true
+      window.location.reload()
     })
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((registration) => {
+        const checkUpdate = () => {
+          void registration.update().catch(() => undefined)
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') checkUpdate()
+        })
+        window.setInterval(checkUpdate, 5 * 60 * 1000)
+      })
+      .catch(() => {
+        // 浏览器不支持或注册失败时忽略，不影响正常使用
+      })
   })
 }

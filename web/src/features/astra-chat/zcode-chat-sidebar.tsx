@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import {
   Brain,
   ChevronDown,
+  Command as CommandIcon,
   Download,
   Folder,
   Loader2,
@@ -22,6 +23,7 @@ import {
 
 import { RouterLink } from '@/components/router-link'
 import { NAV_GROUPS, AstraMark } from '@/components/layout/workspace-shell'
+import { getAppVersion } from '@/lib/build-metadata'
 import { cn } from '@/lib/utils'
 
 import type { Conversation } from './types'
@@ -71,6 +73,7 @@ type ChatSidebarProps = {
   onOpenMemory: () => void
   onOpenSkills: () => void
   onOpenPrompts: () => void
+  onOpenCommand?: () => void
 }
 
 function SidebarMenuItem({
@@ -129,6 +132,7 @@ export function ZCodeChatSidebar({
   onOpenMemory,
   onOpenSkills,
   onOpenPrompts,
+  onOpenCommand,
 }: ChatSidebarProps) {
   const [searchOpen, setSearchOpen] = useState(false)
   const isAdmin = Number(user?.role || 0) >= 10
@@ -166,6 +170,17 @@ export function ZCodeChatSidebar({
           <span className='min-w-0 flex-1 truncate px-2.5 text-ui-base font-medium text-foreground-subtle'>
             最近对话
           </span>
+          {onOpenCommand ? (
+            <button
+              type='button'
+              aria-label='打开命令面板'
+              title='命令面板 (Ctrl/⌘+K)'
+              onClick={onOpenCommand}
+              className='inline-flex size-7 shrink-0 items-center justify-center rounded-md text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground'
+            >
+              <CommandIcon className='size-3.5' />
+            </button>
+          ) : null}
           <button
             type='button'
             aria-label='搜索对话'
@@ -380,6 +395,9 @@ export function ZCodeChatSidebar({
           <summary className='flex cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-1.5 text-ui-sm text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground [&::-webkit-details-marker]:hidden'>
             <MoreHorizontal className='size-3.5' />
             <span className='flex-1'>更多服务</span>
+            {getAppVersion() ? (
+              <span className='text-ui-xs text-foreground-subtlest tabular-nums'>{getAppVersion()}</span>
+            ) : null}
             <ChevronDown className='size-3.5 transition-transform group-open:rotate-180' />
           </summary>
           <div className='grid grid-cols-2 gap-0.5 pb-1 pt-1'>

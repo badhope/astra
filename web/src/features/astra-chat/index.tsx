@@ -10,6 +10,7 @@ import {
   Globe,
   KeyRound,
   Layers,
+  ListOrdered,
   Loader2,
   LogIn,
   Paperclip,
@@ -342,7 +343,10 @@ export function AstraChatPage() {
   const [query, setQuery] = useState('')
   const [folderFilter, setFolderFilter] = useState('')
   const [menuId, setMenuId] = useState<string | null>(null)
-  const [sidebarDialog, setSidebarDialog] = useState<{ kind: 'rename' | 'folder' | 'delete'; conv: Conversation } | null>(null)
+  type SidebarDialog =
+    | { kind: 'rename' | 'folder' | 'delete'; conv: Conversation }
+    | { kind: 'confirm'; title: string; description: string; confirmLabel: string; onConfirm: () => void }
+  const [sidebarDialog, setSidebarDialog] = useState<SidebarDialog | null>(null)
   const [dialogValue, setDialogValue] = useState('')
   const [comparePickerOpen, setComparePickerOpen] = useState(false)
   const [advOpen, setAdvOpen] = useState(false)
@@ -359,6 +363,10 @@ export function AstraChatPage() {
   const [attBusy, setAttBusy] = useState(false)
   const [toast, setToast] = useState('')
   const [streamingCount, setStreamingCount] = useState(0)
+  // ZCode 参照：v4/ConversationQueuePanel —— 运行中继续发送先进入队列，当前回答结束后自动发出。
+  const [pendingQueue, setPendingQueue] = useState<Array<{ id: string; text: string; atts: Attachment[] }>>([])
+  const [autoSendQueued, setAutoSendQueued] = useState(false)
+  const handleSendRef = useRef<() => void>(() => {})
   const [cloudReady, setCloudReady] = useState(!isLoggedIn)
   const [importPrompt, setImportPrompt] = useState<{ convs: Conversation[]; activeId: string } | null>(null)
   const [importBusy, setImportBusy] = useState(false)
@@ -956,7 +964,7 @@ export function AstraChatPage() {
   }
 
   const submitSidebarDialog = () => {
-    if (!sidebarDialog) return
+    if (!sidebarDialog || sidebarDialog.kind === 'confirm') return
     if (sidebarDialog.kind === 'rename') {
       const next = dialogValue.trim()
       if (next) patchConv(sidebarDialog.conv.id, { title: next.slice(0, 60) })
@@ -1152,9 +1160,16 @@ export function AstraChatPage() {
         showToast('已经是最后一轮，无需回退')
         return
       }
-      if (!window.confirm(`回退到这一轮？其后的 ${removed} 轮对话将被删除，且无法恢复。`)) return
-      patchConv(source.id, (c) => rewindConversation(c, turnId))
-      showToast(`已回退，删除了其后 ${removed} 轮对话`)
+      setSidebarDialog({
+        kind: 'confirm',
+        title: '回退对话',
+        description: `回退到这一轮？其后的 ${removed} 轮对话将被删除，且无法恢复。`,
+        confirmLabel: '回退',
+        onConfirm: () => {
+          patchConv(source.id, (c) => rewindConversation(c, turnId))
+          showToast(`已回退，删除了其后 ${removed} 轮对话`)
+        },
+      })
     },
     [patchConv, showToast, streamingCount]
   )
@@ -1175,9 +1190,16 @@ export function AstraChatPage() {
         return
       }
       const q = (last.userText || '这一轮').replaceAll(/\s+/g, ' ').slice(0, 28)
-      if (!window.confirm(`回退最后一条提问「${q}」及其回答？`)) return
-      patchConv(source.id, (c) => rewindLastTurn(c))
-      showToast('已回退到最后一条提问之前')
+      setSidebarDialog({
+        kind: 'confirm',
+        title: '回退最后一条提问',
+        description: `回退最后一条提问「${q}」及其回答？`,
+        confirmLabel: '回退',
+        onConfirm: () => {
+          patchConv(source.id, (c) => rewindLastTurn(c))
+          showToast('已回退到最后一条提问之前')
+        },
+      })
     },
     [patchConv, showToast, streamingCount]
   )
@@ -1442,7 +1464,15 @@ export function AstraChatPage() {
       return
     }
     if (streamingCount > 0) {
-      showToast('等当前回答完成，或点「停止」后再发送')
+      if (!isLoggedIn) {
+        showToast('请先登录后使用')
+        return
+      }
+      setPendingQueue((q) => [...q, { id: uid(), text, atts: pendingAtts }])
+      setInput('')
+      setAtts([])
+      setSlashDismissed(true)
+      showToast('已加入发送队列，当前回答结束后自动发送')
       return
     }
     if (!isLoggedIn) {
@@ -1676,6 +1706,25 @@ export function AstraChatPage() {
 	streamingCount,
 	tierData
 ])
+  handleSendRef.current = handleSend
+
+  // 当前回答全部结束后，从队列取出下一条消息填入输入区并自动发送。
+  useEffect(() => {
+    if (streamingCount > 0 || autoSendQueued || pendingQueue.length === 0 || !active) return
+    const next = pendingQueue[0]
+    setPendingQueue((q) => q.slice(1))
+    setInput(next.text)
+    setAtts(next.atts)
+    setSlashDismissed(true)
+    setAutoSendQueued(true)
+  }, [streamingCount, autoSendQueued, pendingQueue, active])
+
+  useEffect(() => {
+    if (!autoSendQueued || streamingCount > 0) return
+    setAutoSendQueued(false)
+    const timer = window.setTimeout(() => handleSendRef.current(), 0)
+    return () => window.clearTimeout(timer)
+  }, [autoSendQueued, streamingCount])
 
   const confirmAgentTask = useCallback(
     async (maxCost: number, permissionMode = 'guarded') => {
@@ -1996,6 +2045,41 @@ export function AstraChatPage() {
 
   const composerNode = isLoggedIn && active && accessReady && tierData ? (
     <div className='w-full'>
+      {pendingQueue.length > 0 && (
+        <div className='border-border bg-card mb-2 rounded-xl border px-3 py-2'>
+          <div className='text-ui-sm text-foreground-subtle mb-1.5 flex items-center justify-between'>
+            <span className='flex items-center gap-1.5 font-medium'>
+              <ListOrdered className='size-3.5' />
+              待发送队列 · {pendingQueue.length}
+            </span>
+            <button
+              type='button'
+              onClick={() => setPendingQueue([])}
+              className='hover:text-foreground text-ui-xs'
+            >
+              清空
+            </button>
+          </div>
+          <div className='flex flex-col gap-1'>
+            {pendingQueue.map((item, i) => (
+              <div key={item.id} className='bg-background flex items-center gap-2 rounded-lg px-2 py-1 text-ui-caption'>
+                <span className='text-foreground-subtlest tabular-nums'>{i + 1}</span>
+                <span className='text-foreground min-w-0 flex-1 truncate'>
+                  {item.text || item.atts.map((a) => a.name).join('、') || '附件消息'}
+                </span>
+                <button
+                  type='button'
+                  aria-label='移除排队消息'
+                  onClick={() => setPendingQueue((q) => q.filter((x) => x.id !== item.id))}
+                  className='text-foreground-subtlest hover:text-foreground'
+                >
+                  <X className='size-3.5' />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {atts.length > 0 && (
         <div className='astra-v-atts'>
           {atts.map((a) => (
@@ -2407,9 +2491,22 @@ export function AstraChatPage() {
             <Settings2 className='h-[16px] w-[16px]' />
           </button>
           {streamingCount > 0 ? (
-            <button type='button' onClick={stopAll} aria-label='停止' className='astra-v-send'>
-              <Square className='h-3.5 w-3.5' />
-            </button>
+            <>
+              {(input.trim() || atts.length > 0) && (
+                <button
+                  type='button'
+                  onClick={handleSend}
+                  aria-label='加入发送队列'
+                  title='加入发送队列（当前回答结束后自动发送）'
+                  className='text-foreground-subtle hover:bg-hover hover:text-foreground inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-colors'
+                >
+                  <Send className='h-3.5 w-3.5' />
+                </button>
+              )}
+              <button type='button' onClick={stopAll} aria-label='停止' className='astra-v-send'>
+                <Square className='h-3.5 w-3.5' />
+              </button>
+            </>
           ) : (
             <button
               type='button'
@@ -2763,7 +2860,32 @@ export function AstraChatPage() {
         }}
       >
         <DialogContent className='sm:max-w-[400px]'>
-          {sidebarDialog?.kind === 'delete' ? (
+          {sidebarDialog?.kind === 'confirm' ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className='text-ui-lg font-semibold'>{sidebarDialog.title}</DialogTitle>
+                <DialogDescription className='text-ui-caption text-foreground-subtle'>
+                  {sidebarDialog.description}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className='mt-2'>
+                <Button type='button' variant='outline' onClick={() => setSidebarDialog(null)}>
+                  取消
+                </Button>
+                <Button
+                  type='button'
+                  className='bg-destructive text-white hover:bg-destructive/90'
+                  onClick={() => {
+                    const run = sidebarDialog.onConfirm
+                    setSidebarDialog(null)
+                    run()
+                  }}
+                >
+                  {sidebarDialog.confirmLabel}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : sidebarDialog?.kind === 'delete' ? (
             <>
               <DialogHeader>
                 <DialogTitle className='text-ui-lg font-semibold'>删除对话</DialogTitle>

@@ -81,11 +81,27 @@ function applySoftBreaks(source: string): string {
   return out.join('\n')
 }
 
+/**
+ * ZCode message.tsx 会兼容模型常见的 LaTeX 定界符；Streamdown math 只识别 $ / $$。
+ * 把代码围栏外的 \(...\) 与 \[...\] 规整成 $...$ / $$...$$，避免公式原样漏出。
+ */
+function normalizeMathDelimiters(source: string): string {
+  const parts = source.split(/(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$))/g)
+  return parts
+    .map((part, index) => {
+      if (index % 2 === 1) return part
+      return part
+        .replace(/\\\[([\s\S]+?)\\\]/g, (_m, body: string) => `$$${body}$$`)
+        .replace(/\\\(([\s\S]+?)\\\)/g, (_m, body: string) => `$${body}$`)
+    })
+    .join('')
+}
+
 export function Markdown(props: MarkdownProps) {
-  const content = useMemo(
-    () => (props.breaks ? applySoftBreaks(props.children) : props.children),
-    [props.breaks, props.children]
-  )
+  const content = useMemo(() => {
+    const normalized = normalizeMathDelimiters(props.children)
+    return props.breaks ? applySoftBreaks(normalized) : normalized
+  }, [props.breaks, props.children])
 
   return (
     <Streamdown

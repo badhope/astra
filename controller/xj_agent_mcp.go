@@ -179,7 +179,7 @@ func xjAgentMCPMetaToolSpecs() map[string]xjAgentToolSpec {
 
 // xjAgentMCPConfigFromEnv 从环境变量读取 MCP 配置（兼容旧部署与环境变量托管）。
 func xjAgentMCPConfigFromEnv() []xjAgentMCPServer {
-	raw := strings.TrimSpace(os.Getenv("XJ_AGENT_MCP_SERVERS"))
+	raw := strings.TrimSpace(common.AgentEnv("XJ_AGENT_MCP_SERVERS"))
 	if raw == "" {
 		return nil
 	}
@@ -234,7 +234,7 @@ func xjAgentReloadMCPExtensions() {
 	xjAgentMCPLoadErrors = map[string]string{}
 	xjAgentExtMu.Unlock()
 
-	if v := strings.TrimSpace(os.Getenv("XJ_AGENT_MCP_DIRECT_LIMIT")); v != "" {
+	if v := strings.TrimSpace(common.AgentEnv("XJ_AGENT_MCP_DIRECT_LIMIT")); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n >= 5 && n <= 120 {
 			xjAgentMCPDirectLimit = n
 		}
@@ -959,7 +959,7 @@ func xjAgentMCPOAuthSafeName(name string) string {
 }
 
 func xjAgentMCPOAuthStoreDir() string {
-	if dir := strings.TrimSpace(os.Getenv("XJ_AGENT_MCP_OAUTH_DIR")); dir != "" {
+	if dir := strings.TrimSpace(common.AgentEnv("XJ_AGENT_MCP_OAUTH_DIR")); dir != "" {
 		return dir
 	}
 	return "/opt/astra/agent_mcp_oauth"

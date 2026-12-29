@@ -1,4 +1,4 @@
-// xj-egress-proxy 是 Astra Agent 沙箱的唯一出站出口：
+// astra-egress-proxy 是 Astra Agent 沙箱的唯一出站出口：
 // 仅允许白名单域名、仅允许 80/443、仅允许公网 IP，阻止内网/回环/链路本地/云元数据地址。
 package main
 
@@ -20,6 +20,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/pkg/egressauth"
 )
 
@@ -151,7 +152,7 @@ func normalizeAllow(list []string) []string {
 }
 
 func allowFromEnv() []string {
-	raw := strings.TrimSpace(os.Getenv("XJ_EGRESS_ALLOW"))
+	raw := strings.TrimSpace(common.AgentEnv("XJ_EGRESS_ALLOW"))
 	if raw == "" {
 		return normalizeAllow(defaultAllow)
 	}
@@ -159,10 +160,10 @@ func allowFromEnv() []string {
 }
 
 func loadTokenSecretFromEnv() []byte {
-	if raw := strings.TrimSpace(os.Getenv("XJ_EGRESS_TOKEN_SECRET")); raw != "" {
+	if raw := strings.TrimSpace(common.AgentEnv("XJ_EGRESS_TOKEN_SECRET")); raw != "" {
 		return []byte(raw)
 	}
-	path := strings.TrimSpace(os.Getenv("XJ_EGRESS_TOKEN_SECRET_FILE"))
+	path := strings.TrimSpace(common.AgentEnv("XJ_EGRESS_TOKEN_SECRET_FILE"))
 	if path == "" {
 		path = defaultTokenSecretFile
 	}
@@ -247,7 +248,7 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !r.URL.IsAbs() && r.Method == http.MethodGet && r.URL.Path == "/__health" {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "service": "xj-egress-proxy", "allow_count": len(p.allow), "task_allowlist_ready": len(p.secret) >= 16})
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "service": "astra-egress-proxy", "allow_count": len(p.allow), "task_allowlist_ready": len(p.secret) >= 16})
 		return
 	}
 	allow, ok := p.taskAllowlist(w, r)
@@ -413,7 +414,7 @@ func (p *proxy) handleHTTP(w http.ResponseWriter, r *http.Request, allow []strin
 var _ = bufio.NewReader
 
 func main() {
-	listen := strings.TrimSpace(os.Getenv("XJ_EGRESS_LISTEN"))
+	listen := strings.TrimSpace(common.AgentEnv("XJ_EGRESS_LISTEN"))
 	if listen == "" {
 		listen = defaultListen
 	}
@@ -445,7 +446,7 @@ func main() {
 		defer cancel()
 		_ = srv.Shutdown(ctx)
 	}()
-	log.Printf("xj-egress-proxy listening on %s with %d allowlist domains (task tokens: %v)", listen, len(allow), len(secret) >= 16)
+	log.Printf("astra-egress-proxy listening on %s with %d allowlist domains (task tokens: %v)", listen, len(allow), len(secret) >= 16)
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}

@@ -75,7 +75,7 @@ fi
 
 install -m 0755 "$BUNDLE_DIR/bin/astra" "$PREFIX/bin/astra"
 install -m 0755 "$BUNDLE_DIR/bin/astra-agent" "$PREFIX/bin/astra-agent"
-[ -x "$BUNDLE_DIR/bin/xj-egress-proxy" ] && install -m 0755 "$BUNDLE_DIR/bin/xj-egress-proxy" "$PREFIX/bin/xj-egress-proxy"
+[ -x "$BUNDLE_DIR/bin/astra-egress-proxy" ] && install -m 0755 "$BUNDLE_DIR/bin/astra-egress-proxy" "$PREFIX/bin/astra-egress-proxy"
 for d in docs LICENSE README.md LICENSE.md; do
   [ -e "$BUNDLE_DIR/$d" ] && cp -a "$BUNDLE_DIR/$d" "$PREFIX/docs/" 2>/dev/null || true
 done
@@ -116,7 +116,7 @@ ENV_EOF
         -e "s|__ASTRA_VERSION__|$VERSION|g" \
         "$BUNDLE_DIR/systemd/astra.service.tmpl" > /etc/systemd/system/astra.service
 
-  if [ "$INSTALL_EGRESS" = 1 ] && [ -x "$PREFIX/bin/xj-egress-proxy" ]; then
+  if [ "$INSTALL_EGRESS" = 1 ] && [ -x "$PREFIX/bin/astra-egress-proxy" ]; then
     id -u xjegress >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin xjegress
     if [ ! -s /etc/astra-egress-secret ]; then
       umask 077

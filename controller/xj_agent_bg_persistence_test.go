@@ -84,8 +84,8 @@ func TestXjAgentBgMetadataRejectsTamperingAndSymlinkDir(t *testing.T) {
 		t.Fatalf("write metadata: %v", err)
 	}
 	// 篡改 unit 指向其他 unit 必须被拒绝。
-	meta.Unit = "xj-agent-bg-t42-99"
-	raw := []byte(`{"id":"42-1","task_id":42,"unit":"xj-agent-bg-t42-99","log_rel":".xj_bg/42-1.log","started_at":1766600000}`)
+	meta.Unit = "bogus-bg-t42-99"
+	raw := []byte(`{"id":"42-1","task_id":42,"unit":"bogus-bg-t42-99","log_rel":".xj_bg/42-1.log","started_at":1766600000}`)
 	if err := os.WriteFile(xjAgentBgMetaPath(work, meta.ID), raw, 0o600); err != nil {
 		t.Fatalf("tamper metadata: %v", err)
 	}

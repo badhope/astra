@@ -495,7 +495,7 @@ func xjAgentCreateTaskTokenWithRemain(task *model.XjAgentTask, remainQuota int) 
 		UserId:              task.UserId,
 		Key:                 key,
 		Status:              1,
-		Name:                fmt.Sprintf("xj-agent-%d", task.Id),
+		Name:                fmt.Sprintf("astra-agent-%d", task.Id),
 		CreatedTime:         common.GetTimestamp(),
 		ExpiredTime:         -1,
 		UnlimitedQuota:      unlimited,
@@ -554,7 +554,7 @@ func StartXjAgentWorker() {
 		_ = os.Chmod(xjAgentSandboxRoot, 0o711)
 		xjAgentPrepareCacheRoot()
 		host, _ := os.Hostname()
-		if custom := strings.TrimSpace(os.Getenv("XJ_AGENT_WORKER_NAME")); custom != "" {
+		if custom := strings.TrimSpace(common.AgentEnv("XJ_AGENT_WORKER_NAME")); custom != "" {
 			host = custom
 		}
 		xjAgentWorkerID = fmt.Sprintf("%s-%d-%d", host, os.Getpid(), time.Now().UnixNano()%1000000)
@@ -1107,6 +1107,20 @@ func xjAgentSaveArtifact(taskId int, name string, content []byte) (xjAgentArtifa
 	return xjAgentArtifact{Name: name, Size: int64(len(content))}, nil
 }
 
+const (
+	// xjAgentSandboxUser 沙箱运行用户名（新名字）；旧环境仍用 xjagent 时自动回退。
+	xjAgentSandboxUser       = "astraagent"
+	xjAgentSandboxLegacyUser = "xjagent"
+)
+
+// xjAgentSandboxUserName 返回当前主机上可用的沙箱用户名：优先 astraagent，找不到时回退旧的 xjagent。
+func xjAgentSandboxUserName() string {
+	if _, err := user.Lookup(xjAgentSandboxUser); err == nil {
+		return xjAgentSandboxUser
+	}
+	return xjAgentSandboxLegacyUser
+}
+
 var (
 	xjSandboxIDsOnce sync.Once
 	xjSandboxUID     = -1
@@ -1118,17 +1132,21 @@ func xjAgentSandboxIDs() (int, int, error) {
 		return 0, 0, nil
 	}
 	xjSandboxIDsOnce.Do(func() {
-		if u, err := user.Lookup("xjagent"); err == nil {
-			if uid, e := strconv.Atoi(u.Uid); e == nil {
-				xjSandboxUID = uid
+		for _, name := range []string{xjAgentSandboxUser, xjAgentSandboxLegacyUser} {
+			u, err := user.Lookup(name)
+			if err != nil {
+				continue
 			}
-			if gid, e := strconv.Atoi(u.Gid); e == nil {
-				xjSandboxGID = gid
+			uid, e1 := strconv.Atoi(u.Uid)
+			gid, e2 := strconv.Atoi(u.Gid)
+			if e1 == nil && e2 == nil && uid > 0 && gid > 0 {
+				xjSandboxUID, xjSandboxGID = uid, gid
+				break
 			}
 		}
 	})
 	if xjSandboxUID <= 0 || xjSandboxGID <= 0 {
-		return 0, 0, fmt.Errorf("代码沙箱运行用户 xjagent 未配置")
+		return 0, 0, fmt.Errorf("代码沙箱运行用户 %s（兼容 %s）未配置", xjAgentSandboxUser, xjAgentSandboxLegacyUser)
 	}
 	return xjSandboxUID, xjSandboxGID, nil
 }
@@ -1489,8 +1507,8 @@ func xjAgentRunPython(ctx context.Context, taskId int, work string, step int, co
 	defer cancel()
 	props := []string{
 		"--wait", "--collect", "--pipe", "--quiet",
-		"--property=User=xjagent",
-		"--property=Group=xjagent",
+		"--property=User=" + xjAgentSandboxUserName(),
+		"--property=Group=" + xjAgentSandboxUserName(),
 		"--property=PrivateDevices=yes",
 		"--property=PrivateTmp=yes",
 		"--property=NoNewPrivileges=yes",

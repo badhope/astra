@@ -273,7 +273,7 @@ func xjAgentApprovalNotifyChannels() []xjAgentNotifyChannel {
 		index[key] = len(out)
 		out = append(out, ch)
 	}
-	if raw := strings.TrimSpace(os.Getenv("XJ_AGENT_NOTIFY_CHANNELS")); raw != "" {
+	if raw := strings.TrimSpace(common.AgentEnv("XJ_AGENT_NOTIFY_CHANNELS")); raw != "" {
 		var channels []xjAgentNotifyChannel
 		if json.Unmarshal([]byte(raw), &channels) == nil {
 			for _, ch := range channels {
@@ -286,12 +286,12 @@ func xjAgentApprovalNotifyChannels() []xjAgentNotifyChannel {
 			common.SysError("xj agent notify channels config is not valid JSON")
 		}
 	}
-	legacy := strings.TrimSpace(os.Getenv("XJ_AGENT_APPROVAL_WEBHOOK"))
+	legacy := strings.TrimSpace(common.AgentEnv("XJ_AGENT_APPROVAL_WEBHOOK"))
 	if legacy != "" {
 		for _, item := range strings.FieldsFunc(legacy, func(r rune) bool {
 			return r == ',' || r == '\n' || r == ';' || r == ' '
 		}) {
-			add(xjAgentNotifyChannel{Type: "webhook", URL: item, Secret: strings.TrimSpace(os.Getenv("XJ_AGENT_APPROVAL_WEBHOOK_SECRET"))})
+			add(xjAgentNotifyChannel{Type: "webhook", URL: item, Secret: strings.TrimSpace(common.AgentEnv("XJ_AGENT_APPROVAL_WEBHOOK_SECRET"))})
 		}
 	}
 	if rows, err := model.ListXjAgentNotifyChannels(); err == nil {

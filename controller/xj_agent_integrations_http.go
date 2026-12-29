@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
 )
@@ -436,13 +437,13 @@ func XjAgentAdminListNotifyChannels(c *gin.Context) {
 		items = append(items, xjAgentNotifyChannelDTO(row))
 	}
 	envCount := 0
-	if raw := strings.TrimSpace(os.Getenv("XJ_AGENT_NOTIFY_CHANNELS")); raw != "" {
+	if raw := strings.TrimSpace(common.AgentEnv("XJ_AGENT_NOTIFY_CHANNELS")); raw != "" {
 		var chs []xjAgentNotifyChannel
 		if json.Unmarshal([]byte(raw), &chs) == nil {
 			envCount += len(chs)
 		}
 	}
-	if strings.TrimSpace(os.Getenv("XJ_AGENT_APPROVAL_WEBHOOK")) != "" {
+	if strings.TrimSpace(common.AgentEnv("XJ_AGENT_APPROVAL_WEBHOOK")) != "" {
 		envCount++
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{

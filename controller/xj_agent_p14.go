@@ -44,7 +44,7 @@ func xjAgentHeartbeatWorker(now int64) {
 // xjAgentQueueAlertSeconds 可配置的排队超时告警阈值（环境变量 XJ_AGENT_QUEUE_ALERT_SECONDS，默认 120 秒，合法范围 5–86400）。
 func xjAgentQueueAlertSeconds() int64 {
 	const def = int64(120)
-	raw := strings.TrimSpace(os.Getenv("XJ_AGENT_QUEUE_ALERT_SECONDS"))
+	raw := strings.TrimSpace(common.AgentEnv("XJ_AGENT_QUEUE_ALERT_SECONDS"))
 	if raw == "" {
 		return def
 	}

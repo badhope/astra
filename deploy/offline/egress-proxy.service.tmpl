@@ -7,9 +7,9 @@ Wants=network-online.target
 Type=simple
 User=xjegress
 Group=xjegress
-ExecStart=__ASTRA_PREFIX__/bin/xj-egress-proxy
-Environment=XJ_EGRESS_LISTEN=127.0.0.99:3128
-Environment=XJ_EGRESS_TOKEN_SECRET_FILE=/etc/astra-egress-secret
+ExecStart=__ASTRA_PREFIX__/bin/astra-egress-proxy
+Environment=ASTRA_EGRESS_LISTEN=127.0.0.99:3128
+Environment=ASTRA_EGRESS_TOKEN_SECRET_FILE=/etc/astra-egress-secret
 Restart=always
 RestartSec=2
 NoNewPrivileges=yes

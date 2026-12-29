@@ -9,7 +9,7 @@
 
 ## 实现
 
-- 代理：`cmd/xj-egress-proxy/`，独立 systemd 服务 `astra-egress-proxy`（生产环境名为 `xj-egress-proxy`）。
+- 代理：`cmd/astra-egress-proxy/`，独立 systemd 服务 `astra-egress-proxy`；旧服务名 `xj-egress-proxy` 已停用（仅保留 binary 软链兼容）。
 - 沙箱：`controller/xj_agent_workspace.go` 的 `xjAgentSandboxNetworkProps(taskId)` 给 `systemd-run` 注入：
   - `PrivateNetwork=no`
   - `RestrictAddressFamilies=AF_INET AF_INET6`
@@ -21,14 +21,14 @@
 
 ## 容器级任务隔离（bubblewrap）
 
-- 执行后端由 `XJ_AGENT_SANDBOX_BACKEND` 控制：`auto`（默认，有 `bwrap` 时优先容器隔离，否则回退 systemd 沙箱）、`bwrap` / `container`（强制容器隔离，缺少 `bwrap` 直接报错 fail closed）、`systemd`（强制旧 systemd 沙箱，仅排障/兼容用）。
+- 执行后端由 `ASTRA_AGENT_SANDBOX_BACKEND` 控制：`auto`（默认，有 `bwrap` 时优先容器隔离，否则回退 systemd 沙箱）、`bwrap` / `container`（强制容器隔离，缺少 `bwrap` 直接报错 fail closed）、`systemd`（强制旧 systemd 沙箱，仅排障/兼容用）。
 - 生产机需安装 `bubblewrap`（Debian：`apt-get install -y bubblewrap`）。API 与 Worker 任一执行沙箱命令的进程都需要 `bwrap` 在 PATH 中。
 - `run_command` 前后台、`run_python`、`read_pdf` 经 `systemd-run` 启动 services 后，由 `bwrap` 在执行进程内创建新的 PID / IPC / UTS / cgroup 命名空间，并 `--cap-drop ALL --die-with-parent --new-session`。
 - 文件系统隔离：容器根目录从空 tmpfs 构建，只读挂载 `/usr`（含 Python/Node/Go 运行时与依赖）、白名单 `/etc` 文件（SSL 证书、ld.so.cache、passwd/group、nsswitch、hosts、时区等）；宿主 `/opt`、`/root`、`/var`、`/home`、`/etc/astra-*` 不可见。
 - 独立 `/dev`、`/proc`、`/tmp`；任务工作区只绑定到容器内 `/work`，作为唯一可写工作目录；环境变量 `HOME`、`TMPDIR`、`MPLCONFIGDIR` 等宿主工作区路径自动重写为 `/work/...`。
-- 依赖缓存目录 `/var/lib/astra-agent-cache/u<用户>`（或 `XJ_AGENT_CACHE_ROOT`）按需绑定到容器内同一路径并保持可写，仍按用户隔离。
+- 依赖缓存目录 `/var/lib/astra-agent-cache/u<用户>`（或 `ASTRA_AGENT_CACHE_ROOT`）按需绑定到容器内同一路径并保持可写，仍按用户隔离。
 - 资源与网络控制不变：外层 `systemd-run` 继续提供 `MemoryMax`/`MemorySwapMax`/`CPUQuota`/`TasksMax`/`RuntimeMaxSec` 与 `IPAddressDeny=any` + `IPAddressAllow=127.0.0.99/32`；容器进程不直接获得出站网络，只能经白名单代理访问。
-- 验证：`go test ./controller -run 'TestXjAgentContainer'`；生产可执行 `XJ_AGENT_SANDBOX_BACKEND=bwrap` 运行测试，确认容器内 `/opt/astra`、`/etc/astra-token.key`、`/var/lib/xj-agent-runs` 不可见且 `/work` 写入可见。
+- 验证：`go test ./controller -run 'TestXjAgentContainer'`；生产可执行 `ASTRA_AGENT_SANDBOX_BACKEND=bwrap` 运行测试，确认容器内 `/opt/astra`、`/etc/astra-token.key`、`/var/lib/astra-agent-runs` 不可见且 `/work` 写入可见。
 
 ## 任务级网络白名单
 
@@ -55,16 +55,16 @@ API/Worker 以 root 读取同一密钥文件，无需额外重启即可生效；
 
 ## 依赖缓存（pip / npm / go / uv / yarn）
 
-- 缓存根目录：`/var/lib/astra-agent-cache`（可用 `XJ_AGENT_CACHE_ROOT` 覆盖），按用户隔离为 `u<user_id>/{pip,npm,go-build,go-mod,uv,yarn,xdg}`，避免跨用户缓存投毒。
+- 缓存根目录：`/var/lib/astra-agent-cache`（可用 `ASTRA_AGENT_CACHE_ROOT` 覆盖），按用户隔离为 `u<user_id>/{pip,npm,go-build,go-mod,uv,yarn,xdg}`，避免跨用户缓存投毒。
 - 沙箱通过 `PIP_CACHE_DIR`、`UV_CACHE_DIR`、`npm_config_cache` / `NPM_CONFIG_CACHE`、`YARN_CACHE_FOLDER`、`GOMODCACHE`、`GOCACHE`、`XDG_CACHE_HOME` 使用缓存目录，并将其加入 `systemd-run` 的 `ReadWritePaths`。
-- 目录属主为 `xjagent:xjagent`；Worker/API 需要在其 systemd unit 的 `ReadWritePaths` 中加入 `/var/lib/astra-agent-cache`，否则缓存准备失败时任务会自动降级为无缓存执行（不影响正常任务）。
-- 容量控制：默认上限 4 GiB（`XJ_AGENT_CACHE_MAX_BYTES` 可调，范围 1 MiB–64 GiB）；Worker 每 6 小时检查一次，超过上限时按最久未修改优先清理普通文件，直到降至上限的 80%，跳过符号链接与最近 10 分钟修改的文件，避免破坏正在进行的下载/构建。
+- 目录属主为 `astraagent:astraagent`；Worker/API 需要在其 systemd unit 的 `ReadWritePaths` 中加入 `/var/lib/astra-agent-cache`，否则缓存准备失败时任务会自动降级为无缓存执行（不影响正常任务）。
+- 容量控制：默认上限 4 GiB（`ASTRA_AGENT_CACHE_MAX_BYTES` 可调，范围 1 MiB–64 GiB）；Worker 每 6 小时检查一次，超过上限时按最久未修改优先清理普通文件，直到降至上限的 80%，跳过符号链接与最近 10 分钟修改的文件，避免破坏正在进行的下载/构建。
 - 缓存按用户复用，同一用户的任务可共享；不会把其他用户的缓存目录挂载进沙箱。
 
 ## 生产 systemd 配置要点
 
 - 代理服务：`Environment=XJ_EGRESS_TOKEN_SECRET_FILE=/etc/astra-egress-secret`，密钥文件 `root:xjegress` 且 `0440`。
-- API 与 Worker 服务：`ReadWritePaths=/opt/astra /var/lib/astra-agent-cache`（Worker 还需保留 `/var/lib/xj-agent-runs`）。
+- API 与 Worker 服务：`ReadWritePaths=/opt/astra /var/lib/astra-agent-cache`（Worker 还需保留 `/var/lib/astra-agent-runs`）。
 - 沙箱内用 `task_allowlist` 验证示例：
 
 ```bash

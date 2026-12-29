@@ -120,17 +120,17 @@ curl --noproxy '*' http://127.0.0.99:3128/__health
 
 Customize allowed domains with `XJ_EGRESS_ALLOW=github.com,pypi.org` in the systemd service (or `systemctl edit astra-egress-proxy`). See [docs/astra/SANDBOX_NETWORK.md](./docs/astra/SANDBOX_NETWORK.md) for details.
 
-`xj-agent eval`-style benchmark runs use `cmd/xj-agent-eval`; sample tasks and CI usage live in [docs/astra/evals/README.md](./docs/astra/evals/README.md) with `docs/astra/evals/smoke.json`.
+`astra-agent eval`-style benchmark runs use `cmd/astra-agent-eval`; sample tasks and CI usage live in [docs/astra/evals/README.md](./docs/astra/evals/README.md) with `docs/astra/evals/smoke.json`.
 
 ### Standalone Agent worker
 
 The API process runs an in-process Agent worker by default. For isolated scaling, run a standalone worker with the same binary:
 
 ```bash
-NODE_TYPE=slave XJ_AGENT_WORKER_NAME=worker-a ./astra agent-worker
+NODE_TYPE=slave ASTRA_AGENT_WORKER_NAME=worker-a ./astra agent-worker
 ```
 
-The worker shares the database queue, registers itself in the worker table, and drains gracefully on SIGTERM. Set `XJ_AGENT_WORKER_DISABLED=1` on API instances when all execution should move to standalone workers. For multi-host workers, mount the same workspace/artifact volumes (`/var/lib/xj-agent-runs` and `/opt/astra/agent_artifacts`) on every host.
+The worker shares the database queue, registers itself in the worker table, and drains gracefully on SIGTERM. Set `ASTRA_AGENT_WORKER_DISABLED=1` on API instances when all execution should move to standalone workers. For multi-host workers, mount the same workspace/artifact volumes (`/var/lib/astra-agent-runs` and `/opt/astra/agent_artifacts`) on every host.
 
 ## Live demo
 

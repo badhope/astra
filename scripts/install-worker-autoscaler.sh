@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASE="${ASTRA_BASE:-/opt/astra}"
 UNIT_DIR="${SYSTEMD_UNIT_DIR:-/etc/systemd/system}"
 BASE_UNIT="$UNIT_DIR/astra-agent-worker.service"
-BIN="${ASTRA_AUTOSCALER_BIN:-$BASE/xj-agent-autoscaler}"
+BIN="${ASTRA_AUTOSCALER_BIN:-$BASE/astra-agent-autoscaler}"
 export PATH="/usr/local/go/bin:$PATH"
 
 if [ ! -f "$BASE_UNIT" ]; then
@@ -16,7 +16,7 @@ if [ ! -f "$BASE_UNIT" ]; then
   exit 1
 fi
 if [ ! -x "$BIN" ]; then
-  (cd "$ROOT" && go build -buildvcs=false -ldflags "-s -w" -o "$BIN" ./cmd/xj-agent-autoscaler)
+  (cd "$ROOT" && go build -buildvcs=false -ldflags "-s -w" -o "$BIN" ./cmd/astra-agent-autoscaler)
   chmod 755 "$BIN"
 fi
 
@@ -29,7 +29,7 @@ env_lines = []
 for line in raw.splitlines():
     line = line.strip()
     if line.startswith('Environment='):
-        if line.startswith('Environment=VERSION=') or line.startswith('Environment=XJ_AGENT_WORKER_NAME=') or line.startswith('Environment=XJ_AGENT_WORKER_MAX_TASKS='):
+        if line.startswith('Environment=VERSION=') or line.startswith('Environment=ASTRA_AGENT_WORKER_NAME=') or line.startswith('Environment=ASTRA_AGENT_WORKER_MAX_TASKS='):
             continue
         env_lines.append(line)
 # 保留 base 的通用 systemd 设置（NoNewPrivileges/PrivateTmp/Protect*/ReadWritePaths 等），但替换 Description/ExecStart/Environment 收口。
@@ -44,14 +44,14 @@ ExecStart={base}/new-api agent-worker
 Restart=always
 RestartSec=3
 ''' + "\n".join(env_lines) + '''
-Environment=XJ_AGENT_WORKER_NAME=worker-extra-%i
-Environment=XJ_AGENT_WORKER_MAX_TASKS=1
+Environment=ASTRA_AGENT_WORKER_NAME=worker-extra-%i
+Environment=ASTRA_AGENT_WORKER_MAX_TASKS=1
 LimitNOFILE=65535
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
 ProtectHome=true
-ReadWritePaths=/opt/astra /var/lib/xj-agent-runs /var/lib/astra-agent-cache
+ReadWritePaths=/opt/astra /var/lib/astra-agent-runs /var/lib/astra-agent-cache
 RestrictSUIDSGID=true
 
 [Install]
@@ -66,14 +66,14 @@ After=network.target astra-agent-worker.service
 [Service]
 Type=simple
 WorkingDirectory=/opt/astra
-ExecStart={base}/xj-agent-autoscaler --interval 2s
+ExecStart={base}/astra-agent-autoscaler --interval 2s
 Restart=always
 RestartSec=3
-Environment=XJ_AGENT_AUTOSCALER_DB={db}
-Environment=XJ_AGENT_WORKER_MAX_TASKS=1
-Environment=XJ_AGENT_AUTOSCALE_MAX_EXTRA=2
-Environment=XJ_AGENT_AUTOSCALE_IDLE_SECONDS=120
-Environment=XJ_AGENT_TOTAL_CONCURRENCY=2
+Environment=ASTRA_AGENT_AUTOSCALER_DB={db}
+Environment=ASTRA_AGENT_WORKER_MAX_TASKS=1
+Environment=ASTRA_AGENT_AUTOSCALE_MAX_EXTRA=2
+Environment=ASTRA_AGENT_AUTOSCALE_IDLE_SECONDS=120
+Environment=ASTRA_AGENT_TOTAL_CONCURRENCY=2
 
 [Install]
 WantedBy=multi-user.target
@@ -82,11 +82,11 @@ WantedBy=multi-user.target
 
 dropin_dir = unit_dir / 'astra-agent-worker.service.d'
 dropin_dir.mkdir(parents=True, exist_ok=True)
-(dropin_dir / 'autoscale.conf').write_text('[Service]\nEnvironment=XJ_AGENT_WORKER_MAX_TASKS=1\n')
+(dropin_dir / 'autoscale.conf').write_text('[Service]\nEnvironment=ASTRA_AGENT_WORKER_MAX_TASKS=1\n')
 if (unit_dir / 'astra-api@.service').exists() or (unit_dir / 'astra-api@.service.d').exists():
     api_dropin = unit_dir / 'astra-api@.service.d'
     api_dropin.mkdir(parents=True, exist_ok=True)
-    (api_dropin / 'autoscale.conf').write_text('[Service]\nEnvironment=XJ_AGENT_WORKER_MAX_TASKS=1\n')
+    (api_dropin / 'autoscale.conf').write_text('[Service]\nEnvironment=ASTRA_AGENT_WORKER_MAX_TASKS=1\n')
 PY
 
 systemctl daemon-reload

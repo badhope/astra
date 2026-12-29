@@ -37,7 +37,7 @@ CONTROL_FILES = [
     "middleware/rate-limit.go",
     "model/token_key_cipher.go",
     "model/user_access_token.go",
-    "cmd/xj-egress-proxy",
+    "cmd/astra-egress-proxy",
     "controller/xj_health_controller.go",
     ".github/workflows/ci.yml",
     ".github/workflows/electron-build.yml",

@@ -31,7 +31,7 @@ func xjDiskStats(path string) (totalGB, freeGB float64, err error) {
 func xjAgentChown(path string, uid, gid int) error { return os.Chown(path, uid, gid) }
 
 // xjAgentDefaultSandboxRoot is the host sandbox workspace root.
-func xjAgentDefaultSandboxRoot() string { return "/var/lib/xj-agent-runs" }
+func xjAgentDefaultSandboxRoot() string { return "/var/lib/astra-agent-runs" }
 
 // xjAgentSkipUnixOwnership is false on Unix where sandbox UID/GID matters.
 func xjAgentSkipUnixOwnership() bool { return false }

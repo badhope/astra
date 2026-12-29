@@ -3,11 +3,12 @@ package model
 import (
 	"errors"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/badhope/astra/common"
 
 	"gorm.io/gorm"
 )
@@ -112,7 +113,7 @@ const XjAgentMaxActiveTasksPerUser = 3
 var ErrXjAgentDailyTaskLimit = errors.New("今日 Agent 任务配额已用完")
 
 func xjAgentEnvIntInRange(name string, def, min, max int) int {
-	raw := strings.TrimSpace(os.Getenv(name))
+	raw := strings.TrimSpace(common.AgentEnv(name))
 	if raw == "" {
 		return def
 	}
@@ -700,7 +701,7 @@ func RecoverExpiredXjAgentTasks(now int64) (requeued []*XjAgentTask, failed []*X
 	}
 	// waiting_approval 任务超过审批时限（默认 24 小时，可用 XJ_AGENT_APPROVAL_TTL_HOURS 配置）无人审批则自动结束，释放用户唯一活跃任务名额与任务令牌。
 	ttlHours := int64(24)
-	if rawTTL := strings.TrimSpace(os.Getenv("XJ_AGENT_APPROVAL_TTL_HOURS")); rawTTL != "" {
+	if rawTTL := strings.TrimSpace(common.AgentEnv("XJ_AGENT_APPROVAL_TTL_HOURS")); rawTTL != "" {
 		if v, convErr := strconv.ParseInt(rawTTL, 10, 64); convErr == nil && v >= 1 && v <= 720 {
 			ttlHours = v
 		}

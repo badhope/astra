@@ -11,14 +11,14 @@ PATH="/usr/local/go/bin:$PATH"
 BIN_DIR="${ASTRA_EGRESS_BIN_DIR:-/opt/astra/bin}"
 UNIT=/etc/systemd/system/astra-egress-proxy.service
 mkdir -p build "$BIN_DIR"
-go build -trimpath -ldflags "-s -w" -o build/xj-egress-proxy ./cmd/xj-egress-proxy
-install -o root -g root -m 0755 build/xj-egress-proxy "$BIN_DIR/xj-egress-proxy"
-id -u xjegress >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin xjegress
+go build -trimpath -ldflags "-s -w" -o build/astra-egress-proxy ./cmd/astra-egress-proxy
+install -o root -g root -m 0755 build/astra-egress-proxy "$BIN_DIR/astra-egress-proxy"
+id -u astraegress >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin astraegress
 SECRET_FILE="${ASTRA_EGRESS_SECRET_FILE:-/etc/astra-egress-secret}"
 if [ ! -s "$SECRET_FILE" ]; then
   umask 077
   od -An -tx1 -N32 /dev/urandom | tr -d ' \n' > "$SECRET_FILE"
-  chown root:xjegress "$SECRET_FILE"
+  chown root:astraegress "$SECRET_FILE"
   chmod 0440 "$SECRET_FILE"
 fi
 cat > "$UNIT" <<UNIT_EOF
@@ -29,11 +29,11 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=xjegress
-Group=xjegress
-ExecStart=$BIN_DIR/xj-egress-proxy
-Environment=XJ_EGRESS_LISTEN=127.0.0.99:3128
-Environment=XJ_EGRESS_TOKEN_SECRET_FILE=$SECRET_FILE
+User=astraegress
+Group=astraegress
+ExecStart=$BIN_DIR/astra-egress-proxy
+Environment=ASTRA_EGRESS_LISTEN=127.0.0.99:3128
+Environment=ASTRA_EGRESS_TOKEN_SECRET_FILE=$SECRET_FILE
 Restart=always
 RestartSec=2
 NoNewPrivileges=yes

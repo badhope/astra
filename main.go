@@ -54,7 +54,7 @@ func main() {
 	}
 	workerOnly := len(os.Args) > 1 && os.Args[1] == "agent-worker"
 	if workerOnly {
-		os.Setenv("XJ_AGENT_WORKER_ONLY", "1")
+		os.Setenv("ASTRA_AGENT_WORKER_ONLY", "1")
 	}
 	startTime := time.Now()
 	kitutil.SetLogging(common.SysLog, func(message string) {
@@ -438,10 +438,10 @@ func InitResources() error {
 	// 启动 Agent 队列 worker（DB 队列 + 租约恢复 + 并发限制）。
 	// 独立 Worker 模式（astra agent-worker）只启动 Agent worker，不启动 API 内置 worker 与财务 worker；
 	// 多实例 API 部署时可设置 XJ_AGENT_WORKER_DISABLED=1，把 Agent 执行完全交给独立 Worker 服务。
-	if os.Getenv("XJ_AGENT_WORKER_ONLY") != "1" && os.Getenv("XJ_AGENT_WORKER_DISABLED") != "1" {
+	if common.AgentEnv("XJ_AGENT_WORKER_ONLY") != "1" && common.AgentEnv("XJ_AGENT_WORKER_DISABLED") != "1" {
 		controller.StartXjAgentWorker()
 	}
-	if os.Getenv("XJ_AGENT_WORKER_ONLY") != "1" {
+	if common.AgentEnv("XJ_AGENT_WORKER_ONLY") != "1" {
 		controller.StartXjFinanceWorker()
 	}
 

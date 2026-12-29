@@ -74,7 +74,7 @@ func xjAgentQueueAlertItems(stats *model.XjAgentQueueStats) []xjAgentAlertItem {
 // xjAgentAlertCooldownSeconds 同一告警重复通知冷却（默认 1800 秒，合法 30–86400）。
 func xjAgentAlertCooldownSeconds() int64 {
 	const def = int64(1800)
-	raw := strings.TrimSpace(os.Getenv("XJ_AGENT_ALERT_COOLDOWN_SECONDS"))
+	raw := strings.TrimSpace(common.AgentEnv("XJ_AGENT_ALERT_COOLDOWN_SECONDS"))
 	if raw == "" {
 		return def
 	}
@@ -88,7 +88,7 @@ func xjAgentAlertCooldownSeconds() int64 {
 // xjAgentAlertEvalSeconds 告警评估间隔（默认 30 秒，合法 5–3600）。
 func xjAgentAlertEvalSeconds() int64 {
 	const def = int64(30)
-	raw := strings.TrimSpace(os.Getenv("XJ_AGENT_ALERT_EVAL_SECONDS"))
+	raw := strings.TrimSpace(common.AgentEnv("XJ_AGENT_ALERT_EVAL_SECONDS"))
 	if raw == "" {
 		return def
 	}

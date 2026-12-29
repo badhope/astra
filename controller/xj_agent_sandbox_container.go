@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/badhope/astra/common"
 )
 
 const (
@@ -44,7 +46,7 @@ var xjAgentContainerCacheEnvKeys = map[string]bool{
 // systemd：强制旧 systemd 沙箱（用于兼容与排障）；
 // bwrap/container/bubblewrap：强制容器隔离，缺少 bwrap 时 fail closed，不静默降级。
 func xjAgentSandboxBackendName() (string, error) {
-	mode := strings.ToLower(strings.TrimSpace(os.Getenv(xjAgentSandboxBackendEnv)))
+	mode := strings.ToLower(strings.TrimSpace(common.AgentEnv(xjAgentSandboxBackendEnv)))
 	switch mode {
 	case "systemd", "legacy":
 		return "systemd", nil

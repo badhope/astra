@@ -19,7 +19,6 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -78,7 +77,7 @@ func xjAgentPushHostAllowed(host string) bool {
 			return true
 		}
 	}
-	if extra := strings.TrimSpace(os.Getenv("XJ_AGENT_PUSH_EXTRA_HOSTS")); extra != "" {
+	if extra := strings.TrimSpace(common.AgentEnv("XJ_AGENT_PUSH_EXTRA_HOSTS")); extra != "" {
 		for _, item := range strings.Split(extra, ",") {
 			if xjAgentPushNormalizeHost(item) == host {
 				return true
@@ -238,7 +237,7 @@ func xjAgentPushBuildVAPIDJWT(priv *ecdsa.PrivateKey, origin string, now time.Ti
 	if origin == "" {
 		return "", errors.New("推送服务来源为空")
 	}
-	subject := strings.TrimSpace(os.Getenv("XJ_AGENT_PUSH_VAPID_SUBJECT"))
+	subject := strings.TrimSpace(common.AgentEnv("XJ_AGENT_PUSH_VAPID_SUBJECT"))
 	if subject == "" {
 		subject = xjAgentPushVAPIDDefaultSub
 	}

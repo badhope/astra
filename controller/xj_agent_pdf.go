@@ -86,8 +86,8 @@ func xjAgentRunPDFExtract(ctx context.Context, work, rel string, startPage, endP
 	defer cancel()
 	props := []string{
 		"--wait", "--collect", "--pipe", "--quiet",
-		"--property=User=xjagent",
-		"--property=Group=xjagent",
+		"--property=User=" + xjAgentSandboxUserName(),
+		"--property=Group=" + xjAgentSandboxUserName(),
 		"--property=PrivateNetwork=yes",
 		"--property=PrivateDevices=yes",
 		"--property=PrivateTmp=yes",

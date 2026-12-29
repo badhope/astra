@@ -125,10 +125,10 @@ curl --noproxy '*' http://127.0.0.99:3128/__health
 API 进程默认内置 Agent Worker。需要独立扩缩容时，可以用同一个二进制启动独立 Worker：
 
 ```bash
-NODE_TYPE=slave XJ_AGENT_WORKER_NAME=worker-a ./astra agent-worker
+NODE_TYPE=slave ASTRA_AGENT_WORKER_NAME=worker-a ./astra agent-worker
 ```
 
-独立 Worker 共享数据库队列、自动注册到 Worker 表，并在收到 SIGTERM 时优雅下线。若要把 Agent 执行全部交给独立 Worker，在 API 实例设置 `XJ_AGENT_WORKER_DISABLED=1`。多机 Worker 需要把同一个工作区/产物目录（`/var/lib/xj-agent-runs` 与 `/opt/astra/agent_artifacts`）挂载到所有主机。
+独立 Worker 共享数据库队列、自动注册到 Worker 表，并在收到 SIGTERM 时优雅下线。若要把 Agent 执行全部交给独立 Worker，在 API 实例设置 `ASTRA_AGENT_WORKER_DISABLED=1`。多机 Worker 需要把同一个工作区/产物目录（`/var/lib/astra-agent-runs` 与 `/opt/astra/agent_artifacts`）挂载到所有主机。
 
 ## 线上演示
 

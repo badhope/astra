@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/badhope/astra/common"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -50,7 +51,7 @@ type autoscalerState struct {
 }
 
 func envInt(name string, def, min, max int) int {
-	raw := strings.TrimSpace(os.Getenv(name))
+	raw := strings.TrimSpace(common.AgentEnv(name))
 	if raw == "" {
 		return def
 	}
@@ -68,14 +69,14 @@ func loadConfig() autoscalerConfig {
 		WorkerMaxTasks:     envInt("XJ_AGENT_WORKER_MAX_TASKS", 1, 1, 16),
 		MaxExtra:           envInt("XJ_AGENT_AUTOSCALE_MAX_EXTRA", 2, 0, 8),
 		IdleSeconds:        envInt("XJ_AGENT_AUTOSCALE_IDLE_SECONDS", 120, 10, 3600),
-		StatePath:          envOr("XJ_AGENT_AUTOSCALE_STATE", "/var/lib/xj-agent-autoscaler/state.json"),
+		StatePath:          envOr("XJ_AGENT_AUTOSCALE_STATE", "/var/lib/astra-agent-autoscaler/state.json"),
 		BaseUnit:           envOr("XJ_AGENT_AUTOSCALE_BASE_UNIT", "astra-agent-worker.service"),
 		ExtraUnitPrefix:    envOr("XJ_AGENT_AUTOSCALE_UNIT_PREFIX", "astra-agent-worker@"),
 	}
 }
 
 func envOr(name, def string) string {
-	if v := strings.TrimSpace(os.Getenv(name)); v != "" {
+	if v := strings.TrimSpace(common.AgentEnv(name)); v != "" {
 		return v
 	}
 	return def

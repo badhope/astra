@@ -3,10 +3,10 @@ package controller
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"sort"
 	"strings"
 
+	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/model"
 	"github.com/badhope/astra/setting/ratio_setting"
 )
@@ -131,7 +131,7 @@ func xjAgentResolveRoute(planner, group, prompt string, estSteps int, isFree, by
 	if isFree || byok || group == "" || group == "free" || group == "provider" {
 		return fallback
 	}
-	if strings.TrimSpace(os.Getenv("XJ_AGENT_SMART_ROUTE")) == "0" {
+	if strings.TrimSpace(common.AgentEnv("XJ_AGENT_SMART_ROUTE")) == "0" {
 		return fallback
 	}
 	if estSteps < 12 {

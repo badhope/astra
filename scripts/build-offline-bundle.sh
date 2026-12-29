@@ -39,7 +39,7 @@ CGO_ENABLED=0 GOOS="$GOOS_TARGET" GOARCH="$GOARCH_TARGET" GOFLAGS="${GOFLAGS:--m
 CGO_ENABLED=0 GOOS="$GOOS_TARGET" GOARCH="$GOARCH_TARGET" GOFLAGS="${GOFLAGS:--mod=mod}" \
   go build -trimpath -buildvcs=false -ldflags "-s -w" -o "$STAGE/bin/astra-agent" ./cmd/astra-agent
 CGO_ENABLED=0 GOOS="$GOOS_TARGET" GOARCH="$GOARCH_TARGET" GOFLAGS="${GOFLAGS:--mod=mod}" \
-  go build -trimpath -buildvcs=false -ldflags "-s -w" -o "$STAGE/bin/xj-egress-proxy" ./cmd/xj-egress-proxy
+  go build -trimpath -buildvcs=false -ldflags "-s -w" -o "$STAGE/bin/astra-egress-proxy" ./cmd/astra-egress-proxy
 
 cp deploy/offline/install.sh deploy/offline/README.md "$STAGE/offline/"
 cp deploy/offline/astra.service.tmpl deploy/offline/egress-proxy.service.tmpl "$STAGE/offline/"
@@ -59,7 +59,7 @@ target=$GOOS_TARGET/$GOARCH_TARGET
 built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 go=$(go version 2>/dev/null || echo unknown)
 MANIFEST
-(cd "$STAGE" && sha256sum bin/astra bin/astra-agent bin/xj-egress-proxy > SHA256SUMS)
+(cd "$STAGE" && sha256sum bin/astra bin/astra-agent bin/astra-egress-proxy > SHA256SUMS)
 TAR="$OUT_DIR/astra-offline-$VERSION-$GOOS_TARGET-$GOARCH_TARGET.tar.gz"
 tar -czf "$TAR" -C "$OUT_DIR" "$(basename "$STAGE")"
 echo "离线包已生成：$TAR"

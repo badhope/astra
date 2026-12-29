@@ -118,7 +118,7 @@ func xjAgentReadSkillDirFiles(root, skillRel string) map[string]string {
 }
 
 func xjAgentSkillsDir() string {
-	dir := strings.TrimSpace(os.Getenv("XJ_AGENT_SKILLS_DIR"))
+	dir := strings.TrimSpace(common.AgentEnv("XJ_AGENT_SKILLS_DIR"))
 	if dir == "" {
 		dir = "/opt/astra/agent_skills"
 	}
@@ -401,7 +401,7 @@ func xjAgentValidHookEvent(event string) bool {
 }
 
 func xjAgentAdminHooks() []xjAgentHookConfig {
-	rawCfg := strings.TrimSpace(os.Getenv("XJ_AGENT_HOOKS_JSON"))
+	rawCfg := strings.TrimSpace(common.AgentEnv("XJ_AGENT_HOOKS_JSON"))
 	if rawCfg == "" {
 		return nil
 	}
@@ -439,6 +439,10 @@ func xjAgentRunHookList(ctx context.Context, taskId int, event string, payload m
 		cmd := exec.CommandContext(hctx, "/bin/sh", "-c", h.Command)
 		cmd.Dir = dir
 		cmd.Env = append(os.Environ(),
+			"ASTRA_AGENT_HOOK_EVENT="+event,
+			"ASTRA_AGENT_HOOK_SOURCE="+source,
+			fmt.Sprintf("ASTRA_AGENT_TASK_ID=%d", taskId),
+			// 旧名字保留给已有 hook 脚本
 			"XJ_AGENT_HOOK_EVENT="+event,
 			"XJ_AGENT_HOOK_SOURCE="+source,
 			fmt.Sprintf("XJ_AGENT_TASK_ID=%d", taskId),
@@ -538,7 +542,7 @@ func xjAgentProjectHooksTrusted(digest, trustedDigest string) bool {
 	if strings.ToLower(strings.TrimSpace(trustedDigest)) == digest {
 		return true
 	}
-	for _, item := range strings.Split(os.Getenv("XJ_AGENT_TRUSTED_HOOKS_DIGESTS"), ",") {
+	for _, item := range strings.Split(common.AgentEnv("XJ_AGENT_TRUSTED_HOOKS_DIGESTS"), ",") {
 		if strings.ToLower(strings.TrimSpace(item)) == digest {
 			return true
 		}

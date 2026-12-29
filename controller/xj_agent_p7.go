@@ -65,11 +65,11 @@ func xjAgentRandomHex(nBytes int) string {
 }
 
 func xjAgentGitDefaultRoute() (string, string) {
-	m := strings.TrimSpace(os.Getenv("XJ_AGENT_GIT_DEFAULT_MODEL"))
+	m := strings.TrimSpace(common.AgentEnv("XJ_AGENT_GIT_DEFAULT_MODEL"))
 	if m == "" {
 		m = "gpt-6.2-sol-TOG03"
 	}
-	g := strings.TrimSpace(os.Getenv("XJ_AGENT_GIT_DEFAULT_GROUP"))
+	g := strings.TrimSpace(common.AgentEnv("XJ_AGENT_GIT_DEFAULT_GROUP"))
 	if g == "" {
 		g = "gpt-default"
 	}

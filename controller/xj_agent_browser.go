@@ -9,16 +9,17 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/badhope/astra/common"
 )
 
 const xjAgentBrowserDefaultURL = "http://127.0.0.1:8093/action"
 
 func xjAgentBrowserBaseURL() string {
-	if u := strings.TrimSpace(os.Getenv("XJ_AGENT_BROWSER_URL")); u != "" {
+	if u := strings.TrimSpace(common.AgentEnv("XJ_AGENT_BROWSER_URL")); u != "" {
 		return u
 	}
 	return xjAgentBrowserDefaultURL

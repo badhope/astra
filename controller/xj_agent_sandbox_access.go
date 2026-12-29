@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/model"
 	"github.com/badhope/astra/pkg/egressauth"
 )
@@ -91,14 +92,14 @@ func xjAgentTaskEgressProxyURL(taskId int, domains []string) (string, error) {
 }
 
 func xjAgentCacheRoot() string {
-	if root := strings.TrimSpace(os.Getenv("XJ_AGENT_CACHE_ROOT")); root != "" {
+	if root := strings.TrimSpace(common.AgentEnv("XJ_AGENT_CACHE_ROOT")); root != "" {
 		return filepath.Clean(root)
 	}
 	return xjAgentCacheRootDefault
 }
 
 func xjAgentCacheMaxBytes() int64 {
-	raw := strings.TrimSpace(os.Getenv("XJ_AGENT_CACHE_MAX_BYTES"))
+	raw := strings.TrimSpace(common.AgentEnv("XJ_AGENT_CACHE_MAX_BYTES"))
 	if raw == "" {
 		return xjAgentCacheMaxBytesDefault
 	}
@@ -249,6 +250,6 @@ var xjAgentCacheLogOnce sync.Once
 
 func commonLogCacheError(msg string) {
 	xjAgentCacheLogOnce.Do(func() {
-		fmt.Fprintln(os.Stderr, "[xj-agent-cache] "+msg)
+		fmt.Fprintln(os.Stderr, "[astra-agent-cache] "+msg)
 	})
 }

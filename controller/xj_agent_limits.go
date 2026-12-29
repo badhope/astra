@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/model"
 )
 
@@ -16,7 +17,7 @@ import (
 // 每个任务按 512MB 沙箱 + 浏览器/子 Agent/进程自身开销约 1.5GB 预算，
 // 因此默认总并发为 2，避免 3 个任务叠加子 Agent 把 4GB 机器打满。
 func xjAgentEnvIntInRange(name string, def, min, max int) int {
-	raw := strings.TrimSpace(os.Getenv(name))
+	raw := strings.TrimSpace(common.AgentEnv(name))
 	if raw == "" {
 		return def
 	}
@@ -82,7 +83,7 @@ func xjAgentDefaultTotalConcurrency() int {
 // xjAgentWorkerMaxTasks 单个 Worker 进程最多同时执行的任务数（0 表示不限制，兼容旧行为）。
 // 配置为正数时由本地/多机自动扩缩容组件按总并发上限增加 Worker 进程，把并发任务分散到多个进程。
 func xjAgentWorkerMaxTasks() int {
-	raw := strings.TrimSpace(os.Getenv("XJ_AGENT_WORKER_MAX_TASKS"))
+	raw := strings.TrimSpace(common.AgentEnv("XJ_AGENT_WORKER_MAX_TASKS"))
 	if raw == "" {
 		return 0
 	}

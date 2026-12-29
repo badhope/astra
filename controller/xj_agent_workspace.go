@@ -656,8 +656,8 @@ func xjAgentRunCommand(ctx context.Context, taskId int, work string, step int, c
 	defer cancel()
 	props := []string{
 		"--wait", "--collect", "--pipe", "--quiet",
-		"--property=User=xjagent",
-		"--property=Group=xjagent",
+		"--property=User=" + xjAgentSandboxUserName(),
+		"--property=Group=" + xjAgentSandboxUserName(),
 		"--property=PrivateDevices=yes",
 		"--property=PrivateTmp=yes",
 		"--property=NoNewPrivileges=yes",
@@ -771,6 +771,11 @@ func xjAgentBgValidID(id string) bool {
 }
 
 func xjAgentBgUnit(taskId int, id string) string {
+	return fmt.Sprintf("astra-agent-bg-t%d-%s", taskId, id)
+}
+
+// xjAgentBgUnitLegacy 是改名前 (xj-agent) 使用的后台单元名，仅用于识别/停止旧任务留下的进程。
+func xjAgentBgUnitLegacy(taskId int, id string) string {
 	return fmt.Sprintf("xj-agent-bg-t%d-%s", taskId, id)
 }
 
@@ -869,7 +874,8 @@ func xjAgentBgMetaRead(work string, taskId int, id string) (*xjAgentBgProc, erro
 	if err := json.Unmarshal(data, &p); err != nil {
 		return nil, fmt.Errorf("后台任务元数据无效")
 	}
-	if p.ID != id || p.TaskID != taskId || p.Unit != xjAgentBgUnit(taskId, id) ||
+	if p.ID != id || p.TaskID != taskId ||
+		(p.Unit != xjAgentBgUnit(taskId, id) && p.Unit != xjAgentBgUnitLegacy(taskId, id)) ||
 		p.LogRel != ".xj_bg/"+id+".log" || p.StartedAt <= 0 {
 		return nil, fmt.Errorf("后台任务元数据无效")
 	}
@@ -999,8 +1005,8 @@ func xjAgentStartBackgroundCommand(ctx context.Context, taskId int, work, comman
 	}
 	props := []string{
 		"--collect", "--quiet", "--unit=" + unit,
-		"--property=User=xjagent",
-		"--property=Group=xjagent",
+		"--property=User=" + xjAgentSandboxUserName(),
+		"--property=Group=" + xjAgentSandboxUserName(),
 		"--property=PrivateDevices=yes",
 		"--property=PrivateTmp=yes",
 		"--property=NoNewPrivileges=yes",

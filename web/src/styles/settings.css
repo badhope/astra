@@ -1,145 +1,52 @@
-/* Settings center — ChatGPT / Doubao style split pages (2026-12-29) */
-.astra-v-shell[data-active='settings'] .astra-v-content {
-  background: var(--astra-v-surface) !important;
-  background-image: none !important;
-}
-.settings-page {
-  min-height: calc(100dvh - 52px);
-  background: var(--astra-v-surface);
-  color: var(--astra-v-ink);
-}
-.settings-frame {
-  display: grid;
-  grid-template-columns: 216px minmax(0, 1fr);
-  gap: 48px;
-  width: 100%;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 28px 32px 56px;
-  align-items: start;
-}
-.settings-side {
-  position: sticky;
-  top: 16px;
-  align-self: start;
-  max-height: calc(100dvh - 110px);
-  overflow-y: auto;
-  padding: 2px 4px 8px 0;
-}
-.settings-side-title {
-  display: inline-flex;
-  margin: 0 0 16px 10px;
-  color: var(--astra-v-ink);
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  text-decoration: none;
-}
-.settings-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.settings-nav-group {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.settings-nav-label {
-  padding: 0 10px 5px;
-  color: var(--astra-v-faint);
-  font-size: 11px;
-  font-weight: 600;
-}
-.settings-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 34px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  color: var(--astra-v-sub);
-  font-size: 13px;
-  font-weight: 450;
-  text-decoration: none;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-.settings-nav-item svg {
-  opacity: 0.8;
-}
-.settings-nav-item:hover {
-  background: var(--astra-v-hover);
-  color: var(--astra-v-ink);
-}
-.settings-nav-item.active {
-  background: #e9eaef;
-  color: var(--astra-v-ink);
-  font-weight: 600;
-}
-.dark .settings-nav-item.active {
-  background: rgba(255, 255, 255, 0.09);
-}
-.settings-nav-item.active svg {
-  opacity: 1;
-}
-.settings-main {
-  min-width: 0;
-  max-width: 760px;
-}
-.settings-mobile-bar {
-  display: none;
-}
+/* Settings center — ZCode SettingsPage 结构（独立全屏层由 SettingsLayout 承担，这里只负责内容区） */
 .settings-panel {
   min-width: 0;
 }
 .settings-page-head {
-  margin: 0 0 20px;
-  padding: 0 0 16px;
-  border-bottom: 1px solid var(--astra-v-line-soft);
+  margin: 0 0 4px;
 }
 .settings-page-head h1 {
   margin: 0;
-  color: var(--astra-v-ink);
-  font-family: var(--aw-serif);
-  font-size: 22px;
-  font-weight: 650;
+  color: var(--zc-foreground);
+  font-family: var(--zc-font-sans);
+  font-size: var(--text-ui-settings-title-lg);
+  font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.3;
+  line-height: 1.2;
 }
 .settings-page-head p {
-  max-width: 660px;
-  margin: 6px 0 0;
-  color: var(--astra-v-sub);
-  font-size: 13px;
-  line-height: 1.65;
+  max-width: 640px;
+  margin: 8px 0 0;
+  color: var(--zc-foreground-subtle);
+  font-size: var(--ui-font-size);
+  line-height: 1.55;
 }
 .settings-page-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 24px;
 }
 .settings-page-body [data-slot='card'] {
-  border: 1px solid var(--astra-v-line) !important;
-  border-radius: 12px !important;
-  background: var(--astra-v-surface) !important;
-  box-shadow: none !important;
+  border: 1px solid var(--zc-border);
+  border-radius: 12px;
+  background: var(--zc-card);
+  box-shadow: none;
 }
 .settings-page-body [data-slot='card-header'] {
-  padding: 16px 16px 10px !important;
+  padding: 16px 16px 10px;
 }
 .settings-page-body [data-slot='card-header'].border-b {
-  padding-bottom: 12px !important;
+  padding-bottom: 12px;
 }
 .settings-page-body [data-slot='card-content'] {
-  padding: 16px !important;
+  padding: 16px;
 }
 .settings-page-body [data-slot='card-title'] {
-  font-size: 14px !important;
-  font-weight: 600 !important;
+  font-size: var(--ui-font-size);
+  font-weight: 600;
 }
 .settings-inline-link {
-  color: var(--aw-blue);
+  color: var(--zc-link);
   font-weight: 500;
   text-decoration: none;
 }
@@ -150,43 +57,42 @@
 .settings-note {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--astra-v-line-soft);
+  border: 1px solid var(--zc-border);
   border-radius: 10px;
-  background: var(--astra-v-paper);
-  color: var(--astra-v-sub);
-  font-size: 12.5px;
+  background: var(--zc-muted);
+  color: var(--zc-foreground-subtle);
+  font-size: var(--text-ui-caption);
   line-height: 1.65;
 }
 
-/* Settings home */
+/* 移动端设置首页 */
 .settings-home-account {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
-  margin-bottom: 22px;
-  border: 1px solid var(--astra-v-line-soft);
+  padding: 12px 14px;
+  margin-bottom: 20px;
+  border: 1px solid var(--zc-border);
   border-radius: 12px;
-  background: var(--astra-v-paper);
-  color: var(--astra-v-ink);
+  background: var(--zc-card);
+  color: var(--zc-foreground);
   text-decoration: none;
-  transition: border-color 0.12s ease, background 0.12s ease;
+  transition: background 0.12s ease;
 }
 .settings-home-account:hover {
-  border-color: var(--astra-v-line);
-  background: var(--astra-v-hover);
+  background: var(--zc-menu-hover);
 }
 .settings-home-avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   flex: none;
   border-radius: 50%;
-  background: var(--astra-v-ink);
-  color: var(--astra-v-surface);
-  font-size: 15px;
+  background: var(--zc-primary);
+  color: var(--zc-primary-foreground);
+  font-size: var(--ui-font-size);
   font-weight: 600;
 }
 .settings-home-account-text {
@@ -198,15 +104,15 @@
 }
 .settings-home-account-text b {
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--ui-font-size);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .settings-home-account-text small {
   overflow: hidden;
-  color: var(--astra-v-sub);
-  font-size: 12px;
+  color: var(--zc-foreground-subtle);
+  font-size: var(--text-ui-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -215,8 +121,8 @@
   align-items: center;
   gap: 2px;
   flex: none;
-  color: var(--astra-v-sub);
-  font-size: 12px;
+  color: var(--zc-foreground-subtle);
+  font-size: var(--text-ui-sm);
   font-weight: 500;
 }
 .settings-home-groups {
@@ -228,26 +134,25 @@
 .settings-home-group h2 {
   margin: 0 0 8px;
   padding: 0 4px;
-  color: var(--astra-v-faint);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
+  color: var(--zc-foreground-subtlest);
+  font-size: var(--text-ui-sm);
+  font-weight: 500;
 }
 .settings-home-list,
 .settings-link-list {
   overflow: hidden;
-  border: 1px solid var(--astra-v-line-soft);
+  border: 1px solid var(--zc-border);
   border-radius: 12px;
-  background: var(--astra-v-surface);
+  background: var(--zc-card);
 }
 .settings-home-row,
 .settings-link-row {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 11px 12px;
-  border-bottom: 1px solid var(--astra-v-line-soft);
-  color: var(--astra-v-ink);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--zc-border);
+  color: var(--zc-foreground);
   text-decoration: none;
   transition: background 0.12s ease;
 }
@@ -257,18 +162,18 @@
 }
 .settings-home-row:hover,
 .settings-link-row:hover {
-  background: var(--astra-v-hover);
+  background: var(--zc-menu-hover);
 }
 .settings-home-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex: none;
   border-radius: 8px;
-  background: var(--astra-v-paper);
-  color: var(--astra-v-sub);
+  background: var(--zc-surface);
+  color: var(--zc-foreground-subtle);
 }
 .settings-home-row-text {
   display: flex;
@@ -278,38 +183,37 @@
   gap: 1px;
 }
 .settings-home-row-text b {
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 1.35;
+  font-size: var(--text-ui-caption);
+  font-weight: 500;
+  line-height: 1.4;
 }
 .settings-home-row-text small {
   overflow: hidden;
-  color: var(--astra-v-sub);
-  font-size: 11.5px;
+  color: var(--zc-foreground-subtle);
+  font-size: var(--text-ui-sm);
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .settings-home-chevron {
   flex: none;
-  color: var(--astra-v-faint);
+  color: var(--zc-foreground-subtlest);
 }
-
 .settings-bindings-card {
-  padding: 4px 14px !important;
+  padding: 4px 14px;
 }
 .settings-bindings-card ul {
-  grid-template-columns: 1fr !important;
-  gap: 0 !important;
+  grid-template-columns: 1fr;
+  gap: 0;
 }
 .settings-bindings-card li {
-  border: 0 !important;
-  border-bottom: 1px solid var(--astra-v-line-soft) !important;
-  border-radius: 0 !important;
-  padding: 12px 0 !important;
+  border: 0;
+  border-bottom: 1px solid var(--zc-border);
+  border-radius: 0;
+  padding: 12px 0;
 }
 .settings-bindings-card li:last-child {
-  border-bottom: 0 !important;
+  border-bottom: 0;
 }
 .settings-related {
   display: flex;
@@ -318,58 +222,29 @@
 }
 .settings-related h2 {
   margin: 4px 4px 0;
-  color: var(--astra-v-faint);
-  font-size: 11px;
-  font-weight: 600;
+  color: var(--zc-foreground-subtlest);
+  font-size: var(--text-ui-sm);
+  font-weight: 500;
+}
+
+/* 设置内容里的旧卡片、浅色提示块统一为 ZCode 中性表面 */
+.settings-panel .bg-muted\/30,
+.settings-panel .bg-muted\/40 {
+  background: var(--zc-surface);
+}
+.settings-panel .border-border {
+  border-color: var(--zc-border);
 }
 
 @media (max-width: 860px) {
-  .settings-page {
-    min-height: calc(100dvh - 110px);
-  }
-  .settings-frame {
-    display: block;
-    padding: 16px 16px 24px;
-  }
-  .settings-side {
-    display: none;
-  }
-  .settings-main {
-    max-width: none;
-  }
-  .settings-mobile-bar {
-    display: block;
-    margin: 0 0 8px;
-  }
-  .settings-mobile-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 2px;
-    color: var(--astra-v-sub);
-    font-size: 14px;
-    font-weight: 500;
-    text-decoration: none;
-  }
-  .settings-mobile-back:hover {
-    color: var(--astra-v-ink);
-  }
-  .settings-page-head {
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-  }
   .settings-page-head h1 {
-    font-size: 21px;
+    font-size: var(--text-ui-settings-title);
   }
   .settings-home-groups {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 18px;
-  }
-  .settings-home-account {
-    margin-bottom: 18px;
-    padding: 12px 14px;
   }
   .settings-home-row,
   .settings-link-row {

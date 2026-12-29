@@ -65,6 +65,7 @@ import { AgentProjectModal, useAgentProjects } from './projects'
 import { ProviderSettingsModal } from './provider-settings'
 import { getProviderConfig, providerReady, providerToTierData, selectProviderModel, type ProviderConfig } from './provider'
 import { ZCodeChatSidebar } from './zcode-chat-sidebar'
+import { ReasoningBlock } from './reasoning-block'
 import { streamChat } from './stream'
 import { deleteRemoteConversation, fetchRemoteConversations, importRemoteConversations, saveRemoteConversation } from './sync'
 import { activeTaskOptionLabels, agentTaskOptionsFromConversation } from './task-options'
@@ -3374,12 +3375,9 @@ function ReplyContent({
 
   return (
     <div>
-      {showReasoning && (
-        <details className='mb-2 rounded-xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground'>
-          <summary className='cursor-pointer select-none'>思考过程</summary>
-          <div className='mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap leading-relaxed'>{reply.reasoning}</div>
-        </details>
-      )}
+      {showReasoning && reply.reasoning ? (
+        <ReasoningBlock text={reply.reasoning} streaming={reply.status === 'streaming'} />
+      ) : null}
       {isErr ? (
         <div className='astra-v-error-card rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700'>
           <div className='whitespace-pre-wrap break-words'>{reply.error || '请求失败'}</div>

@@ -1,394 +1,101 @@
-/*
-Copyright (C) 2023-2026 QuantumNous
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU Affero General Public License for more details.
-
-You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-For commercial licensing, please contact support@quantumnous.com
-*/
-import DOMPurify from 'dompurify'
-import * as katex from 'katex'
-
-import 'katex/dist/katex.min.css'
-import { Marked, Renderer, type MarkedExtension, type Tokens } from 'marked'
-import { useEffect, useMemo, useRef } from 'react'
+import { cjk } from '@streamdown/cjk'
+import { code } from '@streamdown/code'
+import { createMathPlugin } from '@streamdown/math'
+import { mermaid } from '@streamdown/mermaid'
+import { useMemo } from 'react'
+import { Streamdown } from 'streamdown'
 
 import { cn } from '@/lib/utils'
 
 interface MarkdownProps {
-  /** Resolve relative document links against their source, never the dashboard URL. */
+  /** Kept for callers that resolve relative links; Streamdown hardens external links itself. */
   baseUrl?: string
   breaks?: boolean
   children: string
   className?: string
 }
 
-const markdownOptions = {
-  async: false,
-  breaks: false,
-  gfm: true,
-} as const
-
-const emojiShortcodes: Record<string, string> = {
-  ':fa-gear:': '\u2699\ufe0f',
-  ':fa-star:': '\u2b50',
-  ':smiley:': '\ud83d\ude03',
-  ':star:': '\u2b50',
+/**
+ * ZCode 参照：packages/ui/src/components/ai-elements/message.tsx
+ * 使用 Streamdown + @streamdown/code/math/cjk 替换原先 marked + DOMPurify 全量 DOM 替换。
+ * 代码块自带 Shiki 高亮、复制、下载、行号与表格复制控件。
+ */
+const ZH_TRANSLATIONS = {
+  copyCode: '复制代码',
+  downloadFile: '下载文件',
+  copyTable: '复制表格',
+  copyTableAsMarkdown: '复制为 Markdown',
+  copyTableAsCsv: '复制为 CSV',
+  copyTableAsTsv: '复制为 TSV',
+  downloadTable: '下载表格',
+  downloadTableAsCsv: '下载为 CSV',
+  downloadTableAsMarkdown: '下载为 Markdown',
+  copied: '已复制',
+  close: '关闭',
+  openExternalLink: '打开外部链接？',
+  externalLinkWarning: '你即将离开本站访问外部网站。',
+  copyLink: '复制链接',
+  openLink: '打开链接',
+  downloadDiagram: '下载图表',
+  downloadDiagramAsSvg: '下载为 SVG',
+  downloadDiagramAsPng: '下载为 PNG',
+  mermaidAriaLabel: 'Mermaid 图表',
+  errorMermaid: 'Mermaid 图表渲染失败',
+  zoomIn: '放大',
+  zoomOut: '缩小',
+  resetView: '重置缩放',
+  viewFullscreen: '全屏查看',
+  exitFullscreen: '退出全屏',
 }
 
-const allowedAttributes = [
-  'checked',
-  'class',
-  'd',
-  'disabled',
-  'fill',
-  'height',
-  'id',
-  'marker-end',
-  'markerheight',
-  'markerHeight',
-  'markerUnits',
-  'markerunits',
-  'markerWidth',
-  'markerwidth',
-  'offset',
-  'orient',
-  'points',
-  'preserveAspectRatio',
-  'preserveaspectratio',
-  'r',
-  'refX',
-  'refx',
-  'refY',
-  'refy',
-  'rx',
-  'ry',
-  'stroke',
-  'stroke-dasharray',
-  'stroke-width',
-  'style',
-  'target',
-  'text-anchor',
-  'dominant-baseline',
-  'dy',
-  'viewBox',
-  'viewbox',
-  'width',
-  'x',
-  'x1',
-  'x2',
-  'y',
-  'y1',
-  'y2',
-]
-
-const allowedTags = [
-  'annotation',
-  'circle',
-  'defs',
-  'ellipse',
-  'line',
-  'math',
-  'marker',
-  'mfrac',
-  'mi',
-  'mn',
-  'mo',
-  'mover',
-  'mpadded',
-  'mrow',
-  'mspace',
-  'msqrt',
-  'mstyle',
-  'msub',
-  'msubsup',
-  'msup',
-  'mtable',
-  'mtd',
-  'mtext',
-  'mtr',
-  'path',
-  'polygon',
-  'rect',
-  'semantics',
-  'stop',
-  'svg',
-  'text',
-  'tspan',
-]
-
-const sanitizeOptions = {
-  ADD_ATTR: allowedAttributes,
-  ADD_TAGS: allowedTags,
-} as const
-
-function normalizeMathSource(source: string): string {
-  return source
-    .trim()
-    .replace(/^\\\(/, '')
-    .replace(/\\\)$/, '')
-    .replace(/^\\\[/, '')
-    .replace(/\\\]$/, '')
+const STREAMDOWN_PLUGINS = {
+  cjk,
+  code,
+  math: createMathPlugin({ singleDollarTextMath: true }),
+  mermaid,
 }
 
-function renderMath(source: string, displayMode: boolean): string {
-  return katex.renderToString(normalizeMathSource(source), {
-    displayMode,
-    output: 'htmlAndMathml',
-    throwOnError: false,
-  })
-}
-
-function replaceEmojiShortcodes(value: string): string {
-  return value.replaceAll(/:(?:smiley|star|fa-star|fa-gear):/g, (shortcode) => {
-    return emojiShortcodes[shortcode] ?? shortcode
-  })
-}
-
-const markdownRenderer = new Renderer()
-const renderDefaultCode = markdownRenderer.code.bind(markdownRenderer)
-
-markdownRenderer.code = (token: Tokens.Code): string => {
-  const language = token.lang?.toLowerCase()
-
-  if (language === 'math' || language === 'katex' || language === 'latex') {
-    return renderMath(token.text, true)
-  }
-
-  // mermaid code blocks stay as normal <pre><code class="language-mermaid">
-  // and are rendered asynchronously by Mermaid in the Markdown effect below.
-  return renderDefaultCode(token)
-}
-
-const markdownExtensions: MarkedExtension[] = [
-  {
-    walkTokens(token) {
-      if (token.type !== 'text') {
-        return
-      }
-
-      token.text = replaceEmojiShortcodes(token.text)
-    },
-    extensions: [
-      {
-        level: 'block',
-        name: 'pageBreak',
-        renderer() {
-          return '<hr class="markdown-page-break">'
-        },
-        start(source: string) {
-          return source.match(/^\[========\]/m)?.index
-        },
-        tokenizer(source: string) {
-          const match = /^\[========\](?:\n|$)/.exec(source)
-
-          if (!match) {
-            return undefined
-          }
-
-          return {
-            raw: match[0],
-            type: 'pageBreak',
-          }
-        },
-      },
-      {
-        level: 'block',
-        name: 'blockMath',
-        renderer(token) {
-          return renderMath(String(token.text), true)
-        },
-        start(source: string) {
-          return source.match(/^\$\$/m)?.index
-        },
-        tokenizer(source: string) {
-          const match = /^\$\$\n?([\s\S]+?)\n?\$\$(?:\n|$)/.exec(source)
-
-          if (!match) {
-            return undefined
-          }
-
-          return {
-            raw: match[0],
-            text: match[1],
-            type: 'blockMath',
-          }
-        },
-      },
-      {
-        level: 'inline',
-        name: 'inlineMath',
-        renderer(token) {
-          return renderMath(String(token.text), false)
-        },
-        start(source: string) {
-          const index = source.indexOf('$$')
-
-          if (index === -1) {
-            return undefined
-          }
-
-          return index
-        },
-        tokenizer(source: string) {
-          const match = /^\$\$([^\n$]+?)\$\$/.exec(source)
-
-          if (!match) {
-            return undefined
-          }
-
-          return {
-            raw: match[0],
-            text: match[1],
-            type: 'inlineMath',
-          }
-        },
-      },
-    ],
-  },
-]
-
-const markdownParser = new Marked({
-  ...markdownOptions,
-  renderer: markdownRenderer,
-})
-
-markdownParser.use(...markdownExtensions)
-
-function addExternalLinkAttributes(html: string, baseUrl?: string): string {
-  if (typeof window === 'undefined') {
-    return html
-  }
-
-  const template = document.createElement('template')
-  template.innerHTML = html
-
-  template.content.querySelectorAll('a[href]').forEach((link) => {
-    if (baseUrl) {
-      try {
-        const url = new URL(link.getAttribute('href') ?? '', baseUrl)
-        if (['http:', 'https:', 'mailto:'].includes(url.protocol)) {
-          link.setAttribute('href', url.href)
-        } else {
-          link.removeAttribute('href')
-        }
-      } catch {
-        link.removeAttribute('href')
-      }
+/** Streamdown 没有 breaks 开关；需要软换行时把单换行转成 CommonMark 硬换行（跳过代码围栏）。 */
+function applySoftBreaks(source: string): string {
+  const lines = source.split('\n')
+  let inFence = false
+  const out: string[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (/^\s*(```|~~~)/.test(line)) inFence = !inFence
+    const next = lines[i + 1]
+    const isBlank = line.trim() === ''
+    const nextBlank = next === undefined || next.trim() === ''
+    if (
+      !inFence &&
+      !isBlank &&
+      !nextBlank &&
+      !/^\s*(```|~~~)/.test(next ?? '') &&
+      !/^\s*(#{1,6}\s|>|[-*+]\s|\d+[.)]\s|\|)/.test(line)
+    ) {
+      out.push(`${line}  `)
+    } else {
+      out.push(line)
     }
-    link.setAttribute('target', '_blank')
-    link.setAttribute('rel', 'noopener noreferrer')
-  })
-
-  return template.innerHTML
-}
-
-function renderMarkdown(
-  markdown: string,
-  breaks = false,
-  baseUrl?: string
-): string {
-  const parsedHtml = markdownParser.parse(markdown, {
-    ...markdownOptions,
-    breaks,
-  })
-  const html = DOMPurify.sanitize(parsedHtml, sanitizeOptions)
-
-  return addExternalLinkAttributes(html, baseUrl)
+  }
+  return out.join('\n')
 }
 
 export function Markdown(props: MarkdownProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const html = useMemo(
-    () => renderMarkdown(props.children, props.breaks, props.baseUrl),
-    [props.breaks, props.children, props.baseUrl]
+  const content = useMemo(
+    () => (props.breaks ? applySoftBreaks(props.children) : props.children),
+    [props.breaks, props.children]
   )
 
-  useEffect(() => {
-    const root = containerRef.current
-    if (!root) return
-    const codeNodes = Array.from(
-      root.querySelectorAll<HTMLElement>('pre > code.language-mermaid')
-    )
-    if (codeNodes.length === 0) return
-    let cancelled = false
-    let seq = 0
-    void import('mermaid').then(async (mod) => {
-      type MermaidApi = {
-        initialize: (config: Record<string, unknown>) => void
-        render: (id: string, text: string) => Promise<{ svg: string }>
-      }
-      const loaded = mod as unknown as MermaidApi & { default?: MermaidApi }
-      const mermaid = loaded.default ?? loaded
-      const dark = document.documentElement.classList.contains('dark')
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: 'strict',
-        theme: dark ? 'dark' : 'default',
-        flowchart: { htmlLabels: false, useMaxWidth: true },
-        sequence: { useMaxWidth: true },
-      })
-      for (const code of codeNodes) {
-        if (cancelled) return
-        const pre = code.parentElement
-        const source = (code.textContent || '').trim()
-        if (!pre || !source) continue
-        try {
-          const { svg } = await mermaid.render(`astra-mermaid-${Date.now()}-${seq++}`, source)
-          if (cancelled) return
-          // Mermaid is initialized with securityLevel: 'strict', which sanitizes
-          // labels and links before returning the SVG; keep its native markup.
-          const wrapper = document.createElement('div')
-          wrapper.className = 'not-prose markdown-mermaid'
-          wrapper.innerHTML = svg
-          pre.replaceWith(wrapper)
-        } catch {
-          // Keep the raw code block visible when Mermaid syntax cannot be parsed.
-        }
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [html])
-
   return (
-    <div
-      ref={containerRef}
-      className={cn(
-        'prose prose-sm dark:prose-invert max-w-none',
-        '[&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-semibold',
-        '[&_h2]:mt-5 [&_h2]:mb-3 [&_h2]:text-xl [&_h2]:font-semibold',
-        '[&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold',
-        '[&_h4]:mt-4 [&_h4]:mb-2 [&_h4]:font-semibold',
-        '[&_p]:my-2 [&_p]:leading-relaxed [&_strong]:font-semibold [&_em]:italic',
-        '[&_a]:text-primary [&_a]:underline hover:[&_a]:text-primary/80',
-        '[&_ol]:my-2 [&_ul]:my-2 [&_ol]:list-decimal [&_ul]:list-disc [&_ol]:pl-5 [&_ul]:pl-5 [&_li]:my-1 [&_li]:pl-1',
-        '[&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-primary [&_blockquote]:bg-muted/50 [&_blockquote]:py-1 [&_blockquote]:pl-4',
-        '[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono',
-        '[&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:border [&_pre]:bg-muted [&_pre]:p-3 [&_table]:my-4 [&_table]:block [&_table]:w-full [&_table]:overflow-x-auto',
-        '[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm',
-        '[&_thead]:bg-muted [&_th]:border [&_td]:border [&_th]:px-3 [&_td]:px-3 [&_th]:py-2 [&_td]:py-2 [&_th]:text-left',
-        '[&_hr]:my-6 [&_img]:my-4 [&_img]:max-w-full [&_img]:rounded-lg',
-        '[&_.katex-display]:my-4 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden',
-        '[&_.markdown-page-break]:my-6 [&_.markdown-page-break]:border-dashed',
-        '[&_.markdown-mermaid]:my-4 [&_.markdown-mermaid]:overflow-x-auto [&_.markdown-mermaid]:rounded-md [&_.markdown-mermaid]:border [&_.markdown-mermaid]:bg-background [&_.markdown-mermaid]:p-4',
-        '[&_.markdown-mermaid_svg]:mx-auto [&_.markdown-mermaid_svg]:max-w-full',
-        '[&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
-        '[overflow-wrap:anywhere]',
-        props.className
-      )}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <Streamdown
+      className={cn('astra-streamdown max-w-none', props.className)}
+      plugins={STREAMDOWN_PLUGINS}
+      controls={{ code: { copy: true, download: true }, table: { copy: true } }}
+      translations={ZH_TRANSLATIONS}
+      lineNumbers
+    >
+      {content}
+    </Streamdown>
   )
 }

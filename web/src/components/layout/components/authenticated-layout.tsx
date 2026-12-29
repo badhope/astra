@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useRouterState } from '@tanstack/react-router'
+
 import { AnimatedOutlet } from '@/components/page-transition'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -27,7 +29,17 @@ type AuthenticatedLayoutProps = {
 
 export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   const signedIn = useAuthStore((s) => !!s.auth.user)
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
   if (!signedIn) return null
+
+  // ZCode 参照：packages/ui/src/SettingsPage.tsx —— 设置是独立全屏层，不叠在 WorkspaceShell 的项目侧栏里。
+  if (pathname === '/settings' || pathname.startsWith('/settings/')) {
+    return (
+      <div className='bg-sidebar text-foreground h-dvh w-full overflow-hidden'>
+        {props.children ?? <AnimatedOutlet />}
+      </div>
+    )
+  }
 
   return (
     <WorkspaceShell className='astra-v-authenticated-shell'>

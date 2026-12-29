@@ -218,7 +218,8 @@
 
 html,
 body {
-  background: var(--zc-background);
+  /* 旧 astra-v4.css 对 html, body 设了 !important，需要同权重覆盖一次；旧表删除后可去掉。 */
+  background: var(--zc-background) !important;
   color: var(--zc-foreground);
   font-family: var(--zc-font-sans);
 }

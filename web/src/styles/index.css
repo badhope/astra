@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import 'streamdown/styles.css';
 @import '@fontsource-variable/public-sans';
 /* Editorial serif (Lora) backing the `serif` font axis and the Anthropic
  * preset's default typography. See `--font-serif` in theme.css for the
@@ -39,6 +40,12 @@ For commercial licensing, please contact support@quantumnous.com
 @import './workbench-v2.css';
 @import './settings.css';
 @import './zcode-tokens.css';
+
+@source '../../node_modules/streamdown/dist/*.js';
+@source '../../node_modules/@streamdown/code/dist/*.js';
+@source '../../node_modules/@streamdown/math/dist/*.js';
+@source '../../node_modules/@streamdown/cjk/dist/*.js';
+@source '../../node_modules/@streamdown/mermaid/dist/*.js';
 
 @layer base {
   :root {

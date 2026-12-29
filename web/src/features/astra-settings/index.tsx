@@ -28,6 +28,7 @@ import {
   LockKeyhole,
   MonitorSmartphone,
   Save,
+  Search,
   ShieldCheck,
   SlidersHorizontal,
   Terminal,
@@ -36,7 +37,7 @@ import {
   WalletCards,
   Loader2,
 } from 'lucide-react'
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -210,51 +211,148 @@ function SettingsPage({
 
 export function SettingsLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const isIndex = pathname === '/settings' || pathname === '/settings/'
+  const [query, setQuery] = useState('')
+  const authUser = useAuthStore((s) => s.auth.user)
+
+  const currentItem = useMemo(
+    () =>
+      SETTINGS_NAV_GROUPS.flatMap((g) => g.items).find(
+        (item) => pathname === item.to || pathname.startsWith(`${item.to}/`)
+      ),
+    [pathname]
+  )
+
+  // ZCode 参照：SettingsPage.tsx + settings-search —— 导航可搜索，按标题与说明过滤。
+  const filteredGroups = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return SETTINGS_NAV_GROUPS
+    return SETTINGS_NAV_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((item) =>
+        `${item.label} ${item.description}`.toLowerCase().includes(q)
+      ),
+    })).filter((group) => group.items.length > 0)
+  }, [query])
+
+  const flatItems = useMemo(() => SETTINGS_NAV_GROUPS.flatMap((g) => g.items), [])
+  const accountName = authUser?.display_name || authUser?.username || '账户'
+  const accountEmail = authUser?.email || authUser?.username || ''
+  const initial = accountName.slice(0, 1).toUpperCase()
+
+  const navItemClass = (active: boolean) =>
+    `flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-ui-base transition-colors ${
+      active
+        ? 'bg-selected font-medium text-foreground'
+        : 'text-foreground-subtle hover:bg-hover hover:text-foreground'
+    }`
 
   return (
-    <div className='settings-page'>
-      <div className='settings-frame'>
-        <aside className='settings-side' aria-label='设置分类'>
-          <Link to='/settings' className='settings-side-title'>
-            设置
+    <div className='bg-sidebar text-foreground flex h-dvh w-full flex-col lg:flex-row'>
+      {/* 桌面设置侧栏：ZCode SettingsPage 268px 分组导航 */}
+      <aside className='hidden min-w-0 shrink-0 lg:flex lg:w-[268px] lg:flex-col'>
+        <div className='flex h-12 shrink-0 items-center px-4'>
+          <span className='text-ui-base font-semibold tracking-tight text-foreground'>Astra</span>
+          <span className='text-ui-caption ml-2 text-foreground-subtlest'>设置</span>
+        </div>
+        <div className='px-2 pb-3'>
+          <Link
+            to='/'
+            className='bg-surface text-foreground-subtle hover:bg-surface-hover hover:text-foreground flex h-9 items-center gap-2 rounded-xl px-2.5 text-ui-base transition-colors'
+          >
+            <ArrowLeft className='size-4' />
+            返回工作区
           </Link>
-          <nav className='settings-nav'>
-            {SETTINGS_NAV_GROUPS.map((group) => (
-              <div className='settings-nav-group' key={group.label}>
-                <div className='settings-nav-label'>{group.label}</div>
-                {group.items.map((item) => {
-                  const Icon = item.icon
-                  const active =
-                    pathname === item.to || pathname.startsWith(`${item.to}/`)
-                  return (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      className={active ? 'settings-nav-item active' : 'settings-nav-item'}
-                    >
-                      <Icon className='h-4 w-4 shrink-0' />
-                      <span>{item.label}</span>
-                    </Link>
-                  )
-                })}
-              </div>
-            ))}
-          </nav>
-        </aside>
-
-        <main className='settings-main'>
-          {!isIndex && (
-            <div className='settings-mobile-bar'>
-              <Link to='/settings' className='settings-mobile-back'>
-                <ArrowLeft className='h-4 w-4' />
-                设置
-              </Link>
+        </div>
+        <div className='px-3 pb-3'>
+          <div className='relative'>
+            <Search className='text-foreground-subtlest pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2' />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder='搜索设置'
+              aria-label='搜索设置'
+              className='border-border bg-card text-foreground placeholder:text-foreground-subtlest focus:border-brand h-8 w-full rounded-lg border pl-8 pr-2 text-ui-caption outline-none'
+            />
+          </div>
+        </div>
+        <nav aria-label='设置分类' className='min-h-0 flex-1 overflow-y-auto px-2 pb-3'>
+          {filteredGroups.length === 0 ? (
+            <p className='text-foreground-subtlest px-2.5 py-4 text-ui-caption'>没有匹配的设置</p>
+          ) : (
+            <div className='space-y-4'>
+              {filteredGroups.map((group) => (
+                <div key={group.label} role='group' aria-label={group.label} className='space-y-1'>
+                  <div className='text-foreground-subtlest px-2.5 pb-1 text-ui-sm font-medium'>
+                    {group.label}
+                  </div>
+                  {group.items.map((item) => {
+                    const Icon = item.icon
+                    const active = pathname === item.to || pathname.startsWith(`${item.to}/`)
+                    return (
+                      <Link key={item.to} to={item.to} className={navItemClass(active)} aria-current={active ? 'page' : undefined}>
+                        <Icon className='size-4 shrink-0' />
+                        <span className='truncate'>{item.label}</span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              ))}
             </div>
           )}
-          <Outlet />
-        </main>
-      </div>
+        </nav>
+        <div className='border-border flex items-center gap-2 border-t px-3 py-3'>
+          <span className='bg-primary text-primary-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-ui-sm font-medium'>
+            {initial}
+          </span>
+          <div className='min-w-0 flex-1'>
+            <div className='truncate text-ui-caption font-medium text-foreground'>{accountName}</div>
+            <div className='text-foreground-subtlest truncate text-ui-xs'>{accountEmail}</div>
+          </div>
+        </div>
+      </aside>
+
+      <section className='flex min-h-0 min-w-0 flex-1 flex-col'>
+        <div className='hidden h-1 shrink-0 lg:block' />
+        <div className='border-border bg-background relative flex min-h-0 flex-1 flex-col border-b lg:mb-1 lg:mr-1 lg:rounded-xl lg:border'>
+          {/* 桌面面包屑：设置 / 当前页 */}
+          <header className='border-border hidden h-12 shrink-0 items-center gap-1.5 border-b px-4 text-ui-caption text-foreground-subtle lg:flex'>
+            <span>设置</span>
+            {currentItem ? (
+              <>
+                <ChevronRight className='size-3.5 text-foreground-subtlest' />
+                <span className='font-medium text-foreground'>{currentItem.label}</span>
+              </>
+            ) : null}
+          </header>
+
+          {/* 移动端：ZCode compact-web 横向滚动导航 */}
+          <div className='border-border bg-sidebar flex shrink-0 items-center gap-1 overflow-x-auto border-b px-2 py-1.5 lg:hidden'>
+            <Link
+              to='/'
+              aria-label='返回工作区'
+              className='text-foreground-subtle hover:bg-hover hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-lg'
+            >
+              <ArrowLeft className='size-4' />
+            </Link>
+            {flatItems.map((item) => {
+              const Icon = item.icon
+              const active = pathname === item.to || pathname.startsWith(`${item.to}/`)
+              return (
+                <Link key={item.to} to={item.to} className={navItemClass(active)} aria-current={active ? 'page' : undefined}>
+                  <Icon className='size-3.5 shrink-0' />
+                  <span>{item.label}</span>
+                </Link>
+              )
+            })}
+          </div>
+
+          <main className='min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]'>
+            <div className='mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 py-5 lg:px-8 lg:py-8'>
+              <Outlet />
+            </div>
+          </main>
+        </div>
+      </section>
     </div>
   )
 }

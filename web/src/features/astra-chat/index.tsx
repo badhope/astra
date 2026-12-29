@@ -2419,7 +2419,7 @@ export function AstraChatPage() {
         <div className='astra-v-composer-row'>
           <button
             type='button'
-            title='上传文件 / 图片（支持图片、PDF、Word、Excel、PPT、文本）'
+            title='上传文件 / 图片（支持图片含 SVG、PDF、Word、Excel、PPT、文本）'
             onClick={() => fileInputRef.current?.click()}
             disabled={attBusy}
             className='astra-v-plus-btn'

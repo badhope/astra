@@ -1,7 +1,7 @@
 import type { Attachment } from './types'
 
 export const ATTACHMENT_ACCEPT =
-  'image/*,.txt,.md,.markdown,.json,.csv,.tsv,.log,.py,.js,.ts,.tsx,.jsx,.html,.css,.xml,.yaml,.yml,.toml,.ini,.sh,.sql,.go,.java,.c,.cpp,.h,.rs,.rb,.php,.vue,.svelte,.pdf,.docx,.xlsx,.pptx'
+  'image/*,.svg,.txt,.md,.markdown,.json,.csv,.tsv,.log,.py,.js,.ts,.tsx,.jsx,.html,.css,.xml,.yaml,.yml,.toml,.ini,.sh,.sql,.go,.java,.c,.cpp,.h,.rs,.rb,.php,.vue,.svelte,.pdf,.docx,.xlsx,.pptx'
 
 const TEXT_EXT =
   /\.(txt|md|markdown|json|csv|tsv|log|py|js|ts|tsx|jsx|html|css|xml|yaml|yml|toml|ini|sh|sql|go|java|c|cpp|h|rs|rb|php|vue|svelte|conf|env)$/i
@@ -9,6 +9,9 @@ const TEXT_EXT =
 const MAX_TEXT = 300000
 const MAX_BYTES = 8 * 1024 * 1024
 const MAX_DOC_BYTES = 20 * 1024 * 1024
+const MAX_IMAGE_EDGE = 2048
+const MIN_SVG_EDGE = 1024
+const RASTER_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']
 
 function newId(): string {
   return crypto.randomUUID()
@@ -128,18 +131,120 @@ async function readBlobText(file: File): Promise<string> {
   return file.text().catch(() => '')
 }
 
-/** 读取聊天附件：图片保持原样；文档在浏览器本地解析成文本，不上传原始文件。 */
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.decoding = 'async'
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('图片无法解码'))
+    img.src = src
+  })
+}
+
+function canvasPng(img: HTMLImageElement, width: number, height: number): string {
+  const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(width, height))
+  const cw = Math.max(1, Math.round(width * scale))
+  const ch = Math.max(1, Math.round(height * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = cw
+  canvas.height = ch
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('浏览器不支持图片转换')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, cw, ch)
+  ctx.drawImage(img, 0, 0, cw, ch)
+  return canvas.toDataURL('image/png')
+}
+
+/** 把 SVG 源码清理后用浏览器渲染成 PNG：视觉模型只接受位图，不能直接吃 SVG/XML。 */
+async function rasterizeSvg(file: File): Promise<string> {
+  const text = await file.text()
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml')
+  if (doc.querySelector('parsererror')) throw new Error('SVG 解析失败，文件可能不是有效的 SVG')
+  const svg = doc.documentElement
+  if (!svg || svg.nodeName.toLowerCase() !== 'svg') throw new Error('SVG 解析失败，缺少 svg 根节点')
+  doc.querySelectorAll('script, foreignObject, iframe, object, embed').forEach((node) => node.remove())
+  for (const el of [svg, ...Array.from(doc.querySelectorAll('*'))]) {
+    for (const attr of Array.from(el.attributes)) {
+      const key = attr.name.toLowerCase()
+      const val = attr.value.trim()
+      if (key.startsWith('on') || /^javascript:/i.test(val)) el.removeAttribute(attr.name)
+      else if ((key === 'href' || key === 'xlink:href') && !/^(#|data:image\/)/i.test(val)) el.removeAttribute(attr.name)
+    }
+  }
+  doc.querySelectorAll('style').forEach((node) => {
+    if (node.textContent) node.textContent = node.textContent.replace(/@import[^;]*;?/gi, '').replace(/url\(\s*(['"]?)(https?:|\/\/)[^)]*\)/gi, 'none')
+  })
+  const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number)
+  const hasVb = vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0
+  const rawW = svg.getAttribute('width') || ''
+  const rawH = svg.getAttribute('height') || ''
+  const wAttr = /%$/.test(rawW.trim()) ? 0 : parseFloat(rawW)
+  const hAttr = /%$/.test(rawH.trim()) ? 0 : parseFloat(rawH)
+  let w = wAttr > 0 ? wAttr : (hasVb ? vb[2] : 1024)
+  let h = hAttr > 0 ? hAttr : (hasVb ? vb[3] : 1024)
+  if (!(w > 0) || !(h > 0)) { w = hasVb ? vb[2] : 1024; h = hasVb ? vb[3] : 1024 }
+  svg.setAttribute('width', String(w))
+  svg.setAttribute('height', String(h))
+  const xml = new XMLSerializer().serializeToString(svg)
+  const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }))
+  try {
+    const img = await loadImage(url)
+    let outW = Math.max(1, Math.round(w))
+    let outH = Math.max(1, Math.round(h))
+    if (Math.max(outW, outH) < MIN_SVG_EDGE) {
+      const up = MIN_SVG_EDGE / Math.max(outW, outH)
+      outW = Math.max(1, Math.round(outW * up))
+      outH = Math.max(1, Math.round(outH * up))
+    }
+    return canvasPng(img, outW, outH)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+async function transcodeImage(file: File): Promise<string> {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await loadImage(url)
+    const w = img.naturalWidth || img.width
+    const h = img.naturalHeight || img.height
+    if (!w || !h) throw new Error('图片尺寸无效')
+    return canvasPng(img, w, h)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+/** 读取聊天附件：常见位图保持原样，SVG 与浏览器可解码的其他图片先转为 PNG；文档在浏览器本地解析成文本。 */
 export async function readAttachment(file: File): Promise<Attachment | null> {
   const name = file.name || 'file'
   const lower = name.toLowerCase()
-
+  const mime = (file.type || '').toLowerCase()
+  const isSvg = mime === 'image/svg+xml' || /\.svg$/i.test(lower)
   const imageExt = /\.(jpe?g|png|webp|gif)$/i.test(lower)
-  if (file.type.startsWith('image/') || imageExt) {
-    const mime = (file.type || '').toLowerCase()
-    if (mime && !['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'].includes(mime)) {
-      throw new Error('图片仅支持 JPG / PNG / WebP / GIF')
-    }
+  if (isSvg || mime.startsWith('image/') || imageExt) {
     if (file.size > MAX_BYTES) throw new Error('图片不能超过 8MB')
+    if (isSvg) {
+      let dataUrl = ''
+      try {
+        dataUrl = await rasterizeSvg(file)
+      } catch (e) {
+        throw new Error(e instanceof Error && e.message.startsWith('SVG') ? e.message : 'SVG 渲染失败，请检查文件内容或另存为 PNG 后重试')
+      }
+      if (!dataUrl) throw new Error('SVG 渲染失败，请另存为 PNG 后重试')
+      return { id: newId(), kind: 'image', name, dataUrl, size: file.size }
+    }
+    if (!mime || !RASTER_IMAGE_TYPES.includes(mime)) {
+      let dataUrl = ''
+      try {
+        dataUrl = await transcodeImage(file)
+      } catch {
+        throw new Error('这种图片格式浏览器无法解码，请转为 JPG / PNG / WebP / GIF 或 SVG')
+      }
+      if (!dataUrl) throw new Error('这种图片格式浏览器无法解码，请转为 JPG / PNG / WebP / GIF 或 SVG')
+      return { id: newId(), kind: 'image', name, dataUrl, size: file.size }
+    }
     const dataUrl = await new Promise<string>((resolve) => {
       const fr = new FileReader()
       fr.onload = () => resolve(String(fr.result || ''))

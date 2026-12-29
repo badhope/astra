@@ -38,6 +38,20 @@ def map_modalities(values):
     return [m for m in MODALITY_ORDER if m in out]
 
 
+def cache_min_tokens(caps):
+    """从 models.dev 的 cache 声明里取最小可缓存 token 数（explicit/implicit 取最小正值）。"""
+    cache = caps.get("cache") if isinstance(caps, dict) else None
+    if not isinstance(cache, dict):
+        return 0
+    mins = []
+    for mode in cache.values():
+        if isinstance(mode, dict):
+            value = mode.get("min_tokens")
+            if isinstance(value, (int, float)) and value > 0:
+                mins.append(int(value))
+    return min(mins) if mins else 0
+
+
 def collect_caps(caps, in_mods, model_type):
     result = []
     if (caps.get("tools") or {}).get("supported"):
@@ -96,6 +110,9 @@ def main():
             record["caps"] = caps
         if data.get("open_weights") is not None:
             record["open"] = bool(data["open_weights"])
+        cache_min = cache_min_tokens(data.get("capabilities") or {})
+        if cache_min:
+            record["cache_min"] = cache_min
         meta[f"{lab}/{stem}"] = record
 
     provider_merged = 0
@@ -119,6 +136,9 @@ def main():
                 merged |= added
                 record["caps"] = [c for c in ("tools", "reasoning", "structured_output", "caching", "vision", "embeddings") if c in merged]
                 provider_merged += 1
+            provider_cache_min = cache_min_tokens(caps)
+            if provider_cache_min and (not record.get("cache_min") or provider_cache_min < record["cache_min"]):
+                record["cache_min"] = provider_cache_min
 
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, separators=(",", ":"))
@@ -126,7 +146,8 @@ def main():
     for rec in meta.values():
         for cap in rec.get("caps") or []:
             total_caps[cap] = total_caps.get(cap, 0) + 1
-    print("models=%d bytes=%d provider_merged=%d caps=%s" % (len(meta), os.path.getsize(args.out), provider_merged, total_caps))
+    cache_min_count = sum(1 for rec in meta.values() if rec.get("cache_min"))
+    print("models=%d bytes=%d provider_merged=%d cache_min=%d caps=%s" % (len(meta), os.path.getsize(args.out), provider_merged, cache_min_count, total_caps))
 
 
 if __name__ == "__main__":

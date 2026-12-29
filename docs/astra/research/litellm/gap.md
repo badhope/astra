@@ -2,8 +2,8 @@
 
 | 级别 | 差距 | 说明 / 建议 |
 | --- | --- | --- |
-| P1 | 模型目录缺生命周期信息（deprecation / successor） | 可在后续元数据同步中加 `deprecated_at`/`successor_model`，模型广场对已弃用模型打标 |
-| P1 | 缓存计费口径只有读缓存价格，缺缓存写入分项与最小缓存 token | 若上游账单出现缓存写费用再补字段，先记录在案 |
-| P2 | 渠道冷却时长未分级（固定或手动） | 借鉴 `cooldown_handlers.py`：按失败类别（rate_limit 短冷却、quota/credential 长冷却至人工）分级；与 Bifrost 失败分类一并做 |
+| P1 | 模型目录缺生命周期信息（deprecation / successor） | ❌ 经核查暂不同步：litellm 1660 条生命周期记录绝大多数是 Azure/Vertex/第三方转售商各自的退休计划（同名模型各家日期不同），直接套到本站通用模型会误导；等有厂商级官方退役源再做 |
+| P1 | 最小缓存 token 口径 | ✅ 本轮已补：`models.dev` 生成器提取 `cache_min`（explicit/implicit 最小值，共 157 个模型），`models`/`/api/pricing` 新增 `cache_min_tokens`，模型详情页展示「Prompt caching ≥ N tokens」 |
+| P2 | 渠道冷却时长未分级（固定或手动） | ✅ 本轮已实现：`service/channel_cooldown.go` 单 Key 渠道 rate_limit 30s / transient 10s / quota 2min 临时冷却，`FilterExcludedChannels` 软过滤优先避开，全部冷却回退原选择；多 Key 渠道按请求内 key 排除 + 现有 key 禁用处理 |
 | P2 | 同优先级多渠道选择缺少成本/延迟维度 | 我们已有渠道优先级，暂不引入完整策略矩阵；等失败分类落地后再评估 |
 | — | 不采用 | 7940 条美元价目表、Rust Router 核心、复杂 adaptive/complexity 路由策略 |

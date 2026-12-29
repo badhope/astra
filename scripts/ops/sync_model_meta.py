@@ -29,6 +29,7 @@ REQUIRED_COLUMNS = (
     "input_modalities",
     "output_modalities",
     "capabilities",
+    "cache_min_tokens",
 )
 
 
@@ -126,6 +127,7 @@ def main():
         put("input_modalities", rec.get("in"), json_list=True)
         put("output_modalities", rec.get("outmod"), json_list=True)
         put("capabilities", rec.get("caps"), json_list=True)
+        put("cache_min_tokens", int(rec.get("cache_min") or 0))
         if not sets:
             continue
         sets.append("updated_time=?")

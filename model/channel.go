@@ -77,6 +77,7 @@ type ChannelInfo struct {
 	MultiKeyDisabledTime   map[int]int64         `json:"multi_key_disabled_time,omitempty"`   // key禁用时间列表，key index -> time
 	MultiKeyPollingIndex   int                   `json:"multi_key_polling_index"`             // 多Key模式下轮询的key索引
 	MultiKeyMode           constant.MultiKeyMode `json:"multi_key_mode"`
+	MultiKeyWeights        map[int]int           `json:"multi_key_weights,omitempty"` // 多Key加权模式：key索引 -> 权重（<=0 按 1 计）
 }
 
 type ChannelSortOptions struct {
@@ -286,6 +287,9 @@ func (channel *Channel) GetNextEnabledKeyExcluding(excluded map[int]bool) (strin
 		// Randomly pick one eligible key
 		selectedIdx := eligibleIdx[rand.Intn(len(eligibleIdx))]
 		return keys[selectedIdx], selectedIdx, nil
+	case constant.MultiKeyModeWeighted:
+		selectedIdx := pickWeightedKeyIndex(eligibleIdx, channel.ChannelInfo.MultiKeyWeights)
+		return keys[selectedIdx], selectedIdx, nil
 	case constant.MultiKeyModePolling:
 		// Use channel-specific lock to ensure thread-safe polling
 
@@ -322,6 +326,43 @@ func (channel *Channel) GetNextEnabledKeyExcluding(excluded map[int]bool) (strin
 		// Unknown mode, default to first enabled key (or original key string)
 		return keys[eligibleIdx[0]], eligibleIdx[0], nil
 	}
+}
+
+// pickWeightedKeyIndex 按权重在候选 key 下标里随机选一个；权重 <=0 或缺省按 1 计。
+func pickWeightedKeyIndex(candidates []int, weights map[int]int) int {
+	if len(candidates) == 0 {
+		return -1
+	}
+	total := int64(0)
+	for _, idx := range candidates {
+		w := int64(weights[idx])
+		if w <= 0 {
+			w = 1
+		}
+		total += w
+	}
+	if total <= 0 {
+		return candidates[rand.Intn(len(candidates))]
+	}
+	return pickWeightedKeyIndexAt(candidates, weights, rand.Int63n(total))
+}
+
+// pickWeightedKeyIndexAt 把 [0,total) 上的一个随机点映射到具体候选下标，便于单测确定性验证。
+func pickWeightedKeyIndexAt(candidates []int, weights map[int]int, pick int64) int {
+	if len(candidates) == 0 {
+		return -1
+	}
+	for _, idx := range candidates {
+		w := int64(weights[idx])
+		if w <= 0 {
+			w = 1
+		}
+		if pick < w {
+			return idx
+		}
+		pick -= w
+	}
+	return candidates[len(candidates)-1]
 }
 
 func (channel *Channel) SaveChannelInfo() error {

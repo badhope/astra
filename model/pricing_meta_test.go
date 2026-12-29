@@ -23,6 +23,7 @@ func TestPricingIncludesModelCatalogMetadata(t *testing.T) {
 		InputModalities:  `["text","image","file"]`,
 		OutputModalities: `["text"]`,
 		Capabilities:     `["tools","reasoning","structured_output"]`,
+		CacheMinTokens:   1024,
 	}
 	require.NoError(t, DB.Create(meta).Error)
 	InvalidatePricingCache()
@@ -43,4 +44,5 @@ func TestPricingIncludesModelCatalogMetadata(t *testing.T) {
 	assert.Equal(t, []string{"text", "image", "file"}, found.InputModalities)
 	assert.Equal(t, []string{"text"}, found.OutputModalities)
 	assert.Equal(t, []string{"tools", "reasoning", "structured_output"}, found.Capabilities)
+	assert.Equal(t, 1024, found.CacheMinTokens)
 }

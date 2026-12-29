@@ -52,6 +52,7 @@ type Model struct {
 	InputModalities  string         `json:"input_modalities,omitempty" gorm:"type:text"`
 	OutputModalities string         `json:"output_modalities,omitempty" gorm:"type:text"`
 	Capabilities     string         `json:"capabilities,omitempty" gorm:"type:text"`
+	CacheMinTokens   int            `json:"cache_min_tokens,omitempty"`
 	CreatedTime      int64          `json:"created_time" gorm:"bigint"`
 	UpdatedTime      int64          `json:"updated_time" gorm:"bigint"`
 	DeletedAt        gorm.DeletedAt `json:"-" gorm:"index;uniqueIndex:uk_model_name_delete_at,priority:2"`

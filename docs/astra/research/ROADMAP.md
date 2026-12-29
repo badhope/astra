@@ -5,8 +5,11 @@
 - [x] models.dev → provider 覆盖层能力合并（P1：`build_modelsdev_metadata.py`）
 - [x] bifrost → 失败分类 + 重试决策改造（P0：`failure_class.go`、`DecideRelayRetry`、PolicyEvent 失败类别、caller_fault 不再误停渠道）
 - [x] bifrost → 本次请求内多 Key 失败排除（P0：`MarkFailedKey` + `GetNextEnabledKeyExcluding`）
-- [ ] bifrost → 多 key 加权选择 / key 级会话粘性（P1）
-- [ ] litellm → 渠道冷却分级（P2）、生命周期字段（P1）
+- [x] bifrost → 多 Key 加权随机选择（P1：`MultiKeyModeWeighted` + `MultiKeyWeights` + 权重选择单测）
+- [ ] bifrost → key 级会话粘性 / 健康度动态降权（P1）
+- [x] litellm → 渠道临时冷却分级（P2：rate_limit 30s / transient 10s / quota 2min + 冷却渠道软过滤）
+- [x] litellm → 最小缓存 token 口径（`cache_min_tokens`：同步 157 个模型，API 与详情页展示）
+- [ ] litellm → 生命周期字段（P1：核查后暂不同步——litellm 数据是各转售商自己的退役计划，非厂商通用口径）
 
 ## 后续波次（待启动）
 - 参考项目清单与 SOP 见 `/home/user/Doubao/chats/38462573281265154/open-source-learning-plan.md`（Codex CLI / OpenCode / LiteLLM Router / Langfuse / Casdoor / Litestream 等）。

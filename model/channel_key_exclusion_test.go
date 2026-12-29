@@ -42,3 +42,37 @@ func TestGetNextEnabledKeyExcluding(t *testing.T) {
 		})
 	}
 }
+
+func TestPickWeightedKeyIndexAtDeterministic(t *testing.T) {
+	candidates := []int{0, 1, 2}
+	weights := map[int]int{0: 3, 1: 1, 2: 0}
+	// 权重按 <=0 记 1 计算：0->3, 1->1, 2->1，总权重 5。
+	assert.Equal(t, 0, pickWeightedKeyIndexAt(candidates, weights, 0))
+	assert.Equal(t, 0, pickWeightedKeyIndexAt(candidates, weights, 2))
+	assert.Equal(t, 1, pickWeightedKeyIndexAt(candidates, weights, 3))
+	assert.Equal(t, 2, pickWeightedKeyIndexAt(candidates, weights, 4))
+	assert.Equal(t, -1, pickWeightedKeyIndexAt(nil, weights, 0))
+}
+
+func TestWeightedMultiKeyModeExcludesFailedKey(t *testing.T) {
+	useScheduledChannelDatabase(t)
+	autoBan := 1
+	channel := &Channel{
+		Type: constant.ChannelTypeOpenAI, Name: "multi-key-weighted", Key: "k0\nk1\nk2",
+		Status: common.ChannelStatusEnabled, Models: "m", Group: "default", AutoBan: &autoBan,
+		ChannelInfo: ChannelInfo{
+			IsMultiKey: true, MultiKeySize: 3, MultiKeyMode: constant.MultiKeyModeWeighted,
+			MultiKeyStatusList: map[int]int{}, MultiKeyWeights: map[int]int{0: 1000, 1: 1, 2: 1},
+		},
+	}
+	require.NoError(t, channel.Insert())
+	InitChannelCache()
+	key, idx, apiErr := channel.GetNextEnabledKeyExcluding(map[int]bool{0: true})
+	require.Nil(t, apiErr)
+	assert.Contains(t, []int{1, 2}, idx, "failed heaviest key is excluded")
+	if idx == 1 {
+		assert.Equal(t, "k1", key)
+	} else {
+		assert.Equal(t, "k2", key)
+	}
+}

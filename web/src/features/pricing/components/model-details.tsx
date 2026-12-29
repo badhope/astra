@@ -502,11 +502,13 @@ function ModelBackendSignalsSection(props: { model: PricingModel }) {
   const capabilities = normalizeCatalogItems(props.model.capabilities)
   const inputModalities = normalizeCatalogItems(props.model.input_modalities)
   const outputModalities = normalizeCatalogItems(props.model.output_modalities)
+  const cacheMinTokens = props.model.cache_min_tokens ?? 0
 
   if (
     capabilities.length === 0 &&
     inputModalities.length === 0 &&
-    outputModalities.length === 0
+    outputModalities.length === 0 &&
+    cacheMinTokens <= 0
   ) {
     return null
   }
@@ -529,7 +531,7 @@ function ModelBackendSignalsSection(props: { model: PricingModel }) {
         ) : (
           <div />
         )}
-        {(inputModalities.length > 0 || outputModalities.length > 0) && (
+        {(inputModalities.length > 0 || outputModalities.length > 0 || cacheMinTokens > 0) && (
           <div className='grid gap-2 sm:grid-cols-2'>
             {inputModalities.length > 0 && (
               <div className='flex items-center justify-between gap-3 rounded-lg border px-3 py-2'>
@@ -548,6 +550,16 @@ function ModelBackendSignalsSection(props: { model: PricingModel }) {
                 </span>
                 <CatalogTextValue>
                   <ModalityLabels items={outputModalities} />
+                </CatalogTextValue>
+              </div>
+            )}
+            {cacheMinTokens > 0 && (
+              <div className='flex items-center justify-between gap-3 rounded-lg border px-3 py-2 sm:col-span-2'>
+                <span className='text-muted-foreground text-xs font-medium'>
+                  {t('Prompt caching')}
+                </span>
+                <CatalogTextValue>
+                  ≥ {formatCatalogTokenCount(cacheMinTokens)} tokens
                 </CatalogTextValue>
               </div>
             )}

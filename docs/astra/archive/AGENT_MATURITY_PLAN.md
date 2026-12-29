@@ -1,6 +1,6 @@
 # Astra Agent 成熟度补齐计划
 
-> 完整度总计划见 [`COMPLETENESS_PLAN.md`](./COMPLETENESS_PLAN.md)；中转网关部分见 [`GATEWAY_COMPLETENESS_PLAN.md`](./GATEWAY_COMPLETENESS_PLAN.md)。
+> 完整度总计划见 [`COMPLETENESS_PLAN.md`](./archive/COMPLETENESS_PLAN.md)；中转网关部分见 [`GATEWAY_COMPLETENESS_PLAN.md`](./archive/GATEWAY_COMPLETENESS_PLAN.md)。
 
 目标：在保持「模型网关 + 多租户 Agent 平台」差异化优势的前提下，把 Agent 执行质量、隔离环境、客户端入口、生态与评测补齐到 Codex / ZCode / MonkeyCode 同一成熟度，并在模型成本治理、多租户运营、Agent 运维三处做深。
 
@@ -139,4 +139,4 @@
 - VSCode 扩展切换 `eventsource-parser`、`marked` + `DOMPurify` 与 esbuild 自包含打包，6 项单测通过。
 - Electron 修复托盘退出不结束后端的问题与外链来源判断。
 - 后端补请求体上限、外部校验/模型列表超时、订阅哨兵错误、令牌密钥按路径缓存、测试密钥初始化、沙箱测试跳过条件、`/agent-tasks` 保留命名空间、思考预算后缀校验。
-- 清理 Telegram 迁移遗留路由规则/前端死函数与直接剪贴板调用；前端 lint 0 error、typecheck、37 项测试与构建通过。详见 [`QUALITY_AUDIT_2026-12-28.md`](./QUALITY_AUDIT_2026-12-28.md)。
+- 清理 Telegram 迁移遗留路由规则/前端死函数与直接剪贴板调用；前端 lint 0 error、typecheck、37 项测试与构建通过。详见 [`QUALITY_AUDIT_2026-12-28.md`](./archive/QUALITY_AUDIT_2026-12-28.md)。

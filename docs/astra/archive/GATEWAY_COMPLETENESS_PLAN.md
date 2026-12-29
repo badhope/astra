@@ -1,6 +1,6 @@
 # Astra 中转网关完整度计划（Model Gateway）
 
-目标：中转网关作为「模型路由 + 协议转换 + 配额计费 + 渠道运营」的统一入口，和 Agent Harness 一样保持完整、可验证、可公开交付。本计划与 [`AGENT_MATURITY_PLAN.md`](./AGENT_MATURITY_PLAN.md) 并列维护，所有条目以真实代码/测试/线上验证为准。
+目标：中转网关作为「模型路由 + 协议转换 + 配额计费 + 渠道运营」的统一入口，和 Agent Harness 一样保持完整、可验证、可公开交付。本计划与 [`AGENT_MATURITY_PLAN.md`](./archive/AGENT_MATURITY_PLAN.md) 并列维护，所有条目以真实代码/测试/线上验证为准。
 
 ## 协议与入口
 

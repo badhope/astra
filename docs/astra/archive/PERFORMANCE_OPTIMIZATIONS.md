@@ -4,7 +4,7 @@
 
 - **全仓代码体检与旧代码清理**：`go vet ./...` 通过；前端通过 `knip` + import 可达性检查，删除 **212 个无消费者源文件**（约 1.7 MB / 55,942 行），移除未使用依赖 `yace`，`web/src` 由 734 个文件收敛到 522 个；主 CSS 从 565.7 KB（89.4 KB gzip）降到 523.0 KB（83.5 KB gzip）。
 - 删除旧后台系统设置整棵目录、旧 model-pricing/channels/users/chat 辅助模块、旧布局壳组件与旧 Combobox 兼容分支；迁走日志页仍需的 Policy 类型后删除整个旧目录；删除 README 中英旧 Workbench 沿革段落与远古迁移 SQL；删除已退役的 Telegram 旧认证 410 垫片及旧路由。
-- 保留真正需要的兼容：上游多协议适配、模型历史后缀别名、旧访问令牌撤销、历史日志字段、SQLite 数据迁移；详细审计清单见 [`CODE_AUDIT_2026-12-27.md`](./CODE_AUDIT_2026-12-27.md)。
+- 保留真正需要的兼容：上游多协议适配、模型历史后缀别名、旧访问令牌撤销、历史日志字段、SQLite 数据迁移；详细审计清单见 [`CODE_AUDIT_2026-12-27.md`](./archive/CODE_AUDIT_2026-12-27.md)。
 - 验证：`tsc -b`、`npm run build`、`vitest run` 28 项、`go build`、`go vet`、Telegram 单测通过；线上 `/api/status` 返回 v1.9.0。
 
 ## v1.8.6（2026-12-27）

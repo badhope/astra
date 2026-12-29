@@ -4,6 +4,9 @@
 
 | 文件 | 服务器路径 | 用途 |
 |---|---|---|
+| `dispatch.py` | `/opt/astra/ops/dispatch.py` | 统一运维调度器（systemd `astra-ops.timer`，每 5 分钟）：按间隔统一调度模型广场数据、省钱账本、渠道巡检、上游余额哨兵、价格变动、超时订单关闭、模型目录刷新、免费模型探测、日志清理、上游发现、公益账号同步，统一写 `static/ops-status.json` |
+| `request_policy.py` | `/opt/astra/request_policy.py` | 网关请求策略：固定缓存锚点注入（锚点文件 `cache_anchor.txt`）与提示词/安全策略 |
+| `cache_anchor.txt` | `/opt/astra/cache_anchor.txt` | 唯一一份固定缓存前缀锚点文本 |
 | `repair_margins.py` | `/opt/astra/repair_margins.py` | 按上游有效倍率与官方价重算无缓存 20% 毛利价格；CNY 官价与 USD 官价分别按真实币种口径计成本；默认 dry-run，`--apply` 写入 |
 | `refresh_catalog.py` | `/opt/astra/refresh_catalog.py` | 刷新模型描述、超官方价保护、触发分组/缓存策略/定价/限额数据构建 |
 | `build_limits.py` | `/opt/astra/build_limits.py` | 从 `/api/pricing` 生成 `/limits` 对比数据 |

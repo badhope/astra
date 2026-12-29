@@ -371,7 +371,7 @@ def all_profiles() -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Gateway-side forced cache anchor injection
 # ---------------------------------------------------------------------------
-CACHE_ANCHOR_FILE = "/opt/astra/cache_anchor_v2.txt"
+CACHE_ANCHOR_FILE = "/opt/astra/cache_anchor.txt"
 ANCHOR_MARKER = "Astra 网关 · 固定前缀"
 _ANCHOR_CACHE = {"mtime": 0.0, "text": ""}
 

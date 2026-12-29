@@ -404,7 +404,7 @@ export function AgentP8AutomationSections({
       'astra-agent': {
         type: 'http',
         url: mcpUrl,
-        headers: { Authorization: `Bearer ${freshToken?.token || '<你的 CI 令牌 xjci_...>'}` },
+        headers: { Authorization: `Bearer ${freshToken?.token || '<你的 CI 令牌 astraci_...>'}` },
       },
     },
   }, null, 2)
@@ -459,9 +459,9 @@ export function AgentP8AutomationSections({
             </div>
             <div className='mt-2 space-y-1.5'>
               <div className='text-[10.5px] text-muted-foreground'>本地 / CI 使用：</div>
-              <CodeBlock text={`export XJ_AGENT_TOKEN=${freshToken.token}\nxj-agent run --mode ${freshToken.permission_mode} --json "检查仓库并总结待改进项"`} onCopy={showToast} />
+              <CodeBlock text={`export ASTRA_AGENT_TOKEN=${freshToken.token}\nastra-agent run --mode ${freshToken.permission_mode} --json "检查仓库并总结待改进项"`} onCopy={showToast} />
               <div className='text-[10.5px] text-muted-foreground'>生成 GitHub Actions / GitLab CI 配置：</div>
-              <CodeBlock text={`xj-agent ci init --platform github --schedule "0 1 * * 1-5"\nxj-agent ci init --platform gitlab --schedule "0 1 * * 1-5"`} onCopy={showToast} />
+              <CodeBlock text={`astra-agent ci init --platform github --schedule "0 1 * * 1-5"\nastra-agent ci init --platform gitlab --schedule "0 1 * * 1-5"`} onCopy={showToast} />
             </div>
           </div>
         )}

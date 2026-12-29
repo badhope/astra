@@ -66,7 +66,7 @@ func xjAgentMCPAuth(c *gin.Context) (*xjAgentMCPIdentity, string) {
 	if raw == "" {
 		return nil, "缺少 Authorization: Bearer 令牌"
 	}
-	if strings.HasPrefix(raw, xjAgentCITokenPrefix) {
+	if xjAgentIsCIToken(raw) {
 		row, user, msg := xjAgentLookupCIToken(raw)
 		if msg != "" {
 			return nil, msg
@@ -111,7 +111,7 @@ func xjAgentMCPAuth(c *gin.Context) (*xjAgentMCPIdentity, string) {
 		return &xjAgentMCPIdentity{UserId: user.Id, Credential: "pat", Scopes: token.GetScopes()}, ""
 	}
 	// 旧版个人访问令牌没有可选权限范围，不再允许用于 MCP；请改用带 Agent 权限的新版个人访问令牌或项目 CI 令牌。
-	return nil, "令牌无效：请使用 CI 令牌（xjci_ 开头）、带 Agent 权限的个人访问令牌或登录令牌；旧版个人访问令牌已停用"
+	return nil, "令牌无效：请使用 CI 令牌（astraci_ 开头）、带 Agent 权限的个人访问令牌或登录令牌；旧版个人访问令牌已停用"
 }
 
 type xjAgentMCPRequest struct {

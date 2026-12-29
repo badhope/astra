@@ -804,7 +804,7 @@ export function AgentTurnCard({
     let failures = 0
     let lastQueueStatus = ''
     const notifyQueueChanged = () => {
-      if (alive) window.dispatchEvent(new Event('xj-agent-queue-changed'))
+      if (alive) window.dispatchEvent(new Event('astra-agent-queue-changed'))
     }
     const controller = new AbortController()
     lastLiveSeqRef.current = 0

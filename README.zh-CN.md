@@ -59,7 +59,7 @@ Astra 提供 OpenAI 兼容的 `/v1` 接口，并把创建密钥、复制接入�
 | 层级 | 负责什么 | 主要位置 |
 | --- | --- | --- |
 | 网关 | 模型路由、渠道适配、协议转换、额度、计费、请求日志 | `relay/`、`relaykit/`、`controller/` |
-| Agent | 规划、工具循环、沙箱、MCP、技能、子 Agent、工作区、检查点、定时任务、GitHub / CI | `controller/xj_agent*.go`、`cmd/xj-agent/`、`service/` |
+| Agent | 规划、工具循环、沙箱、MCP、技能、子 Agent、工作区、检查点、定时任务、GitHub / CI | `controller/xj_agent*.go`、`cmd/astra-agent/`、`service/` |
 | 控制台 | 对话、模型广场、钱包、积分、接入引导、设置与管理页面 | `web/` |
 | 客户端 | Electron 桌面端（Windows/macOS/Linux）、VSCode 插件、可安装 PWA | `electron/`、`vscode-extension/`、`web/public/manifest.webmanifest` |
 | 运营 | 渠道与定价管理、财务视图、通知、工单、健康检查 | `controller/xj_*.go`、`model/` |
@@ -125,7 +125,7 @@ curl --noproxy '*' http://127.0.0.99:3128/__health
 API 进程默认内置 Agent Worker。需要独立扩缩容时，可以用同一个二进制启动独立 Worker：
 
 ```bash
-NODE_TYPE=slave XJ_AGENT_WORKER_NAME=worker-a ./new-api agent-worker
+NODE_TYPE=slave XJ_AGENT_WORKER_NAME=worker-a ./astra agent-worker
 ```
 
 独立 Worker 共享数据库队列、自动注册到 Worker 表，并在收到 SIGTERM 时优雅下线。若要把 Agent 执行全部交给独立 Worker，在 API 实例设置 `XJ_AGENT_WORKER_DISABLED=1`。多机 Worker 需要把同一个工作区/产物目录（`/var/lib/xj-agent-runs` 与 `/opt/astra/agent_artifacts`）挂载到所有主机。
@@ -137,7 +137,7 @@ NODE_TYPE=slave XJ_AGENT_WORKER_NAME=worker-a ./new-api agent-worker
 ## 仓库结构
 
 ```text
-cmd/xj-agent/          Agent 独立 CLI 入口
+cmd/astra-agent/          Agent 独立 CLI 入口
 controller/            接口控制器、账号、计费与 Agent 相关实现
 relay/                 上游模型适配与路由
 relaykit/              中转协议转换

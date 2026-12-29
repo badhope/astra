@@ -54,7 +54,7 @@ if [ -f "$BUNDLE_DIR/SHA256SUMS" ] && command -v sha256sum >/dev/null 2>&1; then
 fi
 
 VERSION=$(cat "$BUNDLE_DIR/VERSION" 2>/dev/null || echo unknown)
-for f in bin/astra bin/xj-agent; do
+for f in bin/astra bin/astra-agent; do
   if [ ! -x "$BUNDLE_DIR/$f" ]; then
     echo "离线包缺少可执行文件：$f" >&2
     exit 1
@@ -74,7 +74,7 @@ else
 fi
 
 install -m 0755 "$BUNDLE_DIR/bin/astra" "$PREFIX/bin/astra"
-install -m 0755 "$BUNDLE_DIR/bin/xj-agent" "$PREFIX/bin/xj-agent"
+install -m 0755 "$BUNDLE_DIR/bin/astra-agent" "$PREFIX/bin/astra-agent"
 [ -x "$BUNDLE_DIR/bin/xj-egress-proxy" ] && install -m 0755 "$BUNDLE_DIR/bin/xj-egress-proxy" "$PREFIX/bin/xj-egress-proxy"
 for d in docs LICENSE README.md LICENSE.md; do
   [ -e "$BUNDLE_DIR/$d" ] && cp -a "$BUNDLE_DIR/$d" "$PREFIX/docs/" 2>/dev/null || true
@@ -151,4 +151,4 @@ else
   echo "手动启动：cd $PREFIX/data && $PREFIX/bin/astra --port $PORT --log-dir $PREFIX/logs"
 fi
 echo "首次启动会创建管理员账号 root / 123456，请登录后立即修改密码。"
-echo "CLI：$PREFIX/bin/xj-agent login --base http://<服务器地址>:$PORT"
+echo "CLI：$PREFIX/bin/astra-agent login --base http://<服务器地址>:$PORT"

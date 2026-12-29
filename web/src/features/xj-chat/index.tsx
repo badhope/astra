@@ -587,11 +587,11 @@ export function AstraChatPage() {
     const onQueueChanged = () => {
       if (alive) void load()
     }
-    window.addEventListener('xj-agent-queue-changed', onQueueChanged)
+    window.addEventListener('astra-agent-queue-changed', onQueueChanged)
     void load()
     return () => {
       alive = false
-      window.removeEventListener('xj-agent-queue-changed', onQueueChanged)
+      window.removeEventListener('astra-agent-queue-changed', onQueueChanged)
       if (timer) window.clearTimeout(timer)
     }
   }, [isLoggedIn])

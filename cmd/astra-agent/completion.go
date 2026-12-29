@@ -40,15 +40,15 @@ func cmdCompletion(args []string) error {
 	case "fish":
 		fmt.Print(fishCompletionScript)
 	case "":
-		return errors.New("用法：xj-agent completion <bash|zsh|fish>")
+		return errors.New("用法：astra-agent completion <bash|zsh|fish>")
 	default:
 		return fmt.Errorf("不支持的 shell：%s（可选 bash、zsh、fish）", shell)
 	}
 	return nil
 }
 
-const bashCompletionScript = `# bash completion for xj-agent
-_xj_agent_completions() {
+const bashCompletionScript = `# bash completion for astra-agent
+_astra_agent_completions() {
   local cur prev words cword
   _init_completion -n = 2>/dev/null || {
     COMPREPLY=()
@@ -91,12 +91,12 @@ _xj_agent_completions() {
       COMPREPLY=( $(compgen -W "${global_opts}" -- "${cur}") ) ;;
   esac
 }
-complete -F _xj_agent_completions xj-agent
+complete -F _astra_agent_completions astra-agent
 `
 
-const zshCompletionScript = `#compdef xj-agent
+const zshCompletionScript = `#compdef astra-agent
 
-_xj_agent() {
+_astra_agent() {
   local -a commands
   commands=(
     'login:登录并保存访问令牌'
@@ -175,11 +175,11 @@ _xj_agent() {
   esac
 }
 
-compdef _xj_agent xj-agent
+compdef _astra_agent astra-agent
 `
 
-const fishCompletionScript = `# fish completion for xj-agent
-complete -c xj-agent -f
+const fishCompletionScript = `# fish completion for astra-agent
+complete -c astra-agent -f
 
 for cmd_desc in \
   'login:登录并保存访问令牌' \
@@ -202,37 +202,37 @@ for cmd_desc in \
   'help:查看帮助'
   set -l cmd (string split ':' $cmd_desc)[1]
   set -l desc (string join ':' (string split ':' $cmd_desc)[2..-1])
-  complete -c xj-agent -n '__fish_use_subcommand' -a $cmd -d "$desc"
+  complete -c astra-agent -n '__fish_use_subcommand' -a $cmd -d "$desc"
 end
 
-complete -c xj-agent -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l project -r -d '绑定项目工作区 ID'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l model -r -d '模型名称'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l group -r -d '模型分组'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l mode -r -a 'plan edit build guarded yolo' -d '权限模式'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l max-cost -r -d '单任务金额上限（元）'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l timeout -r -d '等待秒数'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l goal -r -d 'Goal 目标'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l acceptance -r -d 'Goal 验收标准'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l allow-domain -r -d '额外允许域名'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l context-file -r -F -d '上下文文件'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l prompt-file -r -F -d '任务描述文件'
-complete -c xj-agent -n '__fish_seen_subcommand_from run' -l no-wait -d '创建后立即返回'
-complete -c xj-agent -n '__fish_seen_subcommand_from run exec' -l json -d '输出 JSON'
-complete -c xj-agent -n '__fish_seen_subcommand_from diff' -l checkpoint -r -d '基准检查点 ID'
-complete -c xj-agent -n '__fish_seen_subcommand_from diff' -l against -r -d '对比目标（current 或检查点 ID）'
-complete -c xj-agent -n '__fish_seen_subcommand_from diff' -l apply -d '应用到本地目录'
-complete -c xj-agent -n '__fish_seen_subcommand_from diff' -l dir -r -F -d '本地目录'
-complete -c xj-agent -n '__fish_seen_subcommand_from diff' -l stat -d '仅输出统计摘要'
-complete -c xj-agent -n '__fish_seen_subcommand_from diff' -l json -d '输出 JSON'
-complete -c xj-agent -n '__fish_seen_subcommand_from tui' -l project -r -d '项目工作区 ID'
-complete -c xj-agent -n '__fish_seen_subcommand_from tui' -l model -r -d '模型名称'
-complete -c xj-agent -n '__fish_seen_subcommand_from tui' -l group -r -d '模型分组'
-complete -c xj-agent -n '__fish_seen_subcommand_from tui' -l mode -r -a 'plan edit build guarded yolo' -d '权限模式'
-complete -c xj-agent -n '__fish_seen_subcommand_from approve' -l decision -r -a 'approve deny' -d '审批结果'
-complete -c xj-agent -n '__fish_seen_subcommand_from approve' -l remember -d '对当前任务记住选择'
-complete -c xj-agent -n '__fish_seen_subcommand_from resume' -l extra-steps -r -d '追加步数（1-30）'
-complete -c xj-agent -n '__fish_seen_subcommand_from resume' -l timeout -r -d '等待秒数'
-complete -c xj-agent -n '__fish_seen_subcommand_from status tasks checkpoints resume' -l json -d '输出 JSON'
-complete -c xj-agent -n '__fish_seen_subcommand_from help version' -s h -l help -d '帮助'
+complete -c astra-agent -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l project -r -d '绑定项目工作区 ID'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l model -r -d '模型名称'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l group -r -d '模型分组'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l mode -r -a 'plan edit build guarded yolo' -d '权限模式'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l max-cost -r -d '单任务金额上限（元）'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l timeout -r -d '等待秒数'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l goal -r -d 'Goal 目标'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l acceptance -r -d 'Goal 验收标准'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l allow-domain -r -d '额外允许域名'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l context-file -r -F -d '上下文文件'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l prompt-file -r -F -d '任务描述文件'
+complete -c astra-agent -n '__fish_seen_subcommand_from run' -l no-wait -d '创建后立即返回'
+complete -c astra-agent -n '__fish_seen_subcommand_from run exec' -l json -d '输出 JSON'
+complete -c astra-agent -n '__fish_seen_subcommand_from diff' -l checkpoint -r -d '基准检查点 ID'
+complete -c astra-agent -n '__fish_seen_subcommand_from diff' -l against -r -d '对比目标（current 或检查点 ID）'
+complete -c astra-agent -n '__fish_seen_subcommand_from diff' -l apply -d '应用到本地目录'
+complete -c astra-agent -n '__fish_seen_subcommand_from diff' -l dir -r -F -d '本地目录'
+complete -c astra-agent -n '__fish_seen_subcommand_from diff' -l stat -d '仅输出统计摘要'
+complete -c astra-agent -n '__fish_seen_subcommand_from diff' -l json -d '输出 JSON'
+complete -c astra-agent -n '__fish_seen_subcommand_from tui' -l project -r -d '项目工作区 ID'
+complete -c astra-agent -n '__fish_seen_subcommand_from tui' -l model -r -d '模型名称'
+complete -c astra-agent -n '__fish_seen_subcommand_from tui' -l group -r -d '模型分组'
+complete -c astra-agent -n '__fish_seen_subcommand_from tui' -l mode -r -a 'plan edit build guarded yolo' -d '权限模式'
+complete -c astra-agent -n '__fish_seen_subcommand_from approve' -l decision -r -a 'approve deny' -d '审批结果'
+complete -c astra-agent -n '__fish_seen_subcommand_from approve' -l remember -d '对当前任务记住选择'
+complete -c astra-agent -n '__fish_seen_subcommand_from resume' -l extra-steps -r -d '追加步数（1-30）'
+complete -c astra-agent -n '__fish_seen_subcommand_from resume' -l timeout -r -d '等待秒数'
+complete -c astra-agent -n '__fish_seen_subcommand_from status tasks checkpoints resume' -l json -d '输出 JSON'
+complete -c astra-agent -n '__fish_seen_subcommand_from help version' -s h -l help -d '帮助'
 `

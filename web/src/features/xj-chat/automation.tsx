@@ -284,7 +284,7 @@ export function AgentAutomationPanel({
   const [provider, setProvider] = useState('github')
   const [repo, setRepo] = useState('')
   const [hookName, setHookName] = useState('')
-  const [triggerLabel, setTriggerLabel] = useState('xj-agent')
+  const [triggerLabel, setTriggerLabel] = useState('astra-agent')
   const [triggerMention, setTriggerMention] = useState('@astra')
   const [hookModel, setHookModel] = useState('')
   const [hookGroup, setHookGroup] = useState('')
@@ -741,13 +741,13 @@ export function AgentAutomationPanel({
         </div>
         <div className='space-y-1.5'>
           <div className='text-[10.5px] text-muted-foreground'>① 下载并安装（Linux amd64）</div>
-          <CodeLine text={`curl -fsSL ${downloadUrl} -o xj-agent && chmod +x xj-agent && sudo mv xj-agent /usr/local/bin/xj-agent`} onCopy={showToast} />
+          <CodeLine text={`curl -fsSL ${downloadUrl} -o astra-agent && chmod +x astra-agent && sudo mv astra-agent /usr/local/bin/astra-agent`} onCopy={showToast} />
           <div className='text-[10.5px] text-muted-foreground'>② 登录（使用本站账号）</div>
-          <CodeLine text={`xj-agent login --base ${origin}`} onCopy={showToast} />
+          <CodeLine text={`astra-agent login --base ${origin}`} onCopy={showToast} />
           <div className='text-[10.5px] text-muted-foreground'>③ 绑定项目运行任务{info?.default_model ? `（默认模型 ${info.default_model} / ${info.default_group}）` : ''}</div>
-          <CodeLine text={`xj-agent run --project ${selectedProject || '<项目ID>'} "检查并修复项目中的问题"`} onCopy={showToast} />
+          <CodeLine text={`astra-agent run --project ${selectedProject || '<项目ID>'} "检查并修复项目中的问题"`} onCopy={showToast} />
           <div className='text-[10.5px] text-muted-foreground'>④ 在 VS Code 仓库根目录生成任务菜单</div>
-          <CodeLine text={`xj-agent ide init --project ${selectedProject || '<项目ID>'}`} onCopy={showToast} />
+          <CodeLine text={`astra-agent ide init --project ${selectedProject || '<项目ID>'}`} onCopy={showToast} />
         </div>
         {info && !info.available && (
           <div className='mt-2 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-700'>服务器尚未放置 CLI 二进制，下载暂不可用；其余功能不受影响。</div>
@@ -817,7 +817,7 @@ export function AgentAutomationPanel({
             <div className='mb-2 grid grid-cols-2 gap-2 sm:grid-cols-4'>
               <div>
                 <label className='mb-1 block text-[10.5px] text-muted-foreground'>触发标签</label>
-                <input value={triggerLabel} onChange={(e) => setTriggerLabel(e.target.value)} placeholder={meta?.default_label || 'xj-agent'} className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
+                <input value={triggerLabel} onChange={(e) => setTriggerLabel(e.target.value)} placeholder={meta?.default_label || 'astra-agent'} className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] outline-none focus:border-foreground' />
               </div>
               <div>
                 <label className='mb-1 block text-[10.5px] text-muted-foreground'>评论关键词</label>

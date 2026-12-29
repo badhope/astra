@@ -20,7 +20,17 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const xjAgentCITokenPrefix = "xjci_"
+const (
+	xjAgentCITokenPrefix = "astraci_"
+	// xjAgentCITokenLegacyPrefix 是改名前 (xj-agent) 的 CI 令牌前缀，仍然接受。
+	xjAgentCITokenLegacyPrefix = "xjci_"
+)
+
+// xjAgentIsCIToken 判断令牌是否是项目 CI 令牌（新前缀 astraci_ 或旧前缀 xjci_）。
+func xjAgentIsCIToken(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	return strings.HasPrefix(raw, xjAgentCITokenPrefix) || strings.HasPrefix(raw, xjAgentCITokenLegacyPrefix)
+}
 
 func xjAgentCITokenPlain() string {
 	return xjAgentCITokenPrefix + xjAgentRandomHex(24)
@@ -330,7 +340,7 @@ func xjAgentExtractToken(c *gin.Context) string {
 
 func xjAgentLookupCIToken(raw string) (*model.XjAgentCIToken, *model.User, string) {
 	raw = strings.TrimSpace(raw)
-	if !strings.HasPrefix(raw, xjAgentCITokenPrefix) {
+	if !xjAgentIsCIToken(raw) {
 		return nil, nil, "缺少或无效的 CI 令牌"
 	}
 	row, err := model.GetXjAgentCITokenByHash(xjAgentCITokenHash(raw))

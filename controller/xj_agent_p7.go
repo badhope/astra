@@ -25,7 +25,26 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const xjAgentCLIDefaultPath = "/opt/astra/bin/xj-agent"
+const (
+	xjAgentCLIDefaultPath = "/opt/astra/bin/astra-agent"
+	// xjAgentCLILegacyPath 是改名前 (xj-agent) 的 CLI 路径，找不到新文件时兜底。
+	xjAgentCLILegacyPath = "/opt/astra/bin/xj-agent"
+)
+
+// xjAgentCLIPath 返回命令行二进制路径：环境变量 > 新路径 > 旧路径。
+func xjAgentCLIPath() string {
+	for _, key := range []string{"ASTRA_AGENT_CLI_PATH", "XJ_AGENT_CLI_PATH"} {
+		if path := strings.TrimSpace(os.Getenv(key)); path != "" {
+			return path
+		}
+	}
+	for _, candidate := range []string{xjAgentCLIDefaultPath, xjAgentCLILegacyPath} {
+		if info, err := os.Stat(candidate); err == nil && info != nil && !info.IsDir() && info.Size() > 0 {
+			return candidate
+		}
+	}
+	return xjAgentCLIDefaultPath
+}
 
 var xjAgentWebhookAllowedEvents = []string{
 	"task.done",
@@ -79,10 +98,7 @@ func xjAgentPublicBaseURL(c *gin.Context) string {
 
 // XjAgentCLIInfo 返回命令行工具下载地址、当前版本与默认模型配置。
 func XjAgentCLIInfo(c *gin.Context) {
-	path := strings.TrimSpace(os.Getenv("XJ_AGENT_CLI_PATH"))
-	if path == "" {
-		path = xjAgentCLIDefaultPath
-	}
+	path := xjAgentCLIPath()
 	info, err := os.Stat(path)
 	available := err == nil && info != nil && !info.IsDir() && info.Size() > 0
 	defModel, defGroup := xjAgentGitDefaultRoute()
@@ -90,7 +106,7 @@ func XjAgentCLIInfo(c *gin.Context) {
 		"version":       common.Version,
 		"available":     available,
 		"download_path": "/api/xj/agent/cli/download",
-		"install_dir":   "/usr/local/bin/xj-agent",
+		"install_dir":   "/usr/local/bin/astra-agent",
 		"default_model": defModel,
 		"default_group": defGroup,
 		"supported_providers": []string{
@@ -106,17 +122,14 @@ func XjAgentCLIInfo(c *gin.Context) {
 
 // XjAgentCLIDownload 提供 Linux amd64 命令行二进制下载。
 func XjAgentCLIDownload(c *gin.Context) {
-	path := strings.TrimSpace(os.Getenv("XJ_AGENT_CLI_PATH"))
-	if path == "" {
-		path = xjAgentCLIDefaultPath
-	}
+	path := xjAgentCLIPath()
 	info, err := os.Stat(path)
 	if err != nil || info == nil || info.IsDir() || info.Size() == 0 {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "命令行工具尚未打包到服务器"})
 		return
 	}
 	c.Header("Content-Type", "application/octet-stream")
-	c.FileAttachment(path, "xj-agent")
+	c.FileAttachment(path, "astra-agent")
 }
 
 func xjAgentGitHookDTO(c *gin.Context, h *model.XjAgentGitHook) gin.H {
@@ -294,7 +307,7 @@ func xjAgentApplyGitHookReq(req *xjAgentGitHookReq, userId int, existing *model.
 	}
 	label := strings.TrimSpace(req.TriggerLabel)
 	if label == "" {
-		label = "xj-agent"
+		label = "astra-agent"
 	}
 	mention := strings.TrimSpace(req.TriggerMention)
 	if mention == "" {
@@ -443,7 +456,7 @@ func XjAgentGitHookMeta(c *gin.Context) {
 		"default_group":       defGroup,
 		"providers":           []string{"github", "gitlab", "gitee", "gitcode"},
 		"writeback_providers": []string{"github", "gitlab", "gitee"},
-		"default_label":       "xj-agent",
+		"default_label":       "astra-agent",
 		"default_mention":     "@astra",
 	}})
 }

@@ -55,8 +55,8 @@ type apiTask struct {
 }
 
 func main() {
-	base := flag.String("base", envOr("XJ_AGENT_BASE", "https://astra.badhope.top"), "Astra 服务地址")
-	token := flag.String("token", envOr("XJ_AGENT_TOKEN", ""), "登录令牌或项目 CI 令牌")
+	base := flag.String("base", envOr("ASTRA_AGENT_BASE", envOr("XJ_AGENT_BASE", "https://astra.badhope.top")), "Astra 服务地址")
+	token := flag.String("token", envOr("ASTRA_AGENT_TOKEN", envOr("XJ_AGENT_TOKEN", "")), "登录令牌或项目 CI 令牌")
 	tasksFile := flag.String("tasks", "docs/astra/evals/smoke.json", "评测任务 JSON 文件")
 	modelName := flag.String("model", "", "模型名称（CI 令牌可留空）")
 	group := flag.String("group", "", "模型分组（CI 令牌可留空）")
@@ -72,7 +72,7 @@ func main() {
 		os.Exit(2)
 	}
 	if strings.TrimSpace(*token) == "" {
-		fmt.Fprintln(os.Stderr, "错误：需要 --token 或环境变量 XJ_AGENT_TOKEN（登录令牌或 xjci_ 项目 CI 令牌）")
+		fmt.Fprintln(os.Stderr, "错误：需要 --token 或环境变量 ASTRA_AGENT_TOKEN（登录令牌或 astraci_ 项目 CI 令牌）")
 		os.Exit(2)
 	}
 	raw, err := os.ReadFile(*tasksFile)
@@ -91,7 +91,8 @@ func main() {
 	}
 	client := &http.Client{Timeout: 30 * time.Second}
 	baseURL := strings.TrimRight(*base, "/")
-	isCI := strings.HasPrefix(strings.TrimSpace(*token), "xjci_")
+	trimmedToken := strings.TrimSpace(*token)
+	isCI := strings.HasPrefix(trimmedToken, "astraci_") || strings.HasPrefix(trimmedToken, "xjci_")
 	createPath := "/api/xj/agent/tasks"
 	if isCI {
 		createPath = "/api/xj/agent/ci/tasks"

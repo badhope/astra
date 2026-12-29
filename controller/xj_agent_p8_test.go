@@ -92,8 +92,11 @@ func TestXjAgentCronDowNormalization(t *testing.T) {
 
 func TestXjAgentCITokenHelpers(t *testing.T) {
 	token := xjAgentCITokenPlain()
-	if !strings.HasPrefix(token, "xjci_") || len(token) != len("xjci_")+48 {
+	if !strings.HasPrefix(token, "astraci_") || len(token) != len("astraci_")+48 {
 		t.Fatalf("token format invalid: %q", token)
+	}
+	if !xjAgentIsCIToken(token) || !xjAgentIsCIToken("xjci_legacy-token") || xjAgentIsCIToken("sk-not-ci") {
+		t.Fatalf("CI token prefix detection is wrong")
 	}
 	if xjAgentCITokenHash(token) == xjAgentCITokenHash(token+"x") {
 		t.Fatalf("hash should differ")

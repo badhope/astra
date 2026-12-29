@@ -59,7 +59,7 @@ Astra exposes an OpenAI-compatible `/v1` endpoint and a guided path from creatin
 | Layer | Responsibility | Main locations |
 | --- | --- | --- |
 | Gateway | Model routing, channel adapters, protocol conversion, quotas, billing, request logging | `relay/`, `relaykit/`, `controller/` |
-| Agent | Planning, tool loop, sandbox, MCP, skills, subagents, workspaces, checkpoints, schedules, GitHub/CI | `controller/xj_agent*.go`, `cmd/xj-agent/`, `service/` |
+| Agent | Planning, tool loop, sandbox, MCP, skills, subagents, workspaces, checkpoints, schedules, GitHub/CI | `controller/xj_agent*.go`, `cmd/astra-agent/`, `service/` |
 | Console | Chat, marketplace, wallet, points, API onboarding, settings and admin pages | `web/` |
 | Clients | Electron desktop shell (Windows/macOS/Linux), VSCode extension, installable PWA | `electron/`, `vscode-extension/`, `web/public/manifest.webmanifest` |
 | Operations | Channel and pricing management, finance views, notifications, tickets, health checks | `controller/xj_*.go`, `model/` |
@@ -127,7 +127,7 @@ Customize allowed domains with `XJ_EGRESS_ALLOW=github.com,pypi.org` in the syst
 The API process runs an in-process Agent worker by default. For isolated scaling, run a standalone worker with the same binary:
 
 ```bash
-NODE_TYPE=slave XJ_AGENT_WORKER_NAME=worker-a ./new-api agent-worker
+NODE_TYPE=slave XJ_AGENT_WORKER_NAME=worker-a ./astra agent-worker
 ```
 
 The worker shares the database queue, registers itself in the worker table, and drains gracefully on SIGTERM. Set `XJ_AGENT_WORKER_DISABLED=1` on API instances when all execution should move to standalone workers. For multi-host workers, mount the same workspace/artifact volumes (`/var/lib/xj-agent-runs` and `/opt/astra/agent_artifacts`) on every host.
@@ -139,7 +139,7 @@ The running instance is available at [astra.badhope.top](https://astra.badhope.t
 ## Repository map
 
 ```text
-cmd/xj-agent/          Standalone Agent CLI entry
+cmd/astra-agent/          Standalone Agent CLI entry
 controller/            HTTP controllers, account/billing/Agent endpoints
 relay/                 Upstream model adapters and routing
 relaykit/              Relay conversion helpers

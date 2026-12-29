@@ -453,7 +453,7 @@ function notifyAgentFinished(task: AgentTask) {
     new Notification(title, {
       body: task.title || task.prompt || `任务 #${task.id}`,
       icon: '/icons/icon-192.png',
-      tag: `xj-agent-${task.id}`,
+      tag: `astra-agent-${task.id}`,
     })
   } catch {
     // ignore
@@ -483,7 +483,7 @@ export function notifyAgentApproval(task: AgentTask) {
     new Notification('Agent 等待你审批', {
       body: `${task.title || task.prompt || `任务 #${task.id}`} · 想执行「${action}」`,
       icon: '/icons/icon-192.png',
-      tag: `xj-agent-approval-${task.id}`,
+      tag: `astra-agent-approval-${task.id}`,
     })
   } catch {
     // ignore
@@ -674,7 +674,7 @@ export async function streamAgentTask(
 }
 
 function notifyAgentQueueChanged() {
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('xj-agent-queue-changed'))
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('astra-agent-queue-changed'))
 }
 
 export async function startAgentTask(

@@ -53,7 +53,7 @@ func cmdResume(args []string) error {
 		}
 	}
 	if len(pos) != 1 {
-		return errors.New("用法：xj-agent resume <任务ID> [--extra-steps 10] [--timeout 900] [--json]")
+		return errors.New("用法：astra-agent resume <任务ID> [--extra-steps 10] [--timeout 900] [--json]")
 	}
 	id, err := strconv.Atoi(pos[0])
 	if err != nil || id <= 0 {
@@ -61,7 +61,7 @@ func cmdResume(args []string) error {
 	}
 	cfg := loadConfig()
 	if cfg.Token == "" {
-		return errors.New("尚未登录，请先运行 xj-agent login")
+		return errors.New("尚未登录，请先运行 astra-agent login")
 	}
 	var task cliTask
 	if err := apiRequest(cfg, http.MethodPost, fmt.Sprintf("%s/%d/resume", tasksBasePath(cfg), id), map[string]any{"extra_steps": extraSteps}, &task); err != nil {

@@ -66,7 +66,7 @@ func cmdCheckpoints(args []string) error {
 		}
 	}
 	if len(pos) < 1 {
-		return errors.New("用法：xj-agent checkpoints <任务ID> [--json]")
+		return errors.New("用法：astra-agent checkpoints <任务ID> [--json]")
 	}
 	id, err := strconv.Atoi(pos[0])
 	if err != nil || id <= 0 {
@@ -74,7 +74,7 @@ func cmdCheckpoints(args []string) error {
 	}
 	cfg := loadConfig()
 	if cfg.Token == "" {
-		return errors.New("尚未登录，请先运行 xj-agent login")
+		return errors.New("尚未登录，请先运行 astra-agent login")
 	}
 	var list cliCheckpointList
 	if err := apiRequest(cfg, http.MethodGet, fmt.Sprintf("%s/%d/checkpoints", tasksBasePath(cfg), id), nil, &list); err != nil {
@@ -110,7 +110,7 @@ type cliDiffOptions struct {
 	JSON       bool
 }
 
-// parseDiffArgs 同时兼容「xj-agent diff 12 --apply」与「xj-agent diff --apply 12」两种写法。
+// parseDiffArgs 同时兼容「astra-agent diff 12 --apply」与「astra-agent diff --apply 12」两种写法。
 func parseDiffArgs(args []string) (cliDiffOptions, error) {
 	opts := cliDiffOptions{Dir: "."}
 	var pos []string
@@ -170,7 +170,7 @@ func parseDiffArgs(args []string) (cliDiffOptions, error) {
 		}
 	}
 	if len(pos) != 1 {
-		return opts, errors.New("用法：xj-agent diff <任务ID> [--checkpoint ID] [--against current|ID] [--stat] [--apply] [--dir 目录] [--json]")
+		return opts, errors.New("用法：astra-agent diff <任务ID> [--checkpoint ID] [--against current|ID] [--stat] [--apply] [--dir 目录] [--json]")
 	}
 	id, err := strconv.Atoi(pos[0])
 	if err != nil || id <= 0 {
@@ -197,7 +197,7 @@ func cmdDiff(args []string) error {
 	}
 	cfg := loadConfig()
 	if cfg.Token == "" {
-		return errors.New("尚未登录，请先运行 xj-agent login")
+		return errors.New("尚未登录，请先运行 astra-agent login")
 	}
 	var list cliCheckpointList
 	if err := apiRequest(cfg, http.MethodGet, fmt.Sprintf("%s/%d/checkpoints", tasksBasePath(cfg), opts.TaskID), nil, &list); err != nil {

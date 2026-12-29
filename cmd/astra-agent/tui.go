@@ -38,7 +38,7 @@ func tuiHistoryPath() string {
 	if err != nil || home == "" {
 		home = "."
 	}
-	return filepath.Join(home, ".config", "xj-agent", "tui_history")
+	return filepath.Join(home, ".config", "astra-agent", "tui_history")
 }
 
 func tuiLoadHistory() []string {
@@ -161,7 +161,7 @@ func (s *tuiSession) refreshProjects() error {
 
 func (s *tuiSession) banner() {
 	fmt.Println()
-	fmt.Println(s.bold("  Astra Agent 交互会话") + s.dim(" · xj-agent "+cliVersion))
+	fmt.Println(s.bold("  Astra Agent 交互会话") + s.dim(" · astra-agent "+cliVersion))
 	fmt.Printf("  %s %s\n", s.dim("连接"), s.cfg.BaseURL)
 	model := s.model
 	if model == "" {
@@ -341,7 +341,7 @@ func (s *tuiSession) handleSlash(line string) bool {
 			return false
 		}
 		if len(s.projects) == 0 {
-			fmt.Println("还没有项目，可在网页端创建，或运行 xj-agent projects create --name 名称。")
+			fmt.Println("还没有项目，可在网页端创建，或运行 astra-agent projects create --name 名称。")
 			return false
 		}
 		fmt.Println("项目列表：")
@@ -577,7 +577,7 @@ func (s *tuiSession) submitTask(prompt string) {
 		return
 	}
 	if isCIToken(s.cfg) {
-		fmt.Println(s.red("CI 令牌不支持交互式会话，请使用 xj-agent exec。"))
+		fmt.Println(s.red("CI 令牌不支持交互式会话，请使用 astra-agent exec。"))
 		return
 	}
 	s.loadCLIInfo()
@@ -636,13 +636,13 @@ func cmdTUI(args []string) error {
 	}
 	cfg := loadConfig()
 	if cfg.Token == "" {
-		return errors.New("尚未登录，请先运行 xj-agent login --base " + cfg.BaseURL)
+		return errors.New("尚未登录，请先运行 astra-agent login --base " + cfg.BaseURL)
 	}
 	if isCIToken(cfg) {
-		return errors.New("CI 令牌不支持交互式会话，请使用 xj-agent exec 进行非交互执行")
+		return errors.New("CI 令牌不支持交互式会话，请使用 astra-agent exec 进行非交互执行")
 	}
 	if !term.IsTerminal(int(os.Stdin.Fd())) {
-		return errors.New("tui 需要在交互式终端中运行；脚本或 CI 请使用 xj-agent run / exec")
+		return errors.New("tui 需要在交互式终端中运行；脚本或 CI 请使用 astra-agent run / exec")
 	}
 	m := strings.ToLower(strings.TrimSpace(*mode))
 	valid := false

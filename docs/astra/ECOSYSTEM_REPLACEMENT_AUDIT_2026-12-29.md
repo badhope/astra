@@ -169,3 +169,22 @@
 4. `service/file_service.go` HEIC → gen2brain/heic（或保留）
 5. `relay/requestplugin/pdf.go` → 纯 Go PDF 提取库（最大风险，单独一轮）
 6. 计费表达式 AST / config_schema / limiter 三项大件
+
+## 第二轮落地与复核（2026-12-29 09:45）
+
+已改并验证（commit `5b0842c`）：
+
+- `controller/xj_agent_artifacts.go` 的 `xjAgentUnifiedDiff` 改用 `pmezard/go-difflib` 的 `NewMatcher/GetOpCodes`；保留单 hunk 全文件 `@@ -1,n +1,m @@` 输出与 `n*m > 400000 || n+m > 3000` 摘要回退（CLI `--apply` 的 `buildUnifiedPatch` 不用改）；新增 `controller/xj_agent_artifacts_diff_test.go`。
+- `controller/xj_agent_workspace.go` 的 `xjAgentSearchFilesTool` 改 `filepath.WalkDir` + `bmatcuk/doublestar/v4`，`glob` 支持 `**`；隐藏文件、符号链接、深度 6 上限、根目录 `main.py` 跳过、扫描上限语义保持；新增 `controller/xj_agent_search_glob_test.go`。
+- `web/src/lib/cookies.ts` 改由 `js-cookie` 实现（删手写 `document.cookie` 解析），`@types/js-cookie` 加入 devDependencies，`js-cookie` 不再是孤依赖。
+- go.mod：`pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2`、`bmatcuk/doublestar/v4 v4.6.1` 升为直接依赖。
+
+复核后撤销的候选（保持手写）：
+
+- **`pkg/requestpatch` 不换 evanphx/json-patch**：`TestApplyKeepsUntouchedTextExactly` 要求未触及部分原样保留（`1.10`、`1e3`、`a\/b`、键序），`TestCopyStopsAtTheBodyLimit` 要求 copy 的字节预算，且 ops 错误要带路径；evanphx 会 decode 到 interface{} 重新编码，数字格式/键序/转义全变、无预算保护。保持现状。
+- **HEIC 尺寸不换 gen2brain/heic**：为 120 行只读 box 解析引入 wazero/WASM 整条运行时并不划算，保留并建议补测试。
+- **`common/limiter` 不换 redis_rate**：现有参数（capacity=maxCount×duration、rate=maxCount/s、requested=duration）与 GCRA 语义不等价，测试重写成本高，保留。
+
+验证：`go test ./controller -count=1` 通过（53s）、`go vet ./controller` 无输出、`go build ./controller` 通过；web `bun run typecheck` 通过、`bun run lint` 0 errors。
+
+仍未做的大件：前端计费表达式换后端 AST、`pluginkit/config_schema` 换 jsonschema、`relay/requestplugin/pdf.go` 换纯 Go PDF 提取库、`cmd/xj-agent` TUI 换 bubbletea、`usehooks-ts` 小 hook。

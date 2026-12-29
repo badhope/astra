@@ -1023,3 +1023,143 @@
     background: var(--astra-v-line);
   }
 }
+
+/* ---------------- 移动端对话页第二轮：继续瘦身 ---------------- */
+@media (max-width: 767px) {
+  /* 分支 / 回退操作收进斜杠指令，不再每条用户消息都占一行 */
+  .astra-v-shell[data-active='chat'] .astra-v-turn-actions {
+    display: none !important;
+  }
+
+  /* 模型选择改为底部弹层，不自动聚焦键盘、不遮挡输入框 */
+  .astra-v-model-backdrop {
+    background: rgba(15, 17, 21, 0.42) !important;
+    z-index: 95 !important;
+  }
+  .astra-v-model-pop {
+    position: fixed !important;
+    top: auto !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    z-index: 96 !important;
+    display: flex;
+    flex-direction: column;
+    width: 100% !important;
+    max-width: 560px !important;
+    max-height: 70dvh !important;
+    margin: 0 auto !important;
+    padding-top: 8px;
+    border-radius: 18px 18px 0 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+    box-shadow: 0 -12px 40px rgba(15, 17, 21, 0.2) !important;
+  }
+  .astra-v-model-pop::before {
+    content: '';
+    display: block;
+    flex: none;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 4px;
+    border-radius: 999px;
+    background: var(--astra-v-line);
+  }
+  .astra-v-model-pop div[class*='max-h-'] {
+    flex: 1;
+    min-height: 0;
+    max-height: min(42dvh, 340px) !important;
+  }
+  .astra-v-model-pop input {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  /* 错误提示卡压缩内边距与按钮 */
+  .astra-v-shell[data-active='chat'] .astra-v-error-card {
+    padding: 8px 10px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-error-card > div:nth-child(2) {
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-error-card button,
+  .astra-v-shell[data-active='chat'] .astra-v-error-card a {
+    padding: 3px 9px;
+    border-radius: 7px;
+    font-size: 11.5px;
+  }
+
+  /* 回复元信息更紧凑 */
+  .astra-v-shell[data-active='chat'] .astra-v-reply-details {
+    margin-top: 2px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-reply-meta {
+    gap: 3px 6px;
+    font-size: 10.5px;
+  }
+
+  /* 输入区再收紧几像素，聊天气泡多拿回空间 */
+  .astra-v-shell[data-active='chat'] .astra-v-composer-dock {
+    padding: 3px 10px calc(6px + env(safe-area-inset-bottom));
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-composer {
+    padding: 7px 10px 5px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-composer-row {
+    margin-top: 1px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-composer-row .astra-v-send,
+  .astra-v-shell[data-active='chat'] .astra-v-mobile-tools-btn {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* 移动端 Agent 任务卡：标题、状态、工作区压成一行 */
+@media (max-width: 767px) {
+  .astra-v-shell[data-active='chat'] .astra-v-agent-top {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 7px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-avatar {
+    width: 24px;
+    height: 24px;
+    margin-top: 0;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-meta b {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-meta small {
+    display: none;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-top-actions {
+    width: auto;
+    flex: none;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 0;
+    padding-left: 0;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-linkbtn {
+    height: 24px;
+    padding: 0 6px;
+    font-size: 10.5px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-steps > summary {
+    padding: 2px 0;
+    font-size: 11px;
+  }
+}

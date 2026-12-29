@@ -3251,8 +3251,8 @@ function ModelPicker({
       </button>
       {open && (
         <>
-          <div className='fixed inset-0 z-30' onClick={() => setOpen(false)} />
-          <div className='absolute bottom-full left-0 z-40 mb-2 w-[min(88vw,320px)] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl'>
+          <div className='astra-v-model-backdrop fixed inset-0 z-30' onClick={() => setOpen(false)} />
+          <div className='astra-v-model-pop absolute bottom-full left-0 z-40 mb-2 w-[min(88vw,320px)] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl'>
             <div className='flex items-center justify-between gap-2 border-b border-border/70 px-3 py-2'>
               <span className='text-[11.5px] font-semibold text-foreground'>选择模型</span>
               <span className='text-[10.5px] text-muted-foreground'>{models.length} 个可用</span>
@@ -3263,7 +3263,6 @@ function ModelPicker({
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder='搜索模型'
-                  autoFocus
                   className='w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] text-foreground outline-none focus:border-foreground/50'
                 />
               </div>
@@ -3626,7 +3625,7 @@ function ReplyContent({
         </details>
       )}
       {isErr ? (
-        <div className='rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700'>
+        <div className='astra-v-error-card rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700'>
           <div className='whitespace-pre-wrap break-words'>{reply.error || '请求失败'}</div>
           <div className='mt-2 flex flex-wrap gap-2'>
             <button

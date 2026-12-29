@@ -9,13 +9,13 @@
 
 ## 修复
 
-- `web/src/features/xj-chat/projects.tsx`：项目页签容器改为单行横向滚动（隐藏滚动条）；每个页签增加 `shrink-0 whitespace-nowrap`、`min-h-10` 与稍宽内边距，手机端不再竖排，触控区达 40px。
-- `web/src/features/xj-chat/marketplace.tsx`：
+- `web/src/features/astra-chat/projects.tsx`：项目页签容器改为单行横向滚动（隐藏滚动条）；每个页签增加 `shrink-0 whitespace-nowrap`、`min-h-10` 与稍宽内边距，手机端不再竖排，触控区达 40px。
+- `web/src/features/astra-chat/marketplace.tsx`：
   - 无项目时显示说明“可直接复制提示词发起对话，或先在项目工作区新建项目再写入 Spec”；
   - 模板展开区改为展示完整提示词（包含背景、执行要求与验收标准）；
   - 复制失败提示改为“展开「查看提示词与验收标准」后手动选择文案”；
   - 模板按钮改为 `min-h-9` 并加宽内边距，禁用时提供 title 说明。
-- `web/src/features/xj-chat/prompts.tsx`：斜杠指令侧栏增加 `role=dialog`、`aria-modal`、`aria-label`，支持 Escape 关闭；达到自定义指令上限时“新建指令”提供提示。
+- `web/src/features/astra-chat/prompts.tsx`：斜杠指令侧栏增加 `role=dialog`、`aria-modal`、`aria-label`，支持 Escape 关闭；达到自定义指令上限时“新建指令”提供提示。
 
 ## 验证
 

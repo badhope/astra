@@ -79,8 +79,8 @@ func Login(c *gin.Context) {
 		return
 	}
 	clientIP := c.ClientIP()
-	if ok, msg, _ := model.XjCheckLoginRisk(clientIP, username); !ok {
-		model.XjRecordAuthEvent("login_blocked", username, 0, clientIP, c.Request.UserAgent(), msg)
+	if ok, msg, _ := model.AstraCheckLoginRisk(clientIP, username); !ok {
+		model.AstraRecordAuthEvent("login_blocked", username, 0, clientIP, c.Request.UserAgent(), msg)
 		c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": msg})
 		return
 	}
@@ -97,9 +97,9 @@ func Login(c *gin.Context) {
 		case errors.Is(err, model.ErrUserEmptyCredentials):
 			common.ApiErrorT(c, "Invalid parameters")
 		default:
-			model.XjRecordAuthEvent("login_failed", username, 0, clientIP, c.Request.UserAgent(), "用户名或密码错误或账号受限")
-			if ok, msg, _ := model.XjCheckLoginRisk(clientIP, username); !ok {
-				model.XjRecordAuthEvent("login_blocked", username, 0, clientIP, c.Request.UserAgent(), msg)
+			model.AstraRecordAuthEvent("login_failed", username, 0, clientIP, c.Request.UserAgent(), "用户名或密码错误或账号受限")
+			if ok, msg, _ := model.AstraCheckLoginRisk(clientIP, username); !ok {
+				model.AstraRecordAuthEvent("login_blocked", username, 0, clientIP, c.Request.UserAgent(), msg)
 				c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": msg})
 				return
 			}
@@ -107,7 +107,7 @@ func Login(c *gin.Context) {
 		}
 		return
 	}
-	model.XjRecordAuthEvent("login_success", user.Username, user.Id, clientIP, c.Request.UserAgent(), loginMethodFromContext(c))
+	model.AstraRecordAuthEvent("login_success", user.Username, user.Id, clientIP, c.Request.UserAgent(), loginMethodFromContext(c))
 	setupLogin(&user, nil, c)
 }
 
@@ -234,8 +234,8 @@ func Register(c *gin.Context) {
 		return
 	}
 	clientIP := c.ClientIP()
-	if ok, msg := model.XjCheckRegisterRisk(clientIP); !ok {
-		model.XjRecordAuthEvent("register_blocked", "", 0, clientIP, c.Request.UserAgent(), msg)
+	if ok, msg := model.AstraCheckRegisterRisk(clientIP); !ok {
+		model.AstraRecordAuthEvent("register_blocked", "", 0, clientIP, c.Request.UserAgent(), msg)
 		c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "message": msg})
 		return
 	}
@@ -252,7 +252,7 @@ func Register(c *gin.Context) {
 		return
 	}
 	regFail := func(detail string) {
-		model.XjRecordAuthEvent("register_failed", user.Username, 0, clientIP, c.Request.UserAgent(), detail)
+		model.AstraRecordAuthEvent("register_failed", user.Username, 0, clientIP, c.Request.UserAgent(), detail)
 	}
 	if err := common.Validate.Struct(&user); err != nil {
 		regFail("注册参数校验失败")
@@ -323,7 +323,7 @@ func Register(c *gin.Context) {
 		common.ApiErrorT(c, "User registration failed or user ID retrieval failed")
 		return
 	}
-	model.XjRecordAuthEvent("register_success", insertedUser.Username, insertedUser.Id, clientIP, c.Request.UserAgent(), "password")
+	model.AstraRecordAuthEvent("register_success", insertedUser.Username, insertedUser.Id, clientIP, c.Request.UserAgent(), "password")
 	// 生成默认令牌
 	if constant.GenerateDefaultToken {
 		key, err := common.GenerateKey()

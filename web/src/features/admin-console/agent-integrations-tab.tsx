@@ -225,8 +225,8 @@ export function AgentIntegrationsTab() {
     setLoading(true)
     try {
       const [srvRes, chRes] = await Promise.all([
-        api.get('/api/xj/admin/agent/mcp/servers'),
-        api.get('/api/xj/admin/agent/notify-channels'),
+        api.get('/api/astra/admin/agent/mcp/servers'),
+        api.get('/api/astra/admin/agent/notify-channels'),
       ])
       const srvData = unwrap(srvRes)
       setServers(Array.isArray(srvData?.items) ? srvData.items : [])
@@ -298,7 +298,7 @@ export function AgentIntegrationsTab() {
     }
     setMcpSaving(true)
     try {
-      const res = await api.post('/api/xj/admin/agent/mcp/servers', body)
+      const res = await api.post('/api/astra/admin/agent/mcp/servers', body)
       const data = unwrap(res)
       if (Array.isArray(data?.items)) setServers(data.items)
       toast.success(mcpEditName ? 'MCP 配置已更新并重载' : 'MCP 服务已添加并重载')
@@ -314,7 +314,7 @@ export function AgentIntegrationsTab() {
     if (!window.confirm(`确认删除 MCP 服务「${srv.name}」？删除后相关工具会立即下线。`)) return
     setMcpBusy((prev) => ({ ...prev, [srv.name]: true }))
     try {
-      const res = await api.delete(`/api/xj/admin/agent/mcp/servers/${encodeURIComponent(srv.name)}`)
+      const res = await api.delete(`/api/astra/admin/agent/mcp/servers/${encodeURIComponent(srv.name)}`)
       const data = unwrap(res)
       if (Array.isArray(data?.items)) setServers(data.items)
       toast.success('MCP 服务已删除并重载')
@@ -328,7 +328,7 @@ export function AgentIntegrationsTab() {
   const testMCP = async (srv: any) => {
     setMcpBusy((prev) => ({ ...prev, [srv.name]: true }))
     try {
-      const res = await api.post(`/api/xj/admin/agent/mcp/servers/${encodeURIComponent(srv.name)}/test`)
+      const res = await api.post(`/api/astra/admin/agent/mcp/servers/${encodeURIComponent(srv.name)}/test`)
       const d = unwrap(res)
       if (d?.ok) {
         const text = `连接成功，发现 ${Number(d.tool_count) || 0} 个工具`
@@ -351,7 +351,7 @@ export function AgentIntegrationsTab() {
   const startOAuth = async (srv: any) => {
     setMcpBusy((prev) => ({ ...prev, [srv.name]: true }))
     try {
-      const res = await api.post(`/api/xj/admin/agent/mcp/${encodeURIComponent(srv.name)}/oauth/start`)
+      const res = await api.post(`/api/astra/admin/agent/mcp/${encodeURIComponent(srv.name)}/oauth/start`)
       const d = unwrap(res)
       const url = d?.authorize_url || d?.url
       if (!url) {
@@ -373,7 +373,7 @@ export function AgentIntegrationsTab() {
   const reloadMCP = async () => {
     setReloading(true)
     try {
-      const res = await api.post('/api/xj/admin/agent/mcp/reload')
+      const res = await api.post('/api/astra/admin/agent/mcp/reload')
       const data = unwrap(res)
       if (Array.isArray(data?.items)) setServers(data.items)
       toast.success(`已重载：${Number(data?.servers) || 0} 个服务、${Number(data?.tools) || 0} 个工具`)
@@ -409,7 +409,7 @@ export function AgentIntegrationsTab() {
     }
     setChSaving(true)
     try {
-      const res = await api.post('/api/xj/admin/agent/notify-channels', {
+      const res = await api.post('/api/astra/admin/agent/notify-channels', {
         id: chEditId || 0,
         name: chForm.name.trim(),
         type: chForm.type,
@@ -432,7 +432,7 @@ export function AgentIntegrationsTab() {
     if (!window.confirm(`确认删除通知通道「${ch.name || ch.type}」？`)) return
     setChBusy((prev) => ({ ...prev, [ch.id]: true }))
     try {
-      const res = await api.delete(`/api/xj/admin/agent/notify-channels/${ch.id}`)
+      const res = await api.delete(`/api/astra/admin/agent/notify-channels/${ch.id}`)
       const data = unwrap(res)
       if (Array.isArray(data?.items)) setChannels(data.items)
       toast.success('通知通道已删除')
@@ -446,7 +446,7 @@ export function AgentIntegrationsTab() {
   const testChannel = async (ch: any) => {
     setChBusy((prev) => ({ ...prev, [ch.id]: true }))
     try {
-      const res = await api.post('/api/xj/admin/agent/notify-channels/test', { id: ch.id })
+      const res = await api.post('/api/astra/admin/agent/notify-channels/test', { id: ch.id })
       const d = unwrap(res)
       if (d?.ok) {
         setChTestResult((prev) => ({ ...prev, [ch.id]: { ok: true, text: '测试消息已发送' } }))
@@ -596,7 +596,7 @@ export function AgentIntegrationsTab() {
                           ['authorization_url', 'Authorization URL', 'https://auth.example.com/authorize'],
                           ['token_url', 'Token URL', 'https://auth.example.com/token'],
                           ['discovery_url', 'Discovery URL（可选）', 'https://auth.example.com/.well-known/oauth-authorization-server'],
-                          ['redirect_uri', 'Redirect URI（可选）', 'https://astra.badhope.top/api/xj/agent/mcp/oauth/callback'],
+                          ['redirect_uri', 'Redirect URI（可选）', 'https://astra.badhope.top/api/astra/agent/mcp/oauth/callback'],
                           ['client_id', 'Client ID', 'client_id'],
                           ['client_secret', 'Client Secret', '留空或 •••••• 保留'],
                           ['scope', 'Scope', '例如 tools.read'],

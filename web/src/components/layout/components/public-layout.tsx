@@ -29,7 +29,7 @@ export function PublicLayout(props: PublicLayoutProps) {
     (p) => pathname === p || pathname.startsWith(`${p}/`)
   )
   if (isAuth) {
-    return <div className='xjv-auth-shell'>{props.children}</div>
+    return <div className='astra-v-auth-shell'>{props.children}</div>
   }
   return <WorkspaceShell>{props.children}</WorkspaceShell>
 }

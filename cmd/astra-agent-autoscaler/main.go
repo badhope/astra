@@ -64,14 +64,14 @@ func envInt(name string, def, min, max int) int {
 
 func loadConfig() autoscalerConfig {
 	return autoscalerConfig{
-		DBPath:             envOr("XJ_AGENT_AUTOSCALER_DB", "/opt/astra/one-api.db"),
-		TotalLimitFallback: envInt("XJ_AGENT_TOTAL_CONCURRENCY", 2, 1, 16),
-		WorkerMaxTasks:     envInt("XJ_AGENT_WORKER_MAX_TASKS", 1, 1, 16),
-		MaxExtra:           envInt("XJ_AGENT_AUTOSCALE_MAX_EXTRA", 2, 0, 8),
-		IdleSeconds:        envInt("XJ_AGENT_AUTOSCALE_IDLE_SECONDS", 120, 10, 3600),
-		StatePath:          envOr("XJ_AGENT_AUTOSCALE_STATE", "/var/lib/astra-agent-autoscaler/state.json"),
-		BaseUnit:           envOr("XJ_AGENT_AUTOSCALE_BASE_UNIT", "astra-agent-worker.service"),
-		ExtraUnitPrefix:    envOr("XJ_AGENT_AUTOSCALE_UNIT_PREFIX", "astra-agent-worker@"),
+		DBPath:             envOr("ASTRA_AGENT_AUTOSCALER_DB", "/opt/astra/one-api.db"),
+		TotalLimitFallback: envInt("ASTRA_AGENT_TOTAL_CONCURRENCY", 2, 1, 16),
+		WorkerMaxTasks:     envInt("ASTRA_AGENT_WORKER_MAX_TASKS", 1, 1, 16),
+		MaxExtra:           envInt("ASTRA_AGENT_AUTOSCALE_MAX_EXTRA", 2, 0, 8),
+		IdleSeconds:        envInt("ASTRA_AGENT_AUTOSCALE_IDLE_SECONDS", 120, 10, 3600),
+		StatePath:          envOr("ASTRA_AGENT_AUTOSCALE_STATE", "/var/lib/astra-agent-autoscaler/state.json"),
+		BaseUnit:           envOr("ASTRA_AGENT_AUTOSCALE_BASE_UNIT", "astra-agent-worker.service"),
+		ExtraUnitPrefix:    envOr("ASTRA_AGENT_AUTOSCALE_UNIT_PREFIX", "astra-agent-worker@"),
 	}
 }
 
@@ -115,20 +115,20 @@ func loadSnapshot(cfg autoscalerConfig, now int64) (workerSnapshot, error) {
 	if sqlDB, err := db.DB(); err == nil {
 		defer sqlDB.Close()
 	}
-	if err := db.Table("xj_agent_tasks").Where("status = ?", "queued").Count(&out.Queued).Error; err != nil {
+	if err := db.Table("astra_agent_tasks").Where("status = ?", "queued").Count(&out.Queued).Error; err != nil {
 		return out, err
 	}
-	if err := db.Table("xj_agent_tasks").Where("status = ?", "running").Count(&out.Running).Error; err != nil {
+	if err := db.Table("astra_agent_tasks").Where("status = ?", "running").Count(&out.Running).Error; err != nil {
 		return out, err
 	}
-	if err := db.Table("xj_agent_workers").Where("last_heartbeat_at >= ?", now-30).Count(&out.OnlineWorkers).Error; err != nil {
+	if err := db.Table("astra_agent_workers").Where("last_heartbeat_at >= ?", now-30).Count(&out.OnlineWorkers).Error; err != nil {
 		return out, err
 	}
 	rows := make([]struct {
 		WorkerId string
 		N        int64
 	}, 0)
-	if err := db.Table("xj_agent_tasks").
+	if err := db.Table("astra_agent_tasks").
 		Select("worker_id, COUNT(*) AS n").
 		Where("status = ? AND worker_id LIKE ?", "running", "worker-extra-%").
 		Group("worker_id").Scan(&rows).Error; err != nil {
@@ -148,7 +148,7 @@ func loadSnapshot(cfg autoscalerConfig, now int64) (workerSnapshot, error) {
 
 func loadTotalLimit(db *gorm.DB, fallback int) int {
 	var value string
-	row := db.Table("options").Select("value").Where("`key` = ?", "xj_agent_resource_policy").Row()
+	row := db.Table("options").Select("value").Where("`key` = ?", "astra_agent_resource_policy").Row()
 	if err := row.Scan(&value); err == nil && strings.TrimSpace(value) != "" {
 		var policy struct {
 			TotalConcurrency int `json:"total_concurrency"`
@@ -302,7 +302,7 @@ func reconcile(cfg autoscalerConfig, now time.Time) (workerSnapshot, []scaleActi
 }
 
 func main() {
-	interval := flag.Duration("interval", time.Duration(envInt("XJ_AGENT_AUTOSCALE_POLL_SECONDS", 2, 1, 60))*time.Second, "轮询间隔")
+	interval := flag.Duration("interval", time.Duration(envInt("ASTRA_AGENT_AUTOSCALE_POLL_SECONDS", 2, 1, 60))*time.Second, "轮询间隔")
 	once := flag.Bool("once", false, "只执行一次调度并退出")
 	dryRun := flag.Bool("dry-run", false, "只打印决策，不执行 systemctl")
 	flag.Parse()

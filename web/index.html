@@ -100,9 +100,9 @@
     </script>
     <!--umami-->
     <!--Google Analytics-->
-    <style id="xj-boot-style">
+    <style id="astra-boot-style">
       /* 首屏加载：与工作台一致的暖纸底、墨黑星标和单一蓝色强调 */
-      .xj-boot {
+      .astra-boot {
         display: none;
         position: fixed;
         inset: 0;
@@ -114,8 +114,8 @@
         font-family: 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         -webkit-font-smoothing: antialiased;
       }
-      .xj-boot__inner { text-align: center; padding: 0 24px; }
-      .xj-boot__mark {
+      .astra-boot__inner { text-align: center; padding: 0 24px; }
+      .astra-boot__mark {
         width: 56px;
         height: 56px;
         margin: 0 auto 18px;
@@ -126,22 +126,22 @@
         align-items: center;
         justify-content: center;
         box-shadow: 0 14px 28px -20px rgba(27, 27, 25, 0.5);
-        animation: xj-boot-breathe 2.2s ease-in-out infinite;
+        animation: astra-boot-breathe 2.2s ease-in-out infinite;
       }
-      .xj-boot__mark svg { width: 26px; height: 26px; }
-      .xj-boot__name {
+      .astra-boot__mark svg { width: 26px; height: 26px; }
+      .astra-boot__name {
         font-size: 20px;
         font-weight: 660;
         letter-spacing: 0.08em;
         line-height: 1.3;
       }
-      .xj-boot__sub {
+      .astra-boot__sub {
         margin: 8px 0 0;
         font-size: 12.5px;
         letter-spacing: 0.01em;
         color: #6e6d68;
       }
-      .xj-boot__dots {
+      .astra-boot__dots {
         margin: 18px auto 0;
         display: flex;
         align-items: center;
@@ -149,61 +149,61 @@
         gap: 5px;
         height: 6px;
       }
-      .xj-boot__dots span {
+      .astra-boot__dots span {
         display: block;
         width: 5px;
         height: 5px;
         border-radius: 50%;
         background: #2f66f5;
         opacity: 0.22;
-        animation: xj-boot-dot 1.15s ease-in-out infinite;
+        animation: astra-boot-dot 1.15s ease-in-out infinite;
       }
-      .xj-boot__dots span:nth-child(2) { animation-delay: 0.16s; }
-      .xj-boot__dots span:nth-child(3) { animation-delay: 0.32s; }
-      @keyframes xj-boot-dot {
+      .astra-boot__dots span:nth-child(2) { animation-delay: 0.16s; }
+      .astra-boot__dots span:nth-child(3) { animation-delay: 0.32s; }
+      @keyframes astra-boot-dot {
         0%, 80%, 100% { opacity: 0.22; transform: translateY(0) scale(0.82); }
         40% { opacity: 1; transform: translateY(-1px) scale(1); }
       }
-      @keyframes xj-boot-breathe {
+      @keyframes astra-boot-breathe {
         0%, 100% { transform: scale(1); }
         50% { transform: scale(0.94); }
       }
-      html.xj-boot-dark .xj-boot { background: #141413; color: #f3f2ee; }
-      html.xj-boot-dark .xj-boot__mark {
+      html.astra-boot-dark .astra-boot { background: #141413; color: #f3f2ee; }
+      html.astra-boot-dark .astra-boot__mark {
         background: #f3f2ee;
         color: #1b1b19;
         box-shadow: none;
       }
-      html.xj-boot-dark .xj-boot__sub { color: #a3a19b; }
+      html.astra-boot-dark .astra-boot__sub { color: #a3a19b; }
       @media (prefers-reduced-motion: reduce) {
-        .xj-boot__mark,
-        .xj-boot__dots span { animation-duration: 2.6s; }
+        .astra-boot__mark,
+        .astra-boot__dots span { animation-duration: 2.6s; }
       }
       /* React 一旦往 #root 写入内容，骨架自动让位；不需要任何 JS 清理 */
-      #root:empty ~ .xj-boot { display: flex; }
+      #root:empty ~ .astra-boot { display: flex; }
     </style>
     <script>
       try {
-        var xjTheme = localStorage.getItem('astra:theme:v1:mode')
-        var xjDark = xjTheme === 'dark' ||
-          (xjTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-        if (xjDark) document.documentElement.classList.add('xj-boot-dark')
+        var astraTheme = localStorage.getItem('astra:theme:v1:mode')
+        var astraDark = astraTheme === 'dark' ||
+          (astraTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (astraDark) document.documentElement.classList.add('astra-boot-dark')
       } catch (e) {}
     </script>
   </head>
 
   <body>
     <div id="root" translate="no" class="notranslate"></div>
-    <div class="xj-boot" aria-hidden="true">
-      <div class="xj-boot__inner">
-        <div class="xj-boot__mark">
+    <div class="astra-boot" aria-hidden="true">
+      <div class="astra-boot__inner">
+        <div class="astra-boot__mark">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
             <path d="M12 2.8c.5 4.9 2.5 7.1 7.2 7.7v.9c-4.7.6-6.7 2.8-7.2 7.8h-.9c-.5-5-2.5-7.2-7.2-7.8v-.9c4.7-.6 6.7-2.8 7.2-7.7h.9z" />
           </svg>
         </div>
-        <div class="xj-boot__name">Astra</div>
-        <p class="xj-boot__sub">打开就能聊，也能多模型同屏对比</p>
-        <div class="xj-boot__dots"><span></span><span></span><span></span></div>
+        <div class="astra-boot__name">Astra</div>
+        <p class="astra-boot__sub">打开就能聊，也能多模型同屏对比</p>
+        <div class="astra-boot__dots"><span></span><span></span><span></span></div>
       </div>
     </div>
   </body>

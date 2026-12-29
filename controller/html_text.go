@@ -6,11 +6,11 @@ import (
 	xhtml "golang.org/x/net/html"
 )
 
-// xjHTMLToText converts an HTML fragment to plain text using the WHATWG HTML
+// astraHTMLToText converts an HTML fragment to plain text using the WHATWG HTML
 // tokenizer (golang.org/x/net/html) instead of regex tag stripping. Script
 // and style contents are skipped, tags become word boundaries, entities are
 // decoded by the tokenizer, and whitespace is collapsed.
-func xjHTMLToText(input string) string {
+func astraHTMLToText(input string) string {
 	z := xhtml.NewTokenizer(strings.NewReader(input))
 	var b strings.Builder
 	b.Grow(len(input))
@@ -44,8 +44,8 @@ func xjHTMLToText(input string) string {
 	return strings.Join(strings.Fields(b.String()), " ")
 }
 
-// xjHTMLNodeText extracts visible text from a parsed DOM node.
-func xjHTMLNodeText(n *xhtml.Node) string {
+// astraHTMLNodeText extracts visible text from a parsed DOM node.
+func astraHTMLNodeText(n *xhtml.Node) string {
 	var b strings.Builder
 	var walk func(*xhtml.Node)
 	walk = func(node *xhtml.Node) {
@@ -67,7 +67,7 @@ func xjHTMLNodeText(n *xhtml.Node) string {
 	return strings.Join(strings.Fields(b.String()), " ")
 }
 
-func xjHTMLNodeAttr(n *xhtml.Node, key string) string {
+func astraHTMLNodeAttr(n *xhtml.Node, key string) string {
 	for _, a := range n.Attr {
 		if a.Key == key {
 			return a.Val
@@ -76,8 +76,8 @@ func xjHTMLNodeAttr(n *xhtml.Node, key string) string {
 	return ""
 }
 
-func xjHTMLHasClass(n *xhtml.Node, class string) bool {
-	for _, f := range strings.Fields(xjHTMLNodeAttr(n, "class")) {
+func astraHTMLHasClass(n *xhtml.Node, class string) bool {
+	for _, f := range strings.Fields(astraHTMLNodeAttr(n, "class")) {
 		if f == class {
 			return true
 		}

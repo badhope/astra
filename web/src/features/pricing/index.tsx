@@ -258,7 +258,7 @@ export function Pricing() {
   if (isLoading) {
     return (
       <PublicLayout showMainContainer={false}>
-        <div className='xjv-models-page mx-auto w-full max-w-[1360px] px-4 pb-12 pt-4 sm:px-6 sm:pt-5 xl:px-7'>
+        <div className='astra-v-models-page mx-auto w-full max-w-[1360px] px-4 pb-12 pt-4 sm:px-6 sm:pt-5 xl:px-7'>
           <LoadingSkeleton viewMode={viewMode} />
         </div>
       </PublicLayout>
@@ -268,16 +268,16 @@ export function Pricing() {
   if (boardMode) {
     return (
       <PublicLayout showMainContainer={false}>
-        <PageTransition className='xjv-models-page relative mx-auto w-full max-w-[1360px] px-4 pb-12 pt-4 sm:px-6 sm:pt-5 xl:px-7'>
-          <header className='xjv-page-head'>
+        <PageTransition className='astra-v-models-page relative mx-auto w-full max-w-[1360px] px-4 pb-12 pt-4 sm:px-6 sm:pt-5 xl:px-7'>
+          <header className='astra-v-page-head'>
             <div>
               <h1>模型广场</h1>
               <p>速度榜 · 按真实成功请求的实测输出速度排行，含价格与性价比榜</p>
             </div>
           </header>
-          <div className='xjv-filter-row mb-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible'>
-            <a href='/models' className='xj-pill-tab'>← 全部模型</a>
-            <a href='/models?board=speed' data-active='true' className='xj-pill-tab'>速度榜</a>
+          <div className='astra-v-filter-row mb-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible'>
+            <a href='/models' className='astra-pill-tab'>← 全部模型</a>
+            <a href='/models?board=speed' data-active='true' className='astra-pill-tab'>速度榜</a>
           </div>
           <Suspense fallback={<LoadingSkeleton viewMode='card' />}>
             <RankingsBoard />
@@ -290,7 +290,7 @@ export function Pricing() {
   return (
     <PublicLayout showMainContainer={false}>
       <div className='relative'>
-        <PageTransition className='xjv-models-page relative mx-auto w-full max-w-[1360px] px-4 pb-12 pt-4 sm:px-6 sm:pt-5 xl:px-7'>
+        <PageTransition className='astra-v-models-page relative mx-auto w-full max-w-[1360px] px-4 pb-12 pt-4 sm:px-6 sm:pt-5 xl:px-7'>
           {fromAccess && (
             <div className='x6-from-access'>
               <span>
@@ -303,18 +303,18 @@ export function Pricing() {
             </div>
           )}
 
-          <header className='xjv-page-head xjv-models-head'>
+          <header className='astra-v-page-head astra-v-models-head'>
             <div>
-              <div className='xjv-models-eyebrow'>MODEL ATLAS · 实时价格与速度</div>
+              <div className='astra-v-models-eyebrow'>MODEL ATLAS · 实时价格与速度</div>
               <h1>{i18n.language?.startsWith('en') ? 'Model Atlas' : '模型广场'}</h1>
-              <p className='xjv-models-lead'>
+              <p className='astra-v-models-lead'>
                 把同一条模型的不同线路摆在一起：输入 / 输出价、缓存命中率与实测速度一眼看清，再决定用哪条。
               </p>
             </div>
-            <div className='xjv-models-stats' aria-label='模型数量概览'>
-              <div className='xjv-models-stat'><b>{totalModels}</b><span>个模型</span></div>
-              <div className='xjv-models-stat'><b>{freeCount}</b><span>免费模型</span></div>
-              <div className='xjv-models-stat'><b>{tierStats?.lines ?? models?.length ?? 0}</b><span>条线路</span></div>
+            <div className='astra-v-models-stats' aria-label='模型数量概览'>
+              <div className='astra-v-models-stat'><b>{totalModels}</b><span>个模型</span></div>
+              <div className='astra-v-models-stat'><b>{freeCount}</b><span>免费模型</span></div>
+              <div className='astra-v-models-stat'><b>{tierStats?.lines ?? models?.length ?? 0}</b><span>条线路</span></div>
             </div>
           </header>
           <div className='mb-4'>
@@ -323,11 +323,11 @@ export function Pricing() {
               onChange={setSearchInput}
               onClear={clearSearch}
               placeholder={t('Search model name, provider, endpoint, or tag...')}
-              className='xjv-models-search w-full'
+              className='astra-v-models-search w-full'
             />
           </div>
 
-          <div className='xjv-filter-row mb-3 flex flex-wrap items-center gap-2 pb-1'>
+          <div className='astra-v-filter-row mb-3 flex flex-wrap items-center gap-2 pb-1'>
             {[
               { value: COST_TYPES.ALL, label: t('All Models'), count: totalModels },
               { value: COST_TYPES.FREE, label: t('Free Models'), count: freeCount },
@@ -342,10 +342,10 @@ export function Pricing() {
                   type='button'
                   onClick={() => handleCostTab(tab.value)}
                   data-active={active}
-                  className='xj-pill-tab'
+                  className='astra-pill-tab'
                 >
                   {tab.label}
-                  <span className='xj-pill-count'>{tab.count}</span>
+                  <span className='astra-pill-count'>{tab.count}</span>
                 </button>
               )
             })}
@@ -359,11 +359,11 @@ export function Pricing() {
                 costTypeFilter === COST_TYPES.PAID &&
                 sortBy === SORT_OPTIONS.INPUT_PRICE_LOW
               }
-              className='xj-pill-tab'
+              className='astra-pill-tab'
             >
               低价优先
             </button>
-            <a href='/models?board=speed' className='xj-pill-tab xj-pill-tab-board'>
+            <a href='/models?board=speed' className='astra-pill-tab astra-pill-tab-board'>
               速度榜
             </a>
           </div>
@@ -478,7 +478,7 @@ export function Pricing() {
               models={models || []}
               hasActiveFilters={hasActiveFilters}
               onClearFilters={clearFilters}
-              className='xjv-pricing-sidebar hidden self-start xl:block'
+              className='astra-v-pricing-sidebar hidden self-start xl:block'
             />
 
             <main className='min-w-0 space-y-4'>

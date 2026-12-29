@@ -36,7 +36,7 @@ func TokenKeyHash(key string) string {
 }
 
 func loadTokenKeyAEAD() (cipher.AEAD, error) {
-	path := os.Getenv("XJ_TOKEN_KEY_FILE")
+	path := os.Getenv("ASTRA_TOKEN_KEY_FILE")
 	if path == "" {
 		path = defaultTokenKeyFile
 	}

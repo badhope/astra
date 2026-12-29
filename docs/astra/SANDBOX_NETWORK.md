@@ -9,8 +9,8 @@
 
 ## 实现
 
-- 代理：`cmd/astra-egress-proxy/`，独立 systemd 服务 `astra-egress-proxy`；旧服务名 `xj-egress-proxy` 已停用（仅保留 binary 软链兼容）。
-- 沙箱：`controller/xj_agent_workspace.go` 的 `xjAgentSandboxNetworkProps(taskId)` 给 `systemd-run` 注入：
+- 代理：`cmd/astra-egress-proxy/`，独立 systemd 服务 `astra-egress-proxy`；旧服务名 `astra-egress-proxy` 已停用（仅保留 binary 软链兼容）。
+- 沙箱：`controller/astra_agent_workspace.go` 的 `astraAgentSandboxNetworkProps(taskId)` 给 `systemd-run` 注入：
   - `PrivateNetwork=no`
   - `RestrictAddressFamilies=AF_INET AF_INET6`
   - `IPAddressDeny=any`
@@ -28,14 +28,14 @@
 - 独立 `/dev`、`/proc`、`/tmp`；任务工作区只绑定到容器内 `/work`，作为唯一可写工作目录；环境变量 `HOME`、`TMPDIR`、`MPLCONFIGDIR` 等宿主工作区路径自动重写为 `/work/...`。
 - 依赖缓存目录 `/var/lib/astra-agent-cache/u<用户>`（或 `ASTRA_AGENT_CACHE_ROOT`）按需绑定到容器内同一路径并保持可写，仍按用户隔离。
 - 资源与网络控制不变：外层 `systemd-run` 继续提供 `MemoryMax`/`MemorySwapMax`/`CPUQuota`/`TasksMax`/`RuntimeMaxSec` 与 `IPAddressDeny=any` + `IPAddressAllow=127.0.0.99/32`；容器进程不直接获得出站网络，只能经白名单代理访问。
-- 验证：`go test ./controller -run 'TestXjAgentContainer'`；生产可执行 `ASTRA_AGENT_SANDBOX_BACKEND=bwrap` 运行测试，确认容器内 `/opt/astra`、`/etc/astra-token.key`、`/var/lib/astra-agent-runs` 不可见且 `/work` 写入可见。
+- 验证：`go test ./controller -run 'TestAstraAgentContainer'`；生产可执行 `ASTRA_AGENT_SANDBOX_BACKEND=bwrap` 运行测试，确认容器内 `/opt/astra`、`/etc/astra-token.key`、`/var/lib/astra-agent-runs` 不可见且 `/work` 写入可见。
 
 ## 任务级网络白名单
 
-任务创建接口（`POST /api/xj/agent/tasks`）和 CLI（`--allow-domain`）支持 `network_allowlist` 字段：最多 20 个公网域名，仅接受普通完整主机名，拒绝 IP 字面量、通配符、端口、路径和内网保留域名。
+任务创建接口（`POST /api/astra/agent/tasks`）和 CLI（`--allow-domain`）支持 `network_allowlist` 字段：最多 20 个公网域名，仅接受普通完整主机名，拒绝 IP 字面量、通配符、端口、路径和内网保留域名。
 
 - 任务级白名单是**追加**在全局默认依赖白名单之上；未填写时只允许默认白名单。
-- API 进程从 `/etc/astra-egress-secret`（可用 `XJ_EGRESS_TOKEN_SECRET_FILE` 覆盖）读取共享密钥，为任务签发 HMAC-SHA256 令牌，格式为 `v1.<payload>.<signature>`，载荷仅含任务 ID、附加域名、签发与过期时间（默认 24 小时）。
+- API 进程从 `/etc/astra-egress-secret`（可用 `ASTRA_EGRESS_TOKEN_SECRET_FILE` 覆盖）读取共享密钥，为任务签发 HMAC-SHA256 令牌，格式为 `v1.<payload>.<signature>`，载荷仅含任务 ID、附加域名、签发与过期时间（默认 24 小时）。
 - 令牌作为代理地址的 Basic 认证密码注入沙箱环境（用户名 `astra-task`）；代理不查询数据库，只校验签名、有效期与域名格式，然后合并全局与任务级白名单。
 - 未携带代理鉴权时按全局白名单处理；携带但格式错误、签名无效、过期、密钥未配置时直接返回 `407 Proxy Authentication Required`，不会静默降级。
 - 额外域名依然受端口（80/443）与公网 IP 校验约束，不能绕过内网/云元数据拦截。
@@ -46,7 +46,7 @@
 
 ```bash
 od -An -tx1 -N32 /dev/urandom | tr -d ' \n' > /etc/astra-egress-secret
-chown root:xjegress /etc/astra-egress-secret
+chown root:astraegress /etc/astra-egress-secret
 chmod 0440 /etc/astra-egress-secret
 systemctl restart astra-egress-proxy
 ```
@@ -63,7 +63,7 @@ API/Worker 以 root 读取同一密钥文件，无需额外重启即可生效；
 
 ## 生产 systemd 配置要点
 
-- 代理服务：`Environment=XJ_EGRESS_TOKEN_SECRET_FILE=/etc/astra-egress-secret`，密钥文件 `root:xjegress` 且 `0440`。
+- 代理服务：`Environment=ASTRA_EGRESS_TOKEN_SECRET_FILE=/etc/astra-egress-secret`，密钥文件 `root:astraegress` 且 `0440`。
 - API 与 Worker 服务：`ReadWritePaths=/opt/astra /var/lib/astra-agent-cache`（Worker 还需保留 `/var/lib/astra-agent-runs`）。
 - 沙箱内用 `task_allowlist` 验证示例：
 
@@ -86,7 +86,7 @@ curl -x "http://astra-task:bad@127.0.0.99:3128" -s -o /dev/null -w '%{http_code}
 ```bash
 systemctl edit astra-egress-proxy
 # [Service]
-# Environment=XJ_EGRESS_ALLOW=github.com,pypi.org,registry.npmjs.org
+# Environment=ASTRA_EGRESS_ALLOW=github.com,pypi.org,registry.npmjs.org
 systemctl restart astra-egress-proxy
 ```
 

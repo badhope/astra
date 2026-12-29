@@ -1,16 +1,16 @@
 # Astra Agent 评测任务集
 
-`cmd/xj-agent-eval` 用于把一组真实 Agent 任务批量提交到 Astra，并汇总通过率、Goal 验收状态、步骤数、耗时与成本，供回归对比和 CI 发布门禁使用。
+`cmd/astra-agent-eval` 用于把一组真实 Agent 任务批量提交到 Astra，并汇总通过率、Goal 验收状态、步骤数、耗时与成本，供回归对比和 CI 发布门禁使用。
 
 ## 运行
 
 ```bash
-cd cmd/xj-agent-eval
-go build -o /tmp/xj-agent-eval .
+cd cmd/astra-agent-eval
+go build -o /tmp/astra-agent-eval .
 
-/tmp/xj-agent-eval \
+/tmp/astra-agent-eval \
   --base https://astra.badhope.top \
-  --token "$XJ_AGENT_TOKEN" \
+  --token "$ASTRA_AGENT_TOKEN" \
   --tasks ../../docs/astra/evals/smoke.json \
   --project 12 \
   --model gpt-5.4 \
@@ -19,10 +19,10 @@ go build -o /tmp/xj-agent-eval .
   --out /tmp/astra-eval.json
 ```
 
-令牌可以是登录访问令牌，也可以是以 `xjci_` 开头的项目 CI 令牌：
+令牌可以是登录访问令牌，也可以是以 `astraci_` 开头的项目 CI 令牌：
 
-- 登录令牌走 `/api/xj/agent/tasks`，可以自由选择模型、项目与权限模式。
-- CI 令牌自动走 `/api/xj/agent/ci/tasks`，创建与轮询均使用 CI 路由；模型、分组和权限模式由令牌配置决定，`--project` 可省略（服务端绑定令牌所属项目）。CI 令牌同样支持任务级 `goal_mode` / `goal` / `acceptance_criteria`。
+- 登录令牌走 `/api/astra/agent/tasks`，可以自由选择模型、项目与权限模式。
+- CI 令牌自动走 `/api/astra/agent/ci/tasks`，创建与轮询均使用 CI 路由；模型、分组和权限模式由令牌配置决定，`--project` 可省略（服务端绑定令牌所属项目）。CI 令牌同样支持任务级 `goal_mode` / `goal` / `acceptance_criteria`。
 
 ## 任务集字段
 
@@ -52,7 +52,7 @@ go build -o /tmp/xj-agent-eval .
 `docs/astra/evals/benchmark.json` 是面向公开对比的回归任务集，覆盖文件生成、Shell/Python 数据处理、测试编写、bug 修复、文本处理边界和安全审查报告，并通过 `expect_artifact_contains` 对产物内容做独立断言。
 
 ```bash
-/tmp/xj-agent-eval \
+/tmp/astra-agent-eval \
   --base https://astra.badhope.top \
   --token "$ASTRA_ACCESS_TOKEN" \
   --tasks docs/astra/evals/benchmark.json \

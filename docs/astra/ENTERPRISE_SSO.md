@@ -55,7 +55,7 @@ IdP 侧要求：
 
 ## 三、安全设计
 
-- SP 签名私钥（RSA-2048）首次使用时自动生成，使用 Token 级 AES-GCM 加密后存入 `options` 表（`xj.saml.sp.signing_key`），证书明文存入 `xj.saml.sp.signing_cert`；剩余有效期不足 30 天自动轮换。
+- SP 签名私钥（RSA-2048）首次使用时自动生成，使用 Token 级 AES-GCM 加密后存入 `options` 表（`astra.saml.sp.signing_key`），证书明文存入 `astra.saml.sp.signing_cert`；剩余有效期不足 30 天自动轮换。
 - AuthnRequest 采用 HTTP-Redirect 绑定并签名（`SAMLRequest`、`RelayState`、`SigAlg`、`Signature`）。
 - 登录前后使用一次性 `AuthFlow`：RelayState 有效期 10 分钟，只消费一次；IdP 回调校验通过后签发 2 分钟一次性登录票据，并通过 HttpOnly + SameSite=Lax Cookie 将票据绑定到当前浏览器，前端 `/oauth/saml` 回调校验 Cookie 后消费票据并建立会话，避免回调链接被转发导致登录 CSRF。
 - 校验 `InResponseTo`、`Destination`、`Recipient`、`Issuer`、`StatusCode=Success`、`NotBefore/NotOnOrAfter`、`AudienceRestriction`、签名有效性；响应 ID 通过 `ClaimExternalAuthAssertion` 做重放保护。

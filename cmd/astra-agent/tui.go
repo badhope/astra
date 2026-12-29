@@ -124,7 +124,7 @@ func (s *tuiSession) loadCLIInfo() {
 		DefaultModel string `json:"default_model"`
 		DefaultGroup string `json:"default_group"`
 	}
-	if err := apiRequest(s.cfg, http.MethodGet, "/api/xj/agent/cli/info", nil, &meta); err != nil {
+	if err := apiRequest(s.cfg, http.MethodGet, "/api/astra/agent/cli/info", nil, &meta); err != nil {
 		return
 	}
 	if strings.TrimSpace(s.model) == "" {
@@ -137,7 +137,7 @@ func (s *tuiSession) loadCLIInfo() {
 
 func (s *tuiSession) refreshProjects() error {
 	var list []cliProject
-	if err := apiRequest(s.cfg, http.MethodGet, "/api/xj/agent/projects", nil, &list); err != nil {
+	if err := apiRequest(s.cfg, http.MethodGet, "/api/astra/agent/projects", nil, &list); err != nil {
 		return err
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].ID < list[j].ID })

@@ -263,7 +263,7 @@ export function SiteDocPage(props: Props) {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <div ref={progressRef} className='xj-reading-progress' style={{ transform: 'scaleX(0)' }} aria-hidden='true' />
+      <div ref={progressRef} className='astra-reading-progress' style={{ transform: 'scaleX(0)' }} aria-hidden='true' />
       <PageTransition className='cosmic-card cosmic-doc-sheet mx-auto mt-2 w-full max-w-[1200px] px-4 pb-10 pt-20 sm:mt-6 sm:px-7 sm:pt-11 lg:px-9'>
         <header className='mb-6 flex items-start justify-between gap-3 border-b border-border/60 pb-5'>
           <div className='min-w-0 flex-1 space-y-2'>
@@ -312,7 +312,7 @@ export function SiteDocPage(props: Props) {
           </details>
         )}
 
-        <div className={headings.length >= 2 ? 'xj-doc-layout' : ''}>
+        <div className={headings.length >= 2 ? 'astra-doc-layout' : ''}>
           <div className={`site-doc min-w-0 doc-${  props.pageKey}`}>
             {nodes.map((node, idx) => (
               <DocNodeView key={idx} node={node} stats={stats} index={idx} />
@@ -324,9 +324,9 @@ export function SiteDocPage(props: Props) {
 
           {headings.length >= 2 && (
             <aside className='hidden lg:block' aria-label={isEn ? 'On this page' : '本页目录'}>
-              <nav className='xj-doc-toc'>
-                <div className='xj-doc-toc-title'>{isEn ? 'On this page' : '本页目录'}</div>
-                <div className='xj-doc-toc-list'>
+              <nav className='astra-doc-toc'>
+                <div className='astra-doc-toc-title'>{isEn ? 'On this page' : '本页目录'}</div>
+                <div className='astra-doc-toc-list'>
                   {headings.map((h) => (
                     <a
                       key={h.id}
@@ -334,7 +334,7 @@ export function SiteDocPage(props: Props) {
                       onClick={(e) => jumpTo(e, h.id)}
                       data-level={h.level}
                       data-active={activeId === h.id}
-                      className='xj-doc-toc-link'
+                      className='astra-doc-toc-link'
                     >
                       {h.text}
                     </a>

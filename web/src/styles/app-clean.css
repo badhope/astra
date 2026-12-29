@@ -1,7 +1,7 @@
 /* =====================================================================
    Astra网关 · Clean AI Workspace Shell
    One flat, calm, Doubao/ChatGPT-like surface across every page.
-   Loaded after cosmic.css / xj-ui.css, so it overrides the old starfield
+   Loaded after cosmic.css / astra-ui.css, so it overrides the old starfield
    decorations without touching page logic.
    ===================================================================== */
 
@@ -37,7 +37,7 @@ body {
   color: var(--app-text);
 }
 
-.xj-app-shell,
+.astra-app-shell,
 .cosmic-shell {
   background: var(--app-bg) !important;
 }
@@ -52,11 +52,11 @@ body {
 .cosmic-constellation,
 .cosmic-field,
 .cosmic-field-front,
-.xj-app-shell .cosmic-backdrop,
-.xj-app-shell .cosmic-aurora,
-.xj-app-shell .cosmic-stars,
-.xj-app-shell .cosmic-spark,
-.xj-app-shell .cosmic-rail {
+.astra-app-shell .cosmic-backdrop,
+.astra-app-shell .cosmic-aurora,
+.astra-app-shell .cosmic-stars,
+.astra-app-shell .cosmic-spark,
+.astra-app-shell .cosmic-rail {
   display: none !important;
 }
 
@@ -109,7 +109,7 @@ header.pointer-events-none {
   color: var(--app-muted);
 }
 
-.xj-nav-wallet {
+.astra-nav-wallet {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -125,21 +125,21 @@ header.pointer-events-none {
   transition: background-color 160ms ease, color 160ms ease;
 }
 
-.xj-nav-wallet:hover {
+.astra-nav-wallet:hover {
   background: #e3efff;
   color: #1d4ed8;
 }
 
-.dark .xj-nav-wallet {
+.dark .astra-nav-wallet {
   background: rgba(59, 130, 246, 0.18);
   color: #93c5fd;
 }
 
-.dark .xj-nav-wallet:hover {
+.dark .astra-nav-wallet:hover {
   background: rgba(59, 130, 246, 0.28);
 }
 
-.xj-nav-wallet-sm {
+.astra-nav-wallet-sm {
   height: 32px;
   padding: 0 10px;
   font-size: 12px;
@@ -147,9 +147,9 @@ header.pointer-events-none {
 
 /* ---------- Cards & surfaces: flat white, light borders ---------- */
 .cosmic-card,
-.xj-surface,
-.xj-kpi,
-.xj-page-hero,
+.astra-surface,
+.astra-kpi,
+.astra-page-hero,
 .auth-panel {
   background: var(--app-surface) !important;
   border: 1px solid var(--app-border) !important;
@@ -163,7 +163,7 @@ header.pointer-events-none {
 .cosmic-card::after,
 .cosmic-card:hover::before,
 .cosmic-card:hover::after,
-.xj-page-hero::after {
+.astra-page-hero::after {
   display: none !important;
   content: none !important;
 }
@@ -174,32 +174,32 @@ header.pointer-events-none {
   box-shadow: 0 6px 22px -18px rgba(15, 23, 42, 0.25) !important;
 }
 
-.xj-kpi,
-.xj-page-hero,
-.xj-surface,
+.astra-kpi,
+.astra-page-hero,
+.astra-surface,
 .auth-panel {
   border-radius: 18px !important;
 }
 
-.xj-kpi {
+.astra-kpi {
   padding: 0.8rem 1rem !important;
 }
 
-.xj-kpi-value {
+.astra-kpi-value {
   font-size: 1.3rem !important;
 }
 
-.xj-page-hero {
+.astra-page-hero {
   padding: 1.15rem 1.35rem !important;
 }
 
-.xj-hero-title {
+.astra-hero-title {
   font-size: clamp(1.45rem, 2.4vw, 2rem) !important;
   letter-spacing: -0.025em !important;
   color: var(--app-text) !important;
 }
 
-.xj-hero-sub {
+.astra-hero-sub {
   max-width: 48rem !important;
   font-size: 0.88rem !important;
   line-height: 1.65 !important;
@@ -214,7 +214,7 @@ header.pointer-events-none {
   -webkit-text-fill-color: currentColor !important;
 }
 
-.xj-eyebrow {
+.astra-eyebrow {
   border: 0 !important;
   background: var(--app-blue-soft) !important;
   color: #2563eb !important;
@@ -225,7 +225,7 @@ header.pointer-events-none {
 }
 
 /* Pills / filter tabs */
-.xj-pill-tab {
+.astra-pill-tab {
   border-radius: 999px !important;
   border: 1px solid var(--app-border) !important;
   background: var(--app-surface) !important;
@@ -236,18 +236,18 @@ header.pointer-events-none {
   padding: 0.45rem 0.8rem !important;
 }
 
-.xj-pill-tab[data-active='true'] {
+.astra-pill-tab[data-active='true'] {
   background: #2563eb !important;
   border-color: #2563eb !important;
   color: #fff !important;
 }
 
-.xj-pill-tab[data-active='true'] .xj-pill-count {
+.astra-pill-tab[data-active='true'] .astra-pill-count {
   background: rgba(255, 255, 255, 0.22) !important;
   color: #fff !important;
 }
 
-.xj-pill-count {
+.astra-pill-count {
   background: var(--app-surface-soft) !important;
   color: var(--app-muted) !important;
 }
@@ -271,7 +271,7 @@ footer .animate-ping {
   color: var(--app-text) !important;
 }
 
-.xj-app-shell .site-doc section {
+.astra-app-shell .site-doc section {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -324,20 +324,20 @@ footer .animate-ping {
 }
 
 /* ---------- Chat app surfaces ---------- */
-.xj-blur-panel {
+.astra-blur-panel {
   background: var(--app-surface) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-.xj-chat-shell {
+.astra-chat-shell {
   background: var(--app-surface) !important;
   border: 1px solid var(--app-border) !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
 }
 
 @media (max-width: 767px) {
-  .xj-chat-shell {
+  .astra-chat-shell {
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
@@ -409,12 +409,12 @@ body {
   color: #ffffff !important;
 }
 
-.cosmic-nav > div a:not([aria-current='page']):not(.xj-nav-wallet),
+.cosmic-nav > div a:not([aria-current='page']):not(.astra-nav-wallet),
 .cosmic-nav > div button:not([aria-label]) {
   border-radius: 999px;
 }
 
-.xj-nav-wallet {
+.astra-nav-wallet {
   height: 34px !important;
   padding: 0 14px !important;
   border: 1px solid #dbe7ff;
@@ -423,21 +423,21 @@ body {
   box-shadow: 0 1px 2px rgba(37, 99, 235, 0.04);
 }
 
-.xj-nav-wallet:hover {
+.astra-nav-wallet:hover {
   background: #e8f1ff !important;
   border-color: #c5d9ff;
 }
 
 /* Pricing: modern search + sidebar + toolbar */
-.xj-app-shell input[type='text'] {
+.astra-app-shell input[type='text'] {
   font-size: 13.5px;
 }
 
-.xj-app-shell input[type='text']::placeholder {
+.astra-app-shell input[type='text']::placeholder {
   color: #98a2b3;
 }
 
-.xj-pill-tab {
+.astra-pill-tab {
   height: 34px;
   padding: 0 14px !important;
   font-size: 12.5px !important;
@@ -447,27 +447,27 @@ body {
   align-items: center;
 }
 
-.xj-pill-tab[data-active='true'] {
+.astra-pill-tab[data-active='true'] {
   background: #101828 !important;
   border-color: #101828 !important;
   color: #fff !important;
   box-shadow: 0 6px 14px -10px rgba(16, 24, 40, 0.7);
 }
 
-.xj-pill-tab .xj-pill-count {
+.astra-pill-tab .astra-pill-count {
   font-size: 10px;
   padding: 1px 6px;
   border-radius: 999px;
 }
 
-.xj-pricing-toolbar {
+.astra-pricing-toolbar {
   border-radius: 16px !important;
   border-color: var(--app-line) !important;
   background: #fff !important;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03) !important;
 }
 
-.xj-pricing-sidebar {
+.astra-pricing-sidebar {
   border-radius: 20px !important;
   border-color: var(--app-line) !important;
   background: #fff !important;
@@ -475,37 +475,37 @@ body {
   scrollbar-width: thin;
 }
 
-.xj-pricing-sidebar .border-border\/70 {
+.astra-pricing-sidebar .border-border\/70 {
   border-color: #f0f1f5;
 }
 
-.xj-pricing-sidebar button[aria-pressed='true'] {
+.astra-pricing-sidebar button[aria-pressed='true'] {
   background: #eef5ff !important;
   border-color: #bcd4ff !important;
   color: #1d4ed8 !important;
 }
 
-.xj-pricing-sidebar button[aria-pressed='false'] {
+.astra-pricing-sidebar button[aria-pressed='false'] {
   background: #fbfcfe !important;
   border-color: #e9ebf2 !important;
   color: #475467 !important;
 }
 
-.xj-pricing-sidebar button[aria-pressed='false']:hover {
+.astra-pricing-sidebar button[aria-pressed='false']:hover {
   border-color: #cfd8e8 !important;
   background: #fff !important;
 }
 
-.xj-model-card {
+.astra-model-card {
   backdrop-filter: none !important;
 }
 
-.xj-model-card .cosmic-gradient-text {
+.astra-model-card .cosmic-gradient-text {
   color: inherit !important;
 }
 
 /* Make `<details>` helpers feel like quiet cards instead of raw browser widgets */
-.xj-app-shell details[open] > summary {
+.astra-app-shell details[open] > summary {
   color: #1d4ed8;
 }
 
@@ -519,39 +519,39 @@ nav[aria-label='榜单导航'] {
 }
 
 /* Chat composer */
-.xj-composer textarea {
+.astra-composer textarea {
   font-family: inherit;
 }
 
-.xj-composer-tools {
+.astra-composer-tools {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 4px 10px 10px;
 }
 
-.xj-chat .xj-scrollbar-none::-webkit-scrollbar {
+.astra-chat .astra-scrollbar-none::-webkit-scrollbar {
   display: none;
 }
 
-.xj-composer-dock {
+.astra-composer-dock {
   position: relative;
 }
 
 @media (max-width: 640px) {
-  .xj-composer-tools {
+  .astra-composer-tools {
     flex-wrap: wrap;
   }
-  .xj-composer-tools .xj-composer-toolstrip {
+  .astra-composer-tools .astra-composer-toolstrip {
     order: 3;
     flex-basis: 100%;
     margin-top: 2px;
     padding-bottom: 1px;
   }
-  .xj-composer-tools .ml-auto {
+  .astra-composer-tools .ml-auto {
     order: 2;
   }
-  .xj-composer {
+  .astra-composer {
     border-radius: 22px !important;
   }
 }

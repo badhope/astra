@@ -140,7 +140,7 @@ export function UsersTab() {
     async (p = page, kw = keyword) => {
       setLoading(true)
       try {
-        const res = await api.get('/api/xj/admin/agent/user-limits', {
+        const res = await api.get('/api/astra/admin/agent/user-limits', {
           params: { keyword: kw.trim(), p, page_size: pageSize },
         })
         const data = unwrap(res)
@@ -161,7 +161,7 @@ export function UsersTab() {
   }, [page])
 
   useEffect(() => {
-    api.get('/api/xj/admin/agent/resources')
+    api.get('/api/astra/admin/agent/resources')
       .then((res) => setResourceDefaults(unwrap(res)?.effective || null))
       .catch(() => {})
   }, [])
@@ -280,7 +280,7 @@ export function UsersTab() {
     }
     setSavingResource(true)
     try {
-      const res = await api.put(`/api/xj/admin/agent/user-limits/${resourceTarget.id}`, payload)
+      const res = await api.put(`/api/astra/admin/agent/user-limits/${resourceTarget.id}`, payload)
       const body = bodyOf(res)
       if (body?.success === false) throw new Error(body.message || '保存失败')
       toast.success(`已更新 ${resourceTarget.username} 的 Agent 资源配额`)
@@ -298,7 +298,7 @@ export function UsersTab() {
     if (!window.confirm(`将「${resourceTarget.username}」的 Agent 配额恢复为全局默认？`)) return
     setSavingResource(true)
     try {
-      const res = await api.delete(`/api/xj/admin/agent/user-limits/${resourceTarget.id}`)
+      const res = await api.delete(`/api/astra/admin/agent/user-limits/${resourceTarget.id}`)
       const body = bodyOf(res)
       if (body?.success === false) throw new Error(body.message || '重置失败')
       toast.success('已恢复全局默认配额')

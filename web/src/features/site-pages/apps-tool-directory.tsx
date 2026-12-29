@@ -814,7 +814,7 @@ function CopyBaseButton() {
     window.setTimeout(() => setCopied(false), 1500)
   }
   return (
-    <button type='button' className='xjapps-dir-copy' onClick={onCopy}>
+    <button type='button' className='astra-apps-dir-copy' onClick={onCopy}>
       {copied ? <Check className='h-3 w-3' /> : <Copy className='h-3 w-3' />}
       {copied ? '已复制' : '复制'}
     </button>
@@ -845,10 +845,10 @@ export function AppsToolDirectory() {
   }, [query, category, region])
 
   return (
-    <section id='tool-directory' className='xjapps-panel xjapps-dir'>
-      <div className='xjapps-dir-head'>
+    <section id='tool-directory' className='astra-apps-panel astra-apps-dir'>
+      <div className='astra-apps-dir-head'>
         <div>
-          <span className='xjapps-kicker'>TOOL DIRECTORY · 持续补充</span>
+          <span className='astra-apps-kicker'>TOOL DIRECTORY · 持续补充</span>
           <h2>全部接入工具</h2>
           <p>
             共 {TOOLS.length} 个入口，覆盖桌面聊天、IDE / 编程 Agent、API 调试、自动化平台与常见模型平台。
@@ -856,14 +856,14 @@ export function AppsToolDirectory() {
             <a href='/models'> 模型广场</a> 完整复制。
           </p>
         </div>
-        <div className='xjapps-dir-count'>
+        <div className='astra-apps-dir-count'>
           <b>{filtered.length}</b>
           <span>个结果</span>
         </div>
       </div>
 
-      <div className='xjapps-dir-toolbar'>
-        <label className='xjapps-dir-search'>
+      <div className='astra-apps-dir-toolbar'>
+        <label className='astra-apps-dir-search'>
           <Search className='h-4 w-4' />
           <input
             value={query}
@@ -877,7 +877,7 @@ export function AppsToolDirectory() {
             </button>
           ) : null}
         </label>
-        <div className='xjapps-dir-filters' aria-label='按类别筛选'>
+        <div className='astra-apps-dir-filters' aria-label='按类别筛选'>
           {(Object.keys(CATEGORY_LABEL) as ToolCategory[]).map((key) => (
             <button
               key={key}
@@ -890,7 +890,7 @@ export function AppsToolDirectory() {
             </button>
           ))}
         </div>
-        <div className='xjapps-dir-filters' aria-label='按地区筛选'>
+        <div className='astra-apps-dir-filters' aria-label='按地区筛选'>
           {(Object.keys(REGION_LABEL) as ToolRegion[]).map((key) => (
             <button
               key={key}
@@ -905,29 +905,29 @@ export function AppsToolDirectory() {
       </div>
 
       {filtered.length ? (
-        <div className='xjapps-dir-grid'>
+        <div className='astra-apps-dir-grid'>
           {filtered.map((tool) => (
-            <article key={tool.name} className='xjapps-dir-card'>
-              <div className='xjapps-dir-card-top'>
+            <article key={tool.name} className='astra-apps-dir-card'>
+              <div className='astra-apps-dir-card-top'>
                 <h3>{tool.name}</h3>
-                <div className='xjapps-dir-tags'>
+                <div className='astra-apps-dir-tags'>
                   <span>{REGION_LABEL[tool.region]}</span>
                   <span>{tool.protocol}</span>
                 </div>
               </div>
               <p>{tool.note}</p>
               {tool.showBase ? (
-                <div className='xjapps-dir-base'>
+                <div className='astra-apps-dir-base'>
                   <span>Base URL</span>
                   <code>{BASE_V1}</code>
                   <CopyBaseButton />
                 </div>
               ) : null}
-              <div className='xjapps-dir-links'>
+              <div className='astra-apps-dir-links'>
                 {tool.detailId ? (
                   <a href={`#${tool.detailId}`}>查看详细步骤 →</a>
                 ) : (
-                  <span className='xjapps-dir-muted'>按客户端设置项填写</span>
+                  <span className='astra-apps-dir-muted'>按客户端设置项填写</span>
                 )}
                 {tool.url ? (
                   <a href={tool.url} target='_blank' rel='noopener noreferrer'>
@@ -939,13 +939,13 @@ export function AppsToolDirectory() {
           ))}
         </div>
       ) : (
-        <div className='xjapps-dir-empty'>
+        <div className='astra-apps-dir-empty'>
           没找到匹配的工具。试试换关键词，或直接看
           <a href='/docs'> API 文档</a>：只要支持自定义 OpenAI 兼容地址，就能把地址填成 <code>{BASE_V1}</code>。
         </div>
       )}
 
-      <div className='xjapps-dir-foot'>
+      <div className='astra-apps-dir-foot'>
         <div>
           <b>通用规则：先分清协议，再填地址</b>
           <p>
@@ -954,7 +954,7 @@ export function AppsToolDirectory() {
             <a href='#protocols'> 协议与 Base URL 速查</a>。
           </p>
         </div>
-        <a className='xjapps-btn xjapps-btn-primary' href='/developer/keys'>
+        <a className='astra-apps-btn astra-apps-btn-primary' href='/developer/keys'>
           去创建 API Key →
         </a>
       </div>
@@ -963,61 +963,61 @@ export function AppsToolDirectory() {
 }
 
 export const TOOL_DIRECTORY_CSS = `
-.xjapps-dir-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
-.xjapps-dir-head h2 { margin:5px 0 7px; font-family:var(--aw-serif); font-size:21px; line-height:1.3; font-weight:700; letter-spacing:-.025em; }
-.xjapps-dir-head p { margin:0; max-width:760px; font-size:11.5px; line-height:1.75; color:var(--xjv-sub); }
-.xjapps-dir-head p a, .xjapps-dir-empty a, .xjapps-dir-foot p a { color:var(--xjv-ink); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
-.xjapps-dir-count { flex:none; min-width:76px; padding:9px 11px; border:1px solid var(--xjv-line-soft); border-radius:12px; background:color-mix(in oklab,var(--xjv-paper) 70%,transparent); text-align:center; }
-.xjapps-dir-count b { display:block; font-family:var(--aw-serif); font-size:22px; line-height:1.1; color:var(--xjv-ink); }
-.xjapps-dir-count span { display:block; margin-top:3px; font-size:10px; color:var(--xjv-sub); }
-.xjapps-dir-toolbar { display:flex; flex-direction:column; gap:9px; margin-top:15px; padding:14px; border:1px solid var(--xjv-line-soft); border-radius:14px; background:color-mix(in oklab,var(--xjv-paper) 55%,transparent); }
-.xjapps-dir-search { display:flex; align-items:center; gap:8px; min-height:42px; padding:9px 12px; border:1px solid var(--xjv-line); border-radius:11px; background:var(--xjv-surface); color:var(--xjv-sub); }
-.xjapps-dir-search input { flex:1; min-width:0; border:0; outline:none; background:transparent; color:var(--xjv-ink); font-size:12.5px; }
-.xjapps-dir-search input::placeholder { color:var(--xjv-faint); opacity:.8; }
-.xjapps-dir-search button { flex:none; min-height:30px; border:0; background:transparent; color:var(--xjv-sub); font-size:11px; cursor:pointer; }
-.xjapps-dir-filters { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-.xjapps-dir-filters button { display:inline-flex; align-items:center; gap:5px; min-height:32px; padding:5px 10px; border:1px solid var(--xjv-line); border-radius:999px; background:var(--xjv-surface); color:var(--xjv-sub); font-size:11px; font-weight:600; cursor:pointer; transition:all .15s ease; }
-.xjapps-dir-filters button:hover { color:var(--xjv-ink); border-color:#c8c0b1; }
-.xjapps-dir-filters button.is-active { background:var(--xjv-ink); color:var(--xjv-surface); border-color:var(--xjv-ink); }
-.xjapps-dir-filters button span { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9.5px; opacity:.65; }
-.xjapps-dir-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; margin-top:13px; }
-.xjapps-dir-card { display:flex; flex-direction:column; min-width:0; min-height:148px; padding:15px; border:1px solid var(--xjv-line-soft); border-radius:14px; background:color-mix(in oklab,var(--xjv-surface) 82%,transparent); transition:border-color .16s ease, box-shadow .16s ease; }
-.xjapps-dir-card:hover { border-color:var(--xjv-line); box-shadow:0 10px 24px rgba(24,25,20,.055); }
-.xjapps-dir-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
-.xjapps-dir-card h3 { margin:0; font-size:13px; line-height:1.4; font-weight:700; color:var(--xjv-ink); letter-spacing:-.01em; }
-.xjapps-dir-tags { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
-.xjapps-dir-tags span { padding:2px 6px; border:1px solid var(--xjv-line-soft); border-radius:999px; background:var(--xjv-paper); color:var(--xjv-sub); font-size:9.5px; font-weight:600; white-space:nowrap; }
-.xjapps-dir-card p { flex:1; margin:8px 0 0; font-size:11px; line-height:1.7; color:var(--xjv-sub); }
-.xjapps-dir-base { display:flex; align-items:center; gap:6px; margin-top:9px; padding:6px 7px; border:1px solid var(--xjv-line-soft); border-radius:8px; background:var(--xjv-paper); min-width:0; }
-.xjapps-dir-base > span { flex:none; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9px; font-weight:600; color:var(--xjv-sub); }
-.xjapps-dir-base code { flex:1; min-width:0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9.5px; color:var(--xjv-ink); overflow-wrap:anywhere; }
-.xjapps-dir-copy { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:3px; min-height:28px; padding:4px 7px; border:1px solid var(--xjv-line); border-radius:7px; background:var(--xjv-surface); color:var(--xjv-sub); font-size:10px; cursor:pointer; }
-.xjapps-dir-copy:hover { color:var(--xjv-ink); }
-.xjapps-dir-links { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--xjv-line-soft); font-size:10.5px; }
-.xjapps-dir-links a { display:inline-flex; align-items:center; min-height:28px; color:var(--xjv-ink); font-weight:600; text-decoration:none; }
-.xjapps-dir-links a:hover { text-decoration:underline; }
-.xjapps-dir-links a:last-child { color:var(--xjv-sub); font-weight:500; }
-.xjapps-dir-muted { color:var(--xjv-sub); font-size:10px; }
-.xjapps-dir-empty { margin-top:14px; padding:24px 16px; border:1px dashed var(--xjv-line); border-radius:13px; text-align:center; font-size:12px; line-height:1.8; color:var(--xjv-sub); }
-.xjapps-dir-empty code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; color:var(--xjv-ink); }
-.xjapps-dir-foot { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:14px; padding:12px 13px; border:1px solid var(--xjv-line-soft); border-radius:12px; background:color-mix(in oklab,var(--xjv-paper) 55%,transparent); }
-.xjapps-dir-foot b { display:block; margin-bottom:3px; font-size:11.5px; color:var(--xjv-ink); }
-.xjapps-dir-foot p { margin:0; font-size:11px; line-height:1.75; color:var(--xjv-sub); }
-.xjapps-dir-foot code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; color:var(--xjv-ink); }
-.xjapps-dir-foot .xjapps-btn { flex:none; }
+.astra-apps-dir-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.astra-apps-dir-head h2 { margin:5px 0 7px; font-family:var(--aw-serif); font-size:21px; line-height:1.3; font-weight:700; letter-spacing:-.025em; }
+.astra-apps-dir-head p { margin:0; max-width:760px; font-size:11.5px; line-height:1.75; color:var(--astra-v-sub); }
+.astra-apps-dir-head p a, .astra-apps-dir-empty a, .astra-apps-dir-foot p a { color:var(--astra-v-ink); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
+.astra-apps-dir-count { flex:none; min-width:76px; padding:9px 11px; border:1px solid var(--astra-v-line-soft); border-radius:12px; background:color-mix(in oklab,var(--astra-v-paper) 70%,transparent); text-align:center; }
+.astra-apps-dir-count b { display:block; font-family:var(--aw-serif); font-size:22px; line-height:1.1; color:var(--astra-v-ink); }
+.astra-apps-dir-count span { display:block; margin-top:3px; font-size:10px; color:var(--astra-v-sub); }
+.astra-apps-dir-toolbar { display:flex; flex-direction:column; gap:9px; margin-top:15px; padding:14px; border:1px solid var(--astra-v-line-soft); border-radius:14px; background:color-mix(in oklab,var(--astra-v-paper) 55%,transparent); }
+.astra-apps-dir-search { display:flex; align-items:center; gap:8px; min-height:42px; padding:9px 12px; border:1px solid var(--astra-v-line); border-radius:11px; background:var(--astra-v-surface); color:var(--astra-v-sub); }
+.astra-apps-dir-search input { flex:1; min-width:0; border:0; outline:none; background:transparent; color:var(--astra-v-ink); font-size:12.5px; }
+.astra-apps-dir-search input::placeholder { color:var(--astra-v-faint); opacity:.8; }
+.astra-apps-dir-search button { flex:none; min-height:30px; border:0; background:transparent; color:var(--astra-v-sub); font-size:11px; cursor:pointer; }
+.astra-apps-dir-filters { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.astra-apps-dir-filters button { display:inline-flex; align-items:center; gap:5px; min-height:32px; padding:5px 10px; border:1px solid var(--astra-v-line); border-radius:999px; background:var(--astra-v-surface); color:var(--astra-v-sub); font-size:11px; font-weight:600; cursor:pointer; transition:all .15s ease; }
+.astra-apps-dir-filters button:hover { color:var(--astra-v-ink); border-color:#c8c0b1; }
+.astra-apps-dir-filters button.is-active { background:var(--astra-v-ink); color:var(--astra-v-surface); border-color:var(--astra-v-ink); }
+.astra-apps-dir-filters button span { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9.5px; opacity:.65; }
+.astra-apps-dir-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; margin-top:13px; }
+.astra-apps-dir-card { display:flex; flex-direction:column; min-width:0; min-height:148px; padding:15px; border:1px solid var(--astra-v-line-soft); border-radius:14px; background:color-mix(in oklab,var(--astra-v-surface) 82%,transparent); transition:border-color .16s ease, box-shadow .16s ease; }
+.astra-apps-dir-card:hover { border-color:var(--astra-v-line); box-shadow:0 10px 24px rgba(24,25,20,.055); }
+.astra-apps-dir-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.astra-apps-dir-card h3 { margin:0; font-size:13px; line-height:1.4; font-weight:700; color:var(--astra-v-ink); letter-spacing:-.01em; }
+.astra-apps-dir-tags { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
+.astra-apps-dir-tags span { padding:2px 6px; border:1px solid var(--astra-v-line-soft); border-radius:999px; background:var(--astra-v-paper); color:var(--astra-v-sub); font-size:9.5px; font-weight:600; white-space:nowrap; }
+.astra-apps-dir-card p { flex:1; margin:8px 0 0; font-size:11px; line-height:1.7; color:var(--astra-v-sub); }
+.astra-apps-dir-base { display:flex; align-items:center; gap:6px; margin-top:9px; padding:6px 7px; border:1px solid var(--astra-v-line-soft); border-radius:8px; background:var(--astra-v-paper); min-width:0; }
+.astra-apps-dir-base > span { flex:none; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9px; font-weight:600; color:var(--astra-v-sub); }
+.astra-apps-dir-base code { flex:1; min-width:0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9.5px; color:var(--astra-v-ink); overflow-wrap:anywhere; }
+.astra-apps-dir-copy { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:3px; min-height:28px; padding:4px 7px; border:1px solid var(--astra-v-line); border-radius:7px; background:var(--astra-v-surface); color:var(--astra-v-sub); font-size:10px; cursor:pointer; }
+.astra-apps-dir-copy:hover { color:var(--astra-v-ink); }
+.astra-apps-dir-links { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--astra-v-line-soft); font-size:10.5px; }
+.astra-apps-dir-links a { display:inline-flex; align-items:center; min-height:28px; color:var(--astra-v-ink); font-weight:600; text-decoration:none; }
+.astra-apps-dir-links a:hover { text-decoration:underline; }
+.astra-apps-dir-links a:last-child { color:var(--astra-v-sub); font-weight:500; }
+.astra-apps-dir-muted { color:var(--astra-v-sub); font-size:10px; }
+.astra-apps-dir-empty { margin-top:14px; padding:24px 16px; border:1px dashed var(--astra-v-line); border-radius:13px; text-align:center; font-size:12px; line-height:1.8; color:var(--astra-v-sub); }
+.astra-apps-dir-empty code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; color:var(--astra-v-ink); }
+.astra-apps-dir-foot { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:14px; padding:12px 13px; border:1px solid var(--astra-v-line-soft); border-radius:12px; background:color-mix(in oklab,var(--astra-v-paper) 55%,transparent); }
+.astra-apps-dir-foot b { display:block; margin-bottom:3px; font-size:11.5px; color:var(--astra-v-ink); }
+.astra-apps-dir-foot p { margin:0; font-size:11px; line-height:1.75; color:var(--astra-v-sub); }
+.astra-apps-dir-foot code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; color:var(--astra-v-ink); }
+.astra-apps-dir-foot .astra-apps-btn { flex:none; }
 @media (max-width: 1080px) {
-  .xjapps-dir-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .astra-apps-dir-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 760px) {
-  .xjapps-dir-head { flex-direction:column; gap:10px; }
-  .xjapps-dir-count { display:flex; align-items:baseline; gap:6px; min-width:0; padding:7px 10px; }
-  .xjapps-dir-count b { font-size:16px; }
-  .xjapps-dir-count span { margin-top:0; }
-  .xjapps-dir-grid { grid-template-columns:1fr; gap:9px; }
-  .xjapps-dir-card { min-height:0; padding:14px; }
-  .xjapps-dir-copy { min-height:34px; padding:5px 10px; font-size:11px; }
-  .xjapps-dir-links a { min-height:34px; }
-  .xjapps-dir-filters button { min-height:34px; }
-  .xjapps-dir-foot { flex-direction:column; align-items:flex-start; }
+  .astra-apps-dir-head { flex-direction:column; gap:10px; }
+  .astra-apps-dir-count { display:flex; align-items:baseline; gap:6px; min-width:0; padding:7px 10px; }
+  .astra-apps-dir-count b { font-size:16px; }
+  .astra-apps-dir-count span { margin-top:0; }
+  .astra-apps-dir-grid { grid-template-columns:1fr; gap:9px; }
+  .astra-apps-dir-card { min-height:0; padding:14px; }
+  .astra-apps-dir-copy { min-height:34px; padding:5px 10px; font-size:11px; }
+  .astra-apps-dir-links a { min-height:34px; }
+  .astra-apps-dir-filters button { min-height:34px; }
+  .astra-apps-dir-foot { flex-direction:column; align-items:flex-start; }
 }
 `

@@ -81,16 +81,16 @@ func TestReconcileInvokesSystemctlForQueuedTasks(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, stmt := range []string{
-		`CREATE TABLE xj_agent_tasks (id INTEGER PRIMARY KEY, status TEXT, worker_id TEXT)`,
-		`CREATE TABLE xj_agent_workers (worker_id TEXT PRIMARY KEY, last_heartbeat_at INTEGER)`,
+		`CREATE TABLE astra_agent_tasks (id INTEGER PRIMARY KEY, status TEXT, worker_id TEXT)`,
+		`CREATE TABLE astra_agent_workers (worker_id TEXT PRIMARY KEY, last_heartbeat_at INTEGER)`,
 		`CREATE TABLE options (key TEXT PRIMARY KEY, value TEXT)`,
 	} {
 		if err := db.Exec(stmt).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
-	_ = db.Exec(`INSERT INTO xj_agent_tasks (status, worker_id) VALUES ('queued',''), ('queued','')`).Error
-	_ = db.Exec(`INSERT INTO xj_agent_workers (worker_id,last_heartbeat_at) VALUES ('worker-main-1-1',?)`, time.Now().Unix()).Error
+	_ = db.Exec(`INSERT INTO astra_agent_tasks (status, worker_id) VALUES ('queued',''), ('queued','')`).Error
+	_ = db.Exec(`INSERT INTO astra_agent_workers (worker_id,last_heartbeat_at) VALUES ('worker-main-1-1',?)`, time.Now().Unix()).Error
 	if sqlDB, err := db.DB(); err == nil {
 		_ = sqlDB.Close()
 	}

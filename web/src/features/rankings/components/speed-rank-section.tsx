@@ -168,35 +168,35 @@ export function SpeedRankSection() {
   const visibleRows = showAll ? rows : rows.slice(0, 24)
 
   return (
-    <section id='speed-rank' className='xjv-rank'>
-      <div className='xjv-rank-head'>
+    <section id='speed-rank' className='astra-v-rank'>
+      <div className='astra-v-rank-head'>
         <div>
           <h1>速度榜</h1>
           <p>按真实成功请求的输出速度排序</p>
         </div>
-        <span className='xjv-rank-updated'>
+        <span className='astra-v-rank-updated'>
           <i />
           更新于 {data?.updated || '加载中'}
         </span>
       </div>
 
-      <div className='xjv-stat-strip'>
-        <div className='xjv-stat'>
+      <div className='astra-v-stat-strip'>
+        <div className='astra-v-stat'>
           <small>当前最快</small>
           <b>{stats.fastest ? stats.fastest.toFixed(1) : '—'}<span>tok/s</span></b>
         </div>
-        <div className='xjv-stat'>
+        <div className='astra-v-stat'>
           <small>平均缓存 · {stats.measured} 个模型</small>
           <b className='grn'>{stats.avgCache != null ? `${stats.avgCache}` : '—'}<span>%</span></b>
         </div>
-        <div className='xjv-stat'>
+        <div className='astra-v-stat'>
           <small>有效样本</small>
           <b>{windowData?.total_samples ?? 0}<span>条</span></b>
         </div>
       </div>
 
-      <div className='xjv-rank-tabs'>
-        <div className='xjv-rtabs' role='tablist' aria-label='统计窗口'>
+      <div className='astra-v-rank-tabs'>
+        <div className='astra-v-rtabs' role='tablist' aria-label='统计窗口'>
           {WINDOWS.map((item) => (
             <button
               key={item.key}
@@ -221,10 +221,10 @@ export function SpeedRankSection() {
             setShowAll(false)
           }}
           placeholder='搜模型名，如 gpt / claude / deepseek'
-          className='xjv-rsearch'
+          className='astra-v-rsearch'
           aria-label='搜索模型'
         />
-        <div className='xjv-rfilter' role='group' aria-label='线路范围'>
+        <div className='astra-v-rfilter' role='group' aria-label='线路范围'>
           {FILTERS.map((item) => (
             <button
               key={item.key}
@@ -242,43 +242,43 @@ export function SpeedRankSection() {
       </div>
 
       {error ? (
-        <div className='xjv-rank-empty'>速度数据暂时加载失败，请稍后再看。</div>
+        <div className='astra-v-rank-empty'>速度数据暂时加载失败，请稍后再看。</div>
       ) : rows.length === 0 ? (
-        <div className='xjv-rank-empty'>当前窗口暂无足够的真实请求样本。</div>
+        <div className='astra-v-rank-empty'>当前窗口暂无足够的真实请求样本。</div>
       ) : (
         <>
-          <div className='xjv-rank-list'>
+          <div className='astra-v-rank-list'>
             {visibleRows.map((row) => {
               const isFree = Boolean(row.free) && !row.paid
               const rank = row.rank ?? 0
               const cache = resolveCacheHit(row.model, cacheProbe, priceMap[row.model]?.cacheFallback)
               const price = priceMap[row.model]
               return (
-                <div key={`${row.model}-${rank}-${row.tps}`} className='xjv-rrow'>
-                  <span className={cn('xjv-rnum', rank <= 3 && 'top')}>{rank || '-'}</span>
-                  <div className='xjv-rbody'>
-                    <div className='xjv-rname' title={row.model}>{row.model}</div>
-                    <div className='xjv-rmeta'>
+                <div key={`${row.model}-${rank}-${row.tps}`} className='astra-v-rrow'>
+                  <span className={cn('astra-v-rnum', rank <= 3 && 'top')}>{rank || '-'}</span>
+                  <div className='astra-v-rbody'>
+                    <div className='astra-v-rname' title={row.model}>{row.model}</div>
+                    <div className='astra-v-rmeta'>
                       <span>{row.vendor || 'AI'}</span>
-                      <span className='xjv-dot' />
+                      <span className='astra-v-dot' />
                       {row.active === false ? (
-                        <span className='xjv-roff'>已下线 · 历史实测</span>
+                        <span className='astra-v-roff'>已下线 · 历史实测</span>
                       ) : (
                         <>
                           <span>{isFree ? '免费' : '付费'}</span>
                           {!isFree ? (
                             <>
-                              <span className='xjv-dot' />
+                              <span className='astra-v-dot' />
                               <span>{formatInputPrice(price)}</span>
                             </>
                           ) : null}
                         </>
                       )}
-                      <span className='xjv-dot' />
+                      <span className='astra-v-dot' />
                       <span>{row.samples} 条样本</span>
                       {cache ? (
                         <>
-                          <span className='xjv-dot' />
+                          <span className='astra-v-dot' />
                           <span className={cn('cg', cache.low && 'cg-low')} title={cache.low ? '缓存命中低于 85%，实际费用可能高于估算' : undefined}>
                             {cache.low ? `! 低缓存${cache.pct != null ? ` ${cache.pct}%` : ''}` : `缓存 ${cache.pct}%`}
                           </span>
@@ -286,7 +286,7 @@ export function SpeedRankSection() {
                       ) : null}
                     </div>
                   </div>
-                  <div className='xjv-rspeed'>
+                  <div className='astra-v-rspeed'>
                     <b>{row.tps.toFixed(1)}</b>
                     <small>tok/s</small>
                   </div>
@@ -298,13 +298,13 @@ export function SpeedRankSection() {
             <button
               type='button'
               onClick={() => setShowAll((v) => !v)}
-              className='xjv-rank-more'
+              className='astra-v-rank-more'
             >
               {showAll ? '收起' : `展开全部 ${rows.length} 个模型`}
               <ChevronDown className={cn('size-3.5 transition-transform', showAll && 'rotate-180')} />
             </button>
           ) : null}
-          <p className='xjv-rank-foot'>
+          <p className='astra-v-rank-foot'>
             每 60 秒更新 · 有 1 条成功样本即上榜，样本越多越可信；「已下线」为历史实测{stats.topCache != null ? ` · 最高缓存 ${stats.topCache}%` : ''}
           </p>
         </>

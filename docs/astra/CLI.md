@@ -8,7 +8,7 @@
 astra-agent login --base https://astra.badhope.top --username 你的用户名
 ```
 
-令牌保存在 `~/.config/astra-agent/config.json`（0600）。脚本/CI 可用环境变量 `ASTRA_AGENT_BASE`、`ASTRA_AGENT_TOKEN`（旧名 `XJ_AGENT_*` 仍兼容）；`ASTRA_AGENT_TOKEN` 以 `astraci_` 开头时自动走项目级 CI 接口。
+令牌保存在 `~/.config/astra-agent/config.json`（0600）。脚本/CI 可用环境变量 `ASTRA_AGENT_BASE`、`ASTRA_AGENT_TOKEN`；`ASTRA_AGENT_TOKEN` 以 `astraci_` 开头时自动走项目级 CI 接口。
 
 ## 交互式会话：`astra-agent tui`
 

@@ -30,7 +30,7 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   if (!signedIn) return null
 
   return (
-    <WorkspaceShell className='xjv-authenticated-shell'>
+    <WorkspaceShell className='astra-v-authenticated-shell'>
       {props.children ?? <AnimatedOutlet />}
     </WorkspaceShell>
   )

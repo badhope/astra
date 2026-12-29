@@ -466,7 +466,7 @@ export function GongyiAccountsTab() {
   const load = useCallback(async () => {
     setError('')
     try {
-      const res = await api.get('/api/xj/admin/gongyi/accounts')
+      const res = await api.get('/api/astra/admin/gongyi/accounts')
       setView(unwrap(res))
     } catch (e: any) {
       setError(errMsg(e))
@@ -484,7 +484,7 @@ export function GongyiAccountsTab() {
     setRefreshing(true)
     setError('')
     try {
-      const res = await api.post('/api/xj/admin/gongyi/accounts/refresh')
+      const res = await api.post('/api/astra/admin/gongyi/accounts/refresh')
       const body = res?.data ?? res
       if (body?.success === false) {
         throw new Error(body?.message || '刷新失败')

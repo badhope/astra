@@ -43,32 +43,15 @@ func configPath() string {
 	return filepath.Join(xdgConfigDir("astra-agent"), "config.json")
 }
 
-// legacyConfigPath 是改名前 (xj-agent) 的配置位置，只读兜底以便老用户无感迁移。
-func legacyConfigPath() string {
-	return filepath.Join(xdgConfigDir("xj-agent"), "config.json")
-}
-
-// cliEnv 读新名字的环境变量，未设置时兼容旧的 XJ_AGENT_* 变量。
-func cliEnv(primary, legacy string) string {
-	if v := strings.TrimSpace(os.Getenv(primary)); v != "" {
-		return v
-	}
-	return strings.TrimSpace(os.Getenv(legacy))
-}
-
 func loadConfig() cliConfig {
 	cfg := cliConfig{BaseURL: defaultServerURL}
-	raw, err := os.ReadFile(configPath())
-	if err != nil {
-		raw, err = os.ReadFile(legacyConfigPath())
-	}
-	if err == nil {
+	if raw, err := os.ReadFile(configPath()); err == nil {
 		_ = json.Unmarshal(raw, &cfg)
 	}
-	if v := cliEnv("ASTRA_AGENT_BASE", "XJ_AGENT_BASE"); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ASTRA_AGENT_BASE")); v != "" {
 		cfg.BaseURL = v
 	}
-	if v := cliEnv("ASTRA_AGENT_TOKEN", "XJ_AGENT_TOKEN"); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ASTRA_AGENT_TOKEN")); v != "" {
 		cfg.Token = v
 	}
 	cfg.BaseURL = strings.TrimRight(strings.TrimSpace(cfg.BaseURL), "/")
@@ -183,15 +166,14 @@ func stdinIsTTY() bool {
 }
 
 func isCIToken(cfg cliConfig) bool {
-	token := strings.TrimSpace(cfg.Token)
-	return strings.HasPrefix(token, "astraci_") || strings.HasPrefix(token, "xjci_")
+	return strings.HasPrefix(strings.TrimSpace(cfg.Token), "astraci_")
 }
 
 func tasksBasePath(cfg cliConfig) string {
 	if isCIToken(cfg) {
-		return "/api/xj/agent/ci/tasks"
+		return "/api/astra/agent/ci/tasks"
 	}
-	return "/api/xj/agent/tasks"
+	return "/api/astra/agent/tasks"
 }
 
 func cmdLogin(args []string) error {
@@ -209,14 +191,14 @@ func cmdLogin(args []string) error {
 	}
 	user := strings.TrimSpace(*username)
 	if user == "" {
-		user = cliEnv("ASTRA_AGENT_USERNAME", "XJ_AGENT_USERNAME")
+		user = strings.TrimSpace(os.Getenv("ASTRA_AGENT_USERNAME"))
 	}
 	if user == "" {
 		user = readLine("用户名：")
 	}
 	pass := *password
 	if pass == "" {
-		pass = cliEnv("ASTRA_AGENT_PASSWORD", "XJ_AGENT_PASSWORD")
+		pass = os.Getenv("ASTRA_AGENT_PASSWORD")
 	}
 	if pass == "" {
 		var err error
@@ -403,7 +385,7 @@ func handlePendingInline(cfg cliConfig, t *cliTask, handled map[string]bool) {
 		}
 		ans := readLine("回答：")
 		if ans != "" {
-			if err := apiRequest(cfg, http.MethodPost, fmt.Sprintf("/api/xj/agent/tasks/%d/answer", t.ID), map[string]string{"answer": ans}, nil); err != nil {
+			if err := apiRequest(cfg, http.MethodPost, fmt.Sprintf("/api/astra/agent/tasks/%d/answer", t.ID), map[string]string{"answer": ans}, nil); err != nil {
 				fmt.Fprintf(os.Stderr, "提交回答失败：%v\n", err)
 			} else {
 				fmt.Fprintln(os.Stderr, "已提交回答，任务继续执行。")
@@ -420,7 +402,7 @@ func handlePendingInline(cfg cliConfig, t *cliTask, handled map[string]bool) {
 	if ans == "y" || ans == "yes" || ans == "是" || ans == "允许" {
 		decision = "approved"
 	}
-	if err := apiRequest(cfg, http.MethodPost, fmt.Sprintf("/api/xj/agent/tasks/%d/approval", t.ID), map[string]any{"decision": decision}, nil); err != nil {
+	if err := apiRequest(cfg, http.MethodPost, fmt.Sprintf("/api/astra/agent/tasks/%d/approval", t.ID), map[string]any{"decision": decision}, nil); err != nil {
 		fmt.Fprintf(os.Stderr, "提交审批失败：%v\n", err)
 	} else {
 		fmt.Fprintf(os.Stderr, "已提交审批：%s。\n", decision)
@@ -541,7 +523,7 @@ func cmdRun(args []string) error {
 			DefaultModel string `json:"default_model"`
 			DefaultGroup string `json:"default_group"`
 		}
-		if err := apiRequest(cfg, http.MethodGet, "/api/xj/agent/cli/info", nil, &meta); err != nil {
+		if err := apiRequest(cfg, http.MethodGet, "/api/astra/agent/cli/info", nil, &meta); err != nil {
 			return fmt.Errorf("读取默认模型配置失败：%w", err)
 		}
 		if strings.TrimSpace(*modelName) == "" {
@@ -625,7 +607,7 @@ func cmdExec(args []string) error {
 			DefaultModel string `json:"default_model"`
 			DefaultGroup string `json:"default_group"`
 		}
-		if err := apiRequest(cfg, http.MethodGet, "/api/xj/agent/cli/info", nil, &meta); err != nil {
+		if err := apiRequest(cfg, http.MethodGet, "/api/astra/agent/cli/info", nil, &meta); err != nil {
 			return fmt.Errorf("读取默认模型配置失败：%w", err)
 		}
 		if strings.TrimSpace(*modelName) == "" {
@@ -837,7 +819,7 @@ func cmdApprove(args []string) error {
 	if remember {
 		body["scope"] = "task"
 	}
-	if err := apiRequest(cfg, http.MethodPost, fmt.Sprintf("/api/xj/agent/tasks/%d/approval", id), body, nil); err != nil {
+	if err := apiRequest(cfg, http.MethodPost, fmt.Sprintf("/api/astra/agent/tasks/%d/approval", id), body, nil); err != nil {
 		return err
 	}
 	fmt.Printf("已提交审批：%s\n", decision)
@@ -863,7 +845,7 @@ func cmdAnswer(args []string) error {
 	if cfg.Token == "" {
 		return errors.New("尚未登录，请先运行 astra-agent login")
 	}
-	if err := apiRequest(cfg, http.MethodPost, fmt.Sprintf("/api/xj/agent/tasks/%d/answer", id), map[string]string{"answer": answer}, nil); err != nil {
+	if err := apiRequest(cfg, http.MethodPost, fmt.Sprintf("/api/astra/agent/tasks/%d/answer", id), map[string]string{"answer": answer}, nil); err != nil {
 		return err
 	}
 	fmt.Printf("已提交回答，任务 #%d 继续执行。\n", id)
@@ -899,7 +881,7 @@ func cmdProjects(args []string) error {
 			return errors.New("请用 --name 指定项目名称")
 		}
 		var p cliProject
-		if err := apiRequest(cfg, http.MethodPost, "/api/xj/agent/projects", map[string]string{
+		if err := apiRequest(cfg, http.MethodPost, "/api/astra/agent/projects", map[string]string{
 			"name": strings.TrimSpace(*name), "repo_url": strings.TrimSpace(*repo),
 			"branch": strings.TrimSpace(*branch), "description": strings.TrimSpace(*desc),
 		}, &p); err != nil {
@@ -913,7 +895,7 @@ func cmdProjects(args []string) error {
 		if err != nil || id <= 0 {
 			return errors.New("项目 ID 无效")
 		}
-		if err := apiRequest(cfg, http.MethodDelete, fmt.Sprintf("/api/xj/agent/projects/%d", id), nil, nil); err != nil {
+		if err := apiRequest(cfg, http.MethodDelete, fmt.Sprintf("/api/astra/agent/projects/%d", id), nil, nil); err != nil {
 			return err
 		}
 		fmt.Printf("已删除项目 #%d\n", id)
@@ -926,7 +908,7 @@ func cmdProjects(args []string) error {
 		}
 	}
 	var list []cliProject
-	if err := apiRequest(cfg, http.MethodGet, "/api/xj/agent/projects", nil, &list); err != nil {
+	if err := apiRequest(cfg, http.MethodGet, "/api/astra/agent/projects", nil, &list); err != nil {
 		return err
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].ID < list[j].ID })
@@ -1017,7 +999,7 @@ func cmdCI(args []string) error {
 		if scheduleVal != "" {
 			b.WriteString("  schedule:\n    - cron: " + jsonYAML(scheduleVal) + "\n")
 		}
-		b.WriteString("permissions:\n  contents: read\n\njobs:\n  astra-agent:\n    runs-on: ubuntu-latest\n    steps:\n      - name: 运行Astra Agent 任务\n        env:\n          ASTRA_AGENT_BASE: ${{ secrets.ASTRA_BASE_URL || '" + ghBaseSingle + "' }}\n          ASTRA_AGENT_TOKEN: ${{ secrets.ASTRA_CI_TOKEN }}\n          ASTRA_PROMPT: ${{ inputs.prompt || '" + ghDefaultSingle + "' }}\n        run: |\n          set -euo pipefail\n          curl -fsSL \"$ASTRA_AGENT_BASE/api/xj/agent/cli/download\" -o /tmp/astra-agent\n          chmod +x /tmp/astra-agent\n          /tmp/astra-agent run --mode " + modeVal + " --json \"$ASTRA_PROMPT\"\n")
+		b.WriteString("permissions:\n  contents: read\n\njobs:\n  astra-agent:\n    runs-on: ubuntu-latest\n    steps:\n      - name: 运行Astra Agent 任务\n        env:\n          ASTRA_AGENT_BASE: ${{ secrets.ASTRA_BASE_URL || '" + ghBaseSingle + "' }}\n          ASTRA_AGENT_TOKEN: ${{ secrets.ASTRA_CI_TOKEN }}\n          ASTRA_PROMPT: ${{ inputs.prompt || '" + ghDefaultSingle + "' }}\n        run: |\n          set -euo pipefail\n          curl -fsSL \"$ASTRA_AGENT_BASE/api/astra/agent/cli/download\" -o /tmp/astra-agent\n          chmod +x /tmp/astra-agent\n          /tmp/astra-agent run --mode " + modeVal + " --json \"$ASTRA_PROMPT\"\n")
 		target := filepath.Join(root, ".github", "workflows", "astra-agent.yml")
 		backup, err := writeWithBackup(target, b.String())
 		if err != nil {
@@ -1033,7 +1015,7 @@ func cmdCI(args []string) error {
 		return nil
 	case "gitlab", "gl", "gitlab-ci":
 		var b strings.Builder
-		b.WriteString("stages:\n  - astra-agent\n\n.astra_agent_base: &astra_agent_script\n  - apk add --no-cache curl >/dev/null 2>&1 || true\n  - |\n    set -eu\n    curl -fsSL \"${ASTRA_BASE_URL:-" + base + "}/api/xj/agent/cli/download\" -o /tmp/astra-agent\n    chmod +x /tmp/astra-agent\n    /tmp/astra-agent run --mode " + modeVal + " --json \"$ASTRA_PROMPT\"\n\n")
+		b.WriteString("stages:\n  - astra-agent\n\n.astra_agent_base: &astra_agent_script\n  - apk add --no-cache curl >/dev/null 2>&1 || true\n  - |\n    set -eu\n    curl -fsSL \"${ASTRA_BASE_URL:-" + base + "}/api/astra/agent/cli/download\" -o /tmp/astra-agent\n    chmod +x /tmp/astra-agent\n    /tmp/astra-agent run --mode " + modeVal + " --json \"$ASTRA_PROMPT\"\n\n")
 		b.WriteString("astra-agent:\n  stage: astra-agent\n  image: alpine:3.20\n  variables:\n    ASTRA_PROMPT: " + jsonYAML(promptVal) + "\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"web\"'\n      when: manual\n  script: *astra_agent_script\n")
 		if scheduleVal != "" {
 			b.WriteString("\nastra-agent-scheduled:\n  stage: astra-agent\n  image: alpine:3.20\n  variables:\n    ASTRA_PROMPT: " + jsonYAML(promptVal) + "\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"schedule\"'\n  script: *astra_agent_script\n")
@@ -1131,7 +1113,7 @@ func cmdIdeInit(args []string) error {
 		},
 		{
 			"label": "Astra Agent：自定义任务", "type": "shell", "command": "astra-agent",
-			"args":           append([]string{"--mode", strings.TrimSpace(*mode)}, baseArgs("${input:xjAgentPrompt}", "")...),
+			"args":           append([]string{"--mode", strings.TrimSpace(*mode)}, baseArgs("${input:astraAgentPrompt}", "")...),
 			"problemMatcher": []any{}, "presentation": map[string]any{"reveal": "always", "panel": "dedicated", "clear": false},
 		},
 	}
@@ -1147,13 +1129,13 @@ func cmdIdeInit(args []string) error {
 			t["args"] = append([]string{"run", "--mode", "build"}, stripRunPrefix(baseArgs("请检查并修复当前文件中的问题，完成后说明修改内容和验证方式。", "${file}"))...)
 		}
 		if strings.HasPrefix(t["label"].(string), "Astra Agent：自定义") {
-			t["args"] = append([]string{"run", "--mode", strings.TrimSpace(*mode)}, stripRunPrefix(baseArgs("${input:xjAgentPrompt}", ""))...)
+			t["args"] = append([]string{"run", "--mode", strings.TrimSpace(*mode)}, stripRunPrefix(baseArgs("${input:astraAgentPrompt}", ""))...)
 		}
 		newTasks[i] = t
 	}
 	tasksPath := filepath.Join(vscodeDir, "tasks.json")
 	doc := map[string]any{"version": "2.0.0", "tasks": []any{}, "inputs": []any{
-		map[string]any{"id": "xjAgentPrompt", "type": "promptString", "description": "告诉Astra Agent 要做什么", "default": ""},
+		map[string]any{"id": "astraAgentPrompt", "type": "promptString", "description": "告诉Astra Agent 要做什么", "default": ""},
 	}}
 	if raw, err := os.ReadFile(tasksPath); err == nil && len(raw) > 0 {
 		_ = os.WriteFile(tasksPath+".bak-astra-agent", raw, 0o644)
@@ -1175,7 +1157,7 @@ func cmdIdeInit(args []string) error {
 				merged := make([]any, 0, len(inputs)+1)
 				for _, item := range inputs {
 					if m, ok := item.(map[string]any); ok {
-						if id, _ := m["id"].(string); id == "xjAgentPrompt" {
+						if id, _ := m["id"].(string); id == "astraAgentPrompt" {
 							continue
 						}
 					}
@@ -1274,8 +1256,8 @@ shell 自动补全：
   zsh:   astra-agent completion zsh  > "${fpath[1]}/_astra-agent"
   fish:  astra-agent completion fish > ~/.config/fish/completions/astra-agent.fish
 
-环境变量：ASTRA_AGENT_BASE、ASTRA_AGENT_TOKEN、ASTRA_AGENT_USERNAME、ASTRA_AGENT_PASSWORD（旧名 XJ_AGENT_* 仍兼容）
-CI 令牌：ASTRA_AGENT_TOKEN 设为 astraci_ 开头时，会自动使用项目级 CI 接口（/api/xj/agent/ci/tasks；旧的 xjci_ 前缀仍兼容）
+环境变量：ASTRA_AGENT_BASE、ASTRA_AGENT_TOKEN、ASTRA_AGENT_USERNAME、ASTRA_AGENT_PASSWORD
+CI 令牌：ASTRA_AGENT_TOKEN 设为 astraci_ 开头时，会自动使用项目级 CI 接口（/api/astra/agent/ci/tasks）
 配置文件：~/.config/astra-agent/config.json（权限 0600）
 `)
 }

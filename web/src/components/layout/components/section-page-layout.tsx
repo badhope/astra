@@ -80,12 +80,12 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
 
   return (
     <PageFooterProvider container={footerContainer}>
-      <Main className='xjv-section-main'>
+      <Main className='astra-v-section-main'>
         {(breadcrumb != null || actions != null) && (
-          <div className='xjv-section-head'>
+          <div className='astra-v-section-head'>
             {breadcrumb != null && <div>{breadcrumb}</div>}
             {actions != null && (
-              <div className='xjv-section-actions'>{actions}</div>
+              <div className='astra-v-section-actions'>{actions}</div>
             )}
           </div>
         )}
@@ -93,8 +93,8 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
         <div
           className={
             props.fixedContent
-              ? 'xjv-section-body min-h-0 flex-1 overflow-hidden'
-              : 'xjv-section-body min-h-0 flex-1 overflow-auto'
+              ? 'astra-v-section-body min-h-0 flex-1 overflow-hidden'
+              : 'astra-v-section-body min-h-0 flex-1 overflow-auto'
           }
         >
           {content}

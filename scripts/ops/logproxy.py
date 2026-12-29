@@ -2,7 +2,7 @@
 """Astra中转站 · 对话代理
 拦截 /v1 请求并转发给 New API（127.0.0.1:3012）。
 默认只记录调用元数据（用户、模型、状态、耗时、IP），不保存 prompt/回复正文；
-如需排障临时开启正文记录，显式设置环境变量 XJ_LOG_CONTENT=1。
+如需排障临时开启正文记录，显式设置环境变量 ASTRA_LOG_CONTENT=1。
 """
 import hashlib
 import json
@@ -58,7 +58,7 @@ def _error_payload(message, etype, code=None, anthropic=False):
     if anthropic:
         return json.dumps({"type": "error", "error": err}, ensure_ascii=False).encode("utf-8")
     return json.dumps({"error": err}, ensure_ascii=False).encode("utf-8")
-SAVE_CONTENT = os.environ.get("XJ_LOG_CONTENT", "0") == "1"
+SAVE_CONTENT = os.environ.get("ASTRA_LOG_CONTENT", "0") == "1"
 SKIP_REQ_HEADERS = {"host", "connection", "content-length", "accept-encoding",
                     "transfer-encoding", "keep-alive", "proxy-connection"}
 SKIP_RESP_HEADERS = {"connection", "transfer-encoding", "content-length",

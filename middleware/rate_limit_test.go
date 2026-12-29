@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/badhope/astra/common"
 	"github.com/alicebob/miniredis/v2"
+	"github.com/badhope/astra/common"
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
 	"github.com/go-redis/redis/v8"

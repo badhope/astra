@@ -61,7 +61,7 @@
 - 普通用户：登录、建 token、免费调用（0 额度）200、付费调用（有额度）200、付费调用（0 额度）403；邮箱验证码发送 200。
 - 计费：默认/缓存优先等分组调用额度与 `ModelRatio × GroupRatio` 展示价一致；阶梯模型实扣与展示一致。
 - 模型：97 个公开模型全部构建入 `/api/pricing`、`/limits`、`/models` 数据；`cache-first` 47 条能力可用。
-- 健康检查：`/api/xj/health` operational。
+- 健康检查：`/api/astra/health` operational。
 
 ## v1.12.3 追加修复（真实缓存与 6.3 线路）
 
@@ -222,7 +222,7 @@
 - **接入**：沿用渠道 **#240**，models 增加 6 个别名（`gpt-6.2-astra-YZ` / `gpt-6-astra-YZ` / `gpt-6.2-sol-YZ` / `gpt-6.1-sol-YZ` / `gpt-6.1-terra-YZ` / `gpt-5.6-terra-YZ`），model_mapping 映射到各自上游模型名；每个别名 abilities 4 行（universal-default / gpt-default / cache-first / internal，priority 710）；`CompletionRatio` 5（5.6-terra 6）；`CacheRatio` 按上游实测缓存折扣（0.05 或 0.1）；`CreateCacheRatio` 1.25；ModelRatio 由 repair_margins 按 20% 毛利统一计算；description 由 refresh_catalog 自动生成。
 - **售价（gpt-default / cache-first，毛利率 20%）**：`gpt-6.2-astra-YZ` **¥0.39/¥1.95**（原最低 ¥0.80）；`gpt-6-astra-YZ` **¥0.49/¥2.44**（原 ¥1.00）；`gpt-6.2-sol-YZ`、`gpt-6.1-sol-YZ` **¥0.10/¥0.49**（原 ¥0.13）；`gpt-5.6-terra-YZ` **¥0.10/¥0.59**（原 ¥0.16）；`gpt-6.1-terra-YZ` **¥0.05/¥0.24**（原 ¥0.16）。缓存读价 = 输入价×CacheRatio，同为 20% 毛利。
 - **验收**：`/api/pricing` 147 → **153** 条，6 条 `-YZ` 均在 gpt-default/cache-first；公网调用 `gpt-6.2-astra-YZ` / `gpt-6.1-terra-YZ` / `gpt-6-astra-YZ` 均返回 15，日志 channel_id=240（quota 1）；repair_margins dry-run changes 0；两份 cache-probe 已写入对应 hit。
-- **备份**：`backups/one-api.db.bak-yzmulti-20261228-150406`。插曲：首次写入把 5.6 系上游倍率误填成 6，`xj-catalog-refresh` 定时器的 repair_margins 已自动纠正为 0.046056 等正确值；`gpt-5.6-sol-YZ` 已删除。
+- **备份**：`backups/one-api.db.bak-yzmulti-20261228-150406`。插曲：首次写入把 5.6 系上游倍率误填成 6，`astra-catalog-refresh` 定时器的 repair_margins 已自动纠正为 0.046056 等正确值；`gpt-5.6-sol-YZ` 已删除。
 
 ## v1.12.15 低缓存线路恢复与前端警告（2026-12-28 15:40）
 

@@ -117,11 +117,11 @@ ENV_EOF
         "$BUNDLE_DIR/systemd/astra.service.tmpl" > /etc/systemd/system/astra.service
 
   if [ "$INSTALL_EGRESS" = 1 ] && [ -x "$PREFIX/bin/astra-egress-proxy" ]; then
-    id -u xjegress >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin xjegress
+    id -u astraegress >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin astraegress
     if [ ! -s /etc/astra-egress-secret ]; then
       umask 077
       od -An -tx1 -N32 /dev/urandom | tr -d ' \n' > /etc/astra-egress-secret
-      chown root:xjegress /etc/astra-egress-secret
+      chown root:astraegress /etc/astra-egress-secret
       chmod 0440 /etc/astra-egress-secret
     fi
     TMPL="$BUNDLE_DIR/offline/egress-proxy.service.tmpl"

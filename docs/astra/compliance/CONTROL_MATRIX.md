@@ -9,17 +9,17 @@
 | SOC 2 | 控制目标 | Astra 控制与实现位置 | 证据样例 | 状态 |
 | --- | --- | --- | --- | --- |
 | CC1.1–CC1.5 | 治理、诚信与组织承诺 | 安全策略与角色见 `POLICIES.md`；安全负责人批准发布与风险接受；公开安全边界与许可证（`LICENSE`、`NOTICE`、`SECURITY` 说明见仓库文档） | 策略评审记录、发布审批/tag、风险登记表 | 流程 |
-| CC2.1–CC2.3 | 信息沟通与外部通报 | 站点公告、帮助/状态页、`/api/status` 与 `/api/xj/health`；事件沟通模板；变更记录与发布说明 | 公告截图、状态页与健康响应、事件通知记录 | 已落地/流程 |
+| CC2.1–CC2.3 | 信息沟通与外部通报 | 站点公告、帮助/状态页、`/api/status` 与 `/api/astra/health`；事件沟通模板；变更记录与发布说明 | 公告截图、状态页与健康响应、事件通知记录 | 已落地/流程 |
 | CC3.1–CC3.4 | 风险评估与舞弊风险 | 本矩阵与 `POLICIES.md` 风险评估流程；季度复核依赖/渠道/权限；发布前测试与依赖扫描（CI） | 风险登记/评审记录、扫描输出、渠道审计记录 | 流程 |
-| CC4.1–CC4.2 | 监控与缺陷跟踪 | CI `ci.yml`（Go vet/test、前端 typecheck/test）；`/api/xj/health` 检查备份/恢复演练；慢请求与错误日志；Swift/GitHub issue 跟踪修复 | CI 运行记录、健康检查响应、修复提交与回归测试 | 已落地/流程 |
+| CC4.1–CC4.2 | 监控与缺陷跟踪 | CI `ci.yml`（Go vet/test、前端 typecheck/test）；`/api/astra/health` 检查备份/恢复演练；慢请求与错误日志；Swift/GitHub issue 跟踪修复 | CI 运行记录、健康检查响应、修复提交与回归测试 | 已落地/流程 |
 | CC5.1–CC5.3 | 控制活动与职责分离 | API 作用域访问令牌（`middleware/access_token_routes.go`、`model/user_access_token.go`）；管理员权限与团队角色（owner/admin/member/viewer）；敏感配置只返回“已配置”标记（`controller/option.go`） | 权限配置截图、访问令牌 scope 清单、单测 | 已落地 |
-| CC6.1 | 逻辑访问控制 | 密码登录 + 会话/刷新令牌；2FA（`controller/twofa.go`）、Passkey（`controller/passkey.go`）、OAuth；SSO/SAML（`controller/xj_saml.go`）；路由鉴权中间件（`middleware/auth.go`） | 登录配置、2FA/Passkey 设置截图、认证单测、会话列表 | 已落地 |
+| CC6.1 | 逻辑访问控制 | 密码登录 + 会话/刷新令牌；2FA（`controller/twofa.go`）、Passkey（`controller/passkey.go`）、OAuth；SSO/SAML（`controller/astra_saml.go`）；路由鉴权中间件（`middleware/auth.go`） | 登录配置、2FA/Passkey 设置截图、认证单测、会话列表 | 已落地 |
 | CC6.2–CC6.3 | 用户注册/授权/变更/撤销 | 用户角色与团队成员管理；访问令牌创建/撤销/作用域；会话活跃上限；`access_token_audit` 测试与撤销接口；管理员离职/停用流程 | 访问复核表、令牌撤销记录、会话撤销记录 | 已落地/流程 |
 | CC6.4–CC6.5 | 物理与环境访问 | 生产运行于云主机；物理安全依赖云服务商；服务器禁止公开 SSH 密码登录（使用密钥） | 云厂商合规报告、SSH 配置/变更记录 | 外部 |
-| CC6.6 | 边界防护与传输保护 | Nginx HTTPS/TLS；安全响应头；CORS/Origin 校验（`middleware/auth_origin.go`）；限流（`middleware/rate-limit.go`、`model-rate-limit.go`）；Agent 出站白名单代理（`cmd/xj-egress-proxy`、`SANDBOX_NETWORK.md`） | TLS 检测、白名单配置与测试、限流单测 | 已落地 |
+| CC6.6 | 边界防护与传输保护 | Nginx HTTPS/TLS；安全响应头；CORS/Origin 校验（`middleware/auth_origin.go`）；限流（`middleware/rate-limit.go`、`model-rate-limit.go`）；Agent 出站白名单代理（`cmd/astra-egress-proxy`、`SANDBOX_NETWORK.md`） | TLS 检测、白名单配置与测试、限流单测 | 已落地 |
 | CC6.7–CC6.8 | 数据分类、传输/静态加密与恶意软件防护 | 令牌/密钥加密存储（`model/token_key_cipher.go`，密钥文件不入库）；VAPID/SAML 私钥加密落库；上传附件类型/大小校验；Agent 沙箱隔离（bubblewrap/systemd）与审批 | 密钥轮换记录、加密单测、沙箱测试记录 | 已落地 |
-| CC7.1–CC7.2 | 漏洞与配置监控 | CI 测试与固定 SHA 的 Actions（`.github/workflows/ci.yml`）；依赖锁文件；`/api/xj/health`、错误日志、通知中心；定期依赖/渠道审计记录 | CI 运行记录、健康/告警截图、依赖审计记录 | 已落地/流程 |
-| CC7.3–CC7.5 | 事件识别、响应与恢复 | `POLICIES.md` 事件响应流程；备份与恢复脚本；`/api/xj/health` 显示备份与恢复演练状态；回滚/蓝绿部署流程 | 事件工单与复盘、恢复演练报告、部署回滚记录 | 流程 |
+| CC7.1–CC7.2 | 漏洞与配置监控 | CI 测试与固定 SHA 的 Actions（`.github/workflows/ci.yml`）；依赖锁文件；`/api/astra/health`、错误日志、通知中心；定期依赖/渠道审计记录 | CI 运行记录、健康/告警截图、依赖审计记录 | 已落地/流程 |
+| CC7.3–CC7.5 | 事件识别、响应与恢复 | `POLICIES.md` 事件响应流程；备份与恢复脚本；`/api/astra/health` 显示备份与恢复演练状态；回滚/蓝绿部署流程 | 事件工单与复盘、恢复演练报告、部署回滚记录 | 流程 |
 | CC8.1 | 变更管理 | Git 分支/提交规范、版本 `VERSION` 与 tag、CI 门禁、发布前测试、蓝绿部署脚本、数据库变更前备份与小样本验证（见 `AGENTS.md` 与运维记录）；Electron/VSCode 发布流水线校验和 | 发布提交、CI 日志、tag、部署记录、回滚点 | 已落地/流程 |
 | CC9.1–CC9.2 | 供应商与风险管理 | 上游模型渠道与云/邮件/对象存储供应商清单；余额与可用性监控；渠道成本/缓存审计；供应商变更评审 | 供应商清单、年度复核记录、渠道审计记录 | 流程 |
 
@@ -66,7 +66,7 @@
 | A.8.13 备份 | 备份 | 加密备份快照、定期恢复演练、健康端点核对备份年龄与演练状态 | 已落地/流程 |
 | A.8.14 冗余 | 可用性 | 蓝绿部署、主备 Worker/多机调度、上游模型降级与渠道冗余 | 已落地 |
 | A.8.15 日志 | 日志记录 | 请求/错误/审计日志、Agent trace、慢请求记录、管理员审计导出（团队 CSV） | 已落地 |
-| A.8.16 监控活动 | 监控与告警 | `/api/xj/health`、状态页、通知中心、队列/Worker 心跳、余额/缓存监控脚本 | 已落地/流程 |
+| A.8.16 监控活动 | 监控与告警 | `/api/astra/health`、状态页、通知中心、队列/Worker 心跳、余额/缓存监控脚本 | 已落地/流程 |
 | A.8.17 时间同步 | 时间戳 | 服务器 NTP/时区配置（Asia/Shanghai）；日志/令牌过期基于统一时间 | 流程 |
 | A.8.18 特权工具 | 管理员操作 | 管理员权限与审计导出、危险操作二次确认、数据库变更前备份和小样本验证 | 已落地/流程 |
 | A.8.19 软件安装与变更 | 发布与供应链 | 版本化发布、CI 测试、三端同步、SHA256 校验和、Electron/VSCode 发布流水线；生产仅运行所需组件 | 已落地 |

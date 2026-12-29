@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestXjHTMLToText(t *testing.T) {
+func TestAstraHTMLToText(t *testing.T) {
 	cases := []struct {
 		name string
 		in   string
@@ -29,14 +29,14 @@ func TestXjHTMLToText(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := xjHTMLToText(tc.in); got != tc.want {
-				t.Fatalf("xjHTMLToText(%q) = %q, want %q", tc.in, got, tc.want)
+			if got := astraHTMLToText(tc.in); got != tc.want {
+				t.Fatalf("astraHTMLToText(%q) = %q, want %q", tc.in, got, tc.want)
 			}
 		})
 	}
 }
 
-func TestXjExtractSearchResults(t *testing.T) {
+func TestAstraExtractSearchResults(t *testing.T) {
 	page := `<html><body>
 <div class="result-content extra">
   <a href="https://so.toutiao.com/search/jump?url=https%3A%2F%2Fexample.com%2Fpost%3Fa%3D1%26b%3D2">
@@ -51,7 +51,7 @@ func TestXjExtractSearchResults(t *testing.T) {
   <div>Summary for second.</div>
 </div>
 </body></html>`
-	results := xjExtractSearchResults(page, 5)
+	results := astraExtractSearchResults(page, 5)
 	if len(results) != 2 {
 		t.Fatalf("got %d results, want 2: %#v", len(results), results)
 	}
@@ -72,10 +72,10 @@ func TestXjExtractSearchResults(t *testing.T) {
 	}
 }
 
-func TestXjExtractSearchResultsTruncatesSnippet(t *testing.T) {
+func TestAstraExtractSearchResultsTruncatesSnippet(t *testing.T) {
 	long := strings.Repeat("字", 260)
 	page := `<div class="result-content"><a href="https://example.com/x">有效标题</a><p>` + long + `</p></div>`
-	results := xjExtractSearchResults(page, 1)
+	results := astraExtractSearchResults(page, 1)
 	if len(results) != 1 {
 		t.Fatalf("got %d results, want 1", len(results))
 	}

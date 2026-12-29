@@ -52,7 +52,7 @@ func FreeModelDailyLimit() gin.HandlerFunc {
 			return
 		}
 		day := model.FreeModelUsageDay(time.Now())
-		isGuest := c.GetBool("xj_guest")
+		isGuest := c.GetBool("astra_guest")
 		userLimit := setting.FreeModelUserDailyLimit
 		pointCharged := false
 		if isGuest {

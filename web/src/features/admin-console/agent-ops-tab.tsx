@@ -96,7 +96,7 @@ export function AgentOpsTab() {
   const load = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true)
     try {
-      const res = await api.get('/api/xj/agent/queue/workers')
+      const res = await api.get('/api/astra/agent/queue/workers')
       setData(unwrap(res))
       setLoadError('')
     } catch (e) {
@@ -120,7 +120,7 @@ export function AgentOpsTab() {
   const evaluateNow = async () => {
     setEvaluating(true)
     try {
-      const res = await api.post('/api/xj/agent/queue/alerts/evaluate')
+      const res = await api.post('/api/astra/agent/queue/alerts/evaluate')
       setData(unwrap(res))
       setLoadError('')
       toast.success('已立即评估队列告警并刷新状态')
@@ -407,9 +407,9 @@ export function AgentOpsTab() {
       <div className='text-muted-foreground text-[11px] leading-relaxed'>
         通知通道复用“Agent 集成 → 通知通道”（飞书 / 企业微信 / 钉钉 / Webhook）。队列告警由后台每{' '}
         {fmtDuration(evalInterval)} 评估一次；同一条告警在 {fmtDuration(cooldown)} 冷却期内不重复推送，恢复时发送一次恢复通知。
-        可用环境变量：<span className='font-mono'>XJ_AGENT_ALERT_COOLDOWN_SECONDS</span>、
-        <span className='font-mono'>XJ_AGENT_ALERT_EVAL_SECONDS</span>、
-        <span className='font-mono'>XJ_AGENT_DRAIN_TIMEOUT_SECONDS</span>。
+        可用环境变量：<span className='font-mono'>ASTRA_AGENT_ALERT_COOLDOWN_SECONDS</span>、
+        <span className='font-mono'>ASTRA_AGENT_ALERT_EVAL_SECONDS</span>、
+        <span className='font-mono'>ASTRA_AGENT_DRAIN_TIMEOUT_SECONDS</span>。
       </div>
     </div>
   )

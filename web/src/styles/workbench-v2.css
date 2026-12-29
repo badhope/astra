@@ -3,10 +3,10 @@
    - 去掉等宽 kicker 与暖色纸面阴影
    - 页面标题收敛到统一的应用级字号 */
 
-.xjv-side-desktop {
+.astra-v-side-desktop {
   width: 240px;
 }
-.xjv-newchat {
+.astra-v-newchat {
   margin: 0 8px 2px;
   height: 36px;
   border-color: transparent;
@@ -14,240 +14,240 @@
   box-shadow: none;
   font-weight: 500;
 }
-.xjv-newchat:hover {
-  background: var(--xjv-hover);
+.astra-v-newchat:hover {
+  background: var(--astra-v-hover);
   border-color: transparent;
 }
-.xjv-searchbox {
+.astra-v-searchbox {
   height: 32px;
   margin: 2px 8px 0;
 }
-.xjv-nav {
+.astra-v-nav {
   margin: 0 8px;
 }
-.xjv-nav-item.on {
+.astra-v-nav-item.on {
   background: #e9eaef;
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
   box-shadow: none;
 }
-.dark .xjv-nav-item.on {
+.dark .astra-v-nav-item.on {
   background: rgba(255, 255, 255, 0.09);
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
 }
-.xjv-nav-item.on svg {
+.astra-v-nav-item.on svg {
   color: currentColor;
   opacity: 1;
 }
-.xjv-nav-item.on .xjv-nav-count {
-  background: var(--xjv-surface);
-  color: var(--xjv-ink);
+.astra-v-nav-item.on .astra-v-nav-count {
+  background: var(--astra-v-surface);
+  color: var(--astra-v-ink);
 }
-.xjv-topbar {
+.astra-v-topbar {
   height: 52px;
   padding: 0 24px;
-  background: var(--xjv-surface);
-  border-bottom-color: var(--xjv-line-soft);
+  background: var(--astra-v-surface);
+  border-bottom-color: var(--astra-v-line-soft);
 }
-.xjv-topbar .xjv-top-wallet {
+.astra-v-topbar .astra-v-top-wallet {
   border-radius: 8px;
-  background: var(--xjv-paper);
+  background: var(--astra-v-paper);
   border-color: transparent;
 }
-.dark .xjv-topbar .xjv-top-wallet {
-  background: var(--xjv-hover);
+.dark .astra-v-topbar .astra-v-top-wallet {
+  background: var(--astra-v-hover);
 }
 
 /* 去掉编辑风 kicker / 等宽小标签 */
-.xjv-shell .x6-kicker,
-.xjv-shell .xjv-models-eyebrow,
-.xjv-shell .xjp-eyebrow {
+.astra-v-shell .x6-kicker,
+.astra-v-shell .astra-v-models-eyebrow,
+.astra-v-shell .astra-p-eyebrow {
   display: none !important;
 }
-.xjv-shell:not([data-active='doc']) .xjv-content h1 {
+.astra-v-shell:not([data-active='doc']) .astra-v-content h1 {
   font-family: var(--aw-serif) !important;
   font-weight: 650 !important;
 }
 
 /* 通用内页：接入中心 / 密钥 / 用量 / 设置旧页 */
-.xjv-shell .x6-page:not(.x6-dev-v2) {
+.astra-v-shell .x6-page:not(.x6-dev-v2) {
   max-width: 1160px !important;
   padding: 24px 32px 44px !important;
   gap: 16px;
 }
-.xjv-shell .x6-page:not(.x6-dev-v2) .x6-page-head,
-.xjv-shell .x6-page.x6-dev-v2 .x6-page-head {
+.astra-v-shell .x6-page:not(.x6-dev-v2) .x6-page-head,
+.astra-v-shell .x6-page.x6-dev-v2 .x6-page-head {
   align-items: center;
   gap: 16px;
 }
-.xjv-shell .x6-page:not(.x6-dev-v2) .x6-page-head p,
-.xjv-shell .x6-page.x6-dev-v2 .x6-page-head p {
+.astra-v-shell .x6-page:not(.x6-dev-v2) .x6-page-head p,
+.astra-v-shell .x6-page.x6-dev-v2 .x6-page-head p {
   max-width: 720px;
   margin-top: 4px;
   font-size: 13px;
   line-height: 1.65;
 }
-.xjv-shell .x6-card {
-  border-color: var(--xjv-line-soft);
+.astra-v-shell .x6-card {
+  border-color: var(--astra-v-line-soft);
   border-radius: 12px;
-  background: var(--xjv-surface);
+  background: var(--astra-v-surface);
   box-shadow: none;
 }
-.xjv-shell .x6-dev-v2 {
+.astra-v-shell .x6-dev-v2 {
   max-width: 1240px;
   margin: 0 auto;
   padding: 24px 32px 44px;
   gap: 16px;
 }
-.xjv-shell .x6-dev-step {
-  border-color: var(--xjv-line-soft);
+.astra-v-shell .x6-dev-step {
+  border-color: var(--astra-v-line-soft);
   border-radius: 12px;
-  background: var(--xjv-surface);
+  background: var(--astra-v-surface);
   box-shadow: none;
 }
-.xjv-shell .x6-dev-step h3 {
+.astra-v-shell .x6-dev-step h3 {
   font-family: var(--aw-serif);
   font-size: 17px;
   font-weight: 650;
   letter-spacing: -0.015em;
 }
-.xjv-shell .x6-dev-step .n {
+.astra-v-shell .x6-dev-step .n {
   font-family: var(--aw-serif);
   font-size: 11px;
   letter-spacing: 0;
-  color: var(--xjv-faint);
+  color: var(--astra-v-faint);
 }
-.xjv-shell .x6-dev-step p {
+.astra-v-shell .x6-dev-step p {
   font-size: 12.5px;
   line-height: 1.65;
 }
 
 /* 模型广场 */
-.xjv-shell[data-active='models'] .xjv-models-page {
+.astra-v-shell[data-active='models'] .astra-v-models-page {
   max-width: 1320px !important;
   padding: 24px 32px 48px !important;
 }
-.xjv-shell[data-active='models'] .xjv-models-head {
+.astra-v-shell[data-active='models'] .astra-v-models-head {
   align-items: center;
   margin-bottom: 16px;
 }
-.xjv-shell[data-active='models'] .xjv-models-lead {
+.astra-v-shell[data-active='models'] .astra-v-models-lead {
   max-width: 680px;
   margin-top: 4px;
   font-size: 13px;
   line-height: 1.65;
 }
-.xjv-shell[data-active='models'] .xjv-models-stat b {
+.astra-v-shell[data-active='models'] .astra-v-models-stat b {
   font-size: 18px;
   font-weight: 650;
   letter-spacing: -0.015em;
 }
-.xjv-shell[data-active='models'] .xjv-models-stat span {
+.astra-v-shell[data-active='models'] .astra-v-models-stat span {
   font-size: 10.5px;
 }
-.xjv-shell[data-active='models'] .xjv-models-page .xjv-models-search input {
+.astra-v-shell[data-active='models'] .astra-v-models-page .astra-v-models-search input {
   height: 40px !important;
   border-radius: 10px !important;
-  border-color: var(--xjv-line-soft) !important;
-  background: var(--xjv-paper) !important;
+  border-color: var(--astra-v-line-soft) !important;
+  background: var(--astra-v-paper) !important;
   box-shadow: none !important;
   padding-left: 38px !important;
   font-size: 13px !important;
 }
-.xjv-shell[data-active='models'] .xjv-models-page .xjv-models-search > svg {
+.astra-v-shell[data-active='models'] .astra-v-models-page .astra-v-models-search > svg {
   left: 13px;
   width: 16px;
   height: 16px;
 }
-.xjv-shell[data-active='models'] .xjv-models-page .xjv-mcard {
+.astra-v-shell[data-active='models'] .astra-v-models-page .astra-v-mcard {
   padding: 15px 15px 6px;
-  border-color: var(--xjv-line-soft);
+  border-color: var(--astra-v-line-soft);
   border-radius: 12px;
-  background: var(--xjv-surface);
+  background: var(--astra-v-surface);
   box-shadow: none;
 }
-.xjv-shell[data-active='models'] .xjv-models-page .xjv-mcard:hover {
-  border-color: var(--xjv-line);
+.astra-v-shell[data-active='models'] .astra-v-models-page .astra-v-mcard:hover {
+  border-color: var(--astra-v-line);
   box-shadow: 0 2px 8px rgba(15, 17, 21, 0.05);
 }
-.xjv-shell[data-active='models'] .xjv-models-page .xjv-prov {
+.astra-v-shell[data-active='models'] .astra-v-models-page .astra-v-prov {
   width: 32px;
   height: 32px;
   border-radius: 8px;
   font-family: var(--aw-serif);
   font-size: 14px;
-  background: var(--xjv-paper);
+  background: var(--astra-v-paper);
 }
-.xjv-shell[data-active='models'] .xjv-models-page .xjv-mcard-title b {
+.astra-v-shell[data-active='models'] .astra-v-models-page .astra-v-mcard-title b {
   font-size: 14.5px;
   font-weight: 600;
 }
-.xjv-shell[data-active='models'] .xjv-models-page .xjv-pricerow-wrap {
-  border-color: var(--xjv-line-soft);
+.astra-v-shell[data-active='models'] .astra-v-models-page .astra-v-pricerow-wrap {
+  border-color: var(--astra-v-line-soft);
   border-radius: 8px;
-  background: var(--xjv-paper);
+  background: var(--astra-v-paper);
 }
-.xjv-shell[data-active='models'] .xjv-models-page .xjv-pricerow-r b {
+.astra-v-shell[data-active='models'] .astra-v-models-page .astra-v-pricerow-r b {
   font-family: var(--aw-serif);
   font-size: 16px;
   font-weight: 600;
 }
-.xjv-shell[data-active='models'] .xjv-models-page .xjv-pricing-sidebar > * {
+.astra-v-shell[data-active='models'] .astra-v-models-page .astra-v-pricing-sidebar > * {
   border-radius: 12px !important;
-  border-color: var(--xjv-line-soft) !important;
-  background: var(--xjv-paper) !important;
+  border-color: var(--astra-v-line-soft) !important;
+  background: var(--astra-v-paper) !important;
 }
-.xjv-shell[data-active='models'] .xjv-models-page details {
-  background: var(--xjv-paper) !important;
-  border-color: var(--xjv-line-soft) !important;
+.astra-v-shell[data-active='models'] .astra-v-models-page details {
+  background: var(--astra-v-paper) !important;
+  border-color: var(--astra-v-line-soft) !important;
 }
 
 /* 积分页 */
-.xjv-shell .xjp-page {
+.astra-v-shell .astra-p-page {
   max-width: 1160px;
   padding: 24px 32px 44px;
 }
-.xjv-shell .xjp-hero {
-  border-color: var(--xjv-line-soft);
+.astra-v-shell .astra-p-hero {
+  border-color: var(--astra-v-line-soft);
   border-radius: 12px;
   padding: 18px 20px;
 }
-.xjv-shell .xjp-hero h1 {
+.astra-v-shell .astra-p-hero h1 {
   margin-top: 0;
 }
-.xjv-shell .xjp-card,
-.xjv-shell .xjp-wallet,
-.xjv-shell .xjp-benefit {
-  border-color: var(--xjv-line-soft);
+.astra-v-shell .astra-p-card,
+.astra-v-shell .astra-p-wallet,
+.astra-v-shell .astra-p-benefit {
+  border-color: var(--astra-v-line-soft);
   border-radius: 12px;
-  background: var(--xjv-surface);
+  background: var(--astra-v-surface);
   box-shadow: none;
 }
-.xjv-shell .xjp-card-head h2,
-.xjv-shell .xjp-section-head h2 {
+.astra-v-shell .astra-p-card-head h2,
+.astra-v-shell .astra-p-section-head h2 {
   font-family: var(--aw-serif);
   letter-spacing: -0.015em;
 }
 
 @media (max-width: 760px) {
-  .xjv-topbar {
+  .astra-v-topbar {
     height: 48px;
     padding: 0 12px;
   }
-  .xjv-shell .xjv-topbar .xjv-top-wallet {
+  .astra-v-shell .astra-v-topbar .astra-v-top-wallet {
     display: none !important;
   }
-  .xjv-shell .x6-page:not(.x6-dev-v2),
-  .xjv-shell .x6-dev-v2,
-  .xjv-shell .xjp-page {
+  .astra-v-shell .x6-page:not(.x6-dev-v2),
+  .astra-v-shell .x6-dev-v2,
+  .astra-v-shell .astra-p-page {
     padding: 16px 14px 28px !important;
   }
-  .xjv-shell[data-active='models'] .xjv-models-page {
+  .astra-v-shell[data-active='models'] .astra-v-models-page {
     padding: 16px 14px 32px !important;
   }
-  .xjv-shell[data-active='models'] .xjv-models-stats {
+  .astra-v-shell[data-active='models'] .astra-v-models-stats {
     gap: 4px;
   }
-  .xjv-shell[data-active='models'] .xjv-models-stat {
+  .astra-v-shell[data-active='models'] .astra-v-models-stat {
     min-width: 54px;
     padding-left: 10px;
   }
@@ -255,7 +255,7 @@
 
 /* 已有页面内 H1 时，桌面顶栏不再重复显示同一标题（ChatGPT / 豆包式简洁顶栏） */
 @media (min-width: 761px) {
-  .xjv-shell:not([data-active='chat']) .xjv-main:has(.xjv-content h1) .xjv-topbar-crumb {
+  .astra-v-shell:not([data-active='chat']) .astra-v-main:has(.astra-v-content h1) .astra-v-topbar-crumb {
     visibility: hidden;
   }
 }
@@ -264,11 +264,11 @@
 .app-page-head {
   margin: 0 0 18px;
   padding: 0 0 14px;
-  border-bottom: 1px solid var(--xjv-line-soft);
+  border-bottom: 1px solid var(--astra-v-line-soft);
 }
 .app-page-head h1 {
   margin: 0;
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
   font-family: var(--aw-serif);
   font-size: 22px;
   font-weight: 650;
@@ -278,7 +278,7 @@
 .app-page-head p {
   max-width: 700px;
   margin: 5px 0 0;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 13px;
   line-height: 1.65;
 }
@@ -303,7 +303,7 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 8px;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
@@ -311,12 +311,12 @@
   transition: background 0.12s ease, color 0.12s ease;
 }
 .section-tab:hover {
-  background: var(--xjv-hover);
-  color: var(--xjv-ink);
+  background: var(--astra-v-hover);
+  color: var(--astra-v-ink);
 }
 .section-tab.active {
   background: #e9eaef;
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
   font-weight: 600;
 }
 .dark .section-tab.active {
@@ -329,7 +329,7 @@
   justify-content: center;
   min-height: 100%;
   padding: clamp(44px, 9vh, 96px) 24px 56px;
-  background: var(--xjv-surface);
+  background: var(--astra-v-surface);
 }
 .astra-home-center {
   display: flex;
@@ -346,12 +346,12 @@
   height: 40px;
   margin-bottom: 16px;
   border-radius: 12px;
-  background: var(--xjv-ink);
-  color: var(--xjv-surface);
+  background: var(--astra-v-ink);
+  color: var(--astra-v-surface);
 }
 .astra-home h1 {
   margin: 0;
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
   font-family: var(--aw-serif);
   font-size: 30px;
   font-weight: 650;
@@ -360,7 +360,7 @@
 }
 .astra-home-sub {
   margin: 8px 0 0;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -371,11 +371,11 @@
   width: 100%;
   margin-top: 28px;
   padding: 16px 16px 12px;
-  border: 1px solid var(--xjv-line);
+  border: 1px solid var(--astra-v-line);
   border-radius: 22px;
-  background: var(--xjv-surface);
+  background: var(--astra-v-surface);
   box-shadow: 0 2px 12px rgba(15, 17, 21, 0.05);
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   text-align: left;
   text-decoration: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -386,7 +386,7 @@
 }
 .astra-home-placeholder {
   padding: 2px 4px 0;
-  color: var(--xjv-faint);
+  color: var(--astra-v-faint);
   font-size: 15px;
 }
 .astra-home-composer-foot {
@@ -406,10 +406,10 @@
   gap: 5px;
   height: 30px;
   padding: 0 10px;
-  border: 1px solid var(--xjv-line-soft);
+  border: 1px solid var(--astra-v-line-soft);
   border-radius: 999px;
-  background: var(--xjv-paper);
-  color: var(--xjv-sub);
+  background: var(--astra-v-paper);
+  color: var(--astra-v-sub);
   font-size: 12px;
 }
 .astra-home-send {
@@ -419,8 +419,8 @@
   height: 34px;
   flex: none;
   border-radius: 50%;
-  background: var(--xjv-ink);
-  color: var(--xjv-surface);
+  background: var(--astra-v-ink);
+  color: var(--astra-v-surface);
 }
 .astra-home-prompts {
   display: flex;
@@ -435,17 +435,17 @@
   align-items: center;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--xjv-line-soft);
+  border: 1px solid var(--astra-v-line-soft);
   border-radius: 999px;
-  background: var(--xjv-surface);
-  color: var(--xjv-sub);
+  background: var(--astra-v-surface);
+  color: var(--astra-v-sub);
   font-size: 12.5px;
   text-decoration: none;
   transition: background 0.12s ease, color 0.12s ease;
 }
 .astra-prompt-chip:hover {
-  background: var(--xjv-hover);
-  color: var(--xjv-ink);
+  background: var(--astra-v-hover);
+  color: var(--astra-v-ink);
 }
 .astra-home-links {
   display: grid;
@@ -461,16 +461,16 @@
   align-items: flex-start;
   gap: 5px;
   padding: 14px;
-  border: 1px solid var(--xjv-line-soft);
+  border: 1px solid var(--astra-v-line-soft);
   border-radius: 14px;
-  background: var(--xjv-surface);
-  color: var(--xjv-ink);
+  background: var(--astra-v-surface);
+  color: var(--astra-v-ink);
   text-decoration: none;
   transition: border-color 0.12s ease, background 0.12s ease;
 }
 .astra-home-card:hover {
-  border-color: var(--xjv-line);
-  background: var(--xjv-paper);
+  border-color: var(--astra-v-line);
+  background: var(--astra-v-paper);
 }
 .astra-home-card-icon {
   display: grid;
@@ -479,8 +479,8 @@
   height: 30px;
   margin-bottom: 4px;
   border-radius: 9px;
-  background: var(--xjv-paper);
-  color: var(--xjv-sub);
+  background: var(--astra-v-paper);
+  color: var(--astra-v-sub);
 }
 .astra-home-card b {
   font-size: 13.5px;
@@ -488,7 +488,7 @@
 }
 .astra-home-card small {
   flex: 1;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 11.5px;
   line-height: 1.5;
 }
@@ -497,13 +497,13 @@
   align-items: center;
   gap: 3px;
   margin-top: 6px;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 11.5px;
   font-style: normal;
   font-weight: 500;
 }
 .astra-home-card:hover em {
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
 }
 .astra-home-footer {
   display: flex;
@@ -511,75 +511,75 @@
   justify-content: center;
   gap: 16px;
   margin-top: 30px;
-  color: var(--xjv-faint);
+  color: var(--astra-v-faint);
   font-size: 12px;
 }
 .astra-home-footer a {
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   text-decoration: none;
 }
 .astra-home-footer a:hover {
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
 }
 
 /* 隐藏剩余页面级英文眉题与等宽 kicker */
-.xjv-shell .xjapps-eyebrow,
-.xjv-shell .xjapps-kicker,
-.xjv-shell .xvg-kicker,
-.xjv-shell .xjp-kicker,
-.xjv-shell .cosmic-doc-sheet > header .uppercase {
+.astra-v-shell .astra-apps-eyebrow,
+.astra-v-shell .astra-apps-kicker,
+.astra-v-shell .xvg-kicker,
+.astra-v-shell .astra-p-kicker,
+.astra-v-shell .cosmic-doc-sheet > header .uppercase {
   display: none !important;
 }
 
 /* 客户端与工具页：从营销长页收敛为应用目录 */
-.xjv-shell .xjapps-header {
+.astra-v-shell .astra-apps-header {
   align-items: center;
   margin-bottom: 16px;
 }
-.xjv-shell .xjapps-header h1 {
+.astra-v-shell .astra-apps-header h1 {
   margin: 0 0 4px !important;
 }
-.xjv-shell .xjapps-sub {
+.astra-v-shell .astra-apps-sub {
   max-width: 760px;
   font-size: 13px;
   line-height: 1.65;
 }
-.xjv-shell .xjapps-hero {
+.astra-v-shell .astra-apps-hero {
   gap: 18px;
   padding: 18px 20px;
-  border-color: var(--xjv-line-soft);
+  border-color: var(--astra-v-line-soft);
   border-radius: 12px;
-  background: var(--xjv-surface);
+  background: var(--astra-v-surface);
   box-shadow: none;
 }
-.xjv-shell .xjapps-hero h2 {
+.astra-v-shell .astra-apps-hero h2 {
   margin: 0 0 6px;
   font-family: var(--aw-serif);
   font-size: 20px;
   font-weight: 650;
   letter-spacing: -0.015em;
 }
-.xjv-shell .xjapps-hero h2 br {
+.astra-v-shell .astra-apps-hero h2 br {
   display: none;
 }
-.xjv-shell .xjapps-hero-copy p {
+.astra-v-shell .astra-apps-hero-copy p {
   font-size: 12.5px;
   line-height: 1.65;
 }
-.xjv-shell .xjapps-setup-point {
+.astra-v-shell .astra-apps-setup-point {
   font-size: 11px;
 }
-.xjv-shell .xjapps-proto-card,
-.xjv-shell .xjapps-panel {
-  border-color: var(--xjv-line-soft);
+.astra-v-shell .astra-apps-proto-card,
+.astra-v-shell .astra-apps-panel {
+  border-color: var(--astra-v-line-soft);
   border-radius: 12px;
-  background: var(--xjv-surface);
+  background: var(--astra-v-surface);
   box-shadow: none;
 }
-.xjv-shell .xjapps-panel {
+.astra-v-shell .astra-apps-panel {
   padding: 18px 20px;
 }
-.xjv-shell .xjapps-panel h2 {
+.astra-v-shell .astra-apps-panel h2 {
   font-family: var(--aw-serif);
   font-size: 17px;
   font-weight: 650;
@@ -587,11 +587,11 @@
 }
 
 /* 文档页：去点阵，收敛顶部留白与标题 */
-.xjv-shell[data-active='doc'] .xjv-content {
-  background: var(--xjv-surface) !important;
+.astra-v-shell[data-active='doc'] .astra-v-content {
+  background: var(--astra-v-surface) !important;
   background-image: none !important;
 }
-.xjv-shell[data-active='doc'] .cosmic-doc-sheet {
+.astra-v-shell[data-active='doc'] .cosmic-doc-sheet {
   max-width: 1160px !important;
   margin: 16px auto 0 !important;
   padding: 0 32px 44px !important;
@@ -599,39 +599,39 @@
   background: transparent !important;
   box-shadow: none !important;
 }
-.xjv-shell[data-active='doc'] .cosmic-doc-sheet > header {
+.astra-v-shell[data-active='doc'] .cosmic-doc-sheet > header {
   margin-bottom: 16px !important;
   padding-bottom: 14px !important;
 }
-.xjv-shell[data-active='doc'] .cosmic-doc-sheet > header h1 {
+.astra-v-shell[data-active='doc'] .cosmic-doc-sheet > header h1 {
   font-size: 26px !important;
   font-weight: 650 !important;
   letter-spacing: -0.02em !important;
   line-height: 1.25 !important;
 }
-.xjv-shell[data-active='doc'] .site-doc section,
-.xjv-shell[data-active='doc'] .site-doc .lead {
-  border-color: var(--xjv-line-soft) !important;
-  background: var(--xjv-surface) !important;
+.astra-v-shell[data-active='doc'] .site-doc section,
+.astra-v-shell[data-active='doc'] .site-doc .lead {
+  border-color: var(--astra-v-line-soft) !important;
+  background: var(--astra-v-surface) !important;
   box-shadow: none !important;
 }
 
 /* 密钥页：操作按钮收敛为浅色描边，降低表格噪音 */
-.xjv-shell .x6-keys-page .x6-key-secret [data-slot='button'],
-.xjv-shell .x6-keys-page .x6-key-actions > [data-slot='button']:not(:last-child) {
-  border: 1px solid var(--xjv-line) !important;
-  background: var(--xjv-surface) !important;
-  color: var(--xjv-ink) !important;
+.astra-v-shell .x6-keys-page .x6-key-secret [data-slot='button'],
+.astra-v-shell .x6-keys-page .x6-key-actions > [data-slot='button']:not(:last-child) {
+  border: 1px solid var(--astra-v-line) !important;
+  background: var(--astra-v-surface) !important;
+  color: var(--astra-v-ink) !important;
   box-shadow: none !important;
 }
-.xjv-shell .x6-keys-page .x6-key-secret [data-slot='button']:hover,
-.xjv-shell .x6-keys-page .x6-key-actions > [data-slot='button']:not(:last-child):hover {
-  background: var(--xjv-hover) !important;
+.astra-v-shell .x6-keys-page .x6-key-secret [data-slot='button']:hover,
+.astra-v-shell .x6-keys-page .x6-key-actions > [data-slot='button']:not(:last-child):hover {
+  background: var(--astra-v-hover) !important;
 }
-.xjv-shell .x6-keys-page .x6-keys-list {
-  border-color: var(--xjv-line-soft) !important;
+.astra-v-shell .x6-keys-page .x6-keys-list {
+  border-color: var(--astra-v-line-soft) !important;
   border-radius: 12px !important;
-  background: var(--xjv-surface) !important;
+  background: var(--astra-v-surface) !important;
 }
 
 @media (max-width: 760px) {
@@ -658,66 +658,66 @@
     height: 30px;
     font-size: 12px;
   }
-  .xjv-shell .xjapps-hero {
+  .astra-v-shell .astra-apps-hero {
     grid-template-columns: 1fr;
     padding: 16px;
   }
-  .xjv-shell .xjapps-panel {
+  .astra-v-shell .astra-apps-panel {
     padding: 16px;
   }
-  .xjv-shell[data-active='doc'] .cosmic-doc-sheet {
+  .astra-v-shell[data-active='doc'] .cosmic-doc-sheet {
     margin-top: 8px !important;
     padding: 0 16px 32px !important;
   }
 }
 
 /* 主按钮统一为 ChatGPT / 豆包式墨色 */
-.xjv-shell .xjv-content [data-slot='button'].bg-primary {
-  background-color: var(--xjv-ink) !important;
-  color: var(--xjv-surface) !important;
+.astra-v-shell .astra-v-content [data-slot='button'].bg-primary {
+  background-color: var(--astra-v-ink) !important;
+  color: var(--astra-v-surface) !important;
 }
-.xjv-shell .xjv-content [data-slot='button'].bg-primary:hover {
+.astra-v-shell .astra-v-content [data-slot='button'].bg-primary:hover {
   opacity: 0.88;
 }
 
 /* 顶栏账户菜单 */
-.xjv-account-menu {
+.astra-v-account-menu {
   position: relative;
   display: inline-flex;
 }
-.xjv-account-pop {
+.astra-v-account-pop {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
   z-index: 70;
   width: 218px;
   padding: 6px;
-  border: 1px solid var(--xjv-line-soft);
+  border: 1px solid var(--astra-v-line-soft);
   border-radius: 12px;
-  background: var(--xjv-surface);
+  background: var(--astra-v-surface);
   box-shadow: 0 10px 30px rgba(15, 17, 21, 0.14);
 }
-.xjv-account-pop-head {
+.astra-v-account-pop-head {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 8px 10px 9px;
-  border-bottom: 1px solid var(--xjv-line-soft);
+  border-bottom: 1px solid var(--astra-v-line-soft);
   margin-bottom: 4px;
 }
-.xjv-account-pop-head b {
-  color: var(--xjv-ink);
+.astra-v-account-pop-head b {
+  color: var(--astra-v-ink);
   font-size: 13px;
   font-weight: 600;
 }
-.xjv-account-pop-head small {
+.astra-v-account-pop-head small {
   overflow: hidden;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.xjv-account-pop-item {
+.astra-v-account-pop-item {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -727,20 +727,299 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
   font-size: 13px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
-.xjv-account-pop-item:hover {
-  background: var(--xjv-hover);
+.astra-v-account-pop-item:hover {
+  background: var(--astra-v-hover);
 }
-.xjv-account-pop-item.danger {
-  color: var(--xjv-danger);
+.astra-v-account-pop-item.danger {
+  color: var(--astra-v-danger);
 }
-.xjv-account-pop-sep {
+.astra-v-account-pop-sep {
   height: 1px;
   margin: 4px 6px;
-  background: var(--xjv-line-soft);
+  background: var(--astra-v-line-soft);
+}
+
+/* ---------------- 移动端对话页：把空间让给消息流 ---------------- */
+.astra-v-mobile-tools-btn,
+.astra-v-mobile-tools-backdrop,
+.astra-v-mobile-tools-sheet {
+  display: none;
+}
+@media (max-width: 767px) {
+  /* 顶栏收薄，去掉多余留白 */
+  .astra-v-shell[data-active='chat'] .astra-v-topbar {
+    height: calc(44px + env(safe-area-inset-top)) !important;
+    min-height: calc(44px + env(safe-area-inset-top)) !important;
+    padding: 0 8px !important;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-topbar-brand-mobile {
+    gap: 5px;
+    margin-left: 4px !important;
+    max-width: calc(100% - 130px);
+    font-size: 15px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-chat-menu {
+    width: 32px;
+    height: 32px;
+    margin-left: 0;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-notify-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-announce {
+    display: none;
+  }
+
+  /* 新对话空态：只留标题、输入框、四个快捷问题 */
+  .astra-v-shell[data-active='chat'] .astra-v-welcome-inner {
+    padding: 16px 16px 12px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-hero-mark {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 8px;
+    border-radius: 11px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-hero-mark svg {
+    width: 19px;
+    height: 19px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-welcome-hero h1 {
+    font-size: 22px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-welcome-hero p,
+  .astra-v-shell[data-active='chat'] .astra-v-onboard {
+    display: none;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-welcome-composer {
+    margin-top: 16px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-suggest {
+    margin-top: 14px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-suggest-label {
+    padding-bottom: 6px;
+    font-size: 11px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-suggest-grid {
+    gap: 8px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-sg {
+    flex-direction: row;
+    align-items: center;
+    min-height: 42px;
+    padding: 9px 10px;
+    gap: 5px;
+    border-radius: 12px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-sg small {
+    display: none;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-sg-top {
+    gap: 6px;
+    font-size: 12.5px;
+  }
+
+  /* 消息流尽量多占空间 */
+  .astra-v-shell[data-active='chat'] .astra-v-thread-inner {
+    padding: 12px 12px 16px;
+  }
+
+  /* 输入区：只保留附件、模型、收纳按钮、发送 */
+  .astra-v-shell[data-active='chat'] .astra-v-composer-dock {
+    padding: 4px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-composer {
+    padding: 8px 10px 6px;
+    border-radius: 19px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-composer-input {
+    max-height: 108px;
+    line-height: 20px;
+    padding: 1px 3px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-composer-row {
+    gap: 2px;
+    margin-top: 2px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-composer-row > .astra-v-chip,
+  .astra-v-shell[data-active='chat'] .astra-v-composer-row > .astra-v-adv-toggle > .astra-v-chip,
+  .astra-v-shell[data-active='chat'] .astra-v-composer-row .astra-v-slash-btn,
+  .astra-v-shell[data-active='chat'] .astra-v-task-summary,
+  .astra-v-shell[data-active='chat'] .astra-v-composer-estimate {
+    display: none !important;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-composer-row .astra-v-model-trigger {
+    max-width: 150px !important;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-composer-row .astra-v-send {
+    width: 32px;
+    height: 32px;
+  }
+  .astra-v-mobile-tools-btn {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    margin-left: auto;
+    border: 1px solid var(--astra-v-line-soft);
+    border-radius: 50%;
+    background: var(--astra-v-paper);
+    color: var(--astra-v-sub);
+    cursor: pointer;
+  }
+  .astra-v-mobile-tools-btn.has-options::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--astra-v-ink);
+  }
+
+  /* 工具收纳底部弹层 */
+  .astra-v-mobile-tools-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    background: rgba(15, 17, 21, 0.42);
+  }
+  .astra-v-mobile-tools-sheet {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 96;
+    width: 100%;
+    max-width: 560px;
+    max-height: 78dvh;
+    margin: 0 auto;
+    padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border-radius: 18px 18px 0 0;
+    background: var(--astra-v-surface);
+    box-shadow: 0 -12px 40px rgba(15, 17, 21, 0.2);
+  }
+  .astra-v-mts-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px 10px;
+    border-bottom: 1px solid var(--astra-v-line-soft);
+  }
+  .astra-v-mts-head b {
+    color: var(--astra-v-ink);
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .astra-v-mts-head button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--astra-v-paper);
+    color: var(--astra-v-sub);
+    cursor: pointer;
+  }
+  .astra-v-mts-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--astra-v-line-soft);
+    background: transparent;
+    color: var(--astra-v-ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .astra-v-mts-row:last-child {
+    border-bottom: 0;
+  }
+  .astra-v-mts-row > svg {
+    flex: none;
+    color: var(--astra-v-sub);
+  }
+  .astra-v-mts-row > span {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .astra-v-mts-row b {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .astra-v-mts-row small {
+    color: var(--astra-v-sub);
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .astra-v-mts-row i {
+    flex: none;
+    max-width: 96px;
+    overflow: hidden;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--astra-v-paper);
+    color: var(--astra-v-sub);
+    font-size: 11px;
+    font-style: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .astra-v-mts-row i.on {
+    background: var(--astra-v-ink);
+    color: var(--astra-v-surface);
+  }
+
+  /* 任务选项在手机上改为底部弹层，不再从输入框上方被截断 */
+  .astra-v-adv-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 97 !important;
+    background: rgba(15, 17, 21, 0.42) !important;
+  }
+  .astra-v-adv-pop {
+    position: fixed !important;
+    top: auto !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    z-index: 98 !important;
+    width: 100% !important;
+    max-width: 560px !important;
+    max-height: 82dvh !important;
+    margin: 0 auto !important;
+    padding: 14px 16px calc(18px + env(safe-area-inset-bottom)) !important;
+    overflow-y: auto !important;
+    border-radius: 18px 18px 0 0 !important;
+    box-shadow: 0 -12px 40px rgba(15, 17, 21, 0.2) !important;
+  }
+  .astra-v-adv-pop::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 10px;
+    border-radius: 999px;
+    background: var(--astra-v-line);
+  }
 }

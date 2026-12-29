@@ -76,12 +76,12 @@ var accessTokenExemptRoutes = []string{
 	"GET /api/usage/token/",
 	"GET /api/log/token",
 
-	// Public xj status/pages and OAuth callback without dashboard session.
-	"GET /api/xj/health",
-	"GET /api/xj/search",
-	"GET /api/xj/share/:slug",
-	"GET /api/xj/site-content",
-	"GET /api/xj/agent/mcp/oauth/callback",
+	// Public Astra status/pages and OAuth callback without dashboard session.
+	"GET /api/astra/health",
+	"GET /api/astra/search",
+	"GET /api/astra/share/:slug",
+	"GET /api/astra/site-content",
+	"GET /api/astra/agent/mcp/oauth/callback",
 }
 
 // accessTokenHelperRoutes are declared through handlePermissionRoute outside

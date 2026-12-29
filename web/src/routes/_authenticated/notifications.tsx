@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { NotificationsPage } from '@/features/xj-notifications'
+import { NotificationsPage } from '@/features/astra-notifications'
 
 export const Route = createFileRoute('/_authenticated/notifications')({
   component: NotificationsPage,

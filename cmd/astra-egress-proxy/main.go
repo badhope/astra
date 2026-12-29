@@ -152,7 +152,7 @@ func normalizeAllow(list []string) []string {
 }
 
 func allowFromEnv() []string {
-	raw := strings.TrimSpace(common.AgentEnv("XJ_EGRESS_ALLOW"))
+	raw := strings.TrimSpace(common.AgentEnv("ASTRA_EGRESS_ALLOW"))
 	if raw == "" {
 		return normalizeAllow(defaultAllow)
 	}
@@ -160,10 +160,10 @@ func allowFromEnv() []string {
 }
 
 func loadTokenSecretFromEnv() []byte {
-	if raw := strings.TrimSpace(common.AgentEnv("XJ_EGRESS_TOKEN_SECRET")); raw != "" {
+	if raw := strings.TrimSpace(common.AgentEnv("ASTRA_EGRESS_TOKEN_SECRET")); raw != "" {
 		return []byte(raw)
 	}
-	path := strings.TrimSpace(common.AgentEnv("XJ_EGRESS_TOKEN_SECRET_FILE"))
+	path := strings.TrimSpace(common.AgentEnv("ASTRA_EGRESS_TOKEN_SECRET_FILE"))
 	if path == "" {
 		path = defaultTokenSecretFile
 	}
@@ -414,7 +414,7 @@ func (p *proxy) handleHTTP(w http.ResponseWriter, r *http.Request, allow []strin
 var _ = bufio.NewReader
 
 func main() {
-	listen := strings.TrimSpace(common.AgentEnv("XJ_EGRESS_LISTEN"))
+	listen := strings.TrimSpace(common.AgentEnv("ASTRA_EGRESS_LISTEN"))
 	if listen == "" {
 		listen = defaultListen
 	}

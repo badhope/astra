@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { getXjSiteContent } from '@/lib/xj-site-content'
+import { getAstraSiteContent } from '@/lib/astra-site-content'
 
 import { DocVisualGuide } from './doc-visual-guide'
 import { docPages } from './content/native'
@@ -115,7 +115,7 @@ export function HelpPage() {
   const [customHtml, setCustomHtml] = useState('')
   useEffect(() => {
     let alive = true
-    getXjSiteContent().then((c) => {
+    getAstraSiteContent().then((c) => {
       if (alive && c.faqHtml) setCustomHtml(c.faqHtml)
     }).catch(() => {})
     return () => {

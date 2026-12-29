@@ -34,7 +34,7 @@ python3 scripts/ops/compliance_evidence.py \
 ## 3. 控制抽样清单（季度自查）
 
 - [ ] `VERSION`、最新 tag 与三端 main 一致；CI 最近一次运行通过（GitHub Actions 截图/日志）。
-- [ ] 生产 `/api/status` 与 `/api/xj/health` 正常；备份年龄与最近恢复演练状态为真。
+- [ ] 生产 `/api/status` 与 `/api/astra/health` 正常；备份年龄与最近恢复演练状态为真。
 - [ ] 管理员列表、团队 owner/admin、活跃访问令牌已复核；无离职/无关账号。
 - [ ] 最近一次数据库高风险变更前有备份，发布后已复验列表/详情/下载/核心接口。
 - [ ] 最近 90 天安全日志与告警可查；P1/P2 事件均有复盘与整改项。

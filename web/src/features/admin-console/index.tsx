@@ -1926,23 +1926,23 @@ function LogsTab() {
 // ---------------------------------------------------------------------------
 // Pricing (model / group ratios, preview, backup & rollback; root only)
 // ---------------------------------------------------------------------------
-type XjPricingChange = {
+type AstraPricingChange = {
   field: string
   key: string
   old: number
   new: number
 }
 
-type XjPricingBackupMeta = {
+type AstraPricingBackupMeta = {
   id: string
   createdAt: number
   actor: string
   note: string
   kind: string
-  changes?: XjPricingChange[]
+  changes?: AstraPricingChange[]
 }
 
-type XjPricingData = {
+type AstraPricingData = {
   modelRatio: Record<string, number>
   groupRatio: Record<string, number>
   completionRatio: Record<string, number>
@@ -1953,7 +1953,7 @@ type XjPricingData = {
     completionCount: number
     priceCount: number
   }
-  backups: XjPricingBackupMeta[]
+  backups: AstraPricingBackupMeta[]
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -1977,7 +1977,7 @@ function fmtRatio(n: number): string {
 }
 
 function PricingTab() {
-  const [data, setData] = useState<XjPricingData | null>(null)
+  const [data, setData] = useState<AstraPricingData | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [rolling, setRolling] = useState('')
@@ -1991,8 +1991,8 @@ function PricingTab() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await api.get('/api/xj/admin/pricing')
-      const d = unwrap(res) as XjPricingData
+      const res = await api.get('/api/astra/admin/pricing')
+      const d = unwrap(res) as AstraPricingData
       if (!d || !d.modelRatio || !d.groupRatio) throw new Error('价格数据格式异常')
       setData(d)
     } catch (e) {
@@ -2006,9 +2006,9 @@ function PricingTab() {
     load()
   }, [load])
 
-  const modelChanges = useMemo<XjPricingChange[]>(() => {
+  const modelChanges = useMemo<AstraPricingChange[]>(() => {
     if (!data) return []
-    const out: XjPricingChange[] = []
+    const out: AstraPricingChange[] = []
     for (const [key, raw] of Object.entries(modelDraft)) {
       const oldV = data.modelRatio[key]
       if (oldV == null) continue
@@ -2019,9 +2019,9 @@ function PricingTab() {
     return out.sort((a, b) => a.key.localeCompare(b.key))
   }, [data, modelDraft])
 
-  const groupChanges = useMemo<XjPricingChange[]>(() => {
+  const groupChanges = useMemo<AstraPricingChange[]>(() => {
     if (!data) return []
-    const out: XjPricingChange[] = []
+    const out: AstraPricingChange[] = []
     for (const [key, raw] of Object.entries(groupDraft)) {
       const oldV = data.groupRatio[key]
       if (oldV == null) continue
@@ -2074,14 +2074,14 @@ function PricingTab() {
       const groupRatio: Record<string, number> = {}
       for (const c of modelChanges) modelRatio[c.key] = c.new
       for (const c of groupChanges) groupRatio[c.key] = c.new
-      const res = await api.post('/api/xj/admin/pricing/apply', {
+      const res = await api.post('/api/astra/admin/pricing/apply', {
         note: note.trim(),
         modelRatio,
         groupRatio,
       })
       const body = bodyOf(res)
       if (body?.success === false) throw new Error(body.message || '保存失败')
-      const snapshot = body?.data?.snapshot as XjPricingData | undefined
+      const snapshot = body?.data?.snapshot as AstraPricingData | undefined
       if (snapshot) setData(snapshot)
       else await load()
       setModelDraft({})
@@ -2095,15 +2095,15 @@ function PricingTab() {
     }
   }
 
-  const rollback = async (b: XjPricingBackupMeta) => {
+  const rollback = async (b: AstraPricingBackupMeta) => {
     const when = fmtTime(b.createdAt)
     if (!window.confirm(`确认把价格回滚到 ${when} 的快照？\n说明：${b.note || '—'}\n\n回滚前会自动再备份当前价格。`)) return
     setRolling(b.id)
     try {
-      const res = await api.post('/api/xj/admin/pricing/rollback', { id: b.id })
+      const res = await api.post('/api/astra/admin/pricing/rollback', { id: b.id })
       const body = bodyOf(res)
       if (body?.success === false) throw new Error(body.message || '回滚失败')
-      const snapshot = body?.data?.snapshot as XjPricingData | undefined
+      const snapshot = body?.data?.snapshot as AstraPricingData | undefined
       if (snapshot) setData(snapshot)
       else await load()
       setModelDraft({})
@@ -2548,19 +2548,19 @@ export function AdminConsole() {
     <SectionPageLayout>
       <SectionPageLayout.Title>管理后台</SectionPageLayout.Title>
       <SectionPageLayout.Content>
-        <div className='xjv-admin-layout mx-auto w-full max-w-[1400px]'>
-          <aside className='xjv-admin-rail'>
-            <div className='xjv-admin-rail-head'>
+        <div className='astra-v-admin-layout mx-auto w-full max-w-[1400px]'>
+          <aside className='astra-v-admin-rail'>
+            <div className='astra-v-admin-rail-head'>
               <div>
-                <div className='xjv-admin-rail-title'>Astra 运营台</div>
-                <div className='xjv-admin-rail-sub'>运营管理</div>
+                <div className='astra-v-admin-rail-title'>Astra 运营台</div>
+                <div className='astra-v-admin-rail-sub'>运营管理</div>
               </div>
-              <span className='xjv-admin-role'>{roleLabel}</span>
+              <span className='astra-v-admin-role'>{roleLabel}</span>
             </div>
-            <nav className='xjv-admin-nav' aria-label='管理后台导航'>
+            <nav className='astra-v-admin-nav' aria-label='管理后台导航'>
               {visibleGroups.map((group) => (
-                <div className='xjv-admin-group' key={group.id}>
-                  <div className='xjv-admin-group-label'>{group.label}</div>
+                <div className='astra-v-admin-group' key={group.id}>
+                  <div className='astra-v-admin-group-label'>{group.label}</div>
                   {group.tabs.map((t) => {
                     const Icon = ADMIN_TAB_ICONS[t.id] || LayoutDashboard
                     return (
@@ -2569,20 +2569,20 @@ export function AdminConsole() {
                         type='button'
                         title={t.hint}
                         onClick={() => changeTab(t.id)}
-                        className={`xjv-admin-tab ${activeTab === t.id ? 'on' : ''}`}
+                        className={`astra-v-admin-tab ${activeTab === t.id ? 'on' : ''}`}
                       >
                         <Icon />
                         <span>{t.label}</span>
-                        {t.rootOnly ? <span className='xjv-admin-tab-badge'>超管</span> : null}
+                        {t.rootOnly ? <span className='astra-v-admin-tab-badge'>超管</span> : null}
                       </button>
                     )
                   })}
                 </div>
               ))}
             </nav>
-            <details className='xjv-admin-guide'>
+            <details className='astra-v-admin-guide'>
               <summary>操作指引与权限边界</summary>
-              <div className='xjv-admin-guide-body'>
+              <div className='astra-v-admin-guide-body'>
                 <p>常用路径：使用总览 → 用户管理 → 调用与审计。</p>
                 <p>
                   {isRoot
@@ -2594,15 +2594,15 @@ export function AdminConsole() {
             </details>
           </aside>
 
-          <div className='xjv-admin-main'>
-            <div className='xjv-admin-pagehead'>
+          <div className='astra-v-admin-main'>
+            <div className='astra-v-admin-pagehead'>
               <div>
-                <div className='xjv-admin-current'>{activeDef.label}</div>
-                <div className='xjv-admin-current-desc'>
+                <div className='astra-v-admin-current'>{activeDef.label}</div>
+                <div className='astra-v-admin-current-desc'>
                   {activeDef.hint}{activeGroup ? ` · ${activeGroup.label}` : ''}
                 </div>
               </div>
-              <div className='xjv-admin-quick'>
+              <div className='astra-v-admin-quick'>
                 <Button type='button' variant='outline' size='sm' onClick={() => changeTab('overview')}>
                   使用总览
                 </Button>

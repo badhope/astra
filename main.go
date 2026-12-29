@@ -76,14 +76,14 @@ func main() {
 		common.SysLog(common.LogText("running in debug mode"))
 	}
 	if workerOnly {
-		controller.StartXjAgentWorker()
-		common.SysLog("xj agent standalone worker started")
+		controller.StartAstraAgentWorker()
+		common.SysLog("astra agent standalone worker started")
 		sigCh := make(chan os.Signal, 1)
 		signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 		<-sigCh
 		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 		defer cancel()
-		controller.StopXjAgentWorker(ctx)
+		controller.StopAstraAgentWorker(ctx)
 		return
 	}
 
@@ -275,7 +275,7 @@ func main() {
 
 	// P16：收到退出信号后先让 Agent Worker 停止领取新任务（继续心跳），
 	// HTTP 服务关闭后再等待运行中任务结束并主动注销 Worker 记录。
-	controller.BeginXjAgentWorkerDrain()
+	controller.BeginAstraAgentWorkerDrain()
 
 	// SSE streams may run for minutes; give them time to finish before forced exit
 	shutdownTimeout := time.Duration(common.GetEnvOrDefault("SHUTDOWN_TIMEOUT_SECONDS", 120)) * time.Second
@@ -285,7 +285,7 @@ func main() {
 	}
 	cancel()
 
-	drainTimeout := time.Duration(common.GetEnvOrDefault("XJ_AGENT_DRAIN_TIMEOUT_SECONDS", 45)) * time.Second
+	drainTimeout := time.Duration(common.GetEnvOrDefault("ASTRA_AGENT_DRAIN_TIMEOUT_SECONDS", 45)) * time.Second
 	if drainTimeout < 0 {
 		drainTimeout = 0
 	}
@@ -293,7 +293,7 @@ func main() {
 		drainTimeout = 600 * time.Second
 	}
 	drainCtx, drainCancel := context.WithTimeout(context.Background(), drainTimeout)
-	controller.StopXjAgentWorker(drainCtx)
+	controller.StopAstraAgentWorker(drainCtx)
 	drainCancel()
 	// 内存中的看板数据保存入库，避免重启丢失未落库数据 (issue #5679)
 	if common.DataExportEnabled {
@@ -437,12 +437,12 @@ func InitResources() error {
 
 	// 启动 Agent 队列 worker（DB 队列 + 租约恢复 + 并发限制）。
 	// 独立 Worker 模式（astra agent-worker）只启动 Agent worker，不启动 API 内置 worker 与财务 worker；
-	// 多实例 API 部署时可设置 XJ_AGENT_WORKER_DISABLED=1，把 Agent 执行完全交给独立 Worker 服务。
-	if common.AgentEnv("XJ_AGENT_WORKER_ONLY") != "1" && common.AgentEnv("XJ_AGENT_WORKER_DISABLED") != "1" {
-		controller.StartXjAgentWorker()
+	// 多实例 API 部署时可设置 ASTRA_AGENT_WORKER_DISABLED=1，把 Agent 执行完全交给独立 Worker 服务。
+	if common.AgentEnv("ASTRA_AGENT_WORKER_ONLY") != "1" && common.AgentEnv("ASTRA_AGENT_WORKER_DISABLED") != "1" {
+		controller.StartAstraAgentWorker()
 	}
-	if common.AgentEnv("XJ_AGENT_WORKER_ONLY") != "1" {
-		controller.StartXjFinanceWorker()
+	if common.AgentEnv("ASTRA_AGENT_WORKER_ONLY") != "1" {
+		controller.StartAstraFinanceWorker()
 	}
 
 	return nil

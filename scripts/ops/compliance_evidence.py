@@ -28,7 +28,7 @@ CONTROL_FILES = [
     "docs/astra/compliance/CONTROL_MATRIX.md",
     "docs/astra/compliance/POLICIES.md",
     "docs/astra/compliance/EVIDENCE_COLLECTION.md",
-    "controller/xj_saml.go",
+    "controller/astra_saml.go",
     "controller/twofa.go",
     "controller/passkey.go",
     "middleware/audit.go",
@@ -38,7 +38,7 @@ CONTROL_FILES = [
     "model/token_key_cipher.go",
     "model/user_access_token.go",
     "cmd/astra-egress-proxy",
-    "controller/xj_health_controller.go",
+    "controller/astra_health_controller.go",
     ".github/workflows/ci.yml",
     ".github/workflows/electron-build.yml",
     ".github/workflows/vscode-extension.yml",
@@ -131,7 +131,7 @@ def sanitize_health(data: dict) -> dict:
 def fetch_public(base_url: str) -> list[tuple[str, str]]:
     base = base_url.rstrip("/")
     rows: list[tuple[str, str]] = []
-    for endpoint in ("/api/status", "/api/xj/health"):
+    for endpoint in ("/api/status", "/api/astra/health"):
         url = f"{base}{endpoint}"
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "astra-compliance-evidence/1.0"})
@@ -158,7 +158,7 @@ def fetch_public(base_url: str) -> list[tuple[str, str]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default="compliance-evidence.md")
-    parser.add_argument("--base-url", default="", help="可选：采集公开 /api/status 与 /api/xj/health")
+    parser.add_argument("--base-url", default="", help="可选：采集公开 /api/status 与 /api/astra/health")
     args = parser.parse_args()
 
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")

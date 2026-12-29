@@ -108,16 +108,16 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
   }
 
   return (
-    <article className='xjv-mcard xj-model-card'>
-      <div className='xjv-mcard-head'>
-        <span className='xjv-prov' aria-hidden>{initial}</span>
-        <button type='button' onClick={() => props.tiers[0] && props.onClick(props.tiers[0].pm.model_name || '')} className='xjv-mcard-title'>
+    <article className='astra-v-mcard astra-model-card'>
+      <div className='astra-v-mcard-head'>
+        <span className='astra-v-prov' aria-hidden>{initial}</span>
+        <button type='button' onClick={() => props.tiers[0] && props.onClick(props.tiers[0].pm.model_name || '')} className='astra-v-mcard-title'>
           <b>{props.title}</b>
           <small>
             {props.vendor || 'AI'}{multi ? ` · ${props.tiers.length} 条线路` : ''}
             {lowCacheLines.length > 0 ? (
               <span
-                className='xjv-card-warn'
+                className='astra-v-card-warn'
                 title={`${lowCacheLines.length} 条线路缓存命中低于 85%：${lowCacheLines.map((row) => row.pm.model_name).join('、')}`}
               >
                 ! {lowCacheLines.length} 条低缓存
@@ -128,7 +128,7 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
         <ChevronRight className='h-4 w-4 opacity-35' />
       </div>
 
-      <div className='xjv-pricerows'>
+      <div className='astra-v-pricerows'>
         {visibleTiers.map((row) => {
           const name = row.pm.model_name || ''
           const price = formatPrice(
@@ -199,16 +199,16 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
             .join('\n')
 
           return (
-            <div key={name} className='xjv-pricerow-wrap'>
-              <button type='button' onClick={() => props.onClick(name)} className='xjv-pricerow'>
-                <span className='xjv-pricerow-l'>
-                  <span className='xjv-line-name'>
-                    {multi && row.tier ? <span className='xjv-tier-tag'>{row.tier}</span> : null}
+            <div key={name} className='astra-v-pricerow-wrap'>
+              <button type='button' onClick={() => props.onClick(name)} className='astra-v-pricerow'>
+                <span className='astra-v-pricerow-l'>
+                  <span className='astra-v-line-name'>
+                    {multi && row.tier ? <span className='astra-v-tier-tag'>{row.tier}</span> : null}
                     {name}
                   </span>
-                  <span className='xjv-line-meta'>
+                  <span className='astra-v-line-meta'>
                     {spd?.tps ? <span>{spd.tps >= 100 ? Math.round(spd.tps) : Number(spd.tps).toFixed(1)} tok/s</span> : null}
-                    {spd?.tps && cache ? <span className='xjv-dot' /> : null}
+                    {spd?.tps && cache ? <span className='astra-v-dot' /> : null}
                     {hits.real ? (
                       <span
                         className={cn('cg', hits.real.low && 'cg-low')}
@@ -236,10 +236,10 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
                           : `探针缓存 ${hits.probe.pct}%`}
                       </span>
                     ) : null}
-                    {(spd?.tps || cache) && probe?.ts ? <span className='xjv-dot' /> : null}
+                    {(spd?.tps || cache) && probe?.ts ? <span className='astra-v-dot' /> : null}
                     {probe?.ts ? (
                       <span
-                        className='xjv-probe-meta'
+                        className='astra-v-probe-meta'
                         title={`${probe.by || '巡检'} 检测于 ${new Date(probe.ts * 1000).toLocaleString('zh-CN')}`}
                       >
                         {probe.by || '巡检'} · {formatAgo(probe.ts)}检测
@@ -249,13 +249,13 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
                     ) : null}
                   </span>
                   {tokenCost && !isFree ? (
-                    <span className='xjv-line-extra'>
+                    <span className='astra-v-line-extra'>
                       {groupLabel(tokenCost.group)} · 1亿典型 {formatCny(typical100M ?? tokenCost.mixed50_100M)}
                       {discountPct ? ` · 约官方 ${discountPct}` : ''}
                     </span>
                   ) : null}
                 </span>
-                <span className='xjv-pricerow-r'>
+                <span className='astra-v-pricerow-r'>
                   {isFree ? (
                     <b className='free'>免费</b>
                   ) : isRequestPrice ? (
@@ -272,11 +272,11 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
                   {tokenCost && !isFree ? <span className='out'>输出 {formatCny(tokenCost.outputPerM)}</span> : null}
                 </span>
               </button>
-              <span className='xjv-probe-slot'>
+              <span className='astra-v-probe-slot'>
                 <button
                   type='button'
                   onClick={(e) => void runProbe(name, e)}
-                  className={cn('xjv-probe-btn', probe?.ok === true && 'is-ok', probe?.ok === false && 'is-bad')}
+                  className={cn('astra-v-probe-btn', probe?.ok === true && 'is-ok', probe?.ok === false && 'is-bad')}
                   title={
                     probe?.ts
                       ? `${probe.by || '巡检'} 检测于 ${new Date(probe.ts * 1000).toLocaleString('zh-CN')} · ${probe.ok ? '可用' : '不通'}${probe.error ? `：${probe.error}` : ''}`
@@ -292,7 +292,7 @@ export const ModelGroupCard = memo(function ModelGroupCard(props: ModelGroupCard
       </div>
 
       {props.tiers.length > 2 ? (
-        <button type='button' onClick={() => setExpanded((v) => !v)} className='xjv-mcard-foot'>
+        <button type='button' onClick={() => setExpanded((v) => !v)} className='astra-v-mcard-foot'>
           <span>{expanded ? '收起线路' : `展开另外 ${props.tiers.length - 2} 条线路`}</span>
           <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', expanded && 'rotate-180')} />
         </button>

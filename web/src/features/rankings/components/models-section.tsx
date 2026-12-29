@@ -77,15 +77,15 @@ export function ModelsSection(props: ModelsSectionProps) {
     [props.rows]
   )
 
-  const [xjSortKey, setXjSortKey] = useState<'usage' | 'growth' | 'climb'>(
+  const [astraSortKey, setAstraSortKey] = useState<'usage' | 'growth' | 'climb'>(
     'usage'
   )
 
   const sortedRows = useMemo(() => {
     const rows = [...props.rows]
-    if (xjSortKey === 'growth') {
+    if (astraSortKey === 'growth') {
       rows.sort((a, b) => (b.growth_pct ?? 0) - (a.growth_pct ?? 0))
-    } else if (xjSortKey === 'climb') {
+    } else if (astraSortKey === 'climb') {
       rows.sort(
         (a, b) =>
           (b.previous_rank ?? 9999) - b.rank - ((a.previous_rank ?? 9999) - a.rank)
@@ -94,7 +94,7 @@ export function ModelsSection(props: ModelsSectionProps) {
       rows.sort((a, b) => b.total_tokens - a.total_tokens)
     }
     return rows
-  }, [props.rows, xjSortKey])
+  }, [props.rows, astraSortKey])
 
   const SORTS = [
     { key: 'usage', label: t('按调用量') },
@@ -246,9 +246,9 @@ export function ModelsSection(props: ModelsSectionProps) {
               <button
                 key={opt.key}
                 type='button'
-                onClick={() => setXjSortKey(opt.key)}
+                onClick={() => setAstraSortKey(opt.key)}
                 className={
-                  xjSortKey === opt.key
+                  astraSortKey === opt.key
                     ? 'rounded-full border border-transparent bg-[#2563eb] px-2.5 py-1 text-[11px] font-medium text-white'
                     : 'text-muted-foreground hover:text-foreground rounded-full border border-white/10 px-2.5 py-1 text-[11px] transition-colors'
                 }

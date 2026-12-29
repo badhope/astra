@@ -169,7 +169,7 @@ export function ChannelChainTab() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await api.get('/api/xj/admin/channel-chain')
+      const res = await api.get('/api/astra/admin/channel-chain')
       const payload = unwrap(res)
       if (!payload?.channels) throw new Error('返回数据格式不正确')
       setData(payload as Inventory)

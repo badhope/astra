@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/constant"
 	"github.com/badhope/astra/relaykit/dto"
-	"github.com/alicebob/miniredis/v2"
 	"github.com/go-redis/redis/v8"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

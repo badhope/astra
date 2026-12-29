@@ -8,9 +8,9 @@ import { RankingExtras } from './components/ranking-extras'
 /** 榜单内容本体：嵌在「模型广场」的「榜单」视图里复用 */
 export function RankingsBoard() {
   return (
-    <div className='xjv-rank-page'>
+    <div className='astra-v-rank-page'>
       <SpeedRankSection />
-      <div className='xjv-rank-secondary'>
+      <div className='astra-v-rank-secondary'>
         <PriceRankSection />
         <RankingExtras />
       </div>

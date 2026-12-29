@@ -99,7 +99,7 @@ export function SupportPage() {
     }
     setLoading(true)
     try {
-      const res = await api.get('/api/xj/tickets')
+      const res = await api.get('/api/astra/tickets')
       const list = unwrap(res)
       setTickets(Array.isArray(list) ? list : [])
     } catch (e) {
@@ -117,7 +117,7 @@ export function SupportPage() {
     setView('detail')
     setDetailLoading(true)
     try {
-      const res = await api.get(`/api/xj/tickets/${id}`)
+      const res = await api.get(`/api/astra/tickets/${id}`)
       setDetail(unwrap(res) as Ticket)
     } catch (e) {
       toast.error(errText(e, '读取工单详情失败'))
@@ -138,7 +138,7 @@ export function SupportPage() {
     }
     setSubmitting(true)
     try {
-      const res = await api.post('/api/xj/tickets', {
+      const res = await api.post('/api/astra/tickets', {
         subject: subject.trim(),
         category,
         content: content.trim(),
@@ -167,7 +167,7 @@ export function SupportPage() {
     if (!detail || !reply.trim()) return
     setReplying(true)
     try {
-      const res = await api.post(`/api/xj/tickets/${detail.id}/reply`, { content: reply.trim() })
+      const res = await api.post(`/api/astra/tickets/${detail.id}/reply`, { content: reply.trim() })
       const body = res?.data ?? res
       if (body?.success === false) {
         toast.error(body?.message || '回复失败')

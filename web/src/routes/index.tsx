@@ -20,11 +20,11 @@ import { lazy, Suspense } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import z from 'zod'
 
-import { AstraHomePage } from '@/features/xj-home'
+import { AstraHomePage } from '@/features/astra-home'
 import { useAuthStore } from '@/stores/auth-store'
 
 const AstraChatPage = lazy(() =>
-  import('@/features/xj-chat').then((m) => ({ default: m.AstraChatPage }))
+  import('@/features/astra-chat').then((m) => ({ default: m.AstraChatPage }))
 )
 
 const rootSearchSchema = z.object({

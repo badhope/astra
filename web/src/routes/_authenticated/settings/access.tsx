@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { SettingsAccess } from '@/features/xj-settings'
+import { SettingsAccess } from '@/features/astra-settings'
 
 export const Route = createFileRoute('/_authenticated/settings/access')({
   component: SettingsAccess,

@@ -35,7 +35,7 @@ function pctClass(value: number): string {
 }
 
 export function OfficialPriceSection() {
-  const [xjShowAll, setXjShowAll] = useState(false)
+  const [astraShowAll, setAstraShowAll] = useState(false)
   const { models, usdExchangeRate, groupRatio, isLoading } = usePricingData()
 
   const rows = useMemo(() => {
@@ -92,7 +92,7 @@ export function OfficialPriceSection() {
           </div>
         </div>
 
-        <div className='xj-rank-stats mt-4 grid grid-cols-3 gap-2'>
+        <div className='astra-rank-stats mt-4 grid grid-cols-3 gap-2'>
           <div className='rounded-xl border border-[#2563eb]/15 bg-white/50 px-3.5 py-3 backdrop-blur-xs dark:border-white/10 dark:bg-white/[0.04]'>
             <div className='text-muted-foreground text-xs'>最低占比</div>
             <div className='mt-1 text-lg font-semibold tabular-nums'>
@@ -135,7 +135,7 @@ export function OfficialPriceSection() {
 
       {/* 移动端：核价线路卡片（桌面端为表格） */}
       <div className='mt-3 md:hidden'>
-        {(xjShowAll ? rows : rows.slice(0, 8)).map(({ model, discount }) => (
+        {(astraShowAll ? rows : rows.slice(0, 8)).map(({ model, discount }) => (
           <div
             key={model.model_name}
             className='border-border/60 flex items-start justify-between gap-3 border-t py-3'
@@ -182,7 +182,7 @@ export function OfficialPriceSection() {
             </tr>
           </thead>
           <tbody>
-            {(xjShowAll ? rows : rows.slice(0, 8)).map(({ model, discount }) => (
+            {(astraShowAll ? rows : rows.slice(0, 8)).map(({ model, discount }) => (
               <tr key={model.model_name} className='border-t border-border/60 align-top hover:bg-muted/30'>
                 <td className='px-2 py-3 sm:px-4'>
                   <div className='font-mono text-[11px] font-medium break-all sm:text-xs'>{model.model_name}</div>
@@ -234,10 +234,10 @@ export function OfficialPriceSection() {
         <div className='border-t px-5 py-3 text-center'>
           <button
             type='button'
-            onClick={() => setXjShowAll((v) => !v)}
+            onClick={() => setAstraShowAll((v) => !v)}
             className='text-muted-foreground hover:text-foreground rounded-full border border-white/10 px-3.5 py-1.5 text-xs transition-colors'
           >
-            {xjShowAll ? '收起明细' : `展开全部 ${rows.length} 条核价明细`}
+            {astraShowAll ? '收起明细' : `展开全部 ${rows.length} 条核价明细`}
           </button>
         </div>
       )}

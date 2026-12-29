@@ -1574,7 +1574,7 @@
   .cosmic-feature-visual { max-height: 128px; overflow: hidden; }
 
   /* 广场筛选 chip：一行横滑 */
-  .xj-chip-row {
+  .astra-chip-row {
     flex-wrap: nowrap !important;
     overflow-x: auto;
     margin-inline: -16px;
@@ -1582,15 +1582,15 @@
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
-  .xj-chip-row::-webkit-scrollbar { display: none; }
-  .xj-chip-row > * { flex: 0 0 auto; }
+  .astra-chip-row::-webkit-scrollbar { display: none; }
+  .astra-chip-row > * { flex: 0 0 auto; }
 
   /* 排行榜统计：一行三列 */
-  .xj-rank-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  .xj-rank-stats > div { padding: 9px 10px !important; border-radius: 10px !important; }
-  .xj-rank-stats > div > div:nth-child(1) { font-size: 10px !important; line-height: 1.3; }
-  .xj-rank-stats > div > div:nth-child(2) { margin-top: 2px !important; font-size: 14px !important; }
-  .xj-rank-stats > div > div:nth-child(3) { display: none !important; }
+  .astra-rank-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .astra-rank-stats > div { padding: 9px 10px !important; border-radius: 10px !important; }
+  .astra-rank-stats > div > div:nth-child(1) { font-size: 10px !important; line-height: 1.3; }
+  .astra-rank-stats > div > div:nth-child(2) { margin-top: 2px !important; font-size: 14px !important; }
+  .astra-rank-stats > div > div:nth-child(3) { display: none !important; }
 }
 
 @media (max-width: 767px) {

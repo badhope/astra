@@ -16,12 +16,12 @@ def _active_port():
     except Exception:
         return "3012"
 
-API = os.environ.get("XJ_API", "http://127.0.0.1:%s/api/pricing" % _active_port())
+API = os.environ.get("ASTRA_API", "http://127.0.0.1:%s/api/pricing" % _active_port())
 SITEMAP = "/opt/astra/static/sitemap.xml"
 STATUS = "/opt/astra/static/model_status.json"
-OUT = os.environ.get("XJ_OUT", "/opt/astra/static/limits-data.json")
+OUT = os.environ.get("ASTRA_OUT", "/opt/astra/static/limits-data.json")
 OFFICIAL_TS = os.environ.get(
-    "XJ_OFFICIAL_TS", "/opt/na-build/web/src/features/pricing/lib/official-price.ts"
+    "ASTRA_OFFICIAL_TS", "/opt/na-build/web/src/features/pricing/lib/official-price.ts"
 )
 FX = 7.3                      # 站内美元汇率
 GROUP_RATIO = 0.132

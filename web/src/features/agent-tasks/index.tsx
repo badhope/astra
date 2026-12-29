@@ -27,8 +27,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { authHeaders, agentJson } from '@/features/xj-chat/agent-json'
-import type { AgentStep, AgentTask } from '@/features/xj-chat/agent'
+import { authHeaders, agentJson } from '@/features/astra-chat/agent-json'
+import type { AgentStep, AgentTask } from '@/features/astra-chat/agent'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -102,19 +102,19 @@ function taskTitle(task: AgentTask) {
 }
 
 async function stopTask(taskId: number): Promise<{ ok: boolean; message?: string; task?: AgentTask }> {
-  const r = await agentJson<{ task?: AgentTask }>(`/api/xj/agent/tasks/${taskId}/stop`, { method: 'POST' })
+  const r = await agentJson<{ task?: AgentTask }>(`/api/astra/agent/tasks/${taskId}/stop`, { method: 'POST' })
   return { ok: r.ok, message: r.message, task: r.data?.task }
 }
 
 async function fetchTaskDetail(taskId: number): Promise<{ ok: boolean; task?: AgentTask; message?: string }> {
-  const r = await agentJson<AgentTask>(`/api/xj/agent/tasks/${taskId}`)
+  const r = await agentJson<AgentTask>(`/api/astra/agent/tasks/${taskId}`)
   return { ok: r.ok, task: r.data, message: r.message }
 }
 
 async function downloadArtifact(taskId: number, name: string): Promise<boolean> {
   try {
     const headers = await authHeaders()
-    const res = await fetch(`/api/xj/agent/tasks/${taskId}/artifacts/${encodeURIComponent(name)}`, { headers })
+    const res = await fetch(`/api/astra/agent/tasks/${taskId}/artifacts/${encodeURIComponent(name)}`, { headers })
     if (!res.ok) return false
     const blob = await res.blob()
     const url = URL.createObjectURL(blob)
@@ -155,7 +155,7 @@ export function AgentTasksPage() {
       if (silent) setRefreshing(true)
       else setLoading(true)
       try {
-        const r = await agentJson<{ tasks: AgentTask[] }>('/api/xj/agent/tasks?limit=100')
+        const r = await agentJson<{ tasks: AgentTask[] }>('/api/astra/agent/tasks?limit=100')
         if (!r.ok || !r.data) {
           setError(r.message || '读取任务失败')
           if (!silent) setTasks([])
@@ -276,7 +276,7 @@ export function AgentTasksPage() {
   const handleDecision = async (taskId: number, decision: 'approve' | 'deny', remember = false) => {
     const busyKey = remember ? 'remember' : decision
     setActionBusy(busyKey)
-    const r = await agentJson<AgentTask>(`/api/xj/agent/tasks/${taskId}/approval`, {
+    const r = await agentJson<AgentTask>(`/api/astra/agent/tasks/${taskId}/approval`, {
       method: 'POST',
       body: JSON.stringify({ decision, remember }),
     })
@@ -296,7 +296,7 @@ export function AgentTasksPage() {
       return
     }
     setActionBusy('answer')
-    const r = await agentJson<AgentTask>(`/api/xj/agent/tasks/${taskId}/answer`, {
+    const r = await agentJson<AgentTask>(`/api/astra/agent/tasks/${taskId}/answer`, {
       method: 'POST',
       body: JSON.stringify({ answer: text }),
     })
@@ -329,7 +329,7 @@ export function AgentTasksPage() {
       body.acceptance_criteria = task.acceptance_criteria || ''
     }
     if (task.network_allowlist && task.network_allowlist.length > 0) body.network_allowlist = task.network_allowlist
-    const r = await agentJson<AgentTask>('/api/xj/agent/tasks', {
+    const r = await agentJson<AgentTask>('/api/astra/agent/tasks', {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -418,7 +418,7 @@ export function AgentTasksPage() {
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors',
                     filter === item.key
-                      ? 'bg-[var(--xjv-ink)] text-[var(--xjv-surface)]'
+                      ? 'bg-[var(--astra-v-ink)] text-[var(--astra-v-surface)]'
                       : 'text-muted-foreground hover:bg-muted'
                   )}
                 >

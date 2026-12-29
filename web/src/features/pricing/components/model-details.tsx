@@ -1861,7 +1861,7 @@ export function ModelDetails() {
   if (isLoading) {
     return (
       <PublicLayout>
-        <div className='xj-detail-root mx-auto max-w-5xl px-4 sm:px-6'>
+        <div className='astra-detail-root mx-auto max-w-5xl px-4 sm:px-6'>
           <Skeleton className='mb-4 h-5 w-16' />
           <div className='space-y-2'>
             <Skeleton className='h-7 w-64' />
@@ -1903,7 +1903,7 @@ export function ModelDetails() {
 
   return (
     <PublicLayout>
-      <div className='xj-detail-root mx-auto max-w-5xl px-4 sm:px-6'>
+      <div className='astra-detail-root mx-auto max-w-5xl px-4 sm:px-6'>
         <Button
           variant='ghost'
           size='sm'

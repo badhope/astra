@@ -31,7 +31,7 @@ export function LoadingState(props: LoadingStateProps) {
   const { t } = useTranslation()
   const size = props.size ?? 'md'
   const dots = (
-    <span className='xj-loader-dots' aria-hidden='true'>
+    <span className='astra-loader-dots' aria-hidden='true'>
       <i />
       <i />
       <i />
@@ -42,11 +42,11 @@ export function LoadingState(props: LoadingStateProps) {
     return (
       <span
         role='status'
-        className={cn('xj-loader', `xj-loader-${size}`, props.className)}
+        className={cn('astra-loader', `astra-loader-${size}`, props.className)}
       >
         {dots}
         {props.message != null && (
-          <span className='xj-loader-text'>{props.message}</span>
+          <span className='astra-loader-text'>{props.message}</span>
         )}
       </span>
     )
@@ -57,12 +57,12 @@ export function LoadingState(props: LoadingStateProps) {
       role='status'
       className={cn(
         'flex min-h-[200px] flex-col items-center justify-center gap-3',
-        `xj-loader-${size}`,
+        `astra-loader-${size}`,
         props.className
       )}
     >
       {dots}
-      <p className='xj-loader-text'>
+      <p className='astra-loader-text'>
         {props.message ?? t('Loading...')}
       </p>
     </div>

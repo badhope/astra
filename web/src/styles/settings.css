@@ -1,12 +1,12 @@
 /* Settings center — ChatGPT / Doubao style split pages (2026-12-29) */
-.xjv-shell[data-active='settings'] .xjv-content {
-  background: var(--xjv-surface) !important;
+.astra-v-shell[data-active='settings'] .astra-v-content {
+  background: var(--astra-v-surface) !important;
   background-image: none !important;
 }
 .settings-page {
   min-height: calc(100dvh - 52px);
-  background: var(--xjv-surface);
-  color: var(--xjv-ink);
+  background: var(--astra-v-surface);
+  color: var(--astra-v-ink);
 }
 .settings-frame {
   display: grid;
@@ -29,7 +29,7 @@
 .settings-side-title {
   display: inline-flex;
   margin: 0 0 16px 10px;
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
   font-size: 20px;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -48,7 +48,7 @@
 }
 .settings-nav-label {
   padding: 0 10px 5px;
-  color: var(--xjv-faint);
+  color: var(--astra-v-faint);
   font-size: 11px;
   font-weight: 600;
 }
@@ -59,7 +59,7 @@
   min-height: 34px;
   padding: 6px 10px;
   border-radius: 8px;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 13px;
   font-weight: 450;
   text-decoration: none;
@@ -69,12 +69,12 @@
   opacity: 0.8;
 }
 .settings-nav-item:hover {
-  background: var(--xjv-hover);
-  color: var(--xjv-ink);
+  background: var(--astra-v-hover);
+  color: var(--astra-v-ink);
 }
 .settings-nav-item.active {
   background: #e9eaef;
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
   font-weight: 600;
 }
 .dark .settings-nav-item.active {
@@ -96,11 +96,11 @@
 .settings-page-head {
   margin: 0 0 20px;
   padding: 0 0 16px;
-  border-bottom: 1px solid var(--xjv-line-soft);
+  border-bottom: 1px solid var(--astra-v-line-soft);
 }
 .settings-page-head h1 {
   margin: 0;
-  color: var(--xjv-ink);
+  color: var(--astra-v-ink);
   font-family: var(--aw-serif);
   font-size: 22px;
   font-weight: 650;
@@ -110,7 +110,7 @@
 .settings-page-head p {
   max-width: 660px;
   margin: 6px 0 0;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 13px;
   line-height: 1.65;
 }
@@ -120,9 +120,9 @@
   gap: 14px;
 }
 .settings-page-body [data-slot='card'] {
-  border: 1px solid var(--xjv-line) !important;
+  border: 1px solid var(--astra-v-line) !important;
   border-radius: 12px !important;
-  background: var(--xjv-surface) !important;
+  background: var(--astra-v-surface) !important;
   box-shadow: none !important;
 }
 .settings-page-body [data-slot='card-header'] {
@@ -150,10 +150,10 @@
 .settings-note {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--xjv-line-soft);
+  border: 1px solid var(--astra-v-line-soft);
   border-radius: 10px;
-  background: var(--xjv-paper);
-  color: var(--xjv-sub);
+  background: var(--astra-v-paper);
+  color: var(--astra-v-sub);
   font-size: 12.5px;
   line-height: 1.65;
 }
@@ -165,16 +165,16 @@
   gap: 12px;
   padding: 14px 16px;
   margin-bottom: 22px;
-  border: 1px solid var(--xjv-line-soft);
+  border: 1px solid var(--astra-v-line-soft);
   border-radius: 12px;
-  background: var(--xjv-paper);
-  color: var(--xjv-ink);
+  background: var(--astra-v-paper);
+  color: var(--astra-v-ink);
   text-decoration: none;
   transition: border-color 0.12s ease, background 0.12s ease;
 }
 .settings-home-account:hover {
-  border-color: var(--xjv-line);
-  background: var(--xjv-hover);
+  border-color: var(--astra-v-line);
+  background: var(--astra-v-hover);
 }
 .settings-home-avatar {
   display: inline-flex;
@@ -184,8 +184,8 @@
   height: 40px;
   flex: none;
   border-radius: 50%;
-  background: var(--xjv-ink);
-  color: var(--xjv-surface);
+  background: var(--astra-v-ink);
+  color: var(--astra-v-surface);
   font-size: 15px;
   font-weight: 600;
 }
@@ -205,7 +205,7 @@
 }
 .settings-home-account-text small {
   overflow: hidden;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -215,7 +215,7 @@
   align-items: center;
   gap: 2px;
   flex: none;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 12px;
   font-weight: 500;
 }
@@ -228,7 +228,7 @@
 .settings-home-group h2 {
   margin: 0 0 8px;
   padding: 0 4px;
-  color: var(--xjv-faint);
+  color: var(--astra-v-faint);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0;
@@ -236,9 +236,9 @@
 .settings-home-list,
 .settings-link-list {
   overflow: hidden;
-  border: 1px solid var(--xjv-line-soft);
+  border: 1px solid var(--astra-v-line-soft);
   border-radius: 12px;
-  background: var(--xjv-surface);
+  background: var(--astra-v-surface);
 }
 .settings-home-row,
 .settings-link-row {
@@ -246,8 +246,8 @@
   align-items: center;
   gap: 11px;
   padding: 11px 12px;
-  border-bottom: 1px solid var(--xjv-line-soft);
-  color: var(--xjv-ink);
+  border-bottom: 1px solid var(--astra-v-line-soft);
+  color: var(--astra-v-ink);
   text-decoration: none;
   transition: background 0.12s ease;
 }
@@ -257,7 +257,7 @@
 }
 .settings-home-row:hover,
 .settings-link-row:hover {
-  background: var(--xjv-hover);
+  background: var(--astra-v-hover);
 }
 .settings-home-icon {
   display: inline-flex;
@@ -267,8 +267,8 @@
   height: 30px;
   flex: none;
   border-radius: 8px;
-  background: var(--xjv-paper);
-  color: var(--xjv-sub);
+  background: var(--astra-v-paper);
+  color: var(--astra-v-sub);
 }
 .settings-home-row-text {
   display: flex;
@@ -284,7 +284,7 @@
 }
 .settings-home-row-text small {
   overflow: hidden;
-  color: var(--xjv-sub);
+  color: var(--astra-v-sub);
   font-size: 11.5px;
   line-height: 1.45;
   text-overflow: ellipsis;
@@ -292,7 +292,7 @@
 }
 .settings-home-chevron {
   flex: none;
-  color: var(--xjv-faint);
+  color: var(--astra-v-faint);
 }
 
 .settings-bindings-card {
@@ -304,7 +304,7 @@
 }
 .settings-bindings-card li {
   border: 0 !important;
-  border-bottom: 1px solid var(--xjv-line-soft) !important;
+  border-bottom: 1px solid var(--astra-v-line-soft) !important;
   border-radius: 0 !important;
   padding: 12px 0 !important;
 }
@@ -318,7 +318,7 @@
 }
 .settings-related h2 {
   margin: 4px 4px 0;
-  color: var(--xjv-faint);
+  color: var(--astra-v-faint);
   font-size: 11px;
   font-weight: 600;
 }
@@ -346,13 +346,13 @@
     align-items: center;
     gap: 4px;
     padding: 4px 2px;
-    color: var(--xjv-sub);
+    color: var(--astra-v-sub);
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
   }
   .settings-mobile-back:hover {
-    color: var(--xjv-ink);
+    color: var(--astra-v-ink);
   }
   .settings-page-head {
     margin-bottom: 14px;

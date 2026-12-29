@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { SettingsIndex } from '@/features/xj-settings'
+import { SettingsIndex } from '@/features/astra-settings'
 
 export const Route = createFileRoute('/_authenticated/settings/')({
   component: SettingsIndex,

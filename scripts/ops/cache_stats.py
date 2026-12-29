@@ -115,13 +115,13 @@ def main():
                 x in tname
                 for x in (
                     "probe", "ops-", "selftest", "model test", "detect-bot", "e2e",
-                    "harbor", "xj-agent", "studyflow", "bigrobot", "napcat", "playground",
+                    "harbor", "astra-agent", "studyflow", "bigrobot", "napcat", "playground",
                     "anchor", "cache", "bench",
                 )
             )
             or any(
                 x in uname
-                for x in ("qa_agent_ui", "xj_guest", "napcat-webui", "benchadmin", "zz_audit_")
+                for x in ("qa_agent_ui", "astra_guest", "napcat-webui", "benchadmin", "zz_audit_")
             )
             or uname.startswith(("ops_sb_", "harbor-pub", "e2e"))
         )

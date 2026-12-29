@@ -55,8 +55,8 @@ type apiTask struct {
 }
 
 func main() {
-	base := flag.String("base", envOr("ASTRA_AGENT_BASE", envOr("XJ_AGENT_BASE", "https://astra.badhope.top")), "Astra 服务地址")
-	token := flag.String("token", envOr("ASTRA_AGENT_TOKEN", envOr("XJ_AGENT_TOKEN", "")), "登录令牌或项目 CI 令牌")
+	base := flag.String("base", envOr("ASTRA_AGENT_BASE", "https://astra.badhope.top"), "Astra 服务地址")
+	token := flag.String("token", envOr("ASTRA_AGENT_TOKEN", ""), "登录令牌或项目 CI 令牌")
 	tasksFile := flag.String("tasks", "docs/astra/evals/smoke.json", "评测任务 JSON 文件")
 	modelName := flag.String("model", "", "模型名称（CI 令牌可留空）")
 	group := flag.String("group", "", "模型分组（CI 令牌可留空）")
@@ -92,10 +92,10 @@ func main() {
 	client := &http.Client{Timeout: 30 * time.Second}
 	baseURL := strings.TrimRight(*base, "/")
 	trimmedToken := strings.TrimSpace(*token)
-	isCI := strings.HasPrefix(trimmedToken, "astraci_") || strings.HasPrefix(trimmedToken, "xjci_")
-	createPath := "/api/xj/agent/tasks"
+	isCI := strings.HasPrefix(trimmedToken, "astraci_")
+	createPath := "/api/astra/agent/tasks"
 	if isCI {
-		createPath = "/api/xj/agent/ci/tasks"
+		createPath = "/api/astra/agent/ci/tasks"
 	}
 	var results []evalResult
 	passedCount := 0
@@ -209,14 +209,14 @@ func main() {
 }
 
 // taskDetailPath returns the polling endpoint for a task. Project CI tokens
-// authenticate under /api/xj/agent/ci and are rejected by the dashboard
-// /api/xj/agent/tasks handler, so both creation and polling must use the CI
-// route when the token carries the xjci_ prefix.
+// authenticate under /api/astra/agent/ci and are rejected by the dashboard
+// /api/astra/agent/tasks handler, so both creation and polling must use the CI
+// route when the token carries the astraci_ prefix.
 func taskDetailPath(isCI bool, id int) string {
 	if isCI {
-		return fmt.Sprintf("/api/xj/agent/ci/tasks/%d", id)
+		return fmt.Sprintf("/api/astra/agent/ci/tasks/%d", id)
 	}
-	return fmt.Sprintf("/api/xj/agent/tasks/%d", id)
+	return fmt.Sprintf("/api/astra/agent/tasks/%d", id)
 }
 
 func evaluateTask(task evalTask, got apiTask, goalMode bool) string {
@@ -325,7 +325,7 @@ func checkArtifactContent(name, content string, needles []string) string {
 }
 
 func fetchArtifactContent(client *http.Client, baseURL, token string, taskID int, name string) (string, error) {
-	u := fmt.Sprintf("%s/api/xj/agent/tasks/%d/artifacts/%s", baseURL, taskID, url.PathEscape(name))
+	u := fmt.Sprintf("%s/api/astra/agent/tasks/%d/artifacts/%s", baseURL, taskID, url.PathEscape(name))
 	req, err := http.NewRequest(http.MethodGet, u, nil)
 	if err != nil {
 		return "", err

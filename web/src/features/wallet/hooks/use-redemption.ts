@@ -38,18 +38,18 @@ export function useRedemption() {
       return false
     }
 
-    // 卡密统一成大写、去空白；整张卡文本粘进来时自动抠出 XJ 开头的那段
+    // 卡密统一成大写、去空白；整张卡文本粘进来时自动抠出 ASTRA 开头的那段
     const normalized = (() => {
       const s = code.toUpperCase().replaceAll(/\s+/g, '')
-      const hit = s.match(/XJ[A-Z0-9]{30}/)
+      const hit = s.match(/ASTRA[A-Z0-9]{30}/)
       return hit ? hit[0] : s
     })()
 
-    const allowedLengths = [32, 26, 23, 22]
-    if (!normalized.startsWith('XJ') || !allowedLengths.includes(normalized.length)) {
+    const allowedLengths = [35, 29, 26, 25]
+    if (!normalized.startsWith('ASTRA') || !allowedLengths.includes(normalized.length)) {
       toast.error('兑换码格式不对', {
         description:
-          `卡密是 XJ 开头、共 32 位（旧卡可能 22/23/26 位）。你现在这串是 ${normalized.length} 位，多半是漏字符或把 S 看成 5、O 看成 0 了，对着卡密原文再核一遍。`,
+          `卡密是 ASTRA 开头、共 35 位（旧卡可能 25/26/29 位）。你现在这串是 ${normalized.length} 位，多半是漏字符或把 S 看成 5、O 看成 0 了，对着卡密原文再核一遍。`,
       })
       return false
     }

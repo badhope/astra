@@ -27,7 +27,7 @@ const ready = "var d=document.documentElement;d.setAttribute('data-astra-css-rea
 const replacement =
   `<style id="astra-critical-boot">` +
   `html:not([data-astra-css-ready]) #root{visibility:hidden}` +
-  `html:not([data-astra-css-ready]) .xj-boot{display:flex!important}` +
+  `html:not([data-astra-css-ready]) .astra-boot{display:flex!important}` +
   `</style>` +
   `<link data-astra-async-css rel="preload" as="style" href="${href}" ` +
   `onload="this.onload=null;this.rel='stylesheet';${ready}" ` +

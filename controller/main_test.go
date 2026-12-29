@@ -17,20 +17,20 @@ func TestMain(m *testing.M) {
 	if err := os.WriteFile(keyFile, []byte(key), 0o600); err != nil {
 		panic(err)
 	}
-	_ = os.Setenv("XJ_TOKEN_KEY_FILE", keyFile)
+	_ = os.Setenv("ASTRA_TOKEN_KEY_FILE", keyFile)
 	code := m.Run()
 	_ = os.RemoveAll(dir)
 	os.Exit(code)
 }
 
 // requireSandboxPrivileges skips host-sandbox tests when the test process cannot
-// create sandbox directories or switch to the configured xjagent user.
+// create sandbox directories or switch to the configured astraagent user.
 func requireSandboxPrivileges(t *testing.T) {
 	t.Helper()
 	if os.Geteuid() != 0 {
-		t.Skip("requires root for xjagent sandbox ownership")
+		t.Skip("requires root for astraagent sandbox ownership")
 	}
-	if _, _, err := xjAgentSandboxIDs(); err != nil {
-		t.Skip("requires configured xjagent sandbox user")
+	if _, _, err := astraAgentSandboxIDs(); err != nil {
+		t.Skip("requires configured astraagent sandbox user")
 	}
 }

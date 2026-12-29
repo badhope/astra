@@ -243,7 +243,7 @@ export function Wallet() {
                   <div>
                     <CardTitle className='text-base'>兑换卡密</CardTitle>
                     <p className='text-muted-foreground mt-1 text-xs leading-relaxed'>
-                      把买到的卡密粘进来，额度即时到账。整张卡文本也可以直接粘，系统会自动提取 XJ 开头的卡密。
+                      把买到的卡密粘进来，额度即时到账。整张卡文本也可以直接粘，系统会自动提取 ASTRA 开头的卡密。
                     </p>
                   </div>
                 </div>

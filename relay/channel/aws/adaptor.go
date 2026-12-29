@@ -5,13 +5,13 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
 	"github.com/badhope/astra/relay/channel"
 	"github.com/badhope/astra/relay/channel/claude"
 	relaycommon "github.com/badhope/astra/relay/common"
 	"github.com/badhope/astra/relaykit/dto"
 	"github.com/badhope/astra/relaykit/types"
 	"github.com/badhope/astra/service"
-	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
 	"github.com/pkg/errors"
 
 	"github.com/gin-gonic/gin"

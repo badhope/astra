@@ -67,7 +67,7 @@ export function AgentResourcesCard() {
 
   const load = useCallback(async (manual = false) => {
     try {
-      const res = await api.get('/api/xj/admin/agent/resources')
+      const res = await api.get('/api/astra/admin/agent/resources')
       const d = unwrap(res)
       setData(d)
       setForm(formFromPolicy(d?.policy || {}))
@@ -101,7 +101,7 @@ export function AgentResourcesCard() {
     }
     setSaving(true)
     try {
-      const res = await api.put('/api/xj/admin/agent/resources', payload)
+      const res = await api.put('/api/astra/admin/agent/resources', payload)
       const body = res?.data ?? res
       if (body?.success === false) throw new Error(body.message || '保存失败')
       toast.success('资源策略已保存，新任务与队列调度立即生效')

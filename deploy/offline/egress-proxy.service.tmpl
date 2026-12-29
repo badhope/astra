@@ -5,8 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=xjegress
-Group=xjegress
+User=astraegress
+Group=astraegress
 ExecStart=__ASTRA_PREFIX__/bin/astra-egress-proxy
 Environment=ASTRA_EGRESS_LISTEN=127.0.0.99:3128
 Environment=ASTRA_EGRESS_TOKEN_SECRET_FILE=/etc/astra-egress-secret

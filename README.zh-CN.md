@@ -59,10 +59,10 @@ Astra 提供 OpenAI 兼容的 `/v1` 接口，并把创建密钥、复制接入�
 | 层级 | 负责什么 | 主要位置 |
 | --- | --- | --- |
 | 网关 | 模型路由、渠道适配、协议转换、额度、计费、请求日志 | `relay/`、`relaykit/`、`controller/` |
-| Agent | 规划、工具循环、沙箱、MCP、技能、子 Agent、工作区、检查点、定时任务、GitHub / CI | `controller/xj_agent*.go`、`cmd/astra-agent/`、`service/` |
+| Agent | 规划、工具循环、沙箱、MCP、技能、子 Agent、工作区、检查点、定时任务、GitHub / CI | `controller/astra_agent*.go`、`cmd/astra-agent/`、`service/` |
 | 控制台 | 对话、模型广场、钱包、积分、接入引导、设置与管理页面 | `web/` |
 | 客户端 | Electron 桌面端（Windows/macOS/Linux）、VSCode 插件、可安装 PWA | `electron/`、`vscode-extension/`、`web/public/manifest.webmanifest` |
-| 运营 | 渠道与定价管理、财务视图、通知、工单、健康检查 | `controller/xj_*.go`、`model/` |
+| 运营 | 渠道与定价管理、财务视图、通知、工单、健康检查 | `controller/astra_*.go`、`model/` |
 
 工程内还保留了插件接入（`pluginkit/`）、中转转换（`relaykit/`）和 token 计费（`tokenkit/`）三个共享包。
 
@@ -118,7 +118,7 @@ sudo ./scripts/install-egress-proxy.sh
 curl --noproxy '*' http://127.0.0.99:3128/__health
 ```
 
-可在 systemd 服务里用 `XJ_EGRESS_ALLOW=github.com,pypi.org` 自定义白名单（或 `systemctl edit astra-egress-proxy`）。详见 [docs/astra/SANDBOX_NETWORK.md](./docs/astra/SANDBOX_NETWORK.md)。
+可在 systemd 服务里用 `ASTRA_EGRESS_ALLOW=github.com,pypi.org` 自定义白名单（或 `systemctl edit astra-egress-proxy`）。详见 [docs/astra/SANDBOX_NETWORK.md](./docs/astra/SANDBOX_NETWORK.md)。
 
 ### 独立 Agent Worker
 

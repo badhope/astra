@@ -1,6 +1,6 @@
 # Astra Agent Worker 多机调度与本地自动扩缩容
 
-Astra 的 Agent 队列基于共享数据库租约：多个 Worker 进程/多台机器可同时启动，通过 `ClaimNextXjAgentTask` 原子领取任务；每个任务带 `worker_id` 租约心跳，Worker 崩溃后租约过期可被其他 Worker 接管。默认总并发仍由管理台资源策略（`xj_agent_resource_policy.total_concurrency`）或 `ASTRA_AGENT_TOTAL_CONCURRENCY` 控制，避免单机过载。
+Astra 的 Agent 队列基于共享数据库租约：多个 Worker 进程/多台机器可同时启动，通过 `ClaimNextAstraAgentTask` 原子领取任务；每个任务带 `worker_id` 租约心跳，Worker 崩溃后租约过期可被其他 Worker 接管。默认总并发仍由管理台资源策略（`astra_agent_resource_policy.total_concurrency`）或 `ASTRA_AGENT_TOTAL_CONCURRENCY` 控制，避免单机过载。
 
 ## 单 Worker 并发上限
 
@@ -12,7 +12,7 @@ Astra 的 Agent 队列基于共享数据库租约：多个 Worker 进程/多台�
 
 1. **扩容**：`queued > 0` 且 `running < total_concurrency` 时，按 `ceil((running + queued) / ASTRA_AGENT_WORKER_MAX_TASKS)` 计算所需总 Worker 数，不超过 `total_concurrency`；如果在线 Worker 数不足，则按 `astra-agent-worker@<index>.service` 依次启动额外 Worker（最多 `ASTRA_AGENT_AUTOSCALE_MAX_EXTRA`，默认 2）。
 2. **缩容**：队列为 0、运行任务为 0 且持续空闲超过 `ASTRA_AGENT_AUTOSCALE_IDLE_SECONDS`（默认 120 秒）后，才停止没有运行任务的额外 Worker；有 running 任务的 Worker 永不停止。
-3. **多机协同**：在线 Worker 数按 `xj_agent_workers.last_heartbeat_at` 统计，其他机器上的 Worker 会折算进在线容量，避免重复扩容。
+3. **多机协同**：在线 Worker 数按 `astra_agent_workers.last_heartbeat_at` 统计，其他机器上的 Worker 会折算进在线容量，避免重复扩容。
 
 配置环境变量：
 
@@ -60,5 +60,5 @@ go test ./cmd/astra-agent-autoscaler -count=1
 /opt/astra/astra-agent-autoscaler --once --dry-run
 # 查看运行中的 Worker
 systemctl list-units 'astra-agent-worker*' --no-legend
-sqlite3 /opt/astra/one-api.db "select worker_id,hostname,last_heartbeat_at from xj_agent_workers"
+sqlite3 /opt/astra/one-api.db "select worker_id,hostname,last_heartbeat_at from astra_agent_workers"
 ```

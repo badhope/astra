@@ -99,14 +99,14 @@ func AddRedemption(c *gin.Context) {
 	}
 	var keys []string
 	for i := 0; i < redemption.Count; i++ {
-		// Astra: keep the branded uppercase XJ + 30-char format used by all
-		// cards sold on the storefront (wallet paste parser expects XJ + 30).
+		// Astra: uppercase ASTRA + 30-char format used by all cards sold on
+		// the storefront (wallet paste parser expects ASTRA + 30).
 		randomPart, err := common.GenerateRandomCharsKey(30)
 		if err != nil {
 			common.ApiError(c, err)
 			return
 		}
-		key := "XJ" + strings.ToUpper(randomPart)
+		key := "ASTRA" + strings.ToUpper(randomPart)
 		cleanRedemption := model.Redemption{
 			UserId:      c.GetInt("id"),
 			Name:        redemption.Name,

@@ -64,11 +64,11 @@ export function usePricingColumns(
           <div className='flex max-w-full min-w-0 items-center gap-2'>
             {modelIcon}
             <span className='font-mono text-sm font-medium break-all'>
-              {(model.model_name || '').startsWith('xj-')
+              {(model.model_name || '').startsWith('astra-')
                 ? (model.description || '').split('·')[0].trim() ||
                   model.model_name
                 : model.model_name}
-              {(model.model_name || '').startsWith('xj-') && (
+              {(model.model_name || '').startsWith('astra-') && (
                 <span className='text-muted-foreground/60 ml-1 font-mono text-[10px]'>
                   {model.model_name}
                 </span>

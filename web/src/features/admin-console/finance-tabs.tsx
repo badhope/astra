@@ -117,7 +117,7 @@ export function FinanceTab() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await api.get('/api/xj/admin/finance/overview', { params: { days } })
+      const res = await api.get('/api/astra/admin/finance/overview', { params: { days } })
       const d = unwrap(res)
       setData(d)
       setPreview(null)
@@ -142,7 +142,7 @@ export function FinanceTab() {
   const refreshCosts = async () => {
     setRefreshingCosts(true)
     try {
-      await api.post('/api/xj/admin/finance/channel-costs/refresh')
+      await api.post('/api/astra/admin/finance/channel-costs/refresh')
       toast.success('已同步新渠道成本行')
       await load()
     } catch (e) {
@@ -166,7 +166,7 @@ export function FinanceTab() {
     if (!Number.isFinite(lowThreshold) || lowThreshold < 0) { toast.error('请输入正确的阈值'); return }
     setUpBusy(true)
     try {
-      await api.patch(`/api/xj/admin/finance/upstreams/${u.id}`, { balance, lowThreshold })
+      await api.patch(`/api/astra/admin/finance/upstreams/${u.id}`, { balance, lowThreshold })
       toast.success(`${u.name} 余额快照已更新`)
       await load()
     } catch (e) { toast.error(`保存失败：${  errMsg(e)}`) } finally { setUpBusy(false) }
@@ -176,7 +176,7 @@ export function FinanceTab() {
     if (!Number.isFinite(amount) || Math.abs(amount) < 1e-6) { toast.error('请输入金额'); return }
     setUpBusy(true)
     try {
-      await api.post(`/api/xj/admin/finance/upstreams/${u.id}/txns`, {
+      await api.post(`/api/astra/admin/finance/upstreams/${u.id}/txns`, {
         kind: txnKind, amount, note: txnNote,
       })
       toast.success(`${u.name} 已记一笔 ${txnKind === 'topup' ? '充值' : txnKind === 'spend' ? '消耗' : '调整'}`)
@@ -201,7 +201,7 @@ export function FinanceTab() {
     }
     setChSaving(true)
     try {
-      await api.patch(`/api/xj/admin/finance/channel-costs/${c.channelId}`, {
+      await api.patch(`/api/astra/admin/finance/channel-costs/${c.channelId}`, {
         costFactor: factor, rules: chRules.trim(), upstreamId: Number(chUp) || 0, note: chNote,
       })
       toast.success(`${c.channelName} 成本已保存`)
@@ -213,7 +213,7 @@ export function FinanceTab() {
   const saveCfg = async () => {
     setSavingCfg(true)
     try {
-      const res = await api.put('/api/xj/admin/finance/guardrail/config', {
+      const res = await api.put('/api/astra/admin/finance/guardrail/config', {
         enabled: !!cfg.enabled, autoApply: !!cfg.autoApply,
         floorMarginPct: Number(cfg.floorMarginPct), targetMarginPct: Number(cfg.targetMarginPct),
         officialCapPct: Number(cfg.officialCapPct), checkIntervalMin: Number(cfg.checkIntervalMin),
@@ -227,7 +227,7 @@ export function FinanceTab() {
   const runPreview = async () => {
     setPreviewing(true)
     try {
-      const res = await api.post('/api/xj/admin/finance/guardrail/preview')
+      const res = await api.post('/api/astra/admin/finance/guardrail/preview')
       const d = unwrap(res)
       setPreview(d)
       setSelected({})
@@ -240,7 +240,7 @@ export function FinanceTab() {
     if (selectedModels.length === 0) { toast.error('请先勾选要调价的模型'); return }
     setApplying(true)
     try {
-      const res = await api.post('/api/xj/admin/finance/guardrail/apply', { models: selectedModels })
+      const res = await api.post('/api/astra/admin/finance/guardrail/apply', { models: selectedModels })
       const d = unwrap(res)
       toast.success(`已上调 ${d?.changes?.length || 0} 个模型倍率，价格备份：${d?.backupId || '已生成'}`)
       setSelected({})
@@ -676,7 +676,7 @@ export function RiskTab() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await api.get('/api/xj/admin/finance/risk/overview', { params: { limit: 120 } })
+      const res = await api.get('/api/astra/admin/finance/risk/overview', { params: { limit: 120 } })
       setData(unwrap(res))
     } catch (e) {
       toast.error(`加载风控数据失败：${  errMsg(e)}`)
@@ -689,7 +689,7 @@ export function RiskTab() {
     if (!k.trim()) { toast.error('请填写账号或 IP'); return }
     setBusy(true)
     try {
-      await api.post('/api/xj/admin/finance/risk/blocks', { scope: s, key: k.trim(), minutes: mins, reason: r })
+      await api.post('/api/astra/admin/finance/risk/blocks', { scope: s, key: k.trim(), minutes: mins, reason: r })
       toast.success('已添加登录 / 注册限制')
       await load()
     } catch (e) { toast.error(`限制失败：${  errMsg(e)}`) } finally { setBusy(false) }
@@ -697,7 +697,7 @@ export function RiskTab() {
   const removeBlock = async (id: number) => {
     setBusy(true)
     try {
-      await api.delete(`/api/xj/admin/finance/risk/blocks/${id}`)
+      await api.delete(`/api/astra/admin/finance/risk/blocks/${id}`)
       toast.success('已解除限制')
       await load()
     } catch (e) { toast.error(`解除失败：${  errMsg(e)}`) } finally { setBusy(false) }

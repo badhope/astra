@@ -297,7 +297,7 @@ export function PublicHeader(props: PublicHeaderProps) {
               {showAuthButtons && !loading && (
                 <Link
                   to='/wallet'
-                  className='xj-nav-wallet ml-2'
+                  className='astra-nav-wallet ml-2'
                   title='钱包与充值'
                 >
                   <Wallet className='size-3.5' />
@@ -340,7 +340,7 @@ export function PublicHeader(props: PublicHeaderProps) {
               {showAuthButtons && !loading && (
                 <Link
                   to='/wallet'
-                  className='xj-nav-wallet xj-nav-wallet-sm'
+                  className='astra-nav-wallet astra-nav-wallet-sm'
                   title='钱包与充值'
                 >
                   <Wallet className='size-3.5' />

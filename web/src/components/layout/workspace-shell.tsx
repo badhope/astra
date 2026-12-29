@@ -25,10 +25,10 @@ import { cn } from '@/lib/utils'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { NotificationBell } from '@/features/xj-notifications'
+import { NotificationBell } from '@/features/astra-notifications'
 
-import { loadActive, loadConversations, saveActive } from '@/features/xj-chat/storage'
-import type { Conversation } from '@/features/xj-chat/types'
+import { loadActive, loadConversations, saveActive } from '@/features/astra-chat/storage'
+import type { Conversation } from '@/features/astra-chat/types'
 
 export function AstraMark({ className = 'h-5 w-5' }: { className?: string }) {
   return (
@@ -165,16 +165,16 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
   const isAdmin = Boolean(user && Number(user.role) >= ROLE.ADMIN)
 
   return (
-    <div className={cn('xjv-side', className)}>
-      <div className='xjv-side-brand'>
-        <RouterLink href='/' className='xjv-brand-link' onClick={onNavigate}>
+    <div className={cn('astra-v-side', className)}>
+      <div className='astra-v-side-brand'>
+        <RouterLink href='/' className='astra-v-brand-link' onClick={onNavigate}>
           <AstraMark />
-          <span className='xjv-brand-text'>
+          <span className='astra-v-brand-text'>
             <span>Astra</span>
           </span>
         </RouterLink>
         {closeButton ? (
-          <button type='button' onClick={onClose} className='xjv-icon-btn md:hidden' aria-label='关闭侧栏'>
+          <button type='button' onClick={onClose} className='astra-v-icon-btn md:hidden' aria-label='关闭侧栏'>
             <X className='h-4 w-4' />
           </button>
         ) : null}
@@ -182,11 +182,11 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
 
       {!compact && (
         <>
-          <RouterLink href='/?view=chat&new=yes' className='xjv-newchat' onClick={onNavigate}>
+          <RouterLink href='/?view=chat&new=yes' className='astra-v-newchat' onClick={onNavigate}>
             <Plus className='h-4 w-4' />
             新对话
           </RouterLink>
-          <div className='xjv-searchbox'>
+          <div className='astra-v-searchbox'>
             <Search className='h-[15px] w-[15px]' />
             <input
               value={query}
@@ -198,10 +198,10 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
         </>
       )}
 
-      <nav className='xjv-nav' aria-label='站内导航'>
+      <nav className='astra-v-nav' aria-label='站内导航'>
         {NAV_GROUPS.map((group) => (
-          <div className='xjv-nav-group' key={group.label}>
-            <div className='xjv-nav-label'>{group.label}</div>
+          <div className='astra-v-nav-group' key={group.label}>
+            <div className='astra-v-nav-label'>{group.label}</div>
             {group.items.map((item) => {
               const Icon = item.icon
               return (
@@ -209,11 +209,11 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
                   key={item.key}
                   href={item.href}
                   onClick={onNavigate}
-                  className={cn('xjv-nav-item', active === item.key && 'on')}
+                  className={cn('astra-v-nav-item', active === item.key && 'on')}
                 >
                   <Icon className='h-4 w-4' />
                   {item.label}
-                  {item.meta ? <span className='xjv-nav-count'>{item.meta}</span> : null}
+                  {item.meta ? <span className='astra-v-nav-count'>{item.meta}</span> : null}
                 </RouterLink>
               )
             })}
@@ -222,17 +222,17 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
       </nav>
 
       {!compact && (
-        <div className='xjv-side-scroll'>
-          <div className='xjv-side-label'>最近对话</div>
+        <div className='astra-v-side-scroll'>
+          <div className='astra-v-side-label'>最近对话</div>
           {shown.length === 0 ? (
-            <div className='xjv-side-empty'>还没有对话<br />从上面开始你的第一个问题</div>
+            <div className='astra-v-side-empty'>还没有对话<br />从上面开始你的第一个问题</div>
           ) : (
-            <div className='xjv-conv-list'>
+            <div className='astra-v-conv-list'>
               {shown.map((c) => (
                 <button
                   key={c.id}
                   type='button'
-                  className={cn('xjv-conv', c.id === activeId && active === 'chat' && 'on')}
+                  className={cn('astra-v-conv', c.id === activeId && active === 'chat' && 'on')}
                   onClick={() => selectConv(c.id)}
                   title={c.title}
                 >
@@ -244,33 +244,33 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
         </div>
       )}
 
-      <div className='xjv-side-bottom'>
+      <div className='astra-v-side-bottom'>
         {user ? (
           <>
-            <div className='xjv-account-row'>
-              <RouterLink href='/settings/profile' className='xjv-account-main' onClick={onNavigate}>
-                <span className='xjv-avatar'>{(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}</span>
-                <span className='xjv-account-text'>
+            <div className='astra-v-account-row'>
+              <RouterLink href='/settings/profile' className='astra-v-account-main' onClick={onNavigate}>
+                <span className='astra-v-avatar'>{(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}</span>
+                <span className='astra-v-account-text'>
                   <b>{user.display_name || user.username}</b>
                   <small>余额 ¥{balance}</small>
                 </span>
               </RouterLink>
-              <RouterLink href='/settings' className='xjv-icon-btn' aria-label='设置' onClick={onNavigate}>
+              <RouterLink href='/settings' className='astra-v-icon-btn' aria-label='设置' onClick={onNavigate}>
                 <Settings className='h-[17px] w-[17px]' />
               </RouterLink>
             </div>
-            <div className='xjv-side-links'>
+            <div className='astra-v-side-links'>
               {isAdmin ? <RouterLink href='/admin' onClick={onNavigate}>管理后台</RouterLink> : null}
               <RouterLink href='/help' onClick={onNavigate}>帮助</RouterLink>
             </div>
           </>
         ) : (
           <>
-            <RouterLink href='/sign-in' className='xjv-login-row' onClick={onNavigate}>
+            <RouterLink href='/sign-in' className='astra-v-login-row' onClick={onNavigate}>
               <LogIn className='h-4 w-4' />
               登录 / 注册
             </RouterLink>
-            <div className='xjv-side-links'>
+            <div className='astra-v-side-links'>
               <RouterLink href='/guide' onClick={onNavigate}>新手指南</RouterLink>
               <RouterLink href='/help' onClick={onNavigate}>帮助</RouterLink>
             </div>
@@ -319,10 +319,10 @@ function TopAccountMenu() {
   }
 
   return (
-    <div className='xjv-account-menu' ref={wrapRef}>
+    <div className='astra-v-account-menu' ref={wrapRef}>
       <button
         type='button'
-        className='xjv-top-avatar'
+        className='astra-v-top-avatar'
         aria-label='账户菜单'
         aria-haspopup='menu'
         aria-expanded={open}
@@ -331,24 +331,24 @@ function TopAccountMenu() {
         {initial}
       </button>
       {open ? (
-        <div className='xjv-account-pop' role='menu'>
-          <div className='xjv-account-pop-head'>
+        <div className='astra-v-account-pop' role='menu'>
+          <div className='astra-v-account-pop-head'>
             <b>{name}</b>
             <small>{user.email || user.username}</small>
           </div>
-          <RouterLink href='/settings/profile' className='xjv-account-pop-item' onClick={() => setOpen(false)}>
+          <RouterLink href='/settings/profile' className='astra-v-account-pop-item' onClick={() => setOpen(false)}>
             <User className='h-4 w-4' />个人设置
           </RouterLink>
-          <RouterLink href='/wallet' className='xjv-account-pop-item' onClick={() => setOpen(false)}>
+          <RouterLink href='/wallet' className='astra-v-account-pop-item' onClick={() => setOpen(false)}>
             <Wallet className='h-4 w-4' />钱包与用量
           </RouterLink>
           {isAdmin ? (
-            <RouterLink href='/admin' className='xjv-account-pop-item' onClick={() => setOpen(false)}>
+            <RouterLink href='/admin' className='astra-v-account-pop-item' onClick={() => setOpen(false)}>
               <Settings className='h-4 w-4' />管理后台
             </RouterLink>
           ) : null}
-          <div className='xjv-account-pop-sep' />
-          <button type='button' className='xjv-account-pop-item danger' role='menuitem' onClick={() => void onLogout()}>
+          <div className='astra-v-account-pop-sep' />
+          <button type='button' className='astra-v-account-pop-item danger' role='menuitem' onClick={() => void onLogout()}>
             <LogOut className='h-4 w-4' />退出登录
           </button>
         </div>
@@ -397,13 +397,13 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className={cn('xjv-shell', className)} data-active={activeKey}>
-      <aside className='xjv-side-desktop'>
+    <div className={cn('astra-v-shell', className)} data-active={activeKey}>
+      <aside className='astra-v-side-desktop'>
         {sidebar ?? <WorkspaceSidebar active={activeKey} compact={compactSidebar} />}
       </aside>
 
       <Drawer direction='left' open={shownDrawerOpen} onOpenChange={setShownDrawerOpen}>
-        <DrawerContent className='xjv-drawer w-[86vw] max-w-[300px] gap-0 border-0 p-0'>
+        <DrawerContent className='astra-v-drawer w-[86vw] max-w-[300px] gap-0 border-0 p-0'>
           {sidebar ?? (
             <WorkspaceSidebar
               active={activeKey}
@@ -415,35 +415,35 @@ export function WorkspaceShell({
         </DrawerContent>
       </Drawer>
 
-      <div className={cn('xjv-main', active !== 'chat' && 'xjv-main-has-tabbar')}>
+      <div className={cn('astra-v-main', active !== 'chat' && 'astra-v-main-has-tabbar')}>
         {showTopbar && (
-          <header className='xjv-topbar'>
+          <header className='astra-v-topbar'>
             {isChat ? (
               <>
-                <div className='xjv-topbar-left'>
+                <div className='astra-v-topbar-left'>
                   <button
                     type='button'
-                    className='xjv-icon-btn xjv-chat-menu'
+                    className='astra-v-icon-btn astra-v-chat-menu'
                     onClick={() => setShownDrawerOpen(true)}
                     aria-label='打开侧栏'
                   >
                     <Menu className='h-[19px] w-[19px]' />
                   </button>
-                  <span className='xjv-topbar-title xjv-chat-title'>{pageTitle}</span>
+                  <span className='astra-v-topbar-title astra-v-chat-title'>{pageTitle}</span>
                 </div>
-                <RouterLink className='xjv-topbar-brand-mobile' href='/' aria-label='回到首页'>
+                <RouterLink className='astra-v-topbar-brand-mobile' href='/' aria-label='回到首页'>
                   <AstraMark className='h-[19px] w-[19px]' />
                   <span>Astra</span>
                 </RouterLink>
-                <div className='xjv-topbar-actions'>
+                <div className='astra-v-topbar-actions'>
                   <NotificationBell />
                   {user ? (
-                    <RouterLink href='/wallet' className='xjv-top-wallet'>
+                    <RouterLink href='/wallet' className='astra-v-top-wallet'>
                       <Wallet className='h-4 w-4' />
                       ¥{balance}
                     </RouterLink>
                   ) : (
-                    <RouterLink href='/sign-in' className='xjv-top-wallet'>
+                    <RouterLink href='/sign-in' className='astra-v-top-wallet'>
                       <LogIn className='h-4 w-4' />
                       登录
                     </RouterLink>
@@ -453,29 +453,29 @@ export function WorkspaceShell({
               </>
             ) : (
               <>
-                <div className='xjv-topbar-left'>
-                  <button type='button' className='xjv-icon-btn xjv-mobile-menu' onClick={() => setShownDrawerOpen(true)} aria-label='打开导航'>
+                <div className='astra-v-topbar-left'>
+                  <button type='button' className='astra-v-icon-btn astra-v-mobile-menu' onClick={() => setShownDrawerOpen(true)} aria-label='打开导航'>
                     <Layers className='h-[17px] w-[17px]' />
                   </button>
-                  <div className='xjv-topbar-crumb'>
-                    <span className='xjv-topbar-crumb-brand'>Astra</span>
+                  <div className='astra-v-topbar-crumb'>
+                    <span className='astra-v-topbar-crumb-brand'>Astra</span>
                     <span className='sep'>/</span>
-                    <span className='xjv-topbar-title'>{pageTitle}</span>
+                    <span className='astra-v-topbar-title'>{pageTitle}</span>
                   </div>
                 </div>
-                <RouterLink className='xjv-topbar-brand-mobile' href='/' aria-label='回到首页'>
+                <RouterLink className='astra-v-topbar-brand-mobile' href='/' aria-label='回到首页'>
                   <AstraMark className='h-[19px] w-[19px]' />
                   <span>Astra</span>
                 </RouterLink>
-                <div className='xjv-topbar-actions'>
+                <div className='astra-v-topbar-actions'>
                   <NotificationBell />
                   {user ? (
-                    <RouterLink href='/wallet' className='xjv-top-wallet'>
+                    <RouterLink href='/wallet' className='astra-v-top-wallet'>
                       <Wallet className='h-4 w-4' />
                       ¥{balance}
                     </RouterLink>
                   ) : (
-                    <RouterLink href='/sign-in' className='xjv-top-wallet'>
+                    <RouterLink href='/sign-in' className='astra-v-top-wallet'>
                       <LogIn className='h-4 w-4' />
                       登录
                     </RouterLink>
@@ -486,10 +486,10 @@ export function WorkspaceShell({
             )}
           </header>
         )}
-        <div className={cn('xjv-content', contentClassName)}>{children}</div>
+        <div className={cn('astra-v-content', contentClassName)}>{children}</div>
       </div>
       {active !== 'chat' && (
-        <nav className='xjv-tabbar' aria-label='底部导航'>
+        <nav className='astra-v-tabbar' aria-label='底部导航'>
           {[
             { key: 'chat', label: '对话', href: '/?view=chat', icon: MessageSquare },
             { key: 'models', label: '模型', href: '/models', icon: Layers },
@@ -503,7 +503,7 @@ export function WorkspaceShell({
               (item.key === 'settings' &&
                 ['wallet', 'points', 'settings', 'notifications', 'admin'].includes(activeKey))
             return (
-              <RouterLink key={item.key} href={item.href} className={cn('xjv-tabbar-item', on && 'is-on')}>
+              <RouterLink key={item.key} href={item.href} className={cn('astra-v-tabbar-item', on && 'is-on')}>
                 <Icon className='h-[19px] w-[19px]' />
                 <span>{item.label}</span>
               </RouterLink>

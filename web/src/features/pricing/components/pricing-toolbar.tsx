@@ -106,7 +106,7 @@ export function PricingToolbar(props: PricingToolbarProps) {
   ]
 
   return (
-    <div className='xj-pricing-toolbar cosmic-card rounded-2xl px-4 py-3'>
+    <div className='astra-pricing-toolbar cosmic-card rounded-2xl px-4 py-3'>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div className='flex items-center gap-2'>
           <Button
@@ -139,7 +139,7 @@ export function PricingToolbar(props: PricingToolbarProps) {
           </div>
         </div>
 
-        <div className='xj-chip-row flex min-w-0 flex-wrap items-center gap-2'>
+        <div className='astra-chip-row flex min-w-0 flex-wrap items-center gap-2'>
           <ToggleGroup
             value={[props.showRechargePrice ? 'recharge' : 'standard']}
             onValueChange={(values) => {

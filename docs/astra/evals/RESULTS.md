@@ -8,7 +8,7 @@
 | --- | --- |
 | 服务地址 | `https://astra.badhope.top` |
 | 模型 / 分组 | `deepseek-v4.1-flash-DL` / `free`（免费池，单任务成本 0） |
-| 评测入口 | `cmd/xj-agent-eval`（v0.0.208） |
+| 评测入口 | `cmd/astra-agent-eval`（v0.0.208） |
 | 任务数 | 5 |
 | 单任务超时 | 300 秒 |
 | 通过门禁 | `--min-pass-rate 1`（要求全部通过） |
@@ -31,9 +31,9 @@
 ## 复现
 
 ```bash
-go build -o /tmp/xj-agent-eval ./cmd/xj-agent-eval
+go build -o /tmp/astra-agent-eval ./cmd/astra-agent-eval
 
-/tmp/xj-agent-eval \
+/tmp/astra-agent-eval \
   --base https://astra.badhope.top \
   --token "$ASTRA_ACCESS_TOKEN" \
   --tasks docs/astra/evals/benchmark.json \

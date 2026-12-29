@@ -62,7 +62,7 @@ export function TicketsTab() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await api.get('/api/xj/admin/tickets', { params: status ? { status } : {} })
+      const res = await api.get('/api/astra/admin/tickets', { params: status ? { status } : {} })
       const data = unwrap(res)
       setList(Array.isArray(data) ? data : [])
     } catch (e) {
@@ -80,7 +80,7 @@ export function TicketsTab() {
     setActiveId(id)
     setDetailLoading(true)
     try {
-      const res = await api.get(`/api/xj/admin/tickets/${id}`)
+      const res = await api.get(`/api/astra/admin/tickets/${id}`)
       setDetail(unwrap(res) as Ticket)
       setReply('')
     } catch (e) {
@@ -91,7 +91,7 @@ export function TicketsTab() {
   }
 
   const refreshDetail = async (id: number) => {
-    const res = await api.get(`/api/xj/admin/tickets/${id}`)
+    const res = await api.get(`/api/astra/admin/tickets/${id}`)
     setDetail(unwrap(res) as Ticket)
   }
 
@@ -99,7 +99,7 @@ export function TicketsTab() {
     if (!detail || !reply.trim()) return
     setSending(true)
     try {
-      const res = await api.post(`/api/xj/admin/tickets/${detail.id}/reply`, { content: reply.trim() })
+      const res = await api.post(`/api/astra/admin/tickets/${detail.id}/reply`, { content: reply.trim() })
       const body = res?.data ?? res
       if (body?.success === false) {
         toast.error(body?.message || '回复失败')
@@ -120,7 +120,7 @@ export function TicketsTab() {
     if (!detail || next === detail.status) return
     setUpdating(true)
     try {
-      const res = await api.patch(`/api/xj/admin/tickets/${detail.id}`, { status: next })
+      const res = await api.patch(`/api/astra/admin/tickets/${detail.id}`, { status: next })
       const body = res?.data ?? res
       if (body?.success === false) {
         toast.error(body?.message || '更新状态失败')

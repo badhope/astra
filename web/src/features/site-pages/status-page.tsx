@@ -104,7 +104,7 @@ export function StatusPage() {
 
   const load = useCallback(async () => {
     try {
-      const res = await api.get('/api/xj/health', { skipErrorHandler: true } as Record<string, unknown>)
+      const res = await api.get('/api/astra/health', { skipErrorHandler: true } as Record<string, unknown>)
       const body = res?.data ?? res
       const payload = body?.data ?? body
       if (payload && typeof payload === 'object' && payload.status) {

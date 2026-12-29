@@ -397,7 +397,7 @@ func NewBillingSession(c *gin.Context, relayInfo *relaycommon.RelayInfo, preCons
 		if err != nil {
 			return nil, types.NewError(err, types.ErrorCodeQueryDataError, types.ErrOptionWithSkipRetry())
 		}
-		// XJ: 免费模型预扣为 0 时不再要求正余额。否则余额恰好花到 0 的用户
+		// Astra: 免费模型预扣为 0 时不再要求正余额。否则余额恰好花到 0 的用户
 		// 会被挡在免费模型外，与站内「免费模型不受余额影响」的承诺矛盾。
 		if userQuota <= 0 && preConsumedQuota > 0 {
 			return nil, types.NewErrorWithStatusCode(

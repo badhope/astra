@@ -11,7 +11,7 @@
 | `cache_proxy.py` | `/opt/astra/cache_proxy.py` | Claude 请求 cache_control 注入代理（3022）；`INJECT_HOSTS` 控制可注入上游 |
 | `logproxy.py` | `/opt/astra/logproxy.py` | 公网 API 入口（3001）：限流、日志脱敏、请求规范化与固定缓存锚点 |
 | `token_crypto.py` | `/opt/astra/token_crypto.py` | 令牌密钥加密/解密辅助（密钥来自运行环境/本机文件，不写入仓库） |
-| `xj-deploy.sh` | `/opt/astra/deploy/xj-deploy.sh` | 蓝绿部署、前端资源同步、切换 active_port、写入 VERSION |
+| `astra-deploy.sh` | `/opt/astra/deploy/astra-deploy.sh` | 蓝绿部署、前端资源同步、切换 active_port、写入 VERSION |
 | `gen_stream_conf.py` | `/opt/astra/deploy/gen_stream_conf.py` | 生成 nginx upstream 主备配置 |
 
 常用校验：
@@ -19,7 +19,7 @@
 ```bash
 python3 /opt/astra/repair_margins.py            # dry-run，应输出 changes 0 drops 0
 python3 /opt/astra/refresh_catalog.py           # 刷新目录/描述/限额
-bash -n /opt/astra/deploy/xj-deploy.sh
+bash -n /opt/astra/deploy/astra-deploy.sh
 systemctl is-active astra-api@$(cat /opt/astra/deploy/active_port) astra-logproxy astra-cache-proxy
 ```
 

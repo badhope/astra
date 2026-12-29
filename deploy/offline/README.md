@@ -27,7 +27,7 @@ sudo ./offline/install.sh --port 3000
 - 校验包内 `SHA256SUMS`（防止传输损坏）；
 - 安装二进制到 `/opt/astra/bin`，创建系统用户 `astra` 与数据/日志/产物/运行目录；`--no-systemd` 可改为当前用户目录安装（如 `--prefix ~/astra`）；
 - 生成 `/etc/astra/astra.env`（权限 0640，首次随机生成 `SESSION_SECRET`，不会覆盖已有文件）；
-- 安装并启动 `astra.service`；默认同时安装并启动 `astra-egress-proxy.service`，生成 `/etc/astra-egress-secret`（`root:xjegress 0440`），供 Agent 沙箱出站白名单使用；`--skip-egress` 可跳过；
+- 安装并启动 `astra.service`；默认同时安装并启动 `astra-egress-proxy.service`，生成 `/etc/astra-egress-secret`（`root:astraegress 0440`），供 Agent 沙箱出站白名单使用；`--skip-egress` 可跳过；
 - 首次启动默认使用 SQLite（数据在 `/opt/astra/data`），首次创建管理员 `root / 123456`，**登录后请立即修改密码**。
 
 常用参数：`--prefix /opt/astra`、`--port 3000`、`--user astra`、`--no-start`、`--skip-egress`、`--no-systemd`。

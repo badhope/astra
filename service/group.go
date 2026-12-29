@@ -108,10 +108,10 @@ func GetRequestAutoGroups(c *gin.Context, userGroup string) []string {
 }
 
 // GetGroupsEnabledModels 按 groups 顺序获取各分组启用的模型并去重
-// internalModelPrefix 标记「模型×渠道」的内部寻址代号（如 xj-a01-c22）。
+// internalModelPrefix 标记「模型×渠道」的内部寻址代号（如 astra-a01-c22）。
 // 这类名字只用于运维时单独定位某条上游线路，对调用方没有意义，且数量远超真实模型，
 // 会把 /v1/models 撑成一片乱码，所以对外列表统一过滤掉；路由本身不受影响。
-const internalModelPrefix = "xj-"
+const internalModelPrefix = "astra-"
 
 func GetGroupsEnabledModels(groups []string) []string {
 	seen := make(map[string]struct{})

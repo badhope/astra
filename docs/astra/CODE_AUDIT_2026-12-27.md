@@ -42,13 +42,13 @@
 
 - `go vet ./...`、`go build .`、`go vet ./controller ./router` 均通过；`go test ./controller -run TestTelegram -count=1` 通过。
 - `tsc -b`、`npm run build`、`vitest run`（28 项）通过；公网冒烟无 pageerror/console error。
-- 线上 `/api/status` 返回 **v1.9.0**，`/api/xj/health` 为 `operational`，GitHub / Gitee / GitCode 三端同步 tag `v1.9.0`。
+- 线上 `/api/status` 返回 **v1.9.0**，`/api/astra/health` 为 `operational`，GitHub / Gitee / GitCode 三端同步 tag `v1.9.0`。
 
 ## 仍可继续优化的后续项
 
 - `knip` 仍报告约 329 个未使用的 export / 129 个未使用类型（多数为 UI 组件库的预留导出）；运行时不打包，暂不影响体积，可按页面逐步收敛。
 - `web/src/i18n/locales/zh.json` 仍有 7,800+ 条翻译键（约 528 KB 源文件），其中不少对应老后台页面；后续可按当前页面拆分按需加载，进一步压首屏。
-- 旧的 `xj-v4.css` / `xj-v6.css` 仍承担部分页面样式，未做整文件删除；后续可用视觉基线回归后逐步并入 `astra-workbench.css`。
+- 旧的 `astra-v4.css` / `astra-v6.css` 仍承担部分页面样式，未做整文件删除；后续可用视觉基线回归后逐步并入 `astra-workbench.css`。
 
 ## v1.10.0 继续深挖（2026-12-27）
 
@@ -73,5 +73,5 @@
 ## v1.11.1 / v1.11.2 全站界面巡检修复（2026-12-27）
 
 - 全量截图巡检桌面 1440 / 手机 390 共 92 个页面状态，补扫 320/360/768 宽度、移动登录后 31 个页面、模型详情/密钥/工单/密码/系统设置等弹窗与深色关键页；截图目录 `astra-mockups/ui-audit-20261227/`。
-- 修复：手机顶栏品牌与通知/钱包按钮在 ≤360px 重叠；移动抽屉「最近对话」与导航标签重叠；个人资料页余额/总用量统计在手机端被省略号截断；管理后台移动端改为横向胶囊导航并隐藏操作引导；模型广场工具栏窄屏换行（v1.11.2 修正 `.xj-chip-row` 选择器并清除旧横滑负边距）。详见 `docs/astra/UI_AUDIT_2026-12-27.md`。
+- 修复：手机顶栏品牌与通知/钱包按钮在 ≤360px 重叠；移动抽屉「最近对话」与导航标签重叠；个人资料页余额/总用量统计在手机端被省略号截断；管理后台移动端改为横向胶囊导航并隐藏操作引导；模型广场工具栏窄屏换行（v1.11.2 修正 `.astra-chip-row` 选择器并清除旧横滑负边距）。详见 `docs/astra/UI_AUDIT_2026-12-27.md`。
 - v1.11.3 追加：模型广场分类 chips 移动端换行；通知角标上移缩小并露出铃铛图标。

@@ -37,7 +37,7 @@ func TestMain(m *testing.M) {
 	if err := os.WriteFile(tokenKeyFile, []byte("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="), 0o600); err != nil {
 		panic(err)
 	}
-	_ = os.Setenv("XJ_TOKEN_KEY_FILE", tokenKeyFile)
+	_ = os.Setenv("ASTRA_TOKEN_KEY_FILE", tokenKeyFile)
 	defer os.RemoveAll(tokenKeyDir)
 
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})

@@ -77,7 +77,7 @@ def main():
 
     raw_base = {}
     for name in rows:
-        if name.startswith("xj-"):
+        if name.startswith("astra-"):
             b = name.rsplit("-c", 1)[0]
             base = base2name.get(b, name)
         else:
@@ -108,7 +108,7 @@ def main():
     for base, items in groups.items():
         def price_key(it):
             return round(it["ratio"] if it["quota_type"] == 0 else it["price"], 4)
-        items.sort(key=lambda x: (price_key(x), 0 if not x["model"].startswith("xj-") else 1))
+        items.sort(key=lambda x: (price_key(x), 0 if not x["model"].startswith("astra-") else 1))
         names = tier_names(len(items))
         tiers = []
         for nm, it in zip(names, items):

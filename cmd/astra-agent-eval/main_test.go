@@ -13,8 +13,8 @@ func TestTaskDetailPathUsesCIMountForProjectTokens(t *testing.T) {
 		id   int
 		want string
 	}{
-		{true, 42, "/api/xj/agent/ci/tasks/42"},
-		{false, 42, "/api/xj/agent/tasks/42"},
+		{true, 42, "/api/astra/agent/ci/tasks/42"},
+		{false, 42, "/api/astra/agent/tasks/42"},
 	}
 	for _, tc := range cases {
 		if got := taskDetailPath(tc.isCI, tc.id); got != tc.want {
@@ -44,7 +44,7 @@ func TestFetchArtifactContent(t *testing.T) {
 	if err != nil || body != "hello artifact" {
 		t.Fatalf("fetch failed: body=%q err=%v", body, err)
 	}
-	if gotAuth != "Bearer pat_test" || gotPath != "/api/xj/agent/tasks/7/artifacts/report.md" {
+	if gotAuth != "Bearer pat_test" || gotPath != "/api/astra/agent/tasks/7/artifacts/report.md" {
 		t.Fatalf("unexpected request auth=%q path=%q", gotAuth, gotPath)
 	}
 }

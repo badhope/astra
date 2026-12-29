@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { SharedConversation } from '@/features/xj-share'
+import { SharedConversation } from '@/features/astra-share'
 
 function ShareRoute() {
   const { slug } = Route.useParams()

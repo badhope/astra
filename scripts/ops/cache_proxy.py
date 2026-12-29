@@ -247,7 +247,7 @@ class Handler(BaseHTTPRequestHandler):
                     if ent and time.time() - ent[0] < _RESP_TTL:
                         self.send_response(ent[1])
                         self.send_header("Content-Type", ent[2])
-                        self.send_header("X-XJ-Response-Cache", "HIT")
+                        self.send_header("X-Astra-Response-Cache", "HIT")
                         self.send_header("Content-Length", str(len(ent[3])))
                         self.end_headers()
                         self.wfile.write(ent[3])
@@ -293,7 +293,7 @@ class Handler(BaseHTTPRequestHandler):
             sys.stderr.write("[cache-proxy] resp-cache MISS store %d bytes\n" % len(payload))
             self.send_response(200)
             self.send_header("Content-Type", up.headers.get("Content-Type", "application/json"))
-            self.send_header("X-XJ-Response-Cache", "MISS")
+            self.send_header("X-Astra-Response-Cache", "MISS")
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
             self.wfile.write(payload)

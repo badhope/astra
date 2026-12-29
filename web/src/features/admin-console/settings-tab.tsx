@@ -47,14 +47,14 @@ const SITE_BASIC_FIELDS: SettingField[] = [
 ]
 
 const CONTENT_FIELDS: SettingField[] = [
-  { key: 'XjWelcomeTitle', label: '首页欢迎标题', hint: '留空使用默认「有什么可以帮你的？」' },
-  { key: 'XjWelcomeDesc', label: '首页欢迎说明', type: 'textarea', rows: 2, hint: '留空使用默认说明' },
-  { key: 'XjAnnouncement', label: '对话页顶部短公告', hint: '显示在对话页顶部、可关闭；留空不显示', type: 'textarea', rows: 2 },
+  { key: 'AstraWelcomeTitle', label: '首页欢迎标题', hint: '留空使用默认「有什么可以帮你的？」' },
+  { key: 'AstraWelcomeDesc', label: '首页欢迎说明', type: 'textarea', rows: 2, hint: '留空使用默认说明' },
+  { key: 'AstraAnnouncement', label: '对话页顶部短公告', hint: '显示在对话页顶部、可关闭；留空不显示', type: 'textarea', rows: 2 },
   { key: 'Notice', label: '全站通知（Notice，支持 Markdown）', type: 'textarea', rows: 6 },
-  { key: 'XjSeoTitle', label: '聊天页 SEO 标题', hint: '留空沿用站点默认标题' },
-  { key: 'XjSeoDesc', label: '聊天页 SEO 描述', type: 'textarea', rows: 2 },
-  { key: 'XjUpdateLog', label: '更新日志', hint: '侧栏「更新日志」弹窗展示，一行一条，可写版本号和更新说明', type: 'textarea', rows: 8 },
-  { key: 'XjHelpHtml', label: '帮助中心 / FAQ 自定义 HTML', hint: '留空使用内置帮助中心；填写后整页替换', type: 'textarea', rows: 10 },
+  { key: 'AstraSeoTitle', label: '聊天页 SEO 标题', hint: '留空沿用站点默认标题' },
+  { key: 'AstraSeoDesc', label: '聊天页 SEO 描述', type: 'textarea', rows: 2 },
+  { key: 'AstraUpdateLog', label: '更新日志', hint: '侧栏「更新日志」弹窗展示，一行一条，可写版本号和更新说明', type: 'textarea', rows: 8 },
+  { key: 'AstraHelpHtml', label: '帮助中心 / FAQ 自定义 HTML', hint: '留空使用内置帮助中心；填写后整页替换', type: 'textarea', rows: 10 },
 ]
 
 const AUTH_FIELDS: SettingField[] = [

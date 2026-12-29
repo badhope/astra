@@ -59,10 +59,10 @@ Astra exposes an OpenAI-compatible `/v1` endpoint and a guided path from creatin
 | Layer | Responsibility | Main locations |
 | --- | --- | --- |
 | Gateway | Model routing, channel adapters, protocol conversion, quotas, billing, request logging | `relay/`, `relaykit/`, `controller/` |
-| Agent | Planning, tool loop, sandbox, MCP, skills, subagents, workspaces, checkpoints, schedules, GitHub/CI | `controller/xj_agent*.go`, `cmd/astra-agent/`, `service/` |
+| Agent | Planning, tool loop, sandbox, MCP, skills, subagents, workspaces, checkpoints, schedules, GitHub/CI | `controller/astra_agent*.go`, `cmd/astra-agent/`, `service/` |
 | Console | Chat, marketplace, wallet, points, API onboarding, settings and admin pages | `web/` |
 | Clients | Electron desktop shell (Windows/macOS/Linux), VSCode extension, installable PWA | `electron/`, `vscode-extension/`, `web/public/manifest.webmanifest` |
-| Operations | Channel and pricing management, finance views, notifications, tickets, health checks | `controller/xj_*.go`, `model/` |
+| Operations | Channel and pricing management, finance views, notifications, tickets, health checks | `controller/astra_*.go`, `model/` |
 
 The repository also keeps shared packages for plugin integration (`pluginkit/`), relay conversion (`relaykit/`) and token accounting (`tokenkit/`).
 
@@ -118,7 +118,7 @@ sudo ./scripts/install-egress-proxy.sh
 curl --noproxy '*' http://127.0.0.99:3128/__health
 ```
 
-Customize allowed domains with `XJ_EGRESS_ALLOW=github.com,pypi.org` in the systemd service (or `systemctl edit astra-egress-proxy`). See [docs/astra/SANDBOX_NETWORK.md](./docs/astra/SANDBOX_NETWORK.md) for details.
+Customize allowed domains with `ASTRA_EGRESS_ALLOW=github.com,pypi.org` in the systemd service (or `systemctl edit astra-egress-proxy`). See [docs/astra/SANDBOX_NETWORK.md](./docs/astra/SANDBOX_NETWORK.md) for details.
 
 `astra-agent eval`-style benchmark runs use `cmd/astra-agent-eval`; sample tasks and CI usage live in [docs/astra/evals/README.md](./docs/astra/evals/README.md) with `docs/astra/evals/smoke.json`.
 

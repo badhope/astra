@@ -44,15 +44,15 @@ relaykit/relayconvert/chat_responses_live_local_test.go
 service/openaicompat/chat_responses_live_local_test.go
 go.work
 go.work.sum
-new-api-xj*
-xj*.bin
+new-api-astra*
+astra*.bin
 
 
 # --- Repository hygiene (Astra) ---
 # Root build outputs / debug binaries
 /new-api
 /new-api-*
-/new-api-xj*
+/new-api-astra*
 *.bin
 # Environment overrides (keep tracked example)
 .env

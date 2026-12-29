@@ -1939,7 +1939,7 @@ export function AstraChatPage() {
         {isLoggedIn && (
           <div className='xjv-nav-group'>
             <div className='xjv-nav-label'>偏好</div>
-            <RouterLink href='/settings/profile' className='xjv-nav-item'>
+            <RouterLink href='/settings' className='xjv-nav-item'>
               <Settings2 className='h-4 w-4' />
               设置
             </RouterLink>
@@ -2094,7 +2094,7 @@ export function AstraChatPage() {
                 <small>{user?.email || '已登录'}</small>
               </span>
             </RouterLink>
-            <RouterLink href='/settings/profile' className='xjv-icon-btn' aria-label='设置'>
+            <RouterLink href='/settings' className='xjv-icon-btn' aria-label='设置'>
               <Settings2 className='h-[17px] w-[17px]' />
             </RouterLink>
           </div>

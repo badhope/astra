@@ -196,11 +196,11 @@ export function PointsCenter() {
         <div className='xjp-hero-copy'>
           <div className='xjp-kicker'>
             <Sparkles />
-            {displayName ? `${displayName}的签到中心` : 'Astra · 每日签到'}
+            {displayName ? `${displayName} · 签到积分` : 'Astra · 签到积分'}
           </div>
-          <h1>每天来Astra，把额度攒起来</h1>
+          <h1>每日签到</h1>
           <p>
-            每天签到领 <b>+{reward} 积分</b>。免费额度用完后，可继续给免费模型加量，越常来越够用。
+            每天签到领取 <b>+{reward} 积分</b>，免费额度用完后可继续用于免费模型调用。
           </p>
           <div className='xjp-chips'>
             <span className='xjp-chip'>

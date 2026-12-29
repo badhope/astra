@@ -1,0 +1,261 @@
+/* Workbench v2 — align Astra app shell with ChatGPT / Doubao (2026-12-29)
+   - 中性浅灰目录、轻描边白卡片、无衬线标题
+   - 去掉等宽 kicker 与暖色纸面阴影
+   - 页面标题收敛到统一的应用级字号 */
+
+.xjv-side-desktop {
+  width: 240px;
+}
+.xjv-newchat {
+  margin: 0 8px 2px;
+  height: 36px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 500;
+}
+.xjv-newchat:hover {
+  background: var(--xjv-hover);
+  border-color: transparent;
+}
+.xjv-searchbox {
+  height: 32px;
+  margin: 2px 8px 0;
+}
+.xjv-nav {
+  margin: 0 8px;
+}
+.xjv-nav-item.on {
+  background: #e9eaef;
+  color: var(--xjv-ink);
+  box-shadow: none;
+}
+.dark .xjv-nav-item.on {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--xjv-ink);
+}
+.xjv-nav-item.on svg {
+  color: currentColor;
+  opacity: 1;
+}
+.xjv-nav-item.on .xjv-nav-count {
+  background: var(--xjv-surface);
+  color: var(--xjv-ink);
+}
+.xjv-topbar {
+  height: 52px;
+  padding: 0 24px;
+  background: var(--xjv-surface);
+  border-bottom-color: var(--xjv-line-soft);
+}
+.xjv-topbar .xjv-top-wallet {
+  border-radius: 8px;
+  background: var(--xjv-paper);
+  border-color: transparent;
+}
+.dark .xjv-topbar .xjv-top-wallet {
+  background: var(--xjv-hover);
+}
+
+/* 去掉编辑风 kicker / 等宽小标签 */
+.xjv-shell .x6-kicker,
+.xjv-shell .xjv-models-eyebrow,
+.xjv-shell .xjp-eyebrow {
+  display: none !important;
+}
+.xjv-shell:not([data-active='doc']) .xjv-content h1 {
+  font-family: var(--aw-serif) !important;
+  font-weight: 650 !important;
+}
+
+/* 通用内页：接入中心 / 密钥 / 用量 / 设置旧页 */
+.xjv-shell .x6-page:not(.x6-dev-v2) {
+  max-width: 1160px !important;
+  padding: 24px 32px 44px !important;
+  gap: 16px;
+}
+.xjv-shell .x6-page:not(.x6-dev-v2) .x6-page-head,
+.xjv-shell .x6-page.x6-dev-v2 .x6-page-head {
+  align-items: center;
+  gap: 16px;
+}
+.xjv-shell .x6-page:not(.x6-dev-v2) .x6-page-head p,
+.xjv-shell .x6-page.x6-dev-v2 .x6-page-head p {
+  max-width: 720px;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.xjv-shell .x6-card {
+  border-color: var(--xjv-line-soft);
+  border-radius: 12px;
+  background: var(--xjv-surface);
+  box-shadow: none;
+}
+.xjv-shell .x6-dev-v2 {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 32px 44px;
+  gap: 16px;
+}
+.xjv-shell .x6-dev-step {
+  border-color: var(--xjv-line-soft);
+  border-radius: 12px;
+  background: var(--xjv-surface);
+  box-shadow: none;
+}
+.xjv-shell .x6-dev-step h3 {
+  font-family: var(--aw-serif);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.xjv-shell .x6-dev-step .n {
+  font-family: var(--aw-serif);
+  font-size: 11px;
+  letter-spacing: 0;
+  color: var(--xjv-faint);
+}
+.xjv-shell .x6-dev-step p {
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+/* 模型广场 */
+.xjv-shell[data-active='models'] .xjv-models-page {
+  max-width: 1320px !important;
+  padding: 24px 32px 48px !important;
+}
+.xjv-shell[data-active='models'] .xjv-models-head {
+  align-items: center;
+  margin-bottom: 16px;
+}
+.xjv-shell[data-active='models'] .xjv-models-lead {
+  max-width: 680px;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.xjv-shell[data-active='models'] .xjv-models-stat b {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.xjv-shell[data-active='models'] .xjv-models-stat span {
+  font-size: 10.5px;
+}
+.xjv-shell[data-active='models'] .xjv-models-page .xjv-models-search input {
+  height: 40px !important;
+  border-radius: 10px !important;
+  border-color: var(--xjv-line-soft) !important;
+  background: var(--xjv-paper) !important;
+  box-shadow: none !important;
+  padding-left: 38px !important;
+  font-size: 13px !important;
+}
+.xjv-shell[data-active='models'] .xjv-models-page .xjv-models-search > svg {
+  left: 13px;
+  width: 16px;
+  height: 16px;
+}
+.xjv-shell[data-active='models'] .xjv-models-page .xjv-mcard {
+  padding: 15px 15px 6px;
+  border-color: var(--xjv-line-soft);
+  border-radius: 12px;
+  background: var(--xjv-surface);
+  box-shadow: none;
+}
+.xjv-shell[data-active='models'] .xjv-models-page .xjv-mcard:hover {
+  border-color: var(--xjv-line);
+  box-shadow: 0 2px 8px rgba(15, 17, 21, 0.05);
+}
+.xjv-shell[data-active='models'] .xjv-models-page .xjv-prov {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-family: var(--aw-serif);
+  font-size: 14px;
+  background: var(--xjv-paper);
+}
+.xjv-shell[data-active='models'] .xjv-models-page .xjv-mcard-title b {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.xjv-shell[data-active='models'] .xjv-models-page .xjv-pricerow-wrap {
+  border-color: var(--xjv-line-soft);
+  border-radius: 8px;
+  background: var(--xjv-paper);
+}
+.xjv-shell[data-active='models'] .xjv-models-page .xjv-pricerow-r b {
+  font-family: var(--aw-serif);
+  font-size: 16px;
+  font-weight: 600;
+}
+.xjv-shell[data-active='models'] .xjv-models-page .xjv-pricing-sidebar > * {
+  border-radius: 12px !important;
+  border-color: var(--xjv-line-soft) !important;
+  background: var(--xjv-paper) !important;
+}
+.xjv-shell[data-active='models'] .xjv-models-page details {
+  background: var(--xjv-paper) !important;
+  border-color: var(--xjv-line-soft) !important;
+}
+
+/* 积分页 */
+.xjv-shell .xjp-page {
+  max-width: 1160px;
+  padding: 24px 32px 44px;
+}
+.xjv-shell .xjp-hero {
+  border-color: var(--xjv-line-soft);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.xjv-shell .xjp-hero h1 {
+  margin-top: 0;
+}
+.xjv-shell .xjp-card,
+.xjv-shell .xjp-wallet,
+.xjv-shell .xjp-benefit {
+  border-color: var(--xjv-line-soft);
+  border-radius: 12px;
+  background: var(--xjv-surface);
+  box-shadow: none;
+}
+.xjv-shell .xjp-card-head h2,
+.xjv-shell .xjp-section-head h2 {
+  font-family: var(--aw-serif);
+  letter-spacing: -0.015em;
+}
+
+@media (max-width: 760px) {
+  .xjv-topbar {
+    height: 48px;
+    padding: 0 12px;
+  }
+  .xjv-shell .xjv-topbar .xjv-top-wallet {
+    display: none !important;
+  }
+  .xjv-shell .x6-page:not(.x6-dev-v2),
+  .xjv-shell .x6-dev-v2,
+  .xjv-shell .xjp-page {
+    padding: 16px 14px 28px !important;
+  }
+  .xjv-shell[data-active='models'] .xjv-models-page {
+    padding: 16px 14px 32px !important;
+  }
+  .xjv-shell[data-active='models'] .xjv-models-stats {
+    gap: 4px;
+  }
+  .xjv-shell[data-active='models'] .xjv-models-stat {
+    min-width: 54px;
+    padding-left: 10px;
+  }
+}
+
+/* 已有页面内 H1 时，桌面顶栏不再重复显示同一标题（ChatGPT / 豆包式简洁顶栏） */
+@media (min-width: 761px) {
+  .xjv-shell:not([data-active='chat']) .xjv-main:has(.xjv-content h1) .xjv-topbar-crumb {
+    visibility: hidden;
+  }
+}

@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import { SettingsSecurity } from '@/features/xj-settings'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authenticated/settings/security')({
-  component: SettingsSecurity,
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/password', replace: true })
+  },
 })

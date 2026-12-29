@@ -48,10 +48,18 @@ import { Route as AuthenticatedDeveloperUsageRouteImport } from './routes/_authe
 import { Route as AuthenticatedPointsIndexRouteImport } from './routes/_authenticated/points/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedSettingsAccessRouteImport } from './routes/_authenticated/settings/access'
+import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
+import { Route as AuthenticatedSettingsBindingsRouteImport } from './routes/_authenticated/settings/bindings'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
+import { Route as AuthenticatedSettingsPasskeysRouteImport } from './routes/_authenticated/settings/passkeys'
+import { Route as AuthenticatedSettingsPasswordRouteImport } from './routes/_authenticated/settings/password'
 import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_authenticated/settings/preferences'
+import { Route as AuthenticatedSettingsPrivacyRouteImport } from './routes/_authenticated/settings/privacy'
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/settings/profile'
 import { Route as AuthenticatedSettingsSecurityRouteImport } from './routes/_authenticated/settings/security'
+import { Route as AuthenticatedSettingsSessionsRouteImport } from './routes/_authenticated/settings/sessions'
+import { Route as AuthenticatedSettingsTwoFactorRouteImport } from './routes/_authenticated/settings/two-factor'
+import { Route as AuthenticatedSettingsUsageRouteImport } from './routes/_authenticated/settings/usage'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet/index'
 import { Route as ModelsModelIdIndexRouteImport } from './routes/models/$modelId/index'
 import { Route as ShareSlugIndexRouteImport } from './routes/share/$slug/index'
@@ -257,16 +265,46 @@ const AuthenticatedSettingsAccessRoute =
     path: '/access',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
+const AuthenticatedSettingsAccountRoute =
+  AuthenticatedSettingsAccountRouteImport.update({
+    id: '/account',
+    path: '/account',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsBindingsRoute =
+  AuthenticatedSettingsBindingsRouteImport.update({
+    id: '/bindings',
+    path: '/bindings',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedSettingsNotificationsRoute =
   AuthenticatedSettingsNotificationsRouteImport.update({
     id: '/notifications',
     path: '/notifications',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
+const AuthenticatedSettingsPasskeysRoute =
+  AuthenticatedSettingsPasskeysRouteImport.update({
+    id: '/passkeys',
+    path: '/passkeys',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsPasswordRoute =
+  AuthenticatedSettingsPasswordRouteImport.update({
+    id: '/password',
+    path: '/password',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedSettingsPreferencesRoute =
   AuthenticatedSettingsPreferencesRouteImport.update({
     id: '/preferences',
     path: '/preferences',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsPrivacyRoute =
+  AuthenticatedSettingsPrivacyRouteImport.update({
+    id: '/privacy',
+    path: '/privacy',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
 const AuthenticatedSettingsProfileRoute =
@@ -279,6 +317,24 @@ const AuthenticatedSettingsSecurityRoute =
   AuthenticatedSettingsSecurityRouteImport.update({
     id: '/security',
     path: '/security',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsSessionsRoute =
+  AuthenticatedSettingsSessionsRouteImport.update({
+    id: '/sessions',
+    path: '/sessions',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsTwoFactorRoute =
+  AuthenticatedSettingsTwoFactorRouteImport.update({
+    id: '/two-factor',
+    path: '/two-factor',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsUsageRoute =
+  AuthenticatedSettingsUsageRouteImport.update({
+    id: '/usage',
+    path: '/usage',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
 const AuthenticatedWalletIndexRoute =
@@ -332,10 +388,18 @@ export interface FileRoutesByFullPath {
   '/developer/playground': typeof AuthenticatedDeveloperPlaygroundRoute
   '/developer/usage': typeof AuthenticatedDeveloperUsageRoute
   '/settings/access': typeof AuthenticatedSettingsAccessRoute
+  '/settings/account': typeof AuthenticatedSettingsAccountRoute
+  '/settings/bindings': typeof AuthenticatedSettingsBindingsRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/settings/passkeys': typeof AuthenticatedSettingsPasskeysRoute
+  '/settings/password': typeof AuthenticatedSettingsPasswordRoute
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
+  '/settings/privacy': typeof AuthenticatedSettingsPrivacyRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
+  '/settings/two-factor': typeof AuthenticatedSettingsTwoFactorRoute
+  '/settings/usage': typeof AuthenticatedSettingsUsageRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/developer/': typeof AuthenticatedDeveloperIndexRoute
   '/points/': typeof AuthenticatedPointsIndexRoute
@@ -377,10 +441,18 @@ export interface FileRoutesByTo {
   '/developer/playground': typeof AuthenticatedDeveloperPlaygroundRoute
   '/developer/usage': typeof AuthenticatedDeveloperUsageRoute
   '/settings/access': typeof AuthenticatedSettingsAccessRoute
+  '/settings/account': typeof AuthenticatedSettingsAccountRoute
+  '/settings/bindings': typeof AuthenticatedSettingsBindingsRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/settings/passkeys': typeof AuthenticatedSettingsPasskeysRoute
+  '/settings/password': typeof AuthenticatedSettingsPasswordRoute
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
+  '/settings/privacy': typeof AuthenticatedSettingsPrivacyRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
+  '/settings/two-factor': typeof AuthenticatedSettingsTwoFactorRoute
+  '/settings/usage': typeof AuthenticatedSettingsUsageRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/developer': typeof AuthenticatedDeveloperIndexRoute
   '/points': typeof AuthenticatedPointsIndexRoute
@@ -426,10 +498,18 @@ export interface FileRoutesById {
   '/_authenticated/developer/playground': typeof AuthenticatedDeveloperPlaygroundRoute
   '/_authenticated/developer/usage': typeof AuthenticatedDeveloperUsageRoute
   '/_authenticated/settings/access': typeof AuthenticatedSettingsAccessRoute
+  '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
+  '/_authenticated/settings/bindings': typeof AuthenticatedSettingsBindingsRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/_authenticated/settings/passkeys': typeof AuthenticatedSettingsPasskeysRoute
+  '/_authenticated/settings/password': typeof AuthenticatedSettingsPasswordRoute
   '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
+  '/_authenticated/settings/privacy': typeof AuthenticatedSettingsPrivacyRoute
   '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/_authenticated/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
+  '/_authenticated/settings/two-factor': typeof AuthenticatedSettingsTwoFactorRoute
+  '/_authenticated/settings/usage': typeof AuthenticatedSettingsUsageRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/developer/': typeof AuthenticatedDeveloperIndexRoute
   '/_authenticated/points/': typeof AuthenticatedPointsIndexRoute
@@ -474,10 +554,18 @@ export interface FileRouteTypes {
     | '/developer/playground'
     | '/developer/usage'
     | '/settings/access'
+    | '/settings/account'
+    | '/settings/bindings'
     | '/settings/notifications'
+    | '/settings/passkeys'
+    | '/settings/password'
     | '/settings/preferences'
+    | '/settings/privacy'
     | '/settings/profile'
     | '/settings/security'
+    | '/settings/sessions'
+    | '/settings/two-factor'
+    | '/settings/usage'
     | '/admin/'
     | '/developer/'
     | '/points/'
@@ -519,10 +607,18 @@ export interface FileRouteTypes {
     | '/developer/playground'
     | '/developer/usage'
     | '/settings/access'
+    | '/settings/account'
+    | '/settings/bindings'
     | '/settings/notifications'
+    | '/settings/passkeys'
+    | '/settings/password'
     | '/settings/preferences'
+    | '/settings/privacy'
     | '/settings/profile'
     | '/settings/security'
+    | '/settings/sessions'
+    | '/settings/two-factor'
+    | '/settings/usage'
     | '/admin'
     | '/developer'
     | '/points'
@@ -567,10 +663,18 @@ export interface FileRouteTypes {
     | '/_authenticated/developer/playground'
     | '/_authenticated/developer/usage'
     | '/_authenticated/settings/access'
+    | '/_authenticated/settings/account'
+    | '/_authenticated/settings/bindings'
     | '/_authenticated/settings/notifications'
+    | '/_authenticated/settings/passkeys'
+    | '/_authenticated/settings/password'
     | '/_authenticated/settings/preferences'
+    | '/_authenticated/settings/privacy'
     | '/_authenticated/settings/profile'
     | '/_authenticated/settings/security'
+    | '/_authenticated/settings/sessions'
+    | '/_authenticated/settings/two-factor'
+    | '/_authenticated/settings/usage'
     | '/_authenticated/admin/'
     | '/_authenticated/developer/'
     | '/_authenticated/points/'
@@ -881,6 +985,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsAccessRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
+    '/_authenticated/settings/account': {
+      id: '/_authenticated/settings/account'
+      path: '/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/settings/bindings': {
+      id: '/_authenticated/settings/bindings'
+      path: '/bindings'
+      fullPath: '/settings/bindings'
+      preLoaderRoute: typeof AuthenticatedSettingsBindingsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/settings/notifications': {
       id: '/_authenticated/settings/notifications'
       path: '/notifications'
@@ -888,11 +1006,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
+    '/_authenticated/settings/passkeys': {
+      id: '/_authenticated/settings/passkeys'
+      path: '/passkeys'
+      fullPath: '/settings/passkeys'
+      preLoaderRoute: typeof AuthenticatedSettingsPasskeysRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/settings/password': {
+      id: '/_authenticated/settings/password'
+      path: '/password'
+      fullPath: '/settings/password'
+      preLoaderRoute: typeof AuthenticatedSettingsPasswordRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/settings/preferences': {
       id: '/_authenticated/settings/preferences'
       path: '/preferences'
       fullPath: '/settings/preferences'
       preLoaderRoute: typeof AuthenticatedSettingsPreferencesRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/settings/privacy': {
+      id: '/_authenticated/settings/privacy'
+      path: '/privacy'
+      fullPath: '/settings/privacy'
+      preLoaderRoute: typeof AuthenticatedSettingsPrivacyRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
     '/_authenticated/settings/profile': {
@@ -907,6 +1046,27 @@ declare module '@tanstack/react-router' {
       path: '/security'
       fullPath: '/settings/security'
       preLoaderRoute: typeof AuthenticatedSettingsSecurityRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/settings/sessions': {
+      id: '/_authenticated/settings/sessions'
+      path: '/sessions'
+      fullPath: '/settings/sessions'
+      preLoaderRoute: typeof AuthenticatedSettingsSessionsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/settings/two-factor': {
+      id: '/_authenticated/settings/two-factor'
+      path: '/two-factor'
+      fullPath: '/settings/two-factor'
+      preLoaderRoute: typeof AuthenticatedSettingsTwoFactorRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/settings/usage': {
+      id: '/_authenticated/settings/usage'
+      path: '/usage'
+      fullPath: '/settings/usage'
+      preLoaderRoute: typeof AuthenticatedSettingsUsageRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
     '/_authenticated/wallet/': {
@@ -959,20 +1119,36 @@ const authRouteRouteWithChildren = authRouteRoute._addFileChildren(
 
 interface AuthenticatedSettingsRouteChildren {
   AuthenticatedSettingsAccessRoute: typeof AuthenticatedSettingsAccessRoute
+  AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
+  AuthenticatedSettingsBindingsRoute: typeof AuthenticatedSettingsBindingsRoute
   AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
+  AuthenticatedSettingsPasskeysRoute: typeof AuthenticatedSettingsPasskeysRoute
+  AuthenticatedSettingsPasswordRoute: typeof AuthenticatedSettingsPasswordRoute
   AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute
+  AuthenticatedSettingsPrivacyRoute: typeof AuthenticatedSettingsPrivacyRoute
   AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
   AuthenticatedSettingsSecurityRoute: typeof AuthenticatedSettingsSecurityRoute
+  AuthenticatedSettingsSessionsRoute: typeof AuthenticatedSettingsSessionsRoute
+  AuthenticatedSettingsTwoFactorRoute: typeof AuthenticatedSettingsTwoFactorRoute
+  AuthenticatedSettingsUsageRoute: typeof AuthenticatedSettingsUsageRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
 }
 
 const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
   AuthenticatedSettingsAccessRoute: AuthenticatedSettingsAccessRoute,
+  AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
+  AuthenticatedSettingsBindingsRoute: AuthenticatedSettingsBindingsRoute,
   AuthenticatedSettingsNotificationsRoute:
     AuthenticatedSettingsNotificationsRoute,
+  AuthenticatedSettingsPasskeysRoute: AuthenticatedSettingsPasskeysRoute,
+  AuthenticatedSettingsPasswordRoute: AuthenticatedSettingsPasswordRoute,
   AuthenticatedSettingsPreferencesRoute: AuthenticatedSettingsPreferencesRoute,
+  AuthenticatedSettingsPrivacyRoute: AuthenticatedSettingsPrivacyRoute,
   AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
   AuthenticatedSettingsSecurityRoute: AuthenticatedSettingsSecurityRoute,
+  AuthenticatedSettingsSessionsRoute: AuthenticatedSettingsSessionsRoute,
+  AuthenticatedSettingsTwoFactorRoute: AuthenticatedSettingsTwoFactorRoute,
+  AuthenticatedSettingsUsageRoute: AuthenticatedSettingsUsageRoute,
   AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
 }
 

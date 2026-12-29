@@ -1,7 +1,7 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
+
+import { SettingsIndex } from '@/features/xj-settings'
 
 export const Route = createFileRoute('/_authenticated/settings/')({
-  beforeLoad: () => {
-    throw redirect({ href: '/settings/profile', replace: true })
-  },
+  component: SettingsIndex,
 })

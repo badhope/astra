@@ -1,19 +1,45 @@
-import { Link, Outlet, useRouterState } from '@tanstack/react-router'
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import {
+  ArrowLeft,
   Bell,
-  Check,
-  Loader2,
-  Mail,
+  ChevronRight,
+  Fingerprint,
+  Gauge,
+  KeyRound,
+  Link2,
+  LockKeyhole,
+  MonitorSmartphone,
   Save,
   ShieldCheck,
   SlidersHorizontal,
+  Terminal,
   User,
+  UserX,
+  WalletCards,
+  Loader2,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,66 +47,288 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { useStatus } from '@/hooks/use-status'
-import { cn } from '@/lib/utils'
+import { formatQuota, parseQuotaFromDollars, quotaUnitsToDollars } from '@/lib/format'
+import { handleServerError } from '@/lib/handle-server-error'
+import { getRoleLabel } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { AccountActionCard } from '@/features/security/components/account-action-card'
-import { AccessTokensCard } from '@/features/security/components/access-tokens-card'
-import { AgentQuotaCard } from './agent-quota-card'
-import { AccountBindings } from '@/features/security/components/account-bindings'
-import { LoginSessionsCard } from '@/features/security/components/login-sessions-card'
-import { PasskeyCard } from '@/features/security/components/passkey-card'
-import { PrivacyCard } from '@/features/security/components/privacy-card'
-import { TwoFACard } from '@/features/security/components/two-fa-card'
 import { LanguagePreferencesCard } from '@/features/profile/components/language-preferences-card'
 import { ProfileHeader } from '@/features/profile/components/profile-header'
 import { updateUserProfile, updateUserSettings } from '@/features/profile/api'
 import { useProfile } from '@/features/profile/hooks/use-profile'
 import { normalizeUserSettings } from '@/features/profile/lib/user-settings'
-import {
-  formatQuota,
-  parseQuotaFromDollars,
-  quotaUnitsToDollars,
-} from '@/lib/format'
-import { handleServerError } from '@/lib/handle-server-error'
+import { AccessTokensCard } from '@/features/security/components/access-tokens-card'
+import { AccountActionCard } from '@/features/security/components/account-action-card'
+import { AccountBindings } from '@/features/security/components/account-bindings'
+import { LoginSessionsCard } from '@/features/security/components/login-sessions-card'
+import { PasskeyCard } from '@/features/security/components/passkey-card'
+import { PrivacyCard } from '@/features/security/components/privacy-card'
+import { TwoFACard } from '@/features/security/components/two-fa-card'
 
-const TABS = [
-  { to: '/settings/profile', label: '资料', icon: User },
-  { to: '/settings/security', label: '安全', icon: ShieldCheck },
-  { to: '/settings/notifications', label: '通知', icon: Bell },
-  { to: '/settings/preferences', label: '偏好', icon: SlidersHorizontal },
-] as const
+import { AgentQuotaCard } from './agent-quota-card'
+
+type SettingsNavItem = {
+  to:
+    | '/settings/profile'
+    | '/settings/usage'
+    | '/settings/bindings'
+    | '/settings/password'
+    | '/settings/two-factor'
+    | '/settings/passkeys'
+    | '/settings/sessions'
+    | '/settings/privacy'
+    | '/settings/access'
+    | '/settings/notifications'
+    | '/settings/preferences'
+    | '/settings/account'
+  label: string
+  description: string
+  icon: ComponentType<{ className?: string }>
+}
+
+type SettingsNavGroup = {
+  label: string
+  items: SettingsNavItem[]
+}
+
+const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
+  {
+    label: '账户',
+    items: [
+      {
+        to: '/settings/profile',
+        label: '个人资料',
+        description: '头像、昵称与账号基本信息',
+        icon: User,
+      },
+      {
+        to: '/settings/usage',
+        label: '额度与用量',
+        description: '余额、消耗与 Agent 资源额度',
+        icon: Gauge,
+      },
+      {
+        to: '/settings/bindings',
+        label: '账号绑定',
+        description: '管理邮箱等登录方式',
+        icon: Link2,
+      },
+    ],
+  },
+  {
+    label: '安全与隐私',
+    items: [
+      {
+        to: '/settings/password',
+        label: '登录密码',
+        description: '设置或修改登录密码',
+        icon: KeyRound,
+      },
+      {
+        to: '/settings/two-factor',
+        label: '两步验证',
+        description: '使用验证器保护账号',
+        icon: ShieldCheck,
+      },
+      {
+        to: '/settings/passkeys',
+        label: '通行密钥',
+        description: '使用指纹、面容或设备解锁登录',
+        icon: Fingerprint,
+      },
+      {
+        to: '/settings/sessions',
+        label: '登录设备',
+        description: '查看并退出已登录的设备',
+        icon: MonitorSmartphone,
+      },
+      {
+        to: '/settings/privacy',
+        label: '隐私设置',
+        description: '管理数据与隐私选项',
+        icon: LockKeyhole,
+      },
+      {
+        to: '/settings/access',
+        label: '全局访问令牌',
+        description: '用于脚本和 CLI 调用管理接口',
+        icon: Terminal,
+      },
+    ],
+  },
+  {
+    label: '偏好',
+    items: [
+      {
+        to: '/settings/preferences',
+        label: '外观与语言',
+        description: '主题、语言和界面偏好',
+        icon: SlidersHorizontal,
+      },
+      {
+        to: '/settings/notifications',
+        label: '通知',
+        description: '站内通知与余额邮件提醒',
+        icon: Bell,
+      },
+    ],
+  },
+  {
+    label: '其他',
+    items: [
+      {
+        to: '/settings/account',
+        label: '账号操作',
+        description: '删除账号等敏感操作',
+        icon: UserX,
+      },
+    ],
+  },
+]
+
+function SettingsPage({
+  title,
+  description,
+  children,
+}: {
+  title: string
+  description: string
+  children: ReactNode
+}) {
+  return (
+    <section className='settings-panel'>
+      <header className='settings-page-head'>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </header>
+      <div className='settings-page-body'>{children}</div>
+    </section>
+  )
+}
 
 export function SettingsLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const isIndex = pathname === '/settings' || pathname === '/settings/'
 
   return (
-    <SectionPageLayout>
-      <SectionPageLayout.Title>设置</SectionPageLayout.Title>
-      <SectionPageLayout.Content>
-        <div className='xjv-settings-wrap'>
-          <nav aria-label='设置导航' className='xjv-settings-tabs'>
-            {TABS.map((tab) => {
-              const Icon = tab.icon
-              const active = pathname === tab.to || pathname.startsWith(`${tab.to}/`)
-              return (
-                <Link
-                  key={tab.to}
-                  to={tab.to}
-                  className={cn(active && 'active')}
-                >
-                  <Icon className='h-4 w-4 shrink-0' />
-                  {tab.label}
-                </Link>
-              )
-            })}
+    <div className='settings-page'>
+      <div className='settings-frame'>
+        <aside className='settings-side' aria-label='设置分类'>
+          <Link to='/settings' className='settings-side-title'>
+            设置
+          </Link>
+          <nav className='settings-nav'>
+            {SETTINGS_NAV_GROUPS.map((group) => (
+              <div className='settings-nav-group' key={group.label}>
+                <div className='settings-nav-label'>{group.label}</div>
+                {group.items.map((item) => {
+                  const Icon = item.icon
+                  const active =
+                    pathname === item.to || pathname.startsWith(`${item.to}/`)
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className={active ? 'settings-nav-item active' : 'settings-nav-item'}
+                    >
+                      <Icon className='h-4 w-4 shrink-0' />
+                      <span>{item.label}</span>
+                    </Link>
+                  )
+                })}
+              </div>
+            ))}
           </nav>
+        </aside>
+
+        <main className='settings-main'>
+          {!isIndex && (
+            <div className='settings-mobile-bar'>
+              <Link to='/settings' className='settings-mobile-back'>
+                <ArrowLeft className='h-4 w-4' />
+                设置
+              </Link>
+            </div>
+          )}
           <Outlet />
-        </div>
-      </SectionPageLayout.Content>
-    </SectionPageLayout>
+        </main>
+      </div>
+    </div>
   )
+}
+
+export function SettingsHome() {
+  const { profile, loading } = useProfile()
+  const authUser = useAuthStore((s) => s.auth.user)
+  const name = profile?.display_name || profile?.username || authUser?.display_name || authUser?.username || '账户'
+  const email = profile?.email || profile?.username || authUser?.email || ''
+  const role = profile?.role ?? authUser?.role
+  const avatar = (name || 'U').slice(0, 1).toUpperCase()
+
+  return (
+    <section className='settings-panel'>
+      <header className='settings-page-head'>
+        <h1>设置</h1>
+        <p>管理账号、安全、通知与体验偏好。</p>
+      </header>
+
+      <Link to='/settings/profile' className='settings-home-account'>
+        <span className='settings-home-avatar'>{avatar}</span>
+        <span className='settings-home-account-text'>
+          <b>{loading ? '加载中…' : name}</b>
+          <small>
+            {loading ? '正在读取账号信息' : email}
+            {role !== undefined ? ` · ${getRoleLabel(role)}` : ''}
+          </small>
+        </span>
+        <span className='settings-home-account-action'>
+          编辑资料
+          <ChevronRight className='h-4 w-4' />
+        </span>
+      </Link>
+
+      <div className='settings-home-groups'>
+        {SETTINGS_NAV_GROUPS.map((group) => (
+          <section className='settings-home-group' key={group.label}>
+            <h2>{group.label}</h2>
+            <div className='settings-home-list'>
+              {group.items.map((item) => {
+                const Icon = item.icon
+                return (
+                  <Link key={item.to} to={item.to} className='settings-home-row'>
+                    <span className='settings-home-icon'>
+                      <Icon className='h-4 w-4' />
+                    </span>
+                    <span className='settings-home-row-text'>
+                      <b>{item.label}</b>
+                      <small>{item.description}</small>
+                    </span>
+                    <ChevronRight className='settings-home-chevron h-4 w-4' />
+                  </Link>
+                )
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function SettingsIndex() {
+  const isDesktop = useMediaQuery('(min-width: 861px)')
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (isDesktop) {
+      void navigate({ to: '/settings/profile', replace: true })
+    }
+  }, [isDesktop, navigate])
+
+  if (isDesktop) return null
+  return <SettingsHome />
 }
 
 export function SettingsProfile() {
@@ -121,12 +369,11 @@ export function SettingsProfile() {
   }
 
   return (
-    <div className='space-y-4'>
+    <SettingsPage title='个人资料' description='管理你的头像、昵称和账号基本信息。'>
       <ProfileHeader profile={profile} loading={loading} />
-      <AgentQuotaCard />
-      <Card className='rounded-2xl gap-0 overflow-hidden py-0 shadow-sm'>
+      <Card className='gap-0 overflow-hidden py-0'>
         <CardHeader className='border-b p-4 !pb-4'>
-          <CardTitle className='text-base'>基本资料</CardTitle>
+          <CardTitle className='text-base'>基本信息</CardTitle>
           <p className='text-muted-foreground text-xs'>用户名不可修改；显示名称会出现在对话与记录中。</p>
         </CardHeader>
         <CardContent className='space-y-4 p-4'>
@@ -154,9 +401,11 @@ export function SettingsProfile() {
               </div>
               <div className='grid gap-1.5'>
                 <Label>邮箱</Label>
-                <div className='text-sm text-muted-foreground'>
-                  {profile?.email || '未绑定邮箱'}
-                  <span className='ml-2 text-xs'>可在「安全」页绑定或更换</span>
+                <div className='text-muted-foreground flex flex-wrap items-center gap-2 text-sm'>
+                  <span>{profile?.email || '未绑定邮箱'}</span>
+                  <Link to='/settings/bindings' className='settings-inline-link'>
+                    管理绑定
+                  </Link>
                 </div>
               </div>
               <div className='flex justify-end pt-1'>
@@ -169,81 +418,178 @@ export function SettingsProfile() {
           )}
         </CardContent>
       </Card>
-      <p className='text-muted-foreground text-xs'>
-        如需查看余额、充值或卡密兑换，请前往
-        <Link to='/wallet' className='text-primary mx-1 hover:underline'>钱包</Link>；
-        API 密钥与用量日志在
-        <Link to='/developer' className='text-primary mx-1 hover:underline'>接入中心</Link>。
-      </p>
+    </SettingsPage>
+  )
+}
+
+function SettingsQuickLinks() {
+  const links = [
+    { to: '/wallet' as const, label: '钱包与用量', description: '余额、充值、兑换与消费记录', icon: WalletCards },
+    { to: '/points' as const, label: '签到积分', description: '每日签到与积分明细', icon: Gauge },
+    { to: '/developer/usage' as const, label: 'API 调用日志', description: '查看每次请求的模型、Token 与费用', icon: Terminal },
+  ]
+  return (
+    <div className='settings-link-list'>
+      {links.map((item) => {
+        const Icon = item.icon
+        return (
+          <Link key={item.to} to={item.to} className='settings-link-row'>
+            <span className='settings-home-icon'>
+              <Icon className='h-4 w-4' />
+            </span>
+            <span className='settings-home-row-text'>
+              <b>{item.label}</b>
+              <small>{item.description}</small>
+            </span>
+            <ChevronRight className='settings-home-chevron h-4 w-4' />
+          </Link>
+        )
+      })}
     </div>
   )
 }
 
-export function SettingsSecurity() {
-  const { profile, loading, refreshProfile, fetchProfile } = useProfile()
-
-  if (loading) {
-    return (
-      <div className='space-y-3'>
-        <Skeleton className='h-20 w-full rounded-2xl' />
-        <Skeleton className='h-20 w-full rounded-2xl' />
-        <Skeleton className='h-32 w-full rounded-2xl' />
-      </div>
-    )
-  }
-  if (!profile) {
-    return (
-      <div className='rounded-2xl border border-border bg-card p-4'>
-        <Button variant='outline' onClick={() => void fetchProfile()}>重新加载</Button>
-      </div>
-    )
-  }
-
+export function SettingsUsage() {
   return (
-    <div className='space-y-4'>
-      <section className='space-y-2'>
-        <h2 className='px-1 text-sm font-semibold text-foreground'>登录与密码</h2>
+    <SettingsPage title='额度与用量' description='查看当前余额、累计消耗、API 请求与 Agent 资源额度。'>
+      <AgentQuotaCard />
+      <SettingsQuickLinks />
+    </SettingsPage>
+  )
+}
+
+export function SettingsBindings() {
+  const { profile, loading, refreshProfile } = useProfile()
+  let content: ReactNode
+  if (loading) {
+    content = <Skeleton className='h-40 w-full rounded-xl' />
+  } else if (!profile) {
+    content = (
+      <div className='rounded-xl border border-border bg-card p-4'>
+        <Button variant='outline' onClick={() => void refreshProfile()}>重新加载</Button>
+      </div>
+    )
+  } else {
+    content = (
+      <div className='settings-bindings-card rounded-xl border border-border bg-card p-2'>
+        <AccountBindings profile={profile} onUpdate={refreshProfile} />
+      </div>
+    )
+  }
+  return (
+    <SettingsPage title='账号绑定' description='管理登录邮箱等账号绑定方式。'>
+      {content}
+    </SettingsPage>
+  )
+}
+
+export function SettingsPassword() {
+  const { profile, loading, refreshProfile } = useProfile()
+  let content: ReactNode
+  if (loading) {
+    content = <Skeleton className='h-24 w-full rounded-xl' />
+  } else if (!profile) {
+    content = (
+      <div className='rounded-xl border border-border bg-card p-4'>
+        <Button variant='outline' onClick={() => void refreshProfile()}>重新加载</Button>
+      </div>
+    )
+  } else {
+    content = (
+      <>
         <AccountActionCard
           action='password'
           username={profile.username}
           hasPassword={profile.has_password}
           onUpdate={refreshProfile}
         />
-      </section>
-      <section className='space-y-2'>
-        <h2 className='px-1 text-sm font-semibold text-foreground'>账号绑定</h2>
-        <div className='rounded-2xl border border-border bg-card p-3 shadow-sm'>
-          <AccountBindings profile={profile} onUpdate={refreshProfile} />
+        <div className='settings-related'>
+          <h2>相关安全设置</h2>
+          <div className='settings-link-list'>
+            {[
+              { to: '/settings/two-factor' as const, label: '两步验证', description: '使用验证器 App 增加一层保护', icon: ShieldCheck },
+              { to: '/settings/passkeys' as const, label: '通行密钥', description: '使用指纹、面容或设备 PIN 登录', icon: Fingerprint },
+              { to: '/settings/sessions' as const, label: '登录设备', description: '检查并退出不认识的登录会话', icon: MonitorSmartphone },
+            ].map((item) => {
+              const Icon = item.icon
+              return (
+                <Link key={item.to} to={item.to} className='settings-link-row'>
+                  <span className='settings-home-icon'>
+                    <Icon className='h-4 w-4' />
+                  </span>
+                  <span className='settings-home-row-text'>
+                    <b>{item.label}</b>
+                    <small>{item.description}</small>
+                  </span>
+                  <ChevronRight className='settings-home-chevron h-4 w-4' />
+                </Link>
+              )
+            })}
+          </div>
         </div>
-      </section>
-      <section className='space-y-2'>
-        <TwoFACard loading={loading} />
-      </section>
-      <section className='space-y-2'>
-        <PasskeyCard loading={loading} />
-      </section>
-      <section className='space-y-2'>
-        <LoginSessionsCard />
-      </section>
-      <section className='space-y-2'>
-        <PrivacyCard profile={profile} onUpdate={refreshProfile} />
-      </section>
-      <section className='space-y-2'>
-        <h2 className='px-1 text-sm font-semibold text-foreground'>全局访问令牌（仅用于管理 API）</h2>
-        <Link to='/settings/access' className='x6-setting-link-row'>
-          <span className='x6-ico'><ShieldCheck className='h-4 w-4' /></span>
-          <span>
-            <b>管理全局访问令牌</b>
-            <small>用于脚本或 CLI 调用本站管理接口（/api/...），不能调用模型或聊天；模型调用请用「API 密钥」。普通用户无需使用。</small>
-          </span>
-          <span className='x6-setting-link-go'>去设置 →</span>
-        </Link>
-      </section>
-      <section className='space-y-2'>
-        <h2 className='px-1 text-sm font-semibold text-foreground'>账号操作</h2>
-        <AccountActionCard action='delete' username={profile.username} />
-      </section>
-    </div>
+      </>
+    )
+  }
+  return (
+    <SettingsPage title='登录密码' description='定期更新密码，或为通过其他方式登录的账号补充密码。'>
+      {content}
+    </SettingsPage>
+  )
+}
+
+export function SettingsTwoFactor() {
+  const { loading } = useProfile()
+  return (
+    <SettingsPage title='两步验证' description='登录时再输入一次动态验证码，降低密码泄露带来的风险。'>
+      {loading ? <Skeleton className='h-32 w-full rounded-xl' /> : <TwoFACard loading={loading} />}
+    </SettingsPage>
+  )
+}
+
+export function SettingsPasskeys() {
+  const { loading } = useProfile()
+  return (
+    <SettingsPage title='通行密钥' description='使用设备自带的指纹、面容或 PIN 快速、安全地登录。'>
+      {loading ? <Skeleton className='h-32 w-full rounded-xl' /> : <PasskeyCard loading={loading} />}
+    </SettingsPage>
+  )
+}
+
+export function SettingsSessions() {
+  return (
+    <SettingsPage title='登录设备' description='查看当前账号登录过的设备，并退出不认识的会话。'>
+      <LoginSessionsCard />
+    </SettingsPage>
+  )
+}
+
+export function SettingsPrivacy() {
+  const { profile, loading, refreshProfile } = useProfile()
+  let content: ReactNode = null
+  if (loading) content = <Skeleton className='h-32 w-full rounded-xl' />
+  else if (profile) content = <PrivacyCard profile={profile} onUpdate={refreshProfile} />
+  return (
+    <SettingsPage title='隐私设置' description='控制账号数据的展示与使用偏好。'>
+      {content}
+    </SettingsPage>
+  )
+}
+
+export function SettingsAccess() {
+  return (
+    <SettingsPage
+      title='全局访问令牌'
+      description='用于脚本、CLI 或外部工具调用本站管理接口（/api/...），权限按需勾选。'
+    >
+      <p className='settings-note'>
+        它不是模型 API 密钥，不能用来调用模型或聊天；调用模型请前往
+        <Link to='/developer/keys' className='settings-inline-link mx-1'>API 密钥</Link>
+        创建普通密钥。普通用户无需创建全局令牌。
+      </p>
+      <div className='x6-access-tokens'>
+        <AccessTokensCard />
+      </div>
+    </SettingsPage>
   )
 }
 
@@ -300,17 +646,17 @@ export function SettingsNotifications() {
   }
 
   return (
-    <div className='space-y-4'>
-      <Card className='rounded-2xl gap-0 overflow-hidden py-0 shadow-sm'>
+    <SettingsPage title='通知' description='选择接收站内消息和余额提醒的方式。'>
+      <Card className='gap-0 overflow-hidden py-0'>
         <CardHeader className='border-b p-4 !pb-4'>
           <CardTitle className='flex items-center gap-2 text-base'>
-            <Bell className='h-4 w-4 text-primary' />
+            <Bell className='h-4 w-4 text-muted-foreground' />
             站内通知
           </CardTitle>
         </CardHeader>
         <CardContent className='p-4'>
           <div className='flex items-center gap-2.5 text-sm'>
-            <Check className='h-4 w-4 text-emerald-600' />
+            <span className='h-2 w-2 rounded-full bg-emerald-500' />
             <span>已开启</span>
           </div>
           <p className='text-muted-foreground mt-1.5 text-xs leading-relaxed'>
@@ -319,13 +665,10 @@ export function SettingsNotifications() {
         </CardContent>
       </Card>
 
-      <Card className='rounded-2xl gap-0 overflow-hidden py-0 shadow-sm'>
+      <Card className='gap-0 overflow-hidden py-0'>
         <CardHeader className='border-b p-4 !pb-4'>
-          <CardTitle className='flex items-center gap-2 text-base'>
-            <Mail className='h-4 w-4 text-primary' />
-            邮箱提醒
-          </CardTitle>
-          <p className='text-muted-foreground text-xs'>只保留邮箱一种推送方式，配置更简单。</p>
+          <CardTitle className='text-base'>邮箱提醒</CardTitle>
+          <p className='text-muted-foreground text-xs'>余额低于阈值时发送一封提醒邮件，不会重复打扰。</p>
         </CardHeader>
         <CardContent className='space-y-4 p-4'>
           {loading ? (
@@ -340,7 +683,7 @@ export function SettingsNotifications() {
                   <div className='flex items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 px-3.5 py-3'>
                     <div className='space-y-0.5'>
                       <Label htmlFor='notify-enabled' className='text-sm'>低余额提醒</Label>
-                      <p className='text-muted-foreground text-xs'>余额低于阈值时发送一封提醒邮件，不会重复打扰。</p>
+                      <p className='text-muted-foreground text-xs'>余额低于阈值时发送提醒邮件。</p>
                     </div>
                     <Switch id='notify-enabled' checked={enabled} onCheckedChange={setEnabled} />
                   </div>
@@ -385,7 +728,7 @@ export function SettingsNotifications() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </SettingsPage>
   )
 }
 
@@ -393,50 +736,32 @@ export function SettingsPreferences() {
   const { profile, loading, refreshProfile } = useProfile()
 
   return (
-    <div className='space-y-4'>
+    <SettingsPage title='外观与语言' description='选择界面主题、显示语言与账号偏好。'>
       <LanguagePreferencesCard profile={profile} onProfileUpdate={refreshProfile} />
-      <Card className='rounded-2xl gap-0 overflow-hidden py-0 shadow-sm'>
+      <Card className='gap-0 overflow-hidden py-0'>
         <CardHeader className='border-b p-4 !pb-4'>
           <CardTitle className='text-base'>界面主题</CardTitle>
           <p className='text-muted-foreground text-xs'>跟随你的设备或手动切换浅色 / 深色。</p>
         </CardHeader>
         <CardContent className='flex items-center justify-between gap-3 p-4'>
           <div className='text-sm text-muted-foreground'>
-            {loading ? <Skeleton className='h-4 w-32' /> : `当前登录：${  profile?.display_name || profile?.username || ''}`}
+            {loading ? <Skeleton className='h-4 w-32' /> : `当前登录：${profile?.display_name || profile?.username || ''}`}
           </div>
           <ThemeSwitch />
         </CardContent>
       </Card>
-      <p className='text-muted-foreground text-xs'>
-        模型 API 接入信息与 API 密钥在
-        <Link to='/developer/keys' className='text-primary mx-1 hover:underline'>API 密钥</Link>
-        页管理；管理接口用的全局访问令牌在「设置 → 安全 → 全局访问令牌」单独管理。
-      </p>
-    </div>
+    </SettingsPage>
   )
 }
 
-
-export function SettingsAccess() {
+export function SettingsAccount() {
+  const { profile, loading } = useProfile()
+  let content: ReactNode = null
+  if (loading) content = <Skeleton className='h-20 w-full rounded-xl' />
+  else if (profile) content = <AccountActionCard action='delete' username={profile.username} />
   return (
-    <div className='xjv-settings-wrap'>
-      <div className='x6-page'>
-        <header className='x6-page-head'>
-          <div className='x6-page-head-main'>
-            <span className='x6-kicker'>仅用于管理 API</span>
-            <h1>全局访问令牌</h1>
-            <p>
-              用于脚本、CLI 或外部工具调用本站管理接口（<code>/api/...</code>，例如自动化管理密钥、查询账户信息等），权限按需勾选。
-              <b>它不是模型 API 密钥，不能用来调用模型或聊天</b>；调用模型请使用
-              <Link to='/developer/keys' className='text-primary mx-1 hover:underline'>API 密钥</Link>
-              普通用户无需创建。
-            </p>
-          </div>
-        </header>
-        <div className='x6-access-tokens'>
-          <AccessTokensCard />
-        </div>
-      </div>
-    </div>
+    <SettingsPage title='账号操作' description='删除账号属于不可恢复操作，请谨慎处理。'>
+      {content}
+    </SettingsPage>
   )
 }

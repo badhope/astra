@@ -31,3 +31,35 @@
 - 移除钱包页对不存在的 `/brand/pay-channels.json` 请求，消除每次进入钱包的控制台 404。
 - 游客移动端底栏「对话」改为进入 `/?view=chat`，不再回到概览页。
 - Service Worker 缓存版本 `astra-shell-v34` → `astra-shell-v35`，确保旧客户端清理旧外壳缓存。
+
+## v1.16.0 设置中心与前沿应用版式校准
+
+对照 ChatGPT / 豆包等前沿应用重新梳理了设置与内页排版：
+
+### 参考的版式原则
+
+- **ChatGPT Settings**：桌面端是「左侧设置目录 + 右侧单列内容」，每个分类只展示对应的一块内容；账号、密码、两步验证、通行密钥、设备、隐私、令牌各自独立，不再把所有安全卡片堆成一页长列表。
+- **豆包 / ChatGPT 移动端**：设置是一级分类列表，进入分类后是独立详情页并给出明确返回入口，不在长列表下方直接堆叠详情。
+- **整体视觉**：中性浅灰侧栏、纯白内容区、轻描边卡片、无衬线标题；少用编辑风 kicker、等宽标签和大号营销标题。
+
+### 改动
+
+- **设置中心拆分**：
+  - 新增 `/settings` 设置首页：桌面自动进入 `/settings/profile`（配合左侧分类导航），移动端展示分类列表 → 详情页，并保留「← 设置」返回。
+  - 新增独立设置页面：`/settings/usage`、`/settings/bindings`、`/settings/password`、`/settings/two-factor`、`/settings/passkeys`、`/settings/sessions`、`/settings/privacy`、`/settings/account`；保留并重做 `/settings/profile`、`/settings/preferences`、`/settings/notifications`、`/settings/access`。
+  - 旧 `/settings/security` 重定向到 `/settings/password`；资料菜单、MCP 文档说明与侧栏入口同步更新到新页面。
+  - 账号绑定从 3 列压缩卡片改为单列设置行，不再截断邮箱；登录密码页补充两步验证 / 通行密钥 / 登录设备的相关入口。
+- **设置样式**：新增 `web/src/styles/settings.css`，包含桌面左侧分组导航、移动端分类列表与详情返回、统一页面标题、单列内容宽度、轻描边卡片与相关入口列表。
+- **全局版式校准**：新增 `web/src/styles/workbench-v2.css`：
+  - 侧栏「新对话」改为透明行式按钮，选中项从黑色实心胶囊改为浅灰胶囊（贴近 ChatGPT / 豆包）。
+  - 顶栏高度、边框与背景收敛；已有页面内 H1 时桌面顶栏不再重复显示同名标题；移动端隐藏顶栏余额胶囊，保留通知与头像。
+  - 隐藏模型广场 / 接入中心 / 密钥等页面的等宽 kicker；统一页面标题字号与字重，收紧模型广场搜索框、卡片与价格行，去掉暖色阴影。
+  - 积分页文案由品牌口号改为「每日签到 / 每天签到领取积分」的直白功能标题。
+- **PWA 缓存**：`astra-shell-v35` → `astra-shell-v36`。
+
+### 验证
+
+- Playwright 真实浏览器巡检（桌面 1440×900、手机 390×844、深色模式）：
+  - 设置首页 / 12 个设置子页、模型广场、接入中心、钱包、积分、密钥、管理后台、通知全部可打开，无横向溢出；移动端设置列表 → 详情 → 返回流程正常。
+  - 深色模式下设置底色、卡片描边与选中态正常。
+- `bun run typecheck`、`bun run test`、`bun run lint`、`bun run build:check` 通过后发布 v1.16.0。

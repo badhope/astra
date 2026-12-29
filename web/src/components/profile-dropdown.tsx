@@ -120,7 +120,7 @@ export function ProfileDropdown() {
           </DropdownMenuItem>
 
           {isSecurityVisible && (
-            <DropdownMenuItem onClick={() => navigate({ to: '/settings/security' })}>
+            <DropdownMenuItem onClick={() => navigate({ to: '/settings/password' })}>
               <ShieldCheck className='size-4' />
               {t('Security & Access')}
             </DropdownMenuItem>

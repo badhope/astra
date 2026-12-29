@@ -252,7 +252,7 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
                   <small>余额 ¥{balance}</small>
                 </span>
               </RouterLink>
-              <RouterLink href='/settings/profile' className='xjv-icon-btn' aria-label='设置' onClick={onNavigate}>
+              <RouterLink href='/settings' className='xjv-icon-btn' aria-label='设置' onClick={onNavigate}>
                 <Settings className='h-[17px] w-[17px]' />
               </RouterLink>
             </div>
@@ -363,7 +363,7 @@ export function WorkspaceShell({
                     {user ? `¥${balance}` : '充值'}
                   </RouterLink>
                   {user ? (
-                    <RouterLink href='/settings/profile' className='xjv-top-avatar' aria-label='设置'>
+                    <RouterLink href='/settings' className='xjv-top-avatar' aria-label='设置'>
                       {(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}
                     </RouterLink>
                   ) : null}
@@ -392,7 +392,7 @@ export function WorkspaceShell({
                     {user ? `¥${balance}` : '充值'}
                   </RouterLink>
                   {user ? (
-                    <RouterLink href='/settings/profile' className='xjv-top-avatar' aria-label='设置'>
+                    <RouterLink href='/settings' className='xjv-top-avatar' aria-label='设置'>
                       {(user.display_name || user.username || 'U').slice(0, 1).toUpperCase()}
                     </RouterLink>
                   ) : null}
@@ -410,7 +410,7 @@ export function WorkspaceShell({
             { key: 'models', label: '模型', href: '/models', icon: Layers },
             { key: 'api', label: '接入', href: '/developer', icon: KeyRound },
             { key: 'apps', label: '工具', href: '/apps', icon: Plug },
-            { key: 'settings', label: '我的', href: '/settings/profile', icon: User },
+            { key: 'settings', label: '我的', href: '/settings', icon: User },
           ].map((item) => {
             const Icon = item.icon
             const on =

@@ -1163,3 +1163,228 @@
     font-size: 11px;
   }
 }
+
+/* ---------------- 移动端 ZCode Remote 式任务首页与纯对话 ---------------- */
+.astra-v-agent-mobile-strip,
+.astra-v-side-remote,
+.astra-v-side-more {
+  display: none;
+}
+@media (max-width: 767px) {
+  /* 抽屉变成任务首页：最近对话优先，站内导航折叠到「更多入口」 */
+  .astra-v-drawer .astra-v-chat-side-nav {
+    display: none !important;
+  }
+  .astra-v-side-remote {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 12px 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--astra-v-line);
+    border-radius: 11px;
+    background: color-mix(in oklab, var(--astra-v-surface) 74%, transparent);
+  }
+  .astra-v-side-remote-dot {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: #2e9e72;
+    box-shadow: 0 0 0 3px rgba(46, 158, 114, 0.14);
+  }
+  .astra-v-side-remote-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .astra-v-side-remote-text b {
+    color: var(--astra-v-ink);
+    font-size: 12px;
+    font-weight: 620;
+  }
+  .astra-v-side-remote-text small {
+    color: var(--astra-v-faint);
+    font-size: 10.5px;
+  }
+  .astra-v-side-more {
+    display: block;
+    flex: none;
+    margin: 0 12px 4px;
+    border-top: 1px solid var(--astra-v-line-soft);
+  }
+  .astra-v-side-more > summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 4px 8px;
+    color: var(--astra-v-sub);
+    font-size: 12px;
+    font-weight: 550;
+    list-style: none;
+    cursor: pointer;
+  }
+  .astra-v-side-more > summary::-webkit-details-marker {
+    display: none;
+  }
+  .astra-v-side-more > summary small {
+    flex: 1;
+    color: var(--astra-v-faint);
+    font-size: 10.5px;
+    font-weight: 400;
+  }
+  .astra-v-side-more > summary svg {
+    flex: none;
+    transition: transform 0.15s ease;
+  }
+  .astra-v-side-more[open] > summary svg {
+    transform: rotate(180deg);
+  }
+  .astra-v-side-more-body {
+    max-height: min(40dvh, 300px);
+    overflow-y: auto;
+    padding: 2px 0 8px;
+  }
+  .astra-v-side-more-group {
+    margin-bottom: 8px;
+  }
+  .astra-v-side-more-label {
+    padding: 4px 10px 2px;
+    color: var(--astra-v-faint);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+  .astra-v-side-more .astra-v-nav-item {
+    height: 32px;
+    font-size: 12.5px;
+  }
+
+  /* 纯对话模式：不把工作区/终端/过程/文件摊在消息流里，收进侧边抽屉 */
+  .astra-v-shell[data-active='chat'] .astra-v-agent-top {
+    display: none !important;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-mobile-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    margin-bottom: 7px;
+    padding: 2px 4px 2px 10px;
+    border: 1px solid var(--astra-v-line-soft);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--astra-v-surface) 76%, transparent);
+    color: var(--astra-v-sub);
+    font-size: 11px;
+  }
+  .astra-v-agent-mobile-dot {
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--astra-v-faint);
+  }
+  .astra-v-agent-mobile-dot.running {
+    background: #2f9e72;
+    box-shadow: 0 0 0 3px rgba(47, 158, 114, 0.14);
+  }
+  .astra-v-agent-mobile-dot.queued {
+    background: #c28a2c;
+  }
+  .astra-v-agent-mobile-dot.waiting_approval {
+    background: #d97706;
+    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+  }
+  .astra-v-agent-mobile-dot.done {
+    background: #2f9e72;
+  }
+  .astra-v-agent-mobile-dot.failed {
+    background: var(--astra-v-danger);
+  }
+  .astra-v-agent-mobile-status {
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 550;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .astra-v-agent-mobile-spacer {
+    flex: 1;
+  }
+  .astra-v-agent-mobile-open,
+  .astra-v-agent-mobile-stop {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--astra-v-line);
+    border-radius: 999px;
+    background: var(--astra-v-surface);
+    color: var(--astra-v-ink);
+    font-size: 10.5px;
+    font-weight: 550;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .astra-v-agent-mobile-stop {
+    border-color: transparent;
+    background: var(--astra-v-hover);
+    color: var(--astra-v-sub);
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-steps,
+  .astra-v-shell[data-active='chat'] .astra-v-agent-files,
+  .astra-v-shell[data-active='chat'] .astra-v-agent-result-tools,
+  .astra-v-shell[data-active='chat'] .astra-v-agent-live-tools,
+  .astra-v-shell[data-active='chat'] .astra-v-agent-live-thought,
+  .astra-v-shell[data-active='chat'] .astra-v-agent-live-status,
+  .astra-v-shell[data-active='chat'] .astra-v-agent-live-stream-head,
+  .astra-v-shell[data-active='chat'] .astra-v-agent-subtasks-wrap,
+  .astra-v-shell[data-active='chat'] .astra-v-agent-turn .astra-v-agent-plan {
+    display: none !important;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-followup-trigger span,
+  .astra-v-shell[data-active='chat'] .astra-v-agent-resume-row span {
+    display: none;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-followup-trigger,
+  .astra-v-shell[data-active='chat'] .astra-v-agent-resume {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-live-stream {
+    margin: 8px 0 6px !important;
+    padding: 10px 11px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-agent-result-tools {
+    display: none !important;
+  }
+}
+
+/* 移动端对话顶栏显示当前任务标题（ZCode Remote 会话页做法） */
+@media (max-width: 767px) {
+  .astra-v-shell[data-active='chat'] .astra-v-topbar .astra-v-topbar-brand-mobile {
+    display: none !important;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-topbar-left {
+    flex: 1;
+    min-width: 0;
+    gap: 4px;
+  }
+  .astra-v-shell[data-active='chat'] .astra-v-topbar .astra-v-chat-title {
+    display: block;
+    max-width: calc(100vw - 118px);
+    margin-left: 2px;
+    overflow: hidden;
+    color: var(--astra-v-ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

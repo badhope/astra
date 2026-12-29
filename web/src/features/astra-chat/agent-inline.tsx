@@ -1225,8 +1225,44 @@ export function AgentTurnCard({
           ? `刚刚完成：${agentActionLabel(latest.action)}`
           : '正在规划第一步…'
 
+  const mobileStatus = waiting
+    ? '等待确认'
+    : task.status === 'done'
+      ? '已完成'
+      : task.status === 'failed'
+        ? '执行失败'
+        : task.status === 'stopped'
+          ? '已停止'
+          : task.status === 'queued'
+            ? '排队中'
+            : '运行中'
+  const mobileSteps = steps.length || task.step_count || 0
+
   return (
     <div className={cn('astra-v-agent-turn', live && 'is-live')}>
+      <div className='astra-v-agent-mobile-strip'>
+        <span className={cn('astra-v-agent-mobile-dot', task.status)} aria-hidden='true' />
+        <span className='astra-v-agent-mobile-status'>
+          {mobileStatus}
+          {mobileSteps > 0 ? ` · ${mobileSteps} 步` : ''}
+        </span>
+        <span className='astra-v-agent-mobile-spacer' />
+        {live && (
+          <button
+            type='button'
+            className='astra-v-agent-mobile-stop'
+            disabled={stopBusy}
+            onClick={() => void stop()}
+          >
+            {stopBusy ? <Loader2 className='h-3 w-3 animate-spin' /> : <Square className='h-3 w-3' />}
+            {task.status === 'queued' ? '取消' : '停止'}
+          </button>
+        )}
+        <button type='button' className='astra-v-agent-mobile-open' onClick={() => openWorkspace()}>
+          <PanelRight className='h-3.5 w-3.5' />
+          执行详情
+        </button>
+      </div>
       <div className='astra-v-agent-top'>
         <span className='astra-v-agent-avatar'>
           <Bot className='h-3.5 w-3.5' />

@@ -1912,6 +1912,14 @@ export function AstraChatPage() {
         </button>
       </div>
 
+      <div className='astra-v-side-remote'>
+        <span className='astra-v-side-remote-dot' aria-hidden='true' />
+        <span className='astra-v-side-remote-text'>
+          <b>Astra 工作区</b>
+          <small>云端在线 · 实时同步</small>
+        </span>
+      </div>
+
       <button
         type='button'
         onClick={() => {
@@ -1934,7 +1942,7 @@ export function AstraChatPage() {
         />
       </div>
 
-      <nav className='astra-v-nav' aria-label='站内导航'>
+      <nav className='astra-v-nav astra-v-chat-side-nav' aria-label='站内导航'>
         {NAV_GROUPS.map((group) => {
           const items = group.items.filter((item) => item.key !== 'chat')
           if (!items.length) return null
@@ -2100,6 +2108,53 @@ export function AstraChatPage() {
         </div>
       </div>
 
+      <details className='astra-v-side-more'>
+        <summary>
+          <span>更多入口</span>
+          <small>模型 · 工具 · 钱包 · 设置</small>
+          <ChevronDown className='h-3.5 w-3.5' />
+        </summary>
+        <div className='astra-v-side-more-body'>
+          {NAV_GROUPS.map((group) => {
+            const items = group.items.filter((item) => item.key !== 'chat')
+            if (!items.length) return null
+            return (
+              <div className='astra-v-side-more-group' key={group.label}>
+                <div className='astra-v-side-more-label'>{group.label}</div>
+                {items.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <RouterLink
+                      key={item.key}
+                      href={item.href}
+                      className='astra-v-nav-item'
+                      onClick={() => setSidebarOpen(false)}
+                    >
+                      <Icon className='h-4 w-4' />
+                      {item.label}
+                    </RouterLink>
+                  )
+                })}
+              </div>
+            )
+          })}
+          {isLoggedIn && (
+            <div className='astra-v-side-more-group'>
+              <div className='astra-v-side-more-label'>偏好</div>
+              <RouterLink href='/settings' className='astra-v-nav-item' onClick={() => setSidebarOpen(false)}>
+                <Settings2 className='h-4 w-4' />
+                设置
+              </RouterLink>
+              {(Number(user?.role) || 0) >= 10 ? (
+                <RouterLink href='/admin' className='astra-v-nav-item' onClick={() => setSidebarOpen(false)}>
+                  <ShieldCheck className='h-4 w-4' />
+                  管理后台
+                </RouterLink>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </details>
 
       <div className='astra-v-side-bottom'>
         {isLoggedIn ? (

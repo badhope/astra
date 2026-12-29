@@ -38,6 +38,7 @@ For commercial licensing, please contact support@quantumnous.com
 @import './app-shell.css';
 @import './workbench-v2.css';
 @import './settings.css';
+@import './warm-theme.css';
 
 @layer base {
   :root {

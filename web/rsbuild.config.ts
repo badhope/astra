@@ -14,6 +14,10 @@ export default defineConfig(({ envMode }) => {
     process.env.VITE_REACT_APP_SERVER_URL ||
     env.rawPublicVars.VITE_REACT_APP_SERVER_URL ||
     'http://localhost:3000'
+  const appVersion =
+    process.env.VITE_REACT_APP_VERSION ||
+    env.rawPublicVars.VITE_REACT_APP_VERSION ||
+    ''
 
   const isProd = envMode === 'production'
   const devProxy = Object.fromEntries(
@@ -53,6 +57,9 @@ export default defineConfig(({ envMode }) => {
       },
     },
     source: {
+      define: {
+        'import.meta.env.VITE_REACT_APP_VERSION': JSON.stringify(appVersion),
+      },
       entry: {
         index: './src/main.tsx',
       },

@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
+import { getAppVersion } from '@/lib/build-metadata'
 import { NotificationBell } from '@/features/astra-notifications'
 
 import { loadActive, loadConversations, saveActive } from '@/features/astra-chat/storage'
@@ -240,6 +241,9 @@ export function WorkspaceSidebar({ active, onNavigate, closeButton, onClose, cla
           <summary className='text-foreground-subtle hover:bg-hover hover:text-foreground flex cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-1.5 text-ui-sm transition-colors [&::-webkit-details-marker]:hidden'>
             <Layers className='size-3.5' />
             <span className='flex-1'>更多服务</span>
+            {getAppVersion() ? (
+              <span className='text-ui-xs text-foreground-subtlest tabular-nums'>{getAppVersion()}</span>
+            ) : null}
             <ChevronDown className='size-3.5 transition-transform group-open:rotate-180' />
           </summary>
           <div className='grid grid-cols-2 gap-0.5 pb-1 pt-1'>

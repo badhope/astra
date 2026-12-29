@@ -916,24 +916,6 @@ func xjExtractJSONBatch(content string) ([]xjAgentToolCall, bool) {
 	return out, true
 }
 
-var (
-	xjHTMLScriptRe = regexp.MustCompile(`(?s)<script.*?</script>|<style.*?</style>`)
-	xjHTMLTagRe    = regexp.MustCompile(`(?s)<[^>]+>`)
-	xjSpaces2Re    = regexp.MustCompile(`\s+`)
-)
-
-func xjStripHTML(s string) string {
-	s = xjHTMLScriptRe.ReplaceAllString(s, " ")
-	s = xjHTMLTagRe.ReplaceAllString(s, " ")
-	s = strings.ReplaceAll(s, "&nbsp;", " ")
-	s = strings.ReplaceAll(s, "&amp;", "&")
-	s = strings.ReplaceAll(s, "&lt;", "<")
-	s = strings.ReplaceAll(s, "&gt;", ">")
-	s = strings.ReplaceAll(s, "&quot;", "\"")
-	s = xjSpaces2Re.ReplaceAllString(strings.TrimSpace(s), " ")
-	return s
-}
-
 func xjTruncate(s string, n int) string {
 	if utf8.RuneCountInString(s) <= n {
 		return s
@@ -974,93 +956,17 @@ func xjAgentWebSearch(ctx context.Context, q string) (string, error) {
 	return sb.String(), nil
 }
 
-// xjPublicIP 拦截内网、回环、链路本地、CGNAT、组播与未指定地址。
-var xjBlockedFetchCIDRs = func() []*net.IPNet {
-	raw := []string{
-		"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16",
-		"172.16.0.0/12", "192.0.0.0/24", "192.0.2.0/24", "192.168.0.0/16",
-		"198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/4", "240.0.0.0/4",
-		"::/128", "::1/128", "fc00::/7", "fe80::/10", "ff00::/8",
-		"100::/64", "2001::/32", "2001:db8::/32", "2002::/16",
-		"64:ff9b::/96", "64:ff9b:1::/48",
-	}
-	out := make([]*net.IPNet, 0, len(raw))
-	for _, cidr := range raw {
-		_, network, err := net.ParseCIDR(cidr)
-		if err == nil && network != nil {
-			out = append(out, network)
-		}
-	}
-	return out
-}()
-
-// xjPublicIP 仅允许真正可路由的公网单播地址，拒绝回环、内网、链路本地、CGNAT、
-// 文档/基准测试保留段、组播、广播以及 IPv6 NAT64/6to4/Teredo 等可用于绕过 SSRF 校验的地址。
+// xjPublicIP 委托 common.IsPublicIP，避免与公共 SSRF 防护维护两份网段表。
 func xjPublicIP(ip net.IP) bool {
-	if ip == nil {
-		return false
-	}
-	check := ip
-	if v4 := ip.To4(); v4 != nil {
-		check = v4
-	}
-	for _, network := range xjBlockedFetchCIDRs {
-		if network.Contains(check) {
-			return false
-		}
-	}
-	if ip.To4() != nil {
-		return true
-	}
-	return ip.IsGlobalUnicast() && !ip.IsLoopback() && !ip.IsPrivate() && !ip.IsLinkLocalUnicast() && !ip.IsMulticast() && !ip.IsUnspecified()
+	return common.IsPublicIP(ip)
 }
 
 func xjLookupPublicIPs(ctx context.Context, host string) ([]net.IP, error) {
-	host = strings.TrimSpace(strings.ToLower(host))
-	host = strings.TrimSuffix(host, ".")
-	if host == "" || host == "localhost" || host == "metadata" || host == "metadata.google.internal" || host == "instance-data" || host == "ip6-localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") || strings.HasSuffix(host, ".home.arpa") || strings.Contains(host, "%") {
-		return nil, fmt.Errorf("不允许访问内网或本机地址")
-	}
-	if ip := net.ParseIP(host); ip != nil {
-		if !xjPublicIP(ip) {
-			return nil, fmt.Errorf("不允许访问内网或本机地址")
-		}
-		return []net.IP{ip}, nil
-	}
-	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-	if err != nil || len(addrs) == 0 {
-		return nil, fmt.Errorf("域名解析失败")
-	}
-	ips := make([]net.IP, 0, len(addrs))
-	for _, a := range addrs {
-		if !xjPublicIP(a.IP) {
-			return nil, fmt.Errorf("不允许访问内网或本机地址")
-		}
-		ips = append(ips, a.IP)
-	}
-	return ips, nil
+	return common.LookupPublicIPs(ctx, host)
 }
 
 func xjValidateFetchURL(ctx context.Context, u *url.URL) error {
-	if u == nil || (strings.ToLower(u.Scheme) != "http" && strings.ToLower(u.Scheme) != "https") || u.Hostname() == "" || u.Opaque != "" {
-		return fmt.Errorf("网址无效，只支持 http/https")
-	}
-	if u.User != nil {
-		return fmt.Errorf("网址不能包含账号信息")
-	}
-	port := u.Port()
-	if port == "" {
-		if strings.EqualFold(u.Scheme, "https") {
-			port = "443"
-		} else {
-			port = "80"
-		}
-	}
-	if port != "80" && port != "443" {
-		return fmt.Errorf("只允许访问 80/443 标准端口")
-	}
-	_, err := xjLookupPublicIPs(ctx, u.Hostname())
-	return err
+	return common.ValidateStrictFetchURL(ctx, u)
 }
 
 func xjAgentSafeHTTPClient() *http.Client {
@@ -1149,7 +1055,7 @@ func xjAgentFetchURL(ctx context.Context, raw string) (string, error) {
 	if strings.Contains(ct, "application/json") || strings.Contains(ct, "text/plain") || strings.Contains(ct, "text/csv") {
 		return xjTruncate(string(body), 7000), nil
 	}
-	txt := xjStripHTML(string(body))
+	txt := xjHTMLToText(string(body))
 	if strings.TrimSpace(txt) == "" {
 		return "页面没有可读文本（可能需要登录或由 JS 渲染）", nil
 	}

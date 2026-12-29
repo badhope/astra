@@ -22,34 +22,8 @@ import {
   countPasswordCharacters,
 } from '@/lib/password-policy'
 
-// A password is only guessable as a whole: one of these, ignoring case, with
-// nothing after it but digits, symbols or spaces. 'Password123!' matches;
-// 'administrator forest lake' does not.
-const COMMON_PASSWORDS = [
-  'password',
-  'passw0rd',
-  'qwerty',
-  'letmein',
-  'welcome',
-  'admin',
-  'iloveyou',
-  'monkey',
-  'dragon',
-  'abc123',
-  '111111',
-  '123123',
-  '123456',
-]
-const COMMON_PASSWORD_SUFFIX_PATTERN = /^[\p{N}\p{P}\p{S}\s]*$/u
-// Character runs people type in order; a password that steps through one of
-// them in a single direction (wrapping, as in '1234567890123') is a guess.
-const STRAIGHT_RUNS = [
-  '0123456789',
-  'abcdefghijklmnopqrstuvwxyz',
-  'qwertyuiop',
-  'asdfghjkl',
-  'zxcvbnm',
-]
+// Character variety is a form hint only. Guessability is assessed by
+// zxcvbn-ts (see password-guessability.ts) and passed in by the UI.
 const LOWERCASE_PATTERN = /\p{Ll}/u
 const UPPERCASE_PATTERN = /\p{Lu}/u
 const DIGIT_PATTERN = /\p{N}/u
@@ -100,38 +74,6 @@ const STRENGTH_LABELS: Record<PasswordStrengthScore, PasswordStrengthLabel> = {
   4: 'Password strength strong',
 }
 
-// Only a guess when the whole password is one: a common password with a
-// suffix, one repeated character, or one straight run. Common words or runs
-// inside a longer password do not count.
-function isGuessablePassword(password: string): boolean {
-  const lowercase = password.toLowerCase()
-  const isCommon = COMMON_PASSWORDS.some(
-    (common) =>
-      lowercase.startsWith(common) &&
-      COMMON_PASSWORD_SUFFIX_PATTERN.test(lowercase.slice(common.length))
-  )
-  if (isCommon) return true
-  const characters = [...lowercase]
-  // Below four characters nearly every start of a word is a run or a repeat.
-  if (characters.length < 4) return false
-  if (characters.every((character) => character === characters[0])) {
-    return true
-  }
-
-  for (const run of STRAIGHT_RUNS) {
-    const positions = characters.map((character) => run.indexOf(character))
-    if (positions.includes(-1)) continue
-    for (const step of [1, run.length - 1]) {
-      const straight = positions.every(
-        (position, index) =>
-          index === 0 || position === (positions[index - 1] + step) % run.length
-      )
-      if (straight) return true
-    }
-  }
-  return false
-}
-
 // Length decides most of the score (OWASP ASVS 5.0 6.2.1 recommends 15+
 // characters); mixing character kinds only helps shorter passwords.
 function getPasswordScore(
@@ -149,7 +91,8 @@ function getPasswordScore(
 }
 
 export function evaluatePasswordStrength(
-  password: string
+  password: string,
+  guessable = false
 ): PasswordStrengthResult {
   const characterCount = countPasswordCharacters(password)
   let lengthState: PasswordLengthState = 'valid'
@@ -168,7 +111,6 @@ export function evaluatePasswordStrength(
   const variety = [hasLowercase, hasUppercase, hasDigit, hasSymbol].filter(
     Boolean
   ).length
-  const guessable = isGuessablePassword(password)
   const score = getPasswordScore(
     characterCount,
     meetsRequirements && !guessable,

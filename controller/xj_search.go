@@ -5,13 +5,13 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	xhtml "golang.org/x/net/html"
 )
 
 type xjSearchBucket struct {
@@ -22,23 +22,7 @@ type xjSearchBucket struct {
 var (
 	xjSearchMu      sync.Mutex
 	xjSearchBuckets = map[string]*xjSearchBucket{}
-	xjTagRe         = regexp.MustCompile(`(?s)<[^>]+>`)
-	xjScriptRe      = regexp.MustCompile(`(?s)<script.*?</script>|<style.*?</style>`)
-	xjAnchorRe      = regexp.MustCompile(`(?s)<a\s[^>]*href="([^"]+)"[^>]*>(.*?)</a>`)
-	xjSpacesRe      = regexp.MustCompile(`\s+`)
 )
-
-func xjCleanText(s string) string {
-	s = html.UnescapeString(s)
-	s = xjScriptRe.ReplaceAllString(s, " ")
-	s = xjTagRe.ReplaceAllString(s, " ")
-	s = html.UnescapeString(s)
-	if i := strings.Index(s, "<"); i >= 0 {
-		s = s[:i]
-	}
-	s = xjSpacesRe.ReplaceAllString(strings.TrimSpace(s), " ")
-	return s
-}
 
 func xjRealURL(href string) string {
 	href = html.UnescapeString(strings.TrimSpace(href))
@@ -63,6 +47,64 @@ func xjRealURL(href string) string {
 		}
 	}
 	return raw
+}
+
+// xjFindResultAnchor 返回第一个标题有效且能解析为真实外链的 <a>。
+func xjFindResultAnchor(block *xhtml.Node) (title, realURL string, ok bool) {
+	var walk func(*xhtml.Node)
+	walk = func(n *xhtml.Node) {
+		if ok || n == nil {
+			return
+		}
+		if n.Type == xhtml.ElementNode && n.Data == "a" {
+			t := xjHTMLNodeText(n)
+			if len([]rune(t)) >= 4 {
+				if ru := xjRealURL(xjHTMLNodeAttr(n, "href")); ru != "" {
+					title, realURL, ok = t, ru, true
+					return
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(block)
+	return title, realURL, ok
+}
+
+// xjExtractSearchResults 使用 WHATWG HTML 解析器从搜索页提取 result-content
+// 区块，代替按正则切片 HTML 的实现。
+func xjExtractSearchResults(page string, count int) []gin.H {
+	results := make([]gin.H, 0, count)
+	doc, err := xhtml.Parse(strings.NewReader(page))
+	if err != nil {
+		return results
+	}
+	var walk func(*xhtml.Node)
+	walk = func(n *xhtml.Node) {
+		if n == nil || len(results) >= count {
+			return
+		}
+		if n.Type == xhtml.ElementNode && n.Data == "div" && xjHTMLHasClass(n, "result-content") {
+			if title, realURL, ok := xjFindResultAnchor(n); ok {
+				snippet := strings.TrimSpace(strings.TrimPrefix(xjHTMLNodeText(n), title))
+				if idx := strings.Index(snippet, "if(T.stats"); idx > 0 {
+					snippet = strings.TrimSpace(snippet[:idx])
+				}
+				if rs := []rune(snippet); len(rs) > 200 {
+					snippet = string(rs[:200]) + "…"
+				}
+				results = append(results, gin.H{"title": title, "url": realURL, "snippet": snippet})
+				return
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	return results
 }
 
 // SearchWeb 站内联网搜索：服务端代理头条搜索网页版，返回标题/链接/摘要，供对话页「联网搜索」使用。
@@ -120,62 +162,7 @@ func SearchWeb(c *gin.Context) {
 		c.JSON(http.StatusBadGateway, gin.H{"success": false, "message": "联网搜索结果读取失败"})
 		return
 	}
-	page := string(body)
-	starts := xjAnchorRe.FindAllStringIndex(page, -1)
-	_ = starts
-
-	results := make([]gin.H, 0, count)
-	blockRe := regexp.MustCompile(`<div class="result-content"`)
-	locs := blockRe.FindAllStringIndex(page, -1)
-	for i := 0; i < len(locs) && len(results) < count; i++ {
-		start := locs[i][0]
-		end := len(page)
-		if i+1 < len(locs) {
-			end = locs[i+1][0]
-		} else if start+30000 < end {
-			end = start + 30000
-		}
-		block := page[start:end]
-		anchors := xjAnchorRe.FindAllStringSubmatchIndex(block, 5)
-		if len(anchors) == 0 {
-			continue
-		}
-		title := ""
-		realURL := ""
-		anchorEnd := 0
-		for _, m := range anchors {
-			href := block[m[2]:m[3]]
-			inner := block[m[4]:m[5]]
-			t := xjCleanText(inner)
-			if len([]rune(t)) < 4 {
-				continue
-			}
-			ru := xjRealURL(href)
-			if ru == "" {
-				continue
-			}
-			title = t
-			realURL = ru
-			anchorEnd = m[1]
-			break
-		}
-		if title == "" || realURL == "" {
-			continue
-		}
-		tail := block[anchorEnd:]
-		if len(tail) > 4000 {
-			tail = tail[:4000]
-		}
-		snippet := xjCleanText(tail)
-		if idx := strings.Index(snippet, "if(T.stats"); idx > 0 {
-			snippet = strings.TrimSpace(snippet[:idx])
-		}
-		if rs := []rune(snippet); len(rs) > 200 {
-			snippet = string(rs[:200]) + "…"
-		}
-		results = append(results, gin.H{"title": title, "url": realURL, "snippet": snippet})
-	}
-
+	results := xjExtractSearchResults(string(body), count)
 	if len(results) == 0 {
 		c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{"query": q, "results": []gin.H{}}})
 		return

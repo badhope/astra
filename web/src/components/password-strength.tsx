@@ -28,6 +28,7 @@ import {
 } from '@/lib/password-policy'
 import { cn } from '@/lib/utils'
 
+import { assessPasswordGuessability } from './password-guessability'
 import {
   evaluatePasswordStrength,
   getPasswordConfirmationState,
@@ -126,7 +127,24 @@ export function PasswordStrength(props: PasswordStrengthProps) {
   const { t } = useTranslation()
   const shouldReduceMotion = useReducedMotion()
   const value = props.value
-  const strength = useMemo(() => evaluatePasswordStrength(value), [value])
+  const [guessable, setGuessable] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    if (!value) {
+      setGuessable(false)
+      return
+    }
+    void assessPasswordGuessability(value).then((result) => {
+      if (!cancelled) setGuessable(result)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [value])
+  const strength = useMemo(
+    () => evaluatePasswordStrength(value, guessable),
+    [value, guessable]
+  )
   const [settledAnnouncement, setSettledAnnouncement] = useState('')
   const tone = METER_TONES[strength.score]
   const isEmpty = strength.lengthState === 'empty'

@@ -17,7 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import {
-  buildAssertionResult,
+  getCredential,
+  isPasskeyCancelled,
   prepareCredentialRequestOptions,
 } from '@/lib/passkey'
 import { AuthOperationError } from '@/lib/secure-verification'
@@ -94,14 +95,14 @@ export async function requestPasskeyAssertion(
     rpIDs = payload.rp_ids.filter((id): id is string => typeof id === 'string')
   }
   selection.onDomains?.({ rpID: publicKey.rpId, rpIDs })
-  let credential: PublicKeyCredential | null
+  let assertion: Record<string, unknown> | null
   try {
-    credential = (await navigator.credentials.get({
-      publicKey,
-      signal,
-    })) as PublicKeyCredential | null
+    assertion = (await getCredential(publicKey, signal)) as Record<
+      string,
+      unknown
+    > | null
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'NotAllowedError') {
+    if (isPasskeyCancelled(error)) {
       throw new AuthOperationError(
         'Passkey verification was cancelled or timed out'
       )
@@ -109,12 +110,8 @@ export async function requestPasskeyAssertion(
     throw error
   }
   signal?.throwIfAborted()
-  if (!credential) {
-    throw new AuthOperationError('Passkey verification was cancelled')
-  }
-  const assertion = buildAssertionResult(credential)
   if (!assertion) {
-    throw new AuthOperationError('Unable to build Passkey assertion')
+    throw new AuthOperationError('Passkey verification was cancelled')
   }
   return { flowToken: payload.flow_token, assertion, rpID: publicKey.rpId }
 }

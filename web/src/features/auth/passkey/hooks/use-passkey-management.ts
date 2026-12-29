@@ -19,8 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
-  buildRegistrationResult,
   createCredential,
+  isPasskeyCancelled,
   isPasskeySupported,
   prepareCredentialCreationOptions,
 } from '@/lib/passkey'
@@ -101,34 +101,27 @@ export function usePasskeyManagement() {
             'Registration flow expired. Please try again.'
           )
         }
-        const credential = (await createCredential(
+        const attestation = await createCredential(
           prepareCredentialCreationOptions(begin.options ?? begin),
           controller.signal
-        )) as PublicKeyCredential | null
+        )
         controller.signal.throwIfAborted()
-        if (!credential) {
+        if (!attestation) {
           throw new AuthOperationError(
             'Passkey registration was cancelled',
             'AUTH_CANCELLED'
           )
         }
-        const attestation = buildRegistrationResult(credential)
-        if (!attestation) {
-          throw new AuthOperationError('Invalid Passkey registration response')
-        }
         await finishPasskeyRegistration(
           begin.flow_token,
-          attestation,
+          attestation as unknown as Record<string, unknown>,
           controller.signal
         )
         controller.signal.throwIfAborted()
         await fetchStatus()
       } catch (error) {
         if (mounted.current && !controller.signal.aborted) await fetchStatus()
-        if (
-          controller.signal.aborted ||
-          (error instanceof DOMException && error.name === 'NotAllowedError')
-        ) {
+        if (controller.signal.aborted || isPasskeyCancelled(error)) {
           throw new AuthOperationError(
             'Passkey registration was cancelled',
             'AUTH_CANCELLED',

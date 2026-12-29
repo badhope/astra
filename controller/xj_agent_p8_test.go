@@ -60,6 +60,36 @@ func TestXjAgentCronParseAndNext(t *testing.T) {
 	}
 }
 
+func TestXjAgentCronDowNormalization(t *testing.T) {
+	loc := time.FixedZone("CST", 8*3600)
+	// 2026-12-18 是周五。
+	friday := time.Date(2026, 12, 18, 10, 0, 0, 0, loc)
+	next, err := xjAgentCronNext("0 0 * * 5-7", friday)
+	if err != nil {
+		t.Fatalf("parse fri-sun range: %v", err)
+	}
+	if want := time.Date(2026, 12, 19, 0, 0, 0, 0, loc); !next.Equal(want) {
+		t.Fatalf("fri-sun next = %v, want %v", next, want)
+	}
+	next, err = xjAgentCronNext("0 0 * * 1-7/2", friday)
+	if err != nil {
+		t.Fatalf("parse stepped range with 7: %v", err)
+	}
+	if want := time.Date(2026, 12, 20, 0, 0, 0, 0, loc); !next.Equal(want) {
+		t.Fatalf("1-7/2 next = %v, want %v (Sunday)", next, want)
+	}
+	next, err = xjAgentCronNext("0 9 * * FRI-SUN", friday)
+	if err != nil {
+		t.Fatalf("parse named wrap range: %v", err)
+	}
+	if want := time.Date(2026, 12, 19, 9, 0, 0, 0, loc); !next.Equal(want) {
+		t.Fatalf("FRI-SUN next = %v, want %v", next, want)
+	}
+	if _, err := xjAgentCronNext("0 0 * * 8", friday); err == nil {
+		t.Fatalf("expected error for weekday 8")
+	}
+}
+
 func TestXjAgentCITokenHelpers(t *testing.T) {
 	token := xjAgentCITokenPlain()
 	if !strings.HasPrefix(token, "xjci_") || len(token) != len("xjci_")+48 {

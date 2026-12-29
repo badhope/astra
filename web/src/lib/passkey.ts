@@ -17,52 +17,44 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 /**
- * Passkey helper utilities for WebAuthn credential handling.
+ * Passkey helpers backed by @simplewebauthn/browser.
  *
- * These helpers convert between ArrayBuffer and Base64URL encodings and
- * normalise server-provided credential options into browser-compatible types.
+ * The library handles base64url <-> ArrayBuffer conversion, WebAuthn options
+ * normalization, browser capability checks, and standardized WebAuthnError
+ * mapping. This module only unwraps backend envelopes and keeps the existing
+ * hook-facing API surface.
  */
+import {
+  base64URLStringToBuffer,
+  browserSupportsWebAuthn,
+  bufferToBase64URLString,
+  startAuthentication,
+  startRegistration,
+  type AuthenticationResponseJSON,
+  type PublicKeyCredentialCreationOptionsJSON,
+  type PublicKeyCredentialRequestOptionsJSON,
+  type RegistrationResponseJSON,
+} from '@simplewebauthn/browser'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-/**
- * Convert a base64url string to an ArrayBuffer.
- */
-type NodeBufferCtor = {
-  from(input: string, encoding: string): { toString(encoding: string): string }
+function unwrapOptions(payload: any): any {
+  return (
+    payload?.publicKey ??
+    payload?.PublicKey ??
+    payload?.response ??
+    payload?.Response ??
+    payload
+  )
 }
 
+/**
+ * Convert a base64url string to an ArrayBuffer (kept for backwards compatible
+ * imports; new code can use @simplewebauthn/browser directly).
+ */
 export function base64UrlToArrayBuffer(value?: string | null): ArrayBuffer {
   if (!value) return new ArrayBuffer(0)
-
-  const padding = '='.repeat((4 - (value.length % 4)) % 4)
-  const base64 = (value + padding).replaceAll('-', '+').replaceAll('_', '/')
-
-  const globalRef = globalThis as typeof globalThis & {
-    Buffer?: NodeBufferCtor
-  }
-
-  const decode =
-    typeof globalRef.atob === 'function'
-      ? globalRef.atob.bind(globalRef)
-      : (input: string) => {
-          if (typeof globalRef.Buffer !== 'undefined') {
-            return globalRef.Buffer.from(input, 'base64').toString('binary')
-          }
-          throw new Error(
-            'Base64 decoding is not supported in this environment'
-          )
-        }
-
-  const binary = decode(base64)
-  const buffer = new ArrayBuffer(binary.length)
-  const bytes = new Uint8Array(buffer)
-
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i)
-  }
-
-  return buffer
+  return base64URLStringToBuffer(value)
 }
 
 /**
@@ -72,194 +64,126 @@ export function arrayBufferToBase64Url(
   buffer?: ArrayBuffer | ArrayBufferLike | null
 ): string {
   if (!buffer) return ''
-
-  const globalRef = globalThis as typeof globalThis & {
-    Buffer?: NodeBufferCtor
-  }
-
-  const bytes = new Uint8Array(buffer)
-  let binary = ''
-  for (let i = 0; i < bytes.byteLength; i += 1) {
-    binary += String.fromCharCode(bytes[i])
-  }
-
-  const encode =
-    typeof globalRef.btoa === 'function'
-      ? globalRef.btoa.bind(globalRef)
-      : (input: string) => {
-          if (typeof globalRef.Buffer !== 'undefined') {
-            return globalRef.Buffer.from(input, 'binary').toString('base64')
-          }
-          throw new Error(
-            'Base64 encoding is not supported in this environment'
-          )
-        }
-
-  return encode(binary)
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll(/=+$/g, '')
+  return bufferToBase64URLString(buffer as ArrayBuffer)
 }
 
 /**
- * Prepare credential creation options returned by the backend.
+ * Prepare credential creation options returned by the backend for
+ * SimpleWebAuthn's JSON-based registration API.
  */
 export function prepareCredentialCreationOptions(
   payload: any
-): PublicKeyCredentialCreationOptions {
-  const options =
-    payload?.publicKey ??
-    payload?.PublicKey ??
-    payload?.response ??
-    payload?.Response
-
+): PublicKeyCredentialCreationOptionsJSON {
+  const options = unwrapOptions(payload)
   if (!options) {
     throw new Error(
       'Unable to parse Passkey registration options from response'
     )
   }
-
-  const publicKey: PublicKeyCredentialCreationOptions & Record<string, any> = {
-    ...options,
-    challenge: base64UrlToArrayBuffer(options.challenge),
-    user: {
-      ...options.user,
-      id: base64UrlToArrayBuffer(options.user?.id),
-    },
-  }
-
-  if (Array.isArray(options.excludeCredentials)) {
-    publicKey.excludeCredentials = options.excludeCredentials.map(
-      (item: any) => ({
-        ...item,
-        id: base64UrlToArrayBuffer(item.id),
-      })
-    )
-  }
-
+  const normalized: any = { ...options }
   if (
-    Array.isArray(options.attestationFormats) &&
-    options.attestationFormats.length === 0
+    Array.isArray(normalized.attestationFormats) &&
+    normalized.attestationFormats.length === 0
   ) {
-    delete publicKey.attestationFormats
+    delete normalized.attestationFormats
   }
-
-  return publicKey
+  return normalized as PublicKeyCredentialCreationOptionsJSON
 }
 
 /**
- * Prepare credential request options returned by the backend.
+ * Prepare credential request options returned by the backend for
+ * SimpleWebAuthn's JSON-based authentication API.
  */
 export function prepareCredentialRequestOptions(
   payload: any
-): PublicKeyCredentialRequestOptions {
-  const options =
-    payload?.publicKey ??
-    payload?.PublicKey ??
-    payload?.response ??
-    payload?.Response
-
+): PublicKeyCredentialRequestOptionsJSON {
+  const options = unwrapOptions(payload)
   if (!options) {
     throw new Error('Unable to parse Passkey login options from response')
   }
-
-  const publicKey: PublicKeyCredentialRequestOptions & Record<string, any> = {
-    ...options,
-    challenge: base64UrlToArrayBuffer(options.challenge),
-  }
-
-  if (Array.isArray(options.allowCredentials)) {
-    publicKey.allowCredentials = options.allowCredentials.map((item: any) => ({
-      ...item,
-      id: base64UrlToArrayBuffer(item.id),
-    }))
-  }
-
-  return publicKey
+  return options as PublicKeyCredentialRequestOptionsJSON
 }
 
 /**
- * Build payload for registering a new credential.
+ * Execute an async Passkey credential creation flow and return the
+ * standardized RegistrationResponseJSON payload expected by the backend.
  */
-export function buildRegistrationResult(
-  credential: PublicKeyCredential | null
-): Record<string, any> | null {
-  if (!credential) return null
-
-  const response = credential.response as AuthenticatorAttestationResponse & {
-    getTransports?: () => string[]
-  }
-
-  const transports =
-    typeof response.getTransports === 'function'
-      ? response.getTransports()
-      : undefined
-
-  return {
-    id: credential.id,
-    rawId: arrayBufferToBase64Url(credential.rawId),
-    type: credential.type,
-    authenticatorAttachment: credential.authenticatorAttachment,
-    response: {
-      attestationObject: arrayBufferToBase64Url(response.attestationObject),
-      clientDataJSON: arrayBufferToBase64Url(response.clientDataJSON),
-      transports,
+export async function createCredential(
+  options: PublicKeyCredentialCreationOptionsJSON,
+  signal?: AbortSignal
+): Promise<RegistrationResponseJSON | null> {
+  if (!options) return null
+  return startRegistration({
+    optionsJSON: options,
+    overrideCreateOptions: (rawOptions) => {
+      if (signal) rawOptions.signal = signal
+      return rawOptions
     },
-    clientExtensionResults: credential.getClientExtensionResults?.() ?? {},
+  })
+}
+
+/**
+ * Execute an async Passkey credential assertion flow and return the
+ * standardized AuthenticationResponseJSON payload expected by the backend.
+ */
+export async function getCredential(
+  options: PublicKeyCredentialRequestOptionsJSON,
+  signal?: AbortSignal
+): Promise<AuthenticationResponseJSON | null> {
+  if (!options) return null
+  const credential = await startAuthentication({
+    optionsJSON: options,
+    overrideGetOptions: (rawOptions) => {
+      if (signal) rawOptions.signal = signal
+      return rawOptions
+    },
+  })
+  return {
+    ...credential,
+    response: {
+      ...credential.response,
+      userHandle: credential.response.userHandle ?? null,
+    } as AuthenticationResponseJSON['response'],
   }
 }
 
 /**
- * Build payload for verifying an existing credential.
+ * Passkey cancellations surface as WebAuthnError with name NotAllowedError in
+ * @simplewebauthn/browser; keep a helper so callers don't depend on DOMException.
  */
-export function buildAssertionResult(
-  credential: PublicKeyCredential | null
-): Record<string, any> | null {
-  if (!credential) return null
-
-  const response = credential.response as AuthenticatorAssertionResponse
-
-  return {
-    id: credential.id,
-    rawId: arrayBufferToBase64Url(credential.rawId),
-    type: credential.type,
-    authenticatorAttachment: credential.authenticatorAttachment,
-    response: {
-      authenticatorData: arrayBufferToBase64Url(response.authenticatorData),
-      clientDataJSON: arrayBufferToBase64Url(response.clientDataJSON),
-      signature: arrayBufferToBase64Url(response.signature),
-      userHandle: response.userHandle
-        ? arrayBufferToBase64Url(response.userHandle)
-        : null,
-    },
-    clientExtensionResults: credential.getClientExtensionResults?.() ?? {},
-  }
+export function isPasskeyCancelled(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const candidate = error as { name?: string; code?: string }
+  return (
+    candidate.name === 'NotAllowedError' ||
+    candidate.name === 'AbortError' ||
+    candidate.code === 'ERROR_CEREMONY_ABORTED' ||
+    candidate.code === 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY'
+  )
 }
 
 /**
  * Check if current environment supports Passkey/WebAuthn.
  */
 export async function isPasskeySupported(): Promise<boolean> {
-  // A missing platform authenticator does not exclude USB/NFC security keys or
-  // cross-device Passkeys. Let the browser select an eligible authenticator.
-  return typeof window !== 'undefined' && Boolean(window.PublicKeyCredential)
+  return browserSupportsWebAuthn()
 }
 
 /**
- * Execute an async Passkey credential creation flow.
+ * Normalize library registration responses before sending them to the API.
+ * SimpleWebAuthn already returns the exact JSON shape the backend consumes.
  */
-export async function createCredential(
-  options: PublicKeyCredentialCreationOptions,
-  signal?: AbortSignal
-) {
-  return navigator.credentials.create({ publicKey: options, signal })
+export function buildRegistrationResult(
+  credential: RegistrationResponseJSON | null
+): Record<string, any> | null {
+  return credential ? (credential as Record<string, any>) : null
 }
 
 /**
- * Execute an async Passkey credential request flow.
+ * Normalize library authentication responses before sending them to the API.
  */
-export async function getCredential(
-  options: PublicKeyCredentialRequestOptions
-) {
-  return navigator.credentials.get({ publicKey: options })
+export function buildAssertionResult(
+  credential: AuthenticationResponseJSON | null
+): Record<string, any> | null {
+  return credential ? (credential as Record<string, any>) : null
 }

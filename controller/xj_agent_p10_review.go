@@ -20,6 +20,7 @@ import (
 
 	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/model"
+	"github.com/bluekeyes/go-gitdiff/gitdiff"
 	"github.com/gin-gonic/gin"
 )
 
@@ -365,11 +366,10 @@ func xjAgentReviewFetchDiff(h *model.XjAgentGitHook, number int) (string, error)
 	}
 }
 
-var xjAgentReviewHunkRe = regexp.MustCompile(`^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@`)
-
 var xjAgentReviewFenceJSONRe = regexp.MustCompile("(?s)```(?:json)?\\s*(\\{.*?\\})\\s*\\s*```")
 
-// xjAgentReviewParseDiff 解析统一 diff，记录每个文件新增了哪些行号，用来校验行级评论是否落在 diff 新增行上。
+// xjAgentReviewParseDiff 使用 go-gitdiff 解析统一 diff，记录每个文件新增了哪些行号，
+// 用来校验行级评论是否落在 diff 新增行上。
 func xjAgentReviewParseDiff(diff string) xjAgentReviewDiffInfo {
 	info := xjAgentReviewDiffInfo{AddedLines: map[string]map[int]bool{}}
 	info.Stats.DiffBytes = len(diff)
@@ -384,64 +384,56 @@ func xjAgentReviewParseDiff(diff string) xjAgentReviewDiffInfo {
 		truncated = true
 	}
 	info.Stats.Truncated = truncated
+
+	parsed, _, err := gitdiff.Parse(strings.NewReader(diff))
+	if err != nil && len(parsed) == 0 {
+		return info
+	}
 	files := map[string]*xjAgentReviewDiffFile{}
 	order := []string{}
-	current := ""
-	newLine := 0
-	for _, line := range strings.Split(diff, "\n") {
-		line = strings.TrimSuffix(line, "\r")
-		switch {
-		case strings.HasPrefix(line, "+++ "):
-			path := strings.TrimSpace(strings.TrimPrefix(line, "+++ "))
-			path = strings.Trim(path, `"`)
-			if path == "/dev/null" {
-				current = ""
-				continue
-			}
-			path = strings.TrimPrefix(path, "b/")
-			current = path
-			if _, ok := files[current]; !ok {
-				files[current] = &xjAgentReviewDiffFile{Path: current}
-				order = append(order, current)
-			}
-			if info.AddedLines[current] == nil {
-				info.AddedLines[current] = map[int]bool{}
-			}
-			newLine = 0
-		case strings.HasPrefix(line, "--- ") || strings.HasPrefix(line, "diff --git "):
-			continue
-		case strings.HasPrefix(line, "@@ "):
-			m := xjAgentReviewHunkRe.FindStringSubmatch(line)
-			if len(m) == 2 {
-				newLine, _ = strconv.Atoi(m[1])
-			}
-		case current == "":
-			continue
-		case strings.HasPrefix(line, "+"):
-			if newLine <= 0 {
-				continue
-			}
-			info.AddedLines[current][newLine] = true
-			info.Stats.Additions++
-			if f := files[current]; f != nil {
-				f.Additions++
-			}
-			newLine++
-		case strings.HasPrefix(line, "-"):
-			info.Stats.Deletions++
-			if f := files[current]; f != nil {
-				f.Deletions++
-			}
-		case strings.HasPrefix(line, " "):
-			if newLine > 0 {
-				newLine++
-			}
-		case strings.HasPrefix(line, `\`):
+	for _, file := range parsed {
+		if file == nil {
 			continue
 		}
+		path := file.NewName
+		if path == "" || path == "/dev/null" {
+			path = file.OldName
+		}
+		path = strings.TrimPrefix(path, "b/")
+		path = strings.Trim(path, `"`)
+		if path == "" || path == "/dev/null" {
+			continue
+		}
+		entry, ok := files[path]
+		if !ok {
+			entry = &xjAgentReviewDiffFile{Path: path}
+			files[path] = entry
+			order = append(order, path)
+		}
+		if info.AddedLines[path] == nil {
+			info.AddedLines[path] = map[int]bool{}
+		}
+		for _, fragment := range file.TextFragments {
+			info.Stats.Deletions += int(fragment.LinesDeleted)
+			entry.Deletions += int(fragment.LinesDeleted)
+			lineNo := int(fragment.NewPosition)
+			for _, line := range fragment.Lines {
+				switch line.Op {
+				case gitdiff.OpAdd:
+					if lineNo > 0 {
+						info.AddedLines[path][lineNo] = true
+						info.Stats.Additions++
+						entry.Additions++
+					}
+					lineNo++
+				case gitdiff.OpContext:
+					lineNo++
+				}
+			}
+		}
 	}
-	for _, p := range order {
-		info.Stats.Files = append(info.Stats.Files, *files[p])
+	for _, path := range order {
+		info.Stats.Files = append(info.Stats.Files, *files[path])
 	}
 	return info
 }

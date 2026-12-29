@@ -112,3 +112,19 @@
 5. `zxcvbn-ts`（可选，注意动态加载）/ `pluginkit/config_schema` 换 JSON Schema 库（大件）
 
 本轮为只读审计，未改代码；以上每一项都可以单独提交、单独回归。
+
+## 落地记录（v1.15.2）
+
+按上面的顺序完成了 P0 全部和 P1/P2 里风险低的一批：
+
+- **cron**：`controller/xj_agent_p8_cron.go` 改为 `robfig/cron/v3`（`ParseStandard` 5 段 + 描述符），保留 `xjAgentCronNext/Unix` 接口，新增 7=周日、`fri-sun` 跨周、`1-7/2` 步长的归一化与测试（`TestXjAgentCronDowNormalization`）。
+- **Passkey**：`web/src/lib/passkey.ts` 及 `features/auth/passkey/*` 调用方改用 `@simplewebauthn/browser`（删掉手写 base64url 编解码与 options 归一化）。
+- **SSRF 合并**：新增 `common/fetch_guard.go`，导出 `IsPublicIP` / `LookupPublicIPs` / `ValidateStrictFetchURL` 等，`controller/xj_agent_worker.go` 的重复实现改调 common；`privateIPv6Nets` 补上 `2002::/16`、`64:ff9b:1::/48`，两份 CIDR 表合一。
+- **HTML**：新增 `controller/html_text.go`（`x/net/html` tokenizer 的 `xjHTMLToText`，脚本/样式跳过、实体解码、空白折叠），替换 `xj_agent_worker.go` 的 `xjStripHTML`；`controller/xj_search.go` 用 `x/net/html` DOM 解析 `result-content` 块和 `<a>`，删掉三组正则。
+- **密码强度**：新增 `web/src/components/password-guessability.ts`，懒加载 `@zxcvbn-ts/core` + `@zxcvbn-ts/language-common` 判断「易猜」，保留原有规则式强度 UI；`password-strength-utils.ts` 删掉 200 行 COMMON_PASSWORDS 词表。
+- **diff 解析**：`controller/xj_agent_p10_review.go` 的 `xjAgentReviewParseDiff` 改用 `bluekeyes/go-gitdiff`，删掉手写 hunk 行扫描。
+- **WebM 时长**：`common/audio.go` 的 `getWebMDuration` 改用 `at-wat/ebml-go`（原来直接返回「需要完整 EBML parser」错误），补了 `common/audio_webm_test.go`。
+- **Turnstile**：`web/src/components/turnstile.tsx` 改用 `@marsidev/react-turnstile`。
+- **未做（保留现状）**：前端计费表达式换后端 AST（改动面大，需单独一轮）、`pluginkit/config_schema` 换 JSON Schema 库（错误文案测试需重写）、`common/limiter` 换 `redis_rate`（令牌桶语义会变）、`usehooks-ts` 小 hook、`stream_scanner`、`apply_patch`。
+
+验证：`go test ./common ./controller` 通过；`go build ./common ./controller` 通过；`bun run typecheck` 通过；`bun run test` 42 项通过；`bun run lint` 0 errors。

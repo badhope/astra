@@ -1,5 +1,7 @@
 # 开源对标改造路线（累计）
 
+> 完整待办、执行顺序与验收标准见 [MASTER_PLAN.md](MASTER_PLAN.md)。
+
 ## Wave 0 — 模型目录 / 价目 / 重试路由（进行中）
 - [x] models.dev → 模型目录元数据 P0：后端字段 + Pricing 输出 + 同步脚本 + 单测（v1.20.1 已上线，线上 152 个可见模型带元数据）
 - [x] models.dev → provider 覆盖层能力合并（P1：`build_modelsdev_metadata.py`）

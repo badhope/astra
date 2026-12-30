@@ -8,7 +8,7 @@
 | [litellm](litellm/analysis.md) | MIT（不看 enterprise） | 价目表字段口径、生命周期字段、部署冷却；策略矩阵不引入 | 记录 P1/P2（生命周期、冷却分级） |
 | [bifrost](bifrost/analysis.md) | Apache-2.0 | 失败分类驱动的重试/换 key/停止语义 + 多 key 加权/会话粘性 | 记录 P0（失败分类、排除 key + attempt trail），Wave 1 实施 |
 
-后续波次见 [ROADMAP.md](ROADMAP.md)。
+后续波次见 [ROADMAP.md](ROADMAP.md)；完整待办计划书见 [MASTER_PLAN.md](MASTER_PLAN.md)。
 
 ## 能力覆盖矩阵（Wave 0/1 累计）
 

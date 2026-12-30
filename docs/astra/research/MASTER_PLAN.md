@@ -1,0 +1,168 @@
+# Astra 开源对标总计划书（Master Plan）
+
+> 状态基线：2026-12-30 · 线上 v1.22.4 · 提交 `5d40a42`
+> 用途：把“还要学什么、还要加什么、怎么验收”一次性写全。后续按本清单自动推进，每完成一项就勾选并记录版本/提交，不再需要用户逐项回复“继续”。
+> 相关文档：`README.md`（覆盖矩阵）、`ROADMAP.md`（累计路线）、`<project>/{meta.json,analysis.md,gap.md}`。
+
+---
+
+## 0. 执行规则（固定不变）
+
+1. **只学做法不照搬代码**：按 Astra 的 Go/React 架构与命名重写；AGPL 项目只读设计不复制；`enterprise/`、`ee/`、`licenses/` 商业目录不看。
+2. **每项必须落地闭环**：改代码 → 单测/回归 → 独立 commit → GitHub/Gitee/GitCode 三端推送 → 蓝绿部署 → 回读 `/api/status`、前端 hash、关键接口 → 在本文件勾选并写版本号。
+3. **能力只能多不能少**：参考项目已有的核心能力逐条映射；Astra 已有且对方没有的（如渠道亲和、CNY 价格、自动禁用渠道）保留并写进覆盖矩阵。
+4. **参考仓只读**：`git clone --depth 1` 到 `/home/user/Doubao/chats/38462573281265154/refs/<project>`，记录 commit/license，不入库、不打包。
+5. **先盘点再落地**：每个新项目先出 5 件套（`meta.json / inventory.csv / analysis.md / gap.md / README.md`），把差距拆成 P0/P1/P2 后写回本文件，再按 P0 → P1 → P2 顺序做。
+6. **不堆边缘功能**：核心网关/Agent/协议链路没对齐前，不新开无关页面。
+7. **文档同步**：每个版本同步更新本文件、`ROADMAP.md`、对应项目 `gap.md` 的 ✅/🟡 状态。
+
+---
+
+## 1. 已完成（2026-12-30 基线）
+
+| 项 | 版本 / 提交 | 结果 |
+| --- | --- | --- |
+| models.dev：模型目录元数据（上下文/输出/知识截止/发布日/模态/能力） | v1.20.1 `c495479` | `models` 表 9 列 + `/api/pricing` 字段 + `sync_model_meta.py` + 每 12h 调度，206 模型命中 176 |
+| models.dev：provider 覆盖层能力合并（structured_output/caching） | v1.21.2 `0d0a1ea` | 生成器 `build_modelsdev_metadata.py`，线上 152 个可见模型带元数据 |
+| models.dev：最小缓存 token（`cache_min_tokens`） | v1.22.1 `44342e4` | 157 模型快照，线上 138 个可见模型带 `cache_min_tokens`，详情页展示 |
+| bifrost：失败分类 11 类 + 重试决策 | v1.21.2 `0d0a1ea` | `failure_class.go`、`DecideRelayRetry` 分类优先、`PolicyEvent.FailureClass`、caller_fault 不误停渠道 |
+| bifrost：请求内多 Key 失败排除 | v1.21.2 `0d0a1ea` | `MarkFailedKey` + `GetNextEnabledKeyExcluding` + `ProcessChannelError` 联动 |
+| bifrost：多 Key 加权随机 | v1.22.1 `44342e4` | `MultiKeyModeWeighted` + `MultiKeyWeights` + 渠道 API `multi_key_weights` |
+| litellm：渠道临时冷却分级 + 软过滤 | v1.22.1 `44342e4` | rate_limit 30s / transient 10s / quota 2min；`FilterExcludedChannels`；全部冷却回退 |
+| 并行会话 UI 线接管 | v1.20.0–v1.22.3 + v1.22.4 `5d40a42` | ZCode tokens、Streamdown+Shiki/Mermaid、设置中心、命令面板、首页 ZCode 重构、清理旧 `.astra-home*` CSS |
+
+---
+
+## 2. 未完成清单 — A. Wave 0/1 遗留（先做，P0 → P1 → P2）
+
+### A1. bifrost 遗留
+
+- [ ] **BF-01 key 级会话粘性（P1）**
+  - 参考：`refs/bifrost/core/sessionaffinity.go`
+  - 现状：`service/channel_affinity.go` 只粘「渠道」，多 Key 渠道内每次仍随机/轮询换 key，上游缓存命中会被打断。
+  - 要加：在 `model/channel.go` 的 key 选择层加可选会话粘性——同一会话标识（复用 `extractChannelAffinityValue` / 请求 session 头 / token+model 指纹）在 random/weighted 模式下稳定映射到同一 key；失败/排除集合变化或会话过期时回退到正常选择。
+  - 落点：`model/channel.go`、`middleware/distributor.go`、`service/request_policy.go`；单测：同会话连续选择稳定、排除后切换、过期释放。
+- [ ] **BF-02 key / 渠道健康度动态权重 + 熔断恢复（P1）**
+  - 参考：`refs/bifrost/core/keyselectors/weightedrandom.go`、`core/healthcheck/`（如有）
+  - 现状：权重是静态配置；失败只做请求内排除/临时冷却，没有跨请求的失败率记忆。
+  - 要加：内存级健康评分（成功 +1、失败按 FailureClass 扣分、窗口内 EWMA），只影响同优先级内加权选择；连续失败达到阈值转入冷却/熔断，冷却到期半开探测；重启清零（不写库，避免污染配置）。
+  - 落点：`service/channel_cooldown.go` 扩展为 `service/channel_health.go`、`model/channel_cache.go` 选渠道钩子/权重回调；单测：失败降权、半开恢复、健康权重不影响优先级顺序。
+- [ ] **BF-03 冷却与重试策略配置化 + 可观测（P1）**
+  - 参考：litellm `router_utils/cooldown_handlers.py`、bifrost attempt trail
+  - 现状：冷却时长是常量；后台看不到某渠道冷却原因/剩余时间。
+  - 要加：`operation_setting` 增加冷却时长配置（rate_limit/transient/quota，默认沿用 30s/10s/2min）；管理后台渠道/系统设置页展示冷却状态；`/api/status` 或运维状态文件输出冷却计数。
+  - 落点：`setting/operation_setting/`、`service/channel_cooldown.go`、`controller/option.go`、`web` 设置页；单测 + 接口回读。
+- [ ] **BF-04 提示缓存亲和路由（P1）**
+  - 参考：`refs/bifrost/core/promptcache*`、`core/sessionaffinity.go`
+  - 现状：已有 `channel_affinity` shared-cache 规则与锚点，但 key 级/缓存前缀命中没有纳入渠道选择权重。
+  - 要加：对已知支持 prompt cache 的模型（pricing 里 `cache_hit_rate` / `cache-first` 分组），同会话/同前缀请求优先粘到上次命中缓存的上游线路；与 channel_affinity 规则合并去重，避免双重固定冲突。
+  - 落点：`service/channel_affinity.go`、`service/failure_class.go`、`model/channel_cache.go`；验收：固定前缀连续请求命中率对比。
+- [ ] **BF-05 MCP Gateway / 工具层对照（P2）**
+  - 参考：`refs/bifrost/core/mcp`（先盘点再定项）
+  - 要查：MCP 客户端/服务器连接管理、工具级权限、超时、SSE/Streamable HTTP 支持；对照 Astra `pluginkit/`、Agent 工具注册、MCP 配置页，补齐缺失能力或记录不采纳理由。
+- [ ] **BF-06 转发开销与性能基准（P2）**
+  - 要加：`scripts/ops/` 增加转发基准脚本（同请求经 Astra vs 直连上游的 p50/p95、首字延迟、内存分配），记录到 `docs/astra/research/bifrost/benchmark.md`；发现明显瓶颈再改 `relay/` 热路径。
+
+### A2. litellm 遗留
+
+- [ ] **LT-01 未匹配模型的上下文/限额兜底（P1）**
+  - 现状：206 个模型中 30 个未命中 models.dev（`agnes-*`、`u2-*`、`hy4-*`、`plugsky-*` 等自建/免费别名）。
+  - 要加：`sync_model_meta.py` 增加 LiteLLM `model_prices_and_context_window.json` 兜底匹配（仅取 `max_input_tokens/max_output_tokens/supported_modalities`，不取美元价），严格匹配（剥线路后缀 1 段内），仍匹配不到就留空不造假。
+  - 落点：`scripts/ops/sync_model_meta.py`、新增 `scripts/ops/litellm_context_fallback.json`（只存匹配所需字段）；单测：匹配数量统计、无错误归属。
+- [ ] **LT-02 同优先级内的成本/延迟择优（P1）**
+  - 参考：`refs/litellm/router_strategy/lowest_cost.py`、`lowest_latency.py`、`lowest_tpm_rpm*.py`
+  - 现状：同优先级内按渠道权重随机；缺少按成本/近期延迟/TPM-RPM 自动倾斜。
+  - 要加：在已有渠道权重/健康度框架上支持策略开关（默认关闭不改变现状）：`cost`（按模型成本倍率低者优先）、`latency`（按近期 p95 低者优先）、`balanced`（综合权重）；只做后端配置+API，不新增页面负担。
+- [ ] **LT-03 WebSocket / 任务链路失败分类回归（P2）**
+  - 现状：`DecideRelayRetry` 已分类；`decideTaskRetry` 与 `relay/responses_websocket.go` 仍各自一套状态码判断。
+  - 要加：任务提交与 WebSocket 重试接入同一 FailureClass 判定（caller_fault 停止、quota/rate_limit 轮换），补跨协议回归测试。
+- [ ] **LT-04 生命周期字段（P1，暂缓）**
+  - 结论：LiteLLM 1660 条 `deprecation_date/successor_model` 绝大多数是 Azure/Vertex/第三方转售商各自计划，不能当厂商通用事实；只有在拿到厂商级官方退役源后再做。已记录，不再反复评估。
+
+### A3. models.dev 遗留
+
+- [ ] **MD-01 实时目录刷新（P1）**
+  - 现状：快照来自 `refs/models.dev` clone，靠人工重跑生成器；线上仅用本地 JSON。
+  - 要加：`scripts/ops/refresh_modelsdev.py` 定期拉 `https://models.dev/api.json`（失败回退本地快照），生成压缩快照并调用 `sync_model_meta.py`；接入统一调度 `dispatch.py`（每周一次），diff 变化写日志。
+- [ ] **MD-02 参数量 / benchmark 字段（P2）**
+  - 现状：`parameter_count` 无可靠数据源；models.dev v2 不提供。
+
+### A4. Wave 0 交付物补齐
+
+- [ ] **IN-01 三项目 5 件套补齐**：`refs` 统计 `inventory.csv`（文件数/LOC/语言）、每项目独立 `README.md` 结论页；不改动只读参考仓。
+
+---
+
+## 3. 未完成清单 — B. 后续波次（逐个克隆 + 盘点 + gap + 落地）
+
+> 每个项目按 SOP：克隆 → 5 件套 → 差距写回本文件（带 file:line）→ P0 落地 → 验收。下面每项先列出必查点，克隆后转为具体任务编号。
+
+### Wave 1：网关补充（P0–P1）
+- [ ] **W1-01 Portkey Gateway**（MIT）
+  - 必查：配置驱动 fallback/loadbalance、条件路由、guardrails、prompt cache 配置、重试预算；对照 Astra 渠道优先级/分组/失败分类，补齐「请求级 fallback 链/预算」或记录不采纳理由。
+- [ ] **W1-02 GPT-Load**（Go，MIT）
+  - 必查：Key 池调度、批量探活、轮询/限流、分组轮换；对照公益池/免费池与多 Key 渠道，补齐「Key 池自动探活恢复 + 限额轮换」。
+- [ ] **W1-03 Higress / Envoy AI Gateway**（可选，只读设计）
+  - 必查：AI 插件模型路由、token 限流、可观测指标命名；只吸收指标/限流设计，不引依赖。
+
+### Wave 2：Agent Harness / CLI（P0–P1）
+- [ ] **W2-01 OpenCode**（MIT）
+  - 必查：单一后台服务 + 多端架构、Code Mode、权限审批、models.dev 接入、会话/工具事件流；对照 `controller/astra_agent*.go`、`cmd/astra-agent`、MCP 层，补齐缺失能力。
+- [ ] **W2-02 Codex CLI**（Apache-2.0）
+  - 必查：sandbox + approval 分级、`AGENTS.md` 约定、exec/MCP 协议；对照 Astra 权限模式/沙箱封装/AGENTS.md 兼容，补缺。
+- [ ] **W2-03 OpenHands**（MIT）
+  - 必查：runtime 抽象（容器/本地）、任务分解与子 Agent 委派、事件流/轨迹回放、checkpoint/resume；对照 `astra_agent_tasks/subtasks/trace_events` 与沙箱生命周期。
+- [ ] **W2-04 Goose**（Apache-2.0）
+  - 必查：MCP-native 扩展、recipes 可复用工作流；对照 MCP 工具层、`agent_skills`、定时任务。
+- [ ] **W2-05 Cline**（Apache-2.0）
+  - 必查：Plan/Act 模式、自动批准白名单、checkpoint 机制；对照 permission mode、步骤审批、检查点。
+- [ ] **W2-06 Aider**（Apache-2.0）
+  - 必查：repo map、git 集成、diff 编辑策略；对照上下文构建、工作区参数、差异应用，补齐仓库地图/编辑策略。
+- [ ] **W2-07 DeepSeek Harness（dsh）**
+  - 必查：一切皆插件的插件树（模型/工具/会话日志/沙箱/审批/loop）、一树多形态运行；对照 `pluginkit/` 边界与插件清单，补缺或收敛。
+- [ ] **W2-08 统一 Agent 验收**：每项落地后跑真实任务（非 mock），补单测与线上回归；把 Agent 能力覆盖矩阵写入 `docs/astra/research/AGENT_MATRIX.md`。
+
+### Wave 3：前端工作台与组件（P1）
+- [ ] **W3-01 LibreChat**（MIT）
+  - 必查：会话/消息模型、presets、agent 抽屉、工具/Artifact 卡片、移动端布局；对照 `web/src/features/astra-chat`，收敛大文件/双轨状态，补 presets/抽屉能力。
+- [ ] **W3-02 LobeChat 或 Open WebUI**（二选一）
+  - 必查：插件/MCP 市场、模型切换器、会话管理；补模型切换与市场体验缺口。
+- [ ] **W3-03 assistant-ui / Ant Design X**（二选一或都只读）
+  - 必查：流式消息协议、工具调用卡片、审批卡片抽象；对照消息渲染层，能换库就换库减少手写。
+
+### Wave 4：可观测、计费、调度（P1–P2）
+- [ ] **W4-01 Langfuse + OpenLLMetry**
+  - 必查：trace/span 数据模型、成本归集、评测集、OTel GenAI 字段；对照 `astra_agent_trace_events`/`logs`/`perf_metrics`，补 span 字段与查询/导出（不引重型服务依赖）。
+- [ ] **W4-02 Windmill / Temporal（只读设计）**
+  - 必查：durable execution、重试/幂等/租约、调度状态面板；对照 `ops/dispatch.py` 与 Agent 任务队列/checkpoint/resume，补幂等键与失败重跑。
+- [ ] **W4-03 Lago / OpenMeter**
+  - 必查：用量事件 → 聚合 → 计费、订阅/额度/对账；对照额度、分组倍率、BYOK/免费限额、财务视图，补对账/用量事件口径。
+
+### Wave 5：认证、备份、沙箱（P1–P2）
+- [ ] **W5-01 Casdoor / Zitadel 对照**
+  - 必查：OAuth/OIDC/SAML/2FA 一体设计、管理后台、账号合并/解绑；对照 Astra Passkey/2FA/SAML/OAuth 体系，简化与补齐。
+- [ ] **W5-02 Litestream + restic**
+  - 必查：WAL 实时复制、去重加密归档、恢复演练；在现有每日加密快照 + vault 之外增加 WAL 增量/restic 去重备份（保留现有兜底），做恢复演练。
+- [ ] **W5-03 microsandbox / E2B**
+  - 必查：沙箱生命周期、快照/恢复、网络白名单；对照 systemd + bwrap + egress-proxy，补快照恢复与超时回收。
+
+---
+
+## 4. 执行顺序（自动推进，无需等待回复）
+
+1. **A1–A4 全部完成**（bifrost 遗留 → litellm 遗留 → models.dev 刷新 → 5 件套补齐）。
+2. Wave 1：W1-01 Portkey → W1-02 GPT-Load → W1-03 可选。
+3. Wave 2：OpenCode → Codex CLI → OpenHands → Goose → Cline → Aider → DeepSeek Harness → 统一 Agent 验收。
+4. Wave 3 → Wave 4 → Wave 5 依次。
+
+**每项 Definition of Done**：
+- 代码 + 单测/回归通过（Go `go test` 相关包、前端 `typecheck/test/build` 按需）；
+- 独立 commit，GitHub/Gitee/GitCode 三端 main 推送（release 打 tag）；
+- 涉及线上服务：蓝绿部署并回读 `/api/status` 版本、前端 hash、相关 API/页面；
+- 本文件对应复选框勾选并写 `vX.Y.Z / commit`，`ROADMAP.md` 与 `gap.md` 同步。
+
+---
+
+## 5. 进度记录（追加）
+
+- 2026-12-30：本计划书创建，基线 v1.22.4（`5d40a42`）；已完成项见第 1 节，待办见第 2–3 节。

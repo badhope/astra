@@ -1,0 +1,8 @@
+# Portkey Gateway 差距清单
+
+| 级别 | 差距 | 状态 |
+| --- | --- | --- |
+| P0 | 请求级重试预算 | ✅ v1.22.8：`service/retry_budget.go` 新增 `X-Astra-Max-Retries`（0..`common.RetryTimes` 收紧），`controller/relay.go` 中继循环与任务循环均使用 `RequestMaxRetries(c)`，单测 `service/retry_budget_test.go` |
+| P1 | 请求级 fallback 链（跨模型） | 不采纳：Astra 渠道级优先级 fallback 已覆盖可用性；跨模型改写会影响计费与输出归属，写入 `analysis.md` |
+| P1 | loadbalance 权重/条件路由 | ✅ 已由渠道权重、健康度、冷却、`ChannelSelectStrategy`、渠道亲和/分组覆盖 |
+| P2 | providers 适配器清单 | 不照搬；Astra 已有国内主流适配器与自定义渠道 |

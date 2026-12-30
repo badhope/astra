@@ -1,0 +1,10 @@
+{
+  "project": "portkey-gateway",
+  "repo": "https://github.com/Portkey-AI/gateway",
+  "commit": "669825cbe89ee51569918b8f78a9db486fd69dd4",
+  "commit_date": "2026-05-25",
+  "license": "MIT",
+  "snapshot_dir": "refs/portkey-gateway",
+  "wave": 1,
+  "scope": "配置驱动网关：请求级重试预算、fallback/loadbalance 策略、条件路由、hooks/guardrails、缓存"
+}

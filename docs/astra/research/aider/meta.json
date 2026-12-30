@@ -1,0 +1,9 @@
+{
+  "project": "aider",
+  "repo": "https://github.com/Aider-AI/aider",
+  "commit": "5dc9490",
+  "commit_date": "2026-05-22",
+  "license": "Apache-2.0",
+  "snapshot_dir": "refs/aider",
+  "wave": 2
+}

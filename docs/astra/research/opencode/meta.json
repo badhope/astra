@@ -1,0 +1,9 @@
+{
+  "project": "opencode",
+  "repo": "https://github.com/sst/opencode",
+  "commit": "396f5496",
+  "commit_date": "2026-12-30",
+  "license": "MIT",
+  "snapshot_dir": "refs/opencode",
+  "wave": 2
+}

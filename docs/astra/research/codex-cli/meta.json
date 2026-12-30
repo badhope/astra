@@ -1,0 +1,9 @@
+{
+  "project": "codex-cli",
+  "repo": "https://github.com/openai/codex",
+  "commit": "cfbdbdc",
+  "commit_date": "2026-12-28",
+  "license": "Apache-2.0",
+  "snapshot_dir": "refs/codex",
+  "wave": 2
+}

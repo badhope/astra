@@ -1,0 +1,10 @@
+module,files,bytes,text_loc
+aider,521,71770596,69025
+tests,87,5633533,12683
+(root),13,124324,2035
+scripts,23,116525,3297
+benchmark,22,91949,2836
+requirements,13,37628,0
+.github,11,18682,650
+docker,1,2563,0
+(total),691,77795800,90526

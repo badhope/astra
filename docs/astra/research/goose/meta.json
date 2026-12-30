@@ -1,0 +1,9 @@
+{
+  "project": "goose",
+  "repo": "https://github.com/block/goose",
+  "commit": "250d77d",
+  "commit_date": "2026-12-24",
+  "license": "Apache-2.0",
+  "snapshot_dir": "refs/goose",
+  "wave": 2
+}

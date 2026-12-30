@@ -1,0 +1,9 @@
+{
+  "project": "openhands",
+  "repo": "https://github.com/All-Hands-AI/OpenHands",
+  "commit": "0451ea0",
+  "commit_date": "2026-12-28",
+  "license": "MIT",
+  "snapshot_dir": "refs/openhands",
+  "wave": 2
+}

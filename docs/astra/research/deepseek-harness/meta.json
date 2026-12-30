@@ -1,0 +1,9 @@
+{
+  "project": "deepseek-harness",
+  "repo": "https://github.com/deepseek-ai/deepseek-harness",
+  "commit": "c66d0951",
+  "commit_date": "2026-12-29",
+  "license": "MIT",
+  "snapshot_dir": "refs/deepseek-harness",
+  "wave": 2
+}

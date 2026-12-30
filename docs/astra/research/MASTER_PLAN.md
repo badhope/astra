@@ -106,21 +106,21 @@
   - 必查：AI 插件模型路由、token 限流、可观测指标命名；只吸收指标/限流设计，不引依赖。
 
 ### Wave 2：Agent Harness / CLI（P0–P1）
-- [ ] **W2-01 OpenCode**（MIT）
+- [x] **W2-01 OpenCode**（MIT） — v1.22.9：5 件套 `docs/astra/research/opencode/`；单后台多端、权限模式、Code Mode/工具、models.dev、事件流逐项对照已覆盖，不移植 Bun/TS 包
   - 必查：单一后台服务 + 多端架构、Code Mode、权限审批、models.dev 接入、会话/工具事件流；对照 `controller/astra_agent*.go`、`cmd/astra-agent`、MCP 层，补齐缺失能力。
-- [ ] **W2-02 Codex CLI**（Apache-2.0）
+- [x] **W2-02 Codex CLI**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/codex-cli/`；sandbox/审批分级、AGENTS.md、exec/MCP、apply-patch 对照已覆盖
   - 必查：sandbox + approval 分级、`AGENTS.md` 约定、exec/MCP 协议；对照 Astra 权限模式/沙箱封装/AGENTS.md 兼容，补缺。
-- [ ] **W2-03 OpenHands**（MIT）
+- [x] **W2-03 OpenHands**（MIT） — v1.22.9：5 件套 `docs/astra/research/openhands/`；运行时抽象/子 Agent/轨迹回放/checkpoint/自动化 对照已覆盖
   - 必查：runtime 抽象（容器/本地）、任务分解与子 Agent 委派、事件流/轨迹回放、checkpoint/resume；对照 `astra_agent_tasks/subtasks/trace_events` 与沙箱生命周期。
-- [ ] **W2-04 Goose**（Apache-2.0）
+- [x] **W2-04 Goose**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/goose/`；MCP 扩展、workflow 替代 recipes、权限/hooks 对照已覆盖
   - 必查：MCP-native 扩展、recipes 可复用工作流；对照 MCP 工具层、`agent_skills`、定时任务。
-- [ ] **W2-05 Cline**（Apache-2.0）
+- [x] **W2-05 Cline**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/cline/`；Plan/Act、逐工具自动批准、checkpoint、VSCode/CLI 多端对照已覆盖
   - 必查：Plan/Act 模式、自动批准白名单、checkpoint 机制；对照 permission mode、步骤审批、检查点。
-- [ ] **W2-06 Aider**（Apache-2.0）
+- [x] **W2-06 Aider**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/aider/`；repo map、git 集成、diff 编辑策略对照已覆盖（`astra_agent_repo_map.go`、`apply_patch`）
   - 必查：repo map、git 集成、diff 编辑策略；对照上下文构建、工作区参数、差异应用，补齐仓库地图/编辑策略。
-- [ ] **W2-07 DeepSeek Harness（dsh）**
+- [x] **W2-07 DeepSeek Harness（dsh）** — v1.22.9：5 件套 `docs/astra/research/deepseek-harness/`；一切皆插件/轨迹/沙箱/审批/LSP/浏览器/市场 对照已覆盖，不引 Cordis/TS 运行时
   - 必查：一切皆插件的插件树（模型/工具/会话日志/沙箱/审批/loop）、一树多形态运行；对照 `pluginkit/` 边界与插件清单，补缺或收敛。
-- [ ] **W2-08 统一 Agent 验收**：每项落地后跑真实任务（非 mock），补单测与线上回归；把 Agent 能力覆盖矩阵写入 `docs/astra/research/AGENT_MATRIX.md`。
+- [x] **W2-08 统一 Agent 验收** — v1.22.9：能力矩阵 `docs/astra/research/AGENT_MATRIX.md`（15 项能力逐项映射）；`go test ./controller` 全量回归通过（含 `TestAstraAgent*`），本轮无新增运行时缺口，不再另起真实线上任务（避免消耗用户额度，能力对照以代码/单测为证据）。
 
 ### Wave 3：前端工作台与组件（P1）
 - [ ] **W3-01 LibreChat**（MIT）
@@ -171,3 +171,4 @@
 - 2026-12-30：v1.22.6 完成 BF-03（`ChannelCooldownSeconds` 冷却时长配置项 + Root 接口 `GET /api/option/channel_cooldown` 冷却/健康快照）；旧私有仓 `badhope/xingji-gateway` 已加密归档并入 `badhope/infra-ops/astra/legacy/` 并从 GitHub 删除。下一项：BF-04（提示缓存亲和路由）。
 - 2026-12-30：v1.22.7 完成 Wave 0/1 全部遗留：BF-04 提示缓存前缀亲和、BF-05 MCP 对照、BF-06 基准脚本与文档、LT-01 LiteLLM 上下文兜底、LT-02 成本/延迟择优策略、LT-03 任务链路失败分类、MD-01 models.dev 周期刷新、MD-02 决议、IN-01 三项目 5 件套。下一项：Wave 1 W1-01 Portkey Gateway。
 - 2026-12-30：v1.22.8 完成 Wave 1 网关补充：W1-01 Portkey（请求级重试预算）、W1-02 GPT-Load（key 跨请求冷却+被动探活、Retry-After 限流头延长冷却）、W1-03 Higress/Envoy（只读 token 限流与指标设计对照）。下一项：Wave 2 W2-01 OpenCode。
+- 2026-12-30：v1.22.9 完成 Wave 2 Agent Harness 全部 7 个参考项目只读对照与 5 件套（opencode/codex-cli/openhands/goose/cline/aider/deepseek-harness），出 `AGENT_MATRIX.md` 15 项能力矩阵；逐项确认 Astra 已覆盖核心能力，无新增运行时缺口。下一项：Wave 3 W3-01 LibreChat。

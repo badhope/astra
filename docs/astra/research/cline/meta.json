@@ -1,0 +1,9 @@
+{
+  "project": "cline",
+  "repo": "https://github.com/cline/cline",
+  "commit": "9989d14",
+  "commit_date": "2026-12-16",
+  "license": "Apache-2.0",
+  "snapshot_dir": "refs/cline",
+  "wave": 2
+}

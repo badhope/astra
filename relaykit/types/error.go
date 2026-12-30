@@ -99,6 +99,9 @@ type NewAPIError struct {
 	errorCode      ErrorCode
 	StatusCode     int
 	Metadata       json.RawMessage
+	// RetryAfterSeconds 来自上游错误响应的 Retry-After / 限流 reset 头（秒，封顶 1h），
+	// 用于把渠道冷却延长到上游明确要求的恢复时间；0 表示上游未给出。
+	RetryAfterSeconds int
 }
 
 // Unwrap enables errors.Is / errors.As to work with NewAPIError by exposing the underlying error.

@@ -274,6 +274,8 @@ func (channel *Channel) GetNextEnabledKeyForSession(excluded map[int]bool, sessi
 	if len(enabledIdx) == 0 {
 		return "", 0, types.NewError(errors.New("no enabled keys"), types.ErrorCodeChannelNoAvailableKey)
 	}
+	// 跨请求的 key 冷却：优先跳过冷却中的 key；全部在冷却时保留原候选做被动探测恢复。
+	enabledIdx = filterCoolingDownKeys(channel.Id, enabledIdx)
 	eligibleIdx := enabledIdx
 	if len(excluded) > 0 {
 		filtered := make([]int, 0, len(enabledIdx))

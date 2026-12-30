@@ -1,0 +1,10 @@
+{
+  "project": "gpt-load",
+  "repo": "https://github.com/tbphp/gpt-load",
+  "commit": "fe9cc5d9fb30abef55386250a74004b941ffc0cc",
+  "commit_date": "2026-12-29",
+  "license": "MIT",
+  "snapshot_dir": "refs/gpt-load",
+  "wave": 1,
+  "scope": "Go 密钥池网关：Key 池调度、凭证探测/恢复、限流与健康分类、提示缓存亲和、运行检查点"
+}

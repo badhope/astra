@@ -3,6 +3,7 @@ package model
 import (
 	"math"
 	"sync"
+	"time"
 
 	"github.com/badhope/astra/setting/operation_setting"
 )
@@ -24,6 +25,8 @@ var (
 	channelHealthMu      sync.Mutex
 	channelHealthStates  = make(map[int]*healthScoreEntry)
 	multiKeyHealthStates = make(map[int]map[int]*healthScoreEntry)
+	keyCooldownUntil     = make(map[int]map[int]time.Time)
+	keyCooldownNow       = time.Now
 )
 
 // RecordChannelFailure 按指数衰减下调渠道健康分，最低保留 healthMinScore 以便仍有低权重机会。
@@ -114,6 +117,13 @@ func RecordKeySuccess(channelID, keyIndex int) {
 	}
 	channelHealthMu.Lock()
 	defer channelHealthMu.Unlock()
+	// 成功的 key 立即解除跨请求冷却，下一请求可以继续参与轮换。
+	if cooled := keyCooldownUntil[channelID]; cooled != nil {
+		delete(cooled, keyIndex)
+		if len(cooled) == 0 {
+			delete(keyCooldownUntil, channelID)
+		}
+	}
 	states := multiKeyHealthStates[channelID]
 	if states == nil {
 		return
@@ -130,6 +140,67 @@ func RecordKeySuccess(channelID, keyIndex int) {
 			delete(multiKeyHealthStates, channelID)
 		}
 	}
+}
+
+// MarkKeyCooldown 让多 Key 渠道中刚失败的 key 在后续请求里临时跳过 duration，
+// 到期后自动重新参与轮换（被动探活恢复），避免每次请求都先撞到同一把坏 key。
+func MarkKeyCooldown(channelID, keyIndex int, duration time.Duration) {
+	if channelID <= 0 || keyIndex < 0 || duration <= 0 {
+		return
+	}
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	cooled := keyCooldownUntil[channelID]
+	if cooled == nil {
+		cooled = make(map[int]time.Time)
+		keyCooldownUntil[channelID] = cooled
+	}
+	until := keyCooldownNow().Add(duration)
+	if existing, ok := cooled[keyIndex]; !ok || until.After(existing) {
+		cooled[keyIndex] = until
+	}
+}
+
+// KeyCoolingDown 返回某把 key 是否仍在冷却期，并顺手清理过期记录。
+func KeyCoolingDown(channelID, keyIndex int) bool {
+	if channelID <= 0 || keyIndex < 0 {
+		return false
+	}
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	cooled := keyCooldownUntil[channelID]
+	if cooled == nil {
+		return false
+	}
+	until, ok := cooled[keyIndex]
+	if !ok {
+		return false
+	}
+	if !until.After(keyCooldownNow()) {
+		delete(cooled, keyIndex)
+		if len(cooled) == 0 {
+			delete(keyCooldownUntil, channelID)
+		}
+		return false
+	}
+	return true
+}
+
+// filterCoolingDownKeys 从候选中剔除冷却中的 key；若全部在冷却则返回原候选（允许被动探测恢复）。
+func filterCoolingDownKeys(channelID int, candidates []int) []int {
+	if len(candidates) == 0 {
+		return candidates
+	}
+	ready := make([]int, 0, len(candidates))
+	for _, idx := range candidates {
+		if !KeyCoolingDown(channelID, idx) {
+			ready = append(ready, idx)
+		}
+	}
+	if len(ready) == 0 {
+		return candidates
+	}
+	return ready
 }
 
 // KeyHealthScore 返回多 Key 渠道内某把 key 的健康系数（默认 1）。
@@ -279,6 +350,8 @@ func ResetChannelHealthForTest() {
 	defer channelHealthMu.Unlock()
 	channelHealthStates = make(map[int]*healthScoreEntry)
 	multiKeyHealthStates = make(map[int]map[int]*healthScoreEntry)
+	keyCooldownUntil = make(map[int]map[int]time.Time)
+	keyCooldownNow = time.Now
 }
 
 // ChannelHealthInfo 是渠道健康状态的可观测快照。

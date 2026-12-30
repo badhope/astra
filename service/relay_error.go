@@ -86,12 +86,18 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 	class := ClassifyFailure(err)
 	if channelError.IsMultiKey {
 		if class.IsPerKey() {
-			MarkFailedKey(c, channelError.ChannelId, common.GetContextKeyInt(c, constant.ContextKeyChannelMultiKeyIndex))
+			keyIndex := common.GetContextKeyInt(c, constant.ContextKeyChannelMultiKeyIndex)
+			MarkFailedKey(c, channelError.ChannelId, keyIndex)
+			model.MarkKeyCooldown(channelError.ChannelId, keyIndex, KeyCooldownDuration(class))
 		}
 	} else {
 		// 单 Key 渠道遇到限流/临时故障/余额问题先做短暂冷却，后续请求优先走同优先级其他渠道；
 		// 多 Key 渠道只排除当前请求里失败的 key，不整体冷却。
-		MarkChannelCooldown(channelError.ChannelId, class)
+		hint := time.Duration(0)
+		if err.RetryAfterSeconds > 0 {
+			hint = time.Duration(err.RetryAfterSeconds) * time.Second
+		}
+		MarkChannelCooldownWithHint(channelError.ChannelId, class, hint)
 	}
 	logger.LogError(c, common.LogText("channel error (channel #%d, status code: %d): %s", channelError.ChannelId, err.StatusCode, common.LocalLogPreview(err.MaskSensitiveErrorWithStatusCode(upstreamURLs...))))
 	if ShouldDisableChannel(err) && channelError.AutoBan {

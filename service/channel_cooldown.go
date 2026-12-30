@@ -45,9 +45,36 @@ func ChannelCooldownDuration(class FailureClass) time.Duration {
 	return 0
 }
 
+// KeyCooldownDuration 返回多 Key 渠道单把 key 的跨请求冷却时长：
+// 限流/临时故障/配额沿用渠道冷却配置；凭证/模型权限等永久性单 key 故障按配额与熔断的
+// 较长者冷却，到期后下一次请求自动重新尝试（被动探活恢复）。
+func KeyCooldownDuration(class FailureClass) time.Duration {
+	duration := ChannelCooldownDuration(class)
+	if class.IsPermanentPerKey() {
+		quota := time.Duration(operation_setting.ChannelCooldown.QuotaSeconds) * time.Second
+		breaker := time.Duration(operation_setting.ChannelCooldown.BreakerSeconds) * time.Second
+		if breaker > duration {
+			duration = breaker
+		}
+		if quota > duration {
+			duration = quota
+		}
+	}
+	return duration
+}
+
 // MarkChannelCooldown 记录某个单 Key 渠道进入临时冷却。
 func MarkChannelCooldown(channelID int, class FailureClass) {
+	MarkChannelCooldownWithHint(channelID, class, 0)
+}
+
+// MarkChannelCooldownWithHint 在配置的基础冷却时长与上游 Retry-After 提示之间取较长者。
+// hint 为 0 或短于基础时长时保持原有配置行为；调用方负责把 hint 封顶（见 ParseRateLimitReset）。
+func MarkChannelCooldownWithHint(channelID int, class FailureClass, hint time.Duration) {
 	duration := ChannelCooldownDuration(class)
+	if hint > duration {
+		duration = hint
+	}
 	if channelID <= 0 || duration <= 0 {
 		return
 	}

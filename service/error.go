@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/badhope/astra/common"
 	taskdto "github.com/badhope/astra/dto"
@@ -86,6 +87,14 @@ func ClaudeErrorWrapperLocal(err error, code string, statusCode int) *dto.Claude
 
 func RelayErrorHandler(ctx context.Context, resp *http.Response, showBodyWhenFail bool) (newApiErr *types.NewAPIError) {
 	newApiErr = types.InitOpenAIError(types.ErrorCodeBadResponseStatusCode, resp.StatusCode)
+	if delay := ParseRateLimitReset(resp.Header, time.Now()); delay > 0 {
+		retryAfterSeconds := int(delay.Seconds())
+		defer func() {
+			if newApiErr != nil && retryAfterSeconds > 0 {
+				newApiErr.RetryAfterSeconds = retryAfterSeconds
+			}
+		}()
+	}
 
 	// Error bodies are logged; bound them so a hostile/broken upstream cannot
 	// force the relay into an unbounded allocation.

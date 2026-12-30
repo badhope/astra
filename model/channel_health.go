@@ -214,3 +214,48 @@ func ResetChannelHealthForTest() {
 	channelHealthStates = make(map[int]*healthScoreEntry)
 	multiKeyHealthStates = make(map[int]map[int]*healthScoreEntry)
 }
+
+// ChannelHealthInfo 是渠道健康状态的可观测快照。
+type ChannelHealthInfo struct {
+	ChannelID           int     `json:"channel_id"`
+	HealthScore         float64 `json:"health_score"`
+	ConsecutiveFailures int     `json:"consecutive_failures"`
+}
+
+// KeyHealthInfo 是多 Key 渠道内单个 key 的健康状态快照。
+type KeyHealthInfo struct {
+	ChannelID           int     `json:"channel_id"`
+	KeyIndex            int     `json:"key_index"`
+	HealthScore         float64 `json:"health_score"`
+	ConsecutiveFailures int     `json:"consecutive_failures"`
+}
+
+// ChannelHealthSnapshot 返回当前所有健康分低于满分的渠道快照。
+func ChannelHealthSnapshot() []ChannelHealthInfo {
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	items := make([]ChannelHealthInfo, 0, len(channelHealthStates))
+	for id, entry := range channelHealthStates {
+		if entry == nil {
+			continue
+		}
+		items = append(items, ChannelHealthInfo{ChannelID: id, HealthScore: entry.score, ConsecutiveFailures: entry.consecutiveFailures})
+	}
+	return items
+}
+
+// KeyHealthSnapshot 返回当前所有健康分低于满分的 multi-key 快照。
+func KeyHealthSnapshot() []KeyHealthInfo {
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	var items []KeyHealthInfo
+	for channelID, states := range multiKeyHealthStates {
+		for idx, entry := range states {
+			if entry == nil {
+				continue
+			}
+			items = append(items, KeyHealthInfo{ChannelID: channelID, KeyIndex: idx, HealthScore: entry.score, ConsecutiveFailures: entry.consecutiveFailures})
+		}
+	}
+	return items
+}

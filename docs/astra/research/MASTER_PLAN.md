@@ -47,7 +47,7 @@
   - 现状：权重是静态配置；失败只做请求内排除/临时冷却，没有跨请求的失败率记忆。
   - 要加：内存级健康评分（成功 +1、失败按 FailureClass 扣分、窗口内 EWMA），只影响同优先级内加权选择；连续失败达到阈值转入冷却/熔断，冷却到期半开探测；重启清零（不写库，避免污染配置）。
   - 落点：`service/channel_cooldown.go` 扩展为 `service/channel_health.go`、`model/channel_cache.go` 选渠道钩子/权重回调；单测：失败降权、半开恢复、健康权重不影响优先级顺序。
-- [ ] **BF-03 冷却与重试策略配置化 + 可观测（P1）**
+- [x] **BF-03 冷却与重试策略配置化 + 可观测（P1）** — v1.22.6：新增配置项 `ChannelCooldownSeconds`（限流/临时故障/配额/熔断四段秒数，0 表示关闭该类冷却，默认 30,10,120,60）；Root 接口 `GET /api/option/channel_cooldown` 返回当前冷却配置、冷却中渠道、渠道健康与多 Key 健康快照
   - 参考：litellm `router_utils/cooldown_handlers.py`、bifrost attempt trail
   - 现状：冷却时长是常量；后台看不到某渠道冷却原因/剩余时间。
   - 要加：`operation_setting` 增加冷却时长配置（rate_limit/transient/quota，默认沿用 30s/10s/2min）；管理后台渠道/系统设置页展示冷却状态；`/api/status` 或运维状态文件输出冷却计数。
@@ -167,3 +167,5 @@
 
 - 2026-12-30：本计划书创建，基线 v1.22.4（`5d40a42`）；已完成项见第 1 节，待办见第 2–3 节。
 - 2026-12-30：v1.22.5 完成 BF-01（key 级会话粘性）与 BF-02（渠道/key 健康度动态权重 + 连续 3 次失败 60s 熔断恢复）；新增 `service/key_affinity.go`、`model/channel_health.go` 及单测，service/model/middleware/controller 全部测试通过。下一项：BF-03（冷却/重试策略配置化 + 可观测）。
+
+- 2026-12-30：v1.22.6 完成 BF-03（`ChannelCooldownSeconds` 冷却时长配置项 + Root 接口 `GET /api/option/channel_cooldown` 冷却/健康快照）；旧私有仓 `badhope/xingji-gateway` 已加密归档并入 `badhope/infra-ops/astra/legacy/` 并从 GitHub 删除。下一项：BF-04（提示缓存亲和路由）。

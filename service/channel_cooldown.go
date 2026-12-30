@@ -6,6 +6,7 @@ import (
 
 	"github.com/badhope/astra/dto"
 	"github.com/badhope/astra/model"
+	"github.com/badhope/astra/setting/operation_setting"
 )
 
 const (
@@ -35,11 +36,11 @@ var (
 func ChannelCooldownDuration(class FailureClass) time.Duration {
 	switch class {
 	case FailureClassRateLimit:
-		return channelCooldownRateLimit
+		return time.Duration(operation_setting.ChannelCooldown.RateLimitSeconds) * time.Second
 	case FailureClassTransient:
-		return channelCooldownTransient
+		return time.Duration(operation_setting.ChannelCooldown.TransientSeconds) * time.Second
 	case FailureClassQuota:
-		return channelCooldownQuota
+		return time.Duration(operation_setting.ChannelCooldown.QuotaSeconds) * time.Second
 	}
 	return 0
 }
@@ -84,8 +85,12 @@ func NoteChannelFailureStreak(channelID int, class FailureClass) {
 		return
 	}
 	duration := ChannelCooldownDuration(class)
-	if duration < channelBreakerCooldown {
-		duration = channelBreakerCooldown
+	breaker := time.Duration(operation_setting.ChannelCooldown.BreakerSeconds) * time.Second
+	if breaker > 0 && duration < breaker {
+		duration = breaker
+	}
+	if duration <= 0 {
+		return
 	}
 	markChannelCooldownFor(channelID, class, duration)
 }
@@ -129,7 +134,7 @@ func ChannelCooldownStatus(channelID int) (until time.Time, class FailureClass, 
 // cooledDownChannelFilters 在原过滤条件后追加“跳过冷却中渠道”的过滤条件；
 // 若当前没有渠道在冷却期，返回原过滤条件与 false。
 func cooledDownChannelFilters(base []dto.ChannelFilter) ([]dto.ChannelFilter, bool) {
-	ids := CooledDownChannelIDs(time.Now())
+	ids := CooledDownChannelIDs(channelCooldownNow())
 	if len(ids) == 0 {
 		return base, false
 	}
@@ -145,4 +150,37 @@ func resetChannelCooldownsForTest() {
 	channelCooldowns = make(map[int]channelCooldownState)
 	channelFailureStreaks = make(map[int]int)
 	channelCooldownNow = time.Now
+}
+
+// CooldownInfo 是单个渠道冷却状态的可观测快照。
+type CooldownInfo struct {
+	ChannelID        int          `json:"channel_id"`
+	FailureClass     FailureClass `json:"failure_class"`
+	Until            int64        `json:"until"`
+	RemainingSeconds int64        `json:"remaining_seconds"`
+	FailureStreak    int          `json:"failure_streak"`
+}
+
+// ChannelCooldownSnapshot 返回当前全部仍在冷却期内的渠道与配置（供管理接口/运维排查）。
+func ChannelCooldownSnapshot() ([]CooldownInfo, operation_setting.ChannelCooldownSetting) {
+	now := channelCooldownNow()
+	cfg := operation_setting.ChannelCooldown
+	channelCooldownMu.Lock()
+	defer channelCooldownMu.Unlock()
+	var items []CooldownInfo
+	for id, state := range channelCooldowns {
+		remaining := state.until.Sub(now)
+		if remaining <= 0 {
+			delete(channelCooldowns, id)
+			continue
+		}
+		items = append(items, CooldownInfo{
+			ChannelID:        id,
+			FailureClass:     state.failure,
+			Until:            state.until.Unix(),
+			RemainingSeconds: int64(remaining.Seconds()),
+			FailureStreak:    channelFailureStreaks[id],
+		})
+	}
+	return items, cfg
 }

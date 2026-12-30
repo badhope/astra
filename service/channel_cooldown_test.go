@@ -9,6 +9,7 @@ import (
 	"github.com/badhope/astra/dto"
 	"github.com/badhope/astra/model"
 	"github.com/badhope/astra/relaykit/types"
+	"github.com/badhope/astra/setting/operation_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -100,4 +101,27 @@ func TestNoteChannelFailureStreakOpensBreakerAndSuccessResets(t *testing.T) {
 	NoteChannelFailureStreak(15, FailureClassTransient)
 	_, _, ok = ChannelCooldownStatus(15)
 	assert.False(t, ok)
+}
+
+func TestChannelCooldownConfigTakesEffectAndSnapshot(t *testing.T) {
+	resetChannelCooldownsForTest()
+	t.Cleanup(resetChannelCooldownsForTest)
+	operation_setting.ResetChannelCooldownSetting()
+	t.Cleanup(operation_setting.ResetChannelCooldownSetting)
+	require.NoError(t, operation_setting.UpdateChannelCooldownSetting("7,3,11,9"))
+
+	assert.Equal(t, 7*time.Second, ChannelCooldownDuration(FailureClassRateLimit))
+	assert.Equal(t, 3*time.Second, ChannelCooldownDuration(FailureClassTransient))
+	assert.Equal(t, 11*time.Second, ChannelCooldownDuration(FailureClassQuota))
+
+	now := time.Date(2026, 12, 30, 10, 0, 0, 0, time.UTC)
+	channelCooldownNow = func() time.Time { return now }
+	MarkChannelCooldown(20, FailureClassRateLimit)
+	items, cfg := ChannelCooldownSnapshot()
+	require.Len(t, items, 1)
+	assert.Equal(t, 20, items[0].ChannelID)
+	assert.Equal(t, FailureClassRateLimit, items[0].FailureClass)
+	assert.Equal(t, int64(7), items[0].RemainingSeconds)
+	assert.Equal(t, 7, cfg.RateLimitSeconds)
+	assert.Equal(t, 9, cfg.BreakerSeconds)
 }

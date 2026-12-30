@@ -112,3 +112,21 @@ func TestWeightedKeyPickAvoidsUnhealthyKey(t *testing.T) {
 	assert.Less(t, picks0, picks1)
 	assert.Less(t, picks0, 60, "unhealthy key gets at most a small share")
 }
+
+func TestHealthSnapshots(t *testing.T) {
+	ResetChannelHealthForTest()
+	t.Cleanup(ResetChannelHealthForTest)
+	RecordChannelFailure(30)
+	RecordKeyFailure(31, 2)
+	channels := ChannelHealthSnapshot()
+	require.Len(t, channels, 1)
+	assert.Equal(t, 30, channels[0].ChannelID)
+	assert.Less(t, channels[0].HealthScore, 1.0)
+	keys := KeyHealthSnapshot()
+	require.Len(t, keys, 1)
+	assert.Equal(t, 31, keys[0].ChannelID)
+	assert.Equal(t, 2, keys[0].KeyIndex)
+	RecordChannelSuccess(30)
+	RecordKeySuccess(31, 2)
+	assert.Less(t, channels[0].HealthScore, ChannelHealthScore(30), "recovered score should increase")
+}

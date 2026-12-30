@@ -11,6 +11,7 @@
 - [x] bifrost → key 级会话粘性（v1.22.5：`KeyAffinitySessionKey` + `GetNextEnabledKeyForSession`）
 - [x] bifrost → 健康度动态权重与连续失败熔断恢复（v1.22.5：`model/channel_health.go` + 60s 熔断）
 - [x] litellm → 渠道临时冷却分级（P2：rate_limit 30s / transient 10s / quota 2min + 冷却渠道软过滤）
+- [x] litellm → 冷却配置化与可观测（v1.22.6：`ChannelCooldownSeconds` 配置项 + `GET /api/option/channel_cooldown` 快照接口）
 - [x] litellm → 最小缓存 token 口径（`cache_min_tokens`：同步 157 个模型，API 与详情页展示）
 - [ ] litellm → 生命周期字段（P1：核查后暂不同步——litellm 数据是各转售商自己的退役计划，非厂商通用口径）
 

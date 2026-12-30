@@ -183,6 +183,13 @@ func RecordPolicyFailure(c *gin.Context, channelID int, err *types.NewAPIError, 
 		event.Decision.Reason = "local_rejection"
 	}
 	state.AddEvent(event)
+	if channelID > 0 {
+		if started := common.GetContextKeyTime(c, constant.ContextKeyRequestStartTime); !started.IsZero() {
+			if elapsed := time.Since(started).Milliseconds(); elapsed >= 0 && elapsed < 60*60*1000 {
+				model.RecordChannelLatency(channelID, int(elapsed))
+			}
+		}
+	}
 	event.Decision, event.Health = decision, "unchanged"
 	if c.GetBool("auto_ban") && ShouldDisableChannel(err) {
 		event.Health = "channel_disable_requested"
@@ -209,6 +216,11 @@ func MarkRequestPolicySuccess(c *gin.Context, stream *relaycommon.StreamStatus) 
 		channelID = c.GetInt("channel_id")
 	}
 	if channelID > 0 && state.Successful {
+		if started := common.GetContextKeyTime(c, constant.ContextKeyRequestStartTime); !started.IsZero() {
+			if elapsed := time.Since(started).Milliseconds(); elapsed >= 0 && elapsed < 60*60*1000 {
+				model.RecordChannelLatency(channelID, int(elapsed))
+			}
+		}
 		model.RecordChannelSuccess(channelID)
 		if common.GetContextKeyBool(c, constant.ContextKeyChannelIsMultiKey) {
 			model.RecordKeySuccess(channelID, common.GetContextKeyInt(c, constant.ContextKeyChannelMultiKeyIndex))

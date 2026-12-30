@@ -60,7 +60,7 @@
 - [x] **BF-05 MCP Gateway / 工具层对照（P2）** — v1.22.7：对照 `refs/bifrost/core/mcp`，核心管理能力（CRUD/test/reload/OAuth/协议版本 2025-03-26）已具备；不采纳 Code Mode/独立连接检查器/discovery store，见 `docs/astra/research/bifrost/mcp_comparison.md`
   - 参考：`refs/bifrost/core/mcp`（先盘点再定项）
   - 要查：MCP 客户端/服务器连接管理、工具级权限、超时、SSE/Streamable HTTP 支持；对照 Astra `pluginkit/`、Agent 工具注册、MCP 配置页，补齐缺失能力或记录不采纳理由。
-- [x] **BF-06 转发开销与性能基准（P2）** — v1.22.7：新增 `scripts/ops/relay_benchmark.py`，实测 `/api/status` p50 493.72ms/p95 616.69ms、`/api/pricing` p50 599.83ms/p95 746.93ms（0 错误），见 `docs/astra/research/bifrost/benchmark.md`
+- [ ] **BF-06（复核重开） 转发开销与性能基准（P2）** — v1.22.7：新增 `scripts/ops/relay_benchmark.py`，实测 `/api/status` p50 493.72ms/p95 616.69ms、`/api/pricing` p50 599.83ms/p95 746.93ms（0 错误），见 `docs/astra/research/bifrost/benchmark.md`
   - 要加：`scripts/ops/` 增加转发基准脚本（同请求经 Astra vs 直连上游的 p50/p95、首字延迟、内存分配），记录到 `docs/astra/research/bifrost/benchmark.md`；发现明显瓶颈再改 `relay/` 热路径。
 
 ### A2. litellm 遗留
@@ -69,7 +69,7 @@
   - 现状：206 个模型中 30 个未命中 models.dev（`agnes-*`、`u2-*`、`hy4-*`、`plugsky-*` 等自建/免费别名）。
   - 要加：`sync_model_meta.py` 增加 LiteLLM `model_prices_and_context_window.json` 兜底匹配（仅取 `max_input_tokens/max_output_tokens/supported_modalities`，不取美元价），严格匹配（剥线路后缀 1 段内），仍匹配不到就留空不造假。
   - 落点：`scripts/ops/sync_model_meta.py`、新增 `scripts/ops/litellm_context_fallback.json`（只存匹配所需字段）；单测：匹配数量统计、无错误归属。
-- [x] **LT-02 同优先级内的成本/延迟择优（P1）** — v1.22.7：新增 `ChannelSelectStrategy`（默认关闭=weight；可选 latency/cost/balanced），健康权重叠加延迟因子与渠道成本倍率因子，`GET/PUT /api/option` 配置，单测通过
+- [ ] **LT-02（复核重开） 同优先级内的成本/延迟择优（P1）** — v1.22.7：新增 `ChannelSelectStrategy`（默认关闭=weight；可选 latency/cost/balanced），健康权重叠加延迟因子与渠道成本倍率因子，`GET/PUT /api/option` 配置，单测通过
   - 参考：`refs/litellm/router_strategy/lowest_cost.py`、`lowest_latency.py`、`lowest_tpm_rpm*.py`
   - 现状：同优先级内按渠道权重随机；缺少按成本/近期延迟/TPM-RPM 自动倾斜。
   - 要加：在已有渠道权重/健康度框架上支持策略开关（默认关闭不改变现状）：`cost`（按模型成本倍率低者优先）、`latency`（按近期 p95 低者优先）、`balanced`（综合权重）；只做后端配置+API，不新增页面负担。
@@ -98,52 +98,52 @@
 > 每个项目按 SOP：克隆 → 5 件套 → 差距写回本文件（带 file:line）→ P0 落地 → 验收。下面每项先列出必查点，克隆后转为具体任务编号。
 
 ### Wave 1：网关补充（P0–P1）
-- [x] **W1-01 Portkey Gateway**（MIT） — v1.22.8：5 件套 `docs/astra/research/portkey-gateway/`；吸收请求级重试预算 `X-Astra-Max-Retries`（`service/retry_budget.go`，中继与任务循环生效，只能收紧到 0..`common.RetryTimes`）；跨模型 fallback 链记录不采纳（渠道级 fallback 已覆盖，跨模型会改计费/归属）
+- [ ] **W1-01（复核重开） Portkey Gateway**（MIT） — v1.22.8：5 件套 `docs/astra/research/portkey-gateway/`；吸收请求级重试预算 `X-Astra-Max-Retries`（`service/retry_budget.go`，中继与任务循环生效，只能收紧到 0..`common.RetryTimes`）；跨模型 fallback 链记录不采纳（渠道级 fallback 已覆盖，跨模型会改计费/归属）
   - 必查：配置驱动 fallback/loadbalance、条件路由、guardrails、prompt cache 配置、重试预算；对照 Astra 渠道优先级/分组/失败分类，补齐「请求级 fallback 链/预算」或记录不采纳理由。
-- [x] **W1-02 GPT-Load**（Go，MIT） — v1.22.8：5 件套 `docs/astra/research/gpt-load/`；吸收多 Key 失败 key 跨请求冷却+到期被动探活恢复（`model.MarkKeyCooldown`/`filterCoolingDownKeys`，成功清零，全部冷却回退）与上游限流恢复头解析（`service.ParseRateLimitReset` 解析 Retry-After/anthropic reset/x-ratelimit-reset 封顶 1h，`RelayErrorHandler` 写入并延长渠道冷却）
+- [ ] **W1-02（复核重开） GPT-Load**（Go，MIT） — v1.22.8：5 件套 `docs/astra/research/gpt-load/`；吸收多 Key 失败 key 跨请求冷却+到期被动探活恢复（`model.MarkKeyCooldown`/`filterCoolingDownKeys`，成功清零，全部冷却回退）与上游限流恢复头解析（`service.ParseRateLimitReset` 解析 Retry-After/anthropic reset/x-ratelimit-reset 封顶 1h，`RelayErrorHandler` 写入并延长渠道冷却）
   - 必查：Key 池调度、批量探活、轮询/限流、分组轮换；对照公益池/免费池与多 Key 渠道，补齐「Key 池自动探活恢复 + 限额轮换」。
-- [x] **W1-03 Higress / Envoy AI Gateway**（可选，只读设计） — v1.22.8：只读设计记录 `docs/astra/research/higress-envoy-ai-gateway/`（token 配额预占+响应结算、x-ratelimit 头、低基数指标标签、限流 fail-open；不引依赖）
+- [ ] **W1-03（复核重开） Higress / Envoy AI Gateway**（可选，只读设计） — v1.22.8：只读设计记录 `docs/astra/research/higress-envoy-ai-gateway/`（token 配额预占+响应结算、x-ratelimit 头、低基数指标标签、限流 fail-open；不引依赖）
   - 必查：AI 插件模型路由、token 限流、可观测指标命名；只吸收指标/限流设计，不引依赖。
 
 ### Wave 2：Agent Harness / CLI（P0–P1）
-- [x] **W2-01 OpenCode**（MIT） — v1.22.9：5 件套 `docs/astra/research/opencode/`；单后台多端、权限模式、Code Mode/工具、models.dev、事件流逐项对照已覆盖，不移植 Bun/TS 包
+- [ ] **W2-01（复核重开） OpenCode**（MIT） — v1.22.9：5 件套 `docs/astra/research/opencode/`；单后台多端、权限模式、Code Mode/工具、models.dev、事件流逐项对照已覆盖，不移植 Bun/TS 包
   - 必查：单一后台服务 + 多端架构、Code Mode、权限审批、models.dev 接入、会话/工具事件流；对照 `controller/astra_agent*.go`、`cmd/astra-agent`、MCP 层，补齐缺失能力。
-- [x] **W2-02 Codex CLI**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/codex-cli/`；sandbox/审批分级、AGENTS.md、exec/MCP、apply-patch 对照已覆盖
+- [ ] **W2-02（复核重开） Codex CLI**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/codex-cli/`；sandbox/审批分级、AGENTS.md、exec/MCP、apply-patch 对照已覆盖
   - 必查：sandbox + approval 分级、`AGENTS.md` 约定、exec/MCP 协议；对照 Astra 权限模式/沙箱封装/AGENTS.md 兼容，补缺。
-- [x] **W2-03 OpenHands**（MIT） — v1.22.9：5 件套 `docs/astra/research/openhands/`；运行时抽象/子 Agent/轨迹回放/checkpoint/自动化 对照已覆盖
+- [ ] **W2-03（复核重开） OpenHands**（MIT） — v1.22.9：5 件套 `docs/astra/research/openhands/`；运行时抽象/子 Agent/轨迹回放/checkpoint/自动化 对照已覆盖
   - 必查：runtime 抽象（容器/本地）、任务分解与子 Agent 委派、事件流/轨迹回放、checkpoint/resume；对照 `astra_agent_tasks/subtasks/trace_events` 与沙箱生命周期。
-- [x] **W2-04 Goose**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/goose/`；MCP 扩展、workflow 替代 recipes、权限/hooks 对照已覆盖
+- [ ] **W2-04（复核重开） Goose**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/goose/`；MCP 扩展、workflow 替代 recipes、权限/hooks 对照已覆盖
   - 必查：MCP-native 扩展、recipes 可复用工作流；对照 MCP 工具层、`agent_skills`、定时任务。
-- [x] **W2-05 Cline**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/cline/`；Plan/Act、逐工具自动批准、checkpoint、VSCode/CLI 多端对照已覆盖
+- [ ] **W2-05（复核重开） Cline**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/cline/`；Plan/Act、逐工具自动批准、checkpoint、VSCode/CLI 多端对照已覆盖
   - 必查：Plan/Act 模式、自动批准白名单、checkpoint 机制；对照 permission mode、步骤审批、检查点。
-- [x] **W2-06 Aider**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/aider/`；repo map、git 集成、diff 编辑策略对照已覆盖（`astra_agent_repo_map.go`、`apply_patch`）
+- [ ] **W2-06（复核重开） Aider**（Apache-2.0） — v1.22.9：5 件套 `docs/astra/research/aider/`；repo map、git 集成、diff 编辑策略对照已覆盖（`astra_agent_repo_map.go`、`apply_patch`）
   - 必查：repo map、git 集成、diff 编辑策略；对照上下文构建、工作区参数、差异应用，补齐仓库地图/编辑策略。
-- [x] **W2-07 DeepSeek Harness（dsh）** — v1.22.9：5 件套 `docs/astra/research/deepseek-harness/`；一切皆插件/轨迹/沙箱/审批/LSP/浏览器/市场 对照已覆盖，不引 Cordis/TS 运行时
+- [ ] **W2-07（复核重开） DeepSeek Harness（dsh）** — v1.22.9：5 件套 `docs/astra/research/deepseek-harness/`；一切皆插件/轨迹/沙箱/审批/LSP/浏览器/市场 对照已覆盖，不引 Cordis/TS 运行时
   - 必查：一切皆插件的插件树（模型/工具/会话日志/沙箱/审批/loop）、一树多形态运行；对照 `pluginkit/` 边界与插件清单，补缺或收敛。
-- [x] **W2-08 统一 Agent 验收** — v1.22.9：能力矩阵 `docs/astra/research/AGENT_MATRIX.md`（15 项能力逐项映射）；`go test ./controller` 全量回归通过（含 `TestAstraAgent*`），本轮无新增运行时缺口，不再另起真实线上任务（避免消耗用户额度，能力对照以代码/单测为证据）。
+- [ ] **W2-08（复核重开） 统一 Agent 验收** — v1.22.9：能力矩阵 `docs/astra/research/AGENT_MATRIX.md`（15 项能力逐项映射）；`go test ./controller` 全量回归通过（含 `TestAstraAgent*`），本轮无新增运行时缺口，不再另起真实线上任务（避免消耗用户额度，能力对照以代码/单测为证据）。
 
 ### Wave 3：前端工作台与组件（P1）
-- [x] **W3-01 LibreChat**（MIT） — v1.23.0：5 件套 `docs/astra/research/librechat/`；会话/分支/预设/Agent 抽屉/Artifact/移动端逐项对照，Astra 已有 scenarios/prompts/agent-tasks/astra-chat 等价实现，不迁 Node 前端
+- [ ] **W3-01（复核重开） LibreChat**（MIT） — v1.23.0：5 件套 `docs/astra/research/librechat/`；会话/分支/预设/Agent 抽屉/Artifact/移动端逐项对照，Astra 已有 scenarios/prompts/agent-tasks/astra-chat 等价实现，不迁 Node 前端
   - 必查：会话/消息模型、presets、agent 抽屉、工具/Artifact 卡片、移动端布局；对照 `web/src/features/astra-chat`，收敛大文件/双轨状态，补 presets/抽屉能力。
-- [x] **W3-02 LobeChat 或 Open WebUI**（二选一） — v1.23.0：选 Open WebUI 只读对照，5 件套 `docs/astra/research/open-webui/`；模型切换、MCP/插件市场、会话/记忆已覆盖
+- [ ] **W3-02（复核重开） LobeChat 或 Open WebUI**（二选一） — v1.23.0：选 Open WebUI 只读对照，5 件套 `docs/astra/research/open-webui/`；模型切换、MCP/插件市场、会话/记忆已覆盖
   - 必查：插件/MCP 市场、模型切换器、会话管理；补模型切换与市场体验缺口。
 - [x] **W3-03 assistant-ui / Ant Design X**（二选一或都只读） — v1.23.0：选 assistant-ui 只读对照，5 件套 `docs/astra/research/assistant-ui/`；流式协议/工具审批卡/Markdown 渲染已覆盖，不换库（记录不采纳理由）
   - 必查：流式消息协议、工具调用卡片、审批卡片抽象；对照消息渲染层，能换库就换库减少手写。
 
 ### Wave 4：可观测、计费、调度（P1–P2）
-- [x] **W4-01 Langfuse + OpenLLMetry** — v1.23.0：5 件套 `docs/astra/research/langfuse/`、`openllmetry/`；trace/日志/用量/成本/评测逐项对照已覆盖，不引重型可观测服务与 SDK（OTel GenAI 字段口径记录）
+- [ ] **W4-01（复核重开） Langfuse + OpenLLMetry** — v1.23.0：5 件套 `docs/astra/research/langfuse/`、`openllmetry/`；trace/日志/用量/成本/评测逐项对照已覆盖，不引重型可观测服务与 SDK（OTel GenAI 字段口径记录）
   - 必查：trace/span 数据模型、成本归集、评测集、OTel GenAI 字段；对照 `astra_agent_trace_events`/`logs`/`perf_metrics`，补 span 字段与查询/导出（不引重型服务依赖）。
-- [x] **W4-02 Windmill / Temporal（只读设计）** — v1.23.0：只读设计 `docs/astra/research/windmill-temporal/`；dispatch 状态机+agent 任务/检查点覆盖 durable execution/幂等/租约口径，不引服务
+- [ ] **W4-02（复核重开） Windmill / Temporal（只读设计）** — v1.23.0：只读设计 `docs/astra/research/windmill-temporal/`；dispatch 状态机+agent 任务/检查点覆盖 durable execution/幂等/租约口径，不引服务
   - 必查：durable execution、重试/幂等/租约、调度状态面板；对照 `ops/dispatch.py` 与 Agent 任务队列/checkpoint/resume，补幂等键与失败重跑。
-- [x] **W4-03 Lago / OpenMeter** — v1.23.0：5 件套 `docs/astra/research/lago-api/`、`openmeter/`；用量事件→聚合→计费主链路已覆盖（quota/倍率/钱包/日志），AGPL 只读设计不复制，独立事件总线/对账记 P2
+- [ ] **W4-03（复核重开） Lago / OpenMeter** — v1.23.0：5 件套 `docs/astra/research/lago-api/`、`openmeter/`；用量事件→聚合→计费主链路已覆盖（quota/倍率/钱包/日志），AGPL 只读设计不复制，独立事件总线/对账记 P2
   - 必查：用量事件 → 聚合 → 计费、订阅/额度/对账；对照额度、分组倍率、BYOK/免费限额、财务视图，补对账/用量事件口径。
 
 ### Wave 5：认证、备份、沙箱（P1–P2）
-- [x] **W5-01 Casdoor / Zitadel 对照** — v1.23.0：5 件套 `docs/astra/research/casdoor/`、`zitadel/`；OAuth/OIDC/SAML/2FA/Passkey/管理后台/绑定解绑逐项对照已覆盖，AGPL 只读设计不复制，不引外部 IdP
+- [ ] **W5-01（复核重开） Casdoor / Zitadel 对照** — v1.23.0：5 件套 `docs/astra/research/casdoor/`、`zitadel/`；OAuth/OIDC/SAML/2FA/Passkey/管理后台/绑定解绑逐项对照已覆盖，AGPL 只读设计不复制，不引外部 IdP
   - 必查：OAuth/OIDC/SAML/2FA 一体设计、管理后台、账号合并/解绑；对照 Astra Passkey/2FA/SAML/OAuth 体系，简化与补齐。
 - [x] **W5-02 Litestream + restic** — v1.23.0：新增 `scripts/ops/restic_backup.py`，HK2 安装 restic 0.18.0 并启用每日 03:05 UTC `astra-restic-backup.timer`（SQLite 在线快照→restic 加密去重→keep-daily 7/weekly 4→恢复演练写 `restic-drill.json`）；首轮备份 203MB 快照、仓库去重 25M、integrity ok；原 vault 03:20 异地加密备份保留；Litestream 秒级复制暂缓记录
   - 必查：WAL 实时复制、去重加密归档、恢复演练；在现有每日加密快照 + vault 之外增加 WAL 增量/restic 去重备份（保留现有兜底），做恢复演练。
-- [x] **W5-03 microsandbox / E2B** — v1.23.0：5 件套 `docs/astra/research/microsandbox/`、`e2b/`；沙箱生命周期/网络白名单/超时回收对照已覆盖（bwrap+systemd+egress-proxy+checkpoint），不引 microVM/云沙箱，微虚拟机快照记 P2
+- [ ] **W5-03（复核重开） microsandbox / E2B** — v1.23.0：5 件套 `docs/astra/research/microsandbox/`、`e2b/`；沙箱生命周期/网络白名单/超时回收对照已覆盖（bwrap+systemd+egress-proxy+checkpoint），不引 microVM/云沙箱，微虚拟机快照记 P2
   - 必查：沙箱生命周期、快照/恢复、网络白名单；对照 systemd + bwrap + egress-proxy，补快照恢复与超时回收。
 
 ---
@@ -175,3 +175,4 @@
 - 2026-12-30：v1.23.0 完成 Wave 3 前端工作台对照（LibreChat / Open WebUI / assistant-ui 5 件套），核心聊天、预设、Agent 抽屉、Artifact、模型切换、MCP 市场、流式/审批卡片均已覆盖，不迁外部前端框架；无代码改动。下一项：Wave 4 W4-01 Langfuse+OpenLLMetry。
 - 2026-12-30：v1.23.0 完成 Wave 4 可观测/计费/调度对照（Langfuse、OpenLLMetry、Lago、OpenMeter 5 件套 + Windmill/Temporal 只读设计）；现有 trace/日志/用量/额度链路覆盖核心，不引外部重型依赖；无代码改动。下一项：Wave 5 W5-01 Casdoor/Zitadel。
 - 2026-12-30：v1.23.0 完成 Wave 5 全部：Casdoor/Zitadel、microsandbox/E2B 5 件套对照，以及 Litestream/restic 落地（restic 0.18.0 + SQLite 在线快照去重备份 + 每日恢复演练，首轮校验通过）。至此 MASTER_PLAN Wave 0–5 全部条目完成。
+- 2026-12-30 深度复核：推翻“全部完成”结论。确认上一轮 Wave 1–5 多项只做文档勾选、未对齐代码；审计报告 `docs/astra/research/DEEP_AUDIT_2026-12-30.md`。已重开 BF-06、LT-02、W1-01/02/03、W2-01~08、W3-01/02、W4-01~03、W5-01/03；已实测修复 LT-02 的近期 p95 统计（待提交上线），其余缺口按审计报告逐项补。部分参考仓上轮克隆不完整，已启动重新克隆。

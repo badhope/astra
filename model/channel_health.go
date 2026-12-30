@@ -245,13 +245,18 @@ func channelSelectionWeight(channel *Channel) int {
 		return weight
 	}
 	factor := 1.0
+	// latency/balanced 优先使用最近真实请求窗口的 p95；没有样本时才回退到渠道测试响应时间。
+	latencyMS := ChannelLatencyP95(channel.Id)
+	if latencyMS <= 0 {
+		latencyMS = channel.ResponseTime
+	}
 	switch operation_setting.ChannelSelectStrategy {
 	case "latency":
-		factor *= latencySelectionFactor(channel.ResponseTime)
+		factor *= latencySelectionFactor(latencyMS)
 	case "cost":
 		factor *= costSelectionFactor(channel)
 	case "balanced":
-		factor *= latencySelectionFactor(channel.ResponseTime) * costSelectionFactor(channel)
+		factor *= latencySelectionFactor(latencyMS) * costSelectionFactor(channel)
 	}
 	if factor == 1.0 {
 		return weight

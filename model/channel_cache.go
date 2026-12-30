@@ -179,7 +179,7 @@ func GetRandomSatisfiedChannel(
 	for _, channelId := range channels {
 		if channel, ok := channelsIDM[channelId]; ok {
 			if channel.GetPriority() == targetPriority {
-				sumWeight += effectiveChannelWeightValue(channel)
+				sumWeight += channelSelectionWeight(channel)
 				targetChannels = append(targetChannels, channel)
 			}
 		} else {
@@ -213,7 +213,7 @@ func GetRandomSatisfiedChannel(
 
 	// Find a channel based on its weight
 	for _, channel := range targetChannels {
-		randomWeight -= effectiveChannelWeightValue(channel)*smoothingFactor + smoothingAdjustment
+		randomWeight -= channelSelectionWeight(channel)*smoothingFactor + smoothingAdjustment
 		if randomWeight < 0 {
 			return channel, nil
 		}

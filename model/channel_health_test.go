@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/badhope/astra/constant"
+	"github.com/badhope/astra/setting/operation_setting"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -129,4 +130,32 @@ func TestHealthSnapshots(t *testing.T) {
 	RecordChannelSuccess(30)
 	RecordKeySuccess(31, 2)
 	assert.Less(t, channels[0].HealthScore, ChannelHealthScore(30), "recovered score should increase")
+}
+
+func TestChannelSelectionStrategyFactors(t *testing.T) {
+	ResetChannelHealthForTest()
+	operation_setting.ResetChannelSelectStrategy()
+	t.Cleanup(func() {
+		ResetChannelHealthForTest()
+		operation_setting.ResetChannelSelectStrategy()
+	})
+	weight := uint(100)
+	channel := &Channel{Id: 77, ResponseTime: 1000, OtherInfo: `{"cost_ratio":2}`}
+	channel.Weight = &weight
+
+	assert.Equal(t, 100, channelSelectionWeight(channel), "default strategy only uses weight & health")
+
+	require.NoError(t, operation_setting.ParseChannelSelectStrategy("latency"))
+	assert.Equal(t, 50, channelSelectionWeight(channel), "1000ms latency factor .5")
+
+	require.NoError(t, operation_setting.ParseChannelSelectStrategy("cost"))
+	assert.Equal(t, 50, channelSelectionWeight(channel), "cost ratio 2 factor .5")
+
+	require.NoError(t, operation_setting.ParseChannelSelectStrategy("balanced"))
+	assert.Equal(t, 25, channelSelectionWeight(channel), "balanced applies both .5 factors")
+
+	channel.ResponseTime = 0
+	require.NoError(t, operation_setting.ParseChannelSelectStrategy("latency"))
+	assert.Equal(t, 50, channelSelectionWeight(channel), "unknown latency is neutral .5")
+	assert.Error(t, operation_setting.ParseChannelSelectStrategy("fastest"))
 }

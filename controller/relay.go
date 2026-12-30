@@ -1003,24 +1003,49 @@ func decideTaskRetry(c *gin.Context, taskErr *taskdto.TaskError, retryTimes int)
 		stop.Reason, stop.Source = "attempt_budget_exhausted", "global"
 	case service.GetChannelConstraints(c).SuppressesRetry():
 		stop.Reason, stop.Source = "pinned_channel", "channel_constraint"
-	case taskErr.StatusCode == http.StatusTooManyRequests, taskErr.StatusCode == 307:
-		return retry
-	case taskErr.StatusCode/100 == 5:
-		// 超时不重试
-		if operation_setting.IsAlwaysSkipRetryStatusCode(taskErr.StatusCode) {
-			stop.Reason = "system_retry_exclusion"
-			break
-		}
-		return retry
-	case taskErr.StatusCode == http.StatusBadRequest, taskErr.StatusCode == 408:
-		// azure处理超时不重试
-		stop.Reason = "status_not_retryable"
 	case taskErr.LocalError:
-		stop.Reason = "local_rejection"
-	case taskErr.StatusCode/100 == 2:
-		stop.Reason = "system_retry_exclusion"
+		stop.Reason, stop.Source = "local_rejection", "system"
 	default:
-		return retry
+		// 任务提交同样走统一失败分类：参数/内容类直接停止，限流/余额/模型/凭证类轮换重试，
+		// 408 超时停止，未知分类再回退原有状态码规则。
+		apiErr := taskSubmissionAPIError(taskErr)
+		class := service.ClassifyFailure(apiErr)
+		retryClass := func() service.PolicyDecision {
+			return service.PolicyDecision{Action: "retry", Reason: string(class) + "_retry", Source: "failure_class", FailureClass: class}
+		}
+		switch class {
+		case service.FailureClassCallerFault:
+			stop.Reason, stop.Source, stop.FailureClass = "caller_fault_stop", "failure_class", class
+			return stop
+		case service.FailureClassCancelled, service.FailureClassTimeout:
+			stop.Reason, stop.Source, stop.FailureClass = string(class)+"_stop", "failure_class", class
+			return stop
+		case service.FailureClassRateLimit, service.FailureClassQuota, service.FailureClassCredential,
+			service.FailureClassModelAccess, service.FailureClassModelGone, service.FailureClassRegionBlocked:
+			return retryClass()
+		case service.FailureClassTransient:
+			if operation_setting.IsAlwaysSkipRetryStatusCode(taskErr.StatusCode) {
+				stop.Reason = "system_retry_exclusion"
+				return stop
+			}
+			return retryClass()
+		}
+		switch {
+		case taskErr.StatusCode == http.StatusTooManyRequests, taskErr.StatusCode == 307:
+			return retry
+		case taskErr.StatusCode/100 == 5:
+			if operation_setting.IsAlwaysSkipRetryStatusCode(taskErr.StatusCode) {
+				stop.Reason = "system_retry_exclusion"
+				break
+			}
+			return retry
+		case taskErr.StatusCode == http.StatusBadRequest, taskErr.StatusCode == 408:
+			stop.Reason = "status_not_retryable"
+		case taskErr.StatusCode/100 == 2:
+			stop.Reason = "system_retry_exclusion"
+		default:
+			return retry
+		}
 	}
 	return stop
 }

@@ -52,28 +52,28 @@
   - 现状：冷却时长是常量；后台看不到某渠道冷却原因/剩余时间。
   - 要加：`operation_setting` 增加冷却时长配置（rate_limit/transient/quota，默认沿用 30s/10s/2min）；管理后台渠道/系统设置页展示冷却状态；`/api/status` 或运维状态文件输出冷却计数。
   - 落点：`setting/operation_setting/`、`service/channel_cooldown.go`、`controller/option.go`、`web` 设置页；单测 + 接口回读。
-- [ ] **BF-04 提示缓存亲和路由（P1）**
+- [x] **BF-04 提示缓存亲和路由（P1）** — v1.22.7：`model/prompt_cache_support.go` 判断支持缓存模型；`service/channel_affinity.go` 以 system/messages 前 4KB 前缀哈希生成缓存亲和键，与显式规则合并（规则优先，无规则回退前缀键），成功响应双写、清理同步；单测通过
   - 参考：`refs/bifrost/core/promptcache*`、`core/sessionaffinity.go`
   - 现状：已有 `channel_affinity` shared-cache 规则与锚点，但 key 级/缓存前缀命中没有纳入渠道选择权重。
   - 要加：对已知支持 prompt cache 的模型（pricing 里 `cache_hit_rate` / `cache-first` 分组），同会话/同前缀请求优先粘到上次命中缓存的上游线路；与 channel_affinity 规则合并去重，避免双重固定冲突。
   - 落点：`service/channel_affinity.go`、`service/failure_class.go`、`model/channel_cache.go`；验收：固定前缀连续请求命中率对比。
-- [ ] **BF-05 MCP Gateway / 工具层对照（P2）**
+- [x] **BF-05 MCP Gateway / 工具层对照（P2）** — v1.22.7：对照 `refs/bifrost/core/mcp`，核心管理能力（CRUD/test/reload/OAuth/协议版本 2025-03-26）已具备；不采纳 Code Mode/独立连接检查器/discovery store，见 `docs/astra/research/bifrost/mcp_comparison.md`
   - 参考：`refs/bifrost/core/mcp`（先盘点再定项）
   - 要查：MCP 客户端/服务器连接管理、工具级权限、超时、SSE/Streamable HTTP 支持；对照 Astra `pluginkit/`、Agent 工具注册、MCP 配置页，补齐缺失能力或记录不采纳理由。
-- [ ] **BF-06 转发开销与性能基准（P2）**
+- [x] **BF-06 转发开销与性能基准（P2）** — v1.22.7：新增 `scripts/ops/relay_benchmark.py`，实测 `/api/status` p50 493.72ms/p95 616.69ms、`/api/pricing` p50 599.83ms/p95 746.93ms（0 错误），见 `docs/astra/research/bifrost/benchmark.md`
   - 要加：`scripts/ops/` 增加转发基准脚本（同请求经 Astra vs 直连上游的 p50/p95、首字延迟、内存分配），记录到 `docs/astra/research/bifrost/benchmark.md`；发现明显瓶颈再改 `relay/` 热路径。
 
 ### A2. litellm 遗留
 
-- [ ] **LT-01 未匹配模型的上下文/限额兜底（P1）**
+- [x] **LT-01 未匹配模型的上下文/限额兜底（P1）** — v1.22.7：新增 `build_litellm_context_fallback.py` 与 2,417 模型兜底 JSON；`sync_model_meta.py` 支持 `--fallback` 严格匹配只补空值，多覆盖 5 个模型（如 `agnes-2.5-flash-AG`、`hy4-OLG12/13/16`）
   - 现状：206 个模型中 30 个未命中 models.dev（`agnes-*`、`u2-*`、`hy4-*`、`plugsky-*` 等自建/免费别名）。
   - 要加：`sync_model_meta.py` 增加 LiteLLM `model_prices_and_context_window.json` 兜底匹配（仅取 `max_input_tokens/max_output_tokens/supported_modalities`，不取美元价），严格匹配（剥线路后缀 1 段内），仍匹配不到就留空不造假。
   - 落点：`scripts/ops/sync_model_meta.py`、新增 `scripts/ops/litellm_context_fallback.json`（只存匹配所需字段）；单测：匹配数量统计、无错误归属。
-- [ ] **LT-02 同优先级内的成本/延迟择优（P1）**
+- [x] **LT-02 同优先级内的成本/延迟择优（P1）** — v1.22.7：新增 `ChannelSelectStrategy`（默认关闭=weight；可选 latency/cost/balanced），健康权重叠加延迟因子与渠道成本倍率因子，`GET/PUT /api/option` 配置，单测通过
   - 参考：`refs/litellm/router_strategy/lowest_cost.py`、`lowest_latency.py`、`lowest_tpm_rpm*.py`
   - 现状：同优先级内按渠道权重随机；缺少按成本/近期延迟/TPM-RPM 自动倾斜。
   - 要加：在已有渠道权重/健康度框架上支持策略开关（默认关闭不改变现状）：`cost`（按模型成本倍率低者优先）、`latency`（按近期 p95 低者优先）、`balanced`（综合权重）；只做后端配置+API，不新增页面负担。
-- [ ] **LT-03 WebSocket / 任务链路失败分类回归（P2）**
+- [x] **LT-03 WebSocket / 任务链路失败分类回归（P2）** — v1.22.7：确认 WebSocket 走 `DecideRelayRetry`；`decideTaskRetry` 接入 `ClassifyFailure`（caller_fault/timeout/cancel 停止，rate_limit/quota/credential/model_access/region 轮换重试，transient 受 alwaysSkip 限制），新增 `controller/task_retry_failure_class_test.go`
   - 现状：`DecideRelayRetry` 已分类；`decideTaskRetry` 与 `relay/responses_websocket.go` 仍各自一套状态码判断。
   - 要加：任务提交与 WebSocket 重试接入同一 FailureClass 判定（caller_fault 停止、quota/rate_limit 轮换），补跨协议回归测试。
 - [ ] **LT-04 生命周期字段（P1，暂缓）**
@@ -81,15 +81,15 @@
 
 ### A3. models.dev 遗留
 
-- [ ] **MD-01 实时目录刷新（P1）**
+- [x] **MD-01 实时目录刷新（P1）** — v1.22.7：新增 `scripts/ops/refresh_modelsdev.py`（拉 `https://models.dev/api.json` 按 canonical 归并，保留旧缓存能力字段，失败回退旧快照，写 diff 日志，成功后调用 `sync_model_meta.py`），接入 `dispatch.py` 每周任务 `modelsdev`；快照 1,594 模型，覆盖 182/206
   - 现状：快照来自 `refs/models.dev` clone，靠人工重跑生成器；线上仅用本地 JSON。
   - 要加：`scripts/ops/refresh_modelsdev.py` 定期拉 `https://models.dev/api.json`（失败回退本地快照），生成压缩快照并调用 `sync_model_meta.py`；接入统一调度 `dispatch.py`（每周一次），diff 变化写日志。
-- [ ] **MD-02 参数量 / benchmark 字段（P2）**
+- [x] **MD-02 参数量 / benchmark 字段（P2）** — v1.22.7：核实 models.dev v2 api.json 无参数量/benchmark 字段，决议留空不造假（已写入 models.dev/gap.md）
   - 现状：`parameter_count` 无可靠数据源；models.dev v2 不提供。
 
 ### A4. Wave 0 交付物补齐
 
-- [ ] **IN-01 三项目 5 件套补齐**：`refs` 统计 `inventory.csv`（文件数/LOC/语言）、每项目独立 `README.md` 结论页；不改动只读参考仓。
+- [x] **IN-01 三项目 5 件套补齐** — v1.22.7：生成 `docs/astra/research/{bifrost,litellm,models.dev}/inventory.csv` 与各项目 `README.md` 结论页：`refs` 统计 `inventory.csv`（文件数/LOC/语言）、每项目独立 `README.md` 结论页；不改动只读参考仓。
 
 ---
 
@@ -169,3 +169,4 @@
 - 2026-12-30：v1.22.5 完成 BF-01（key 级会话粘性）与 BF-02（渠道/key 健康度动态权重 + 连续 3 次失败 60s 熔断恢复）；新增 `service/key_affinity.go`、`model/channel_health.go` 及单测，service/model/middleware/controller 全部测试通过。下一项：BF-03（冷却/重试策略配置化 + 可观测）。
 
 - 2026-12-30：v1.22.6 完成 BF-03（`ChannelCooldownSeconds` 冷却时长配置项 + Root 接口 `GET /api/option/channel_cooldown` 冷却/健康快照）；旧私有仓 `badhope/xingji-gateway` 已加密归档并入 `badhope/infra-ops/astra/legacy/` 并从 GitHub 删除。下一项：BF-04（提示缓存亲和路由）。
+- 2026-12-30：v1.22.7 完成 Wave 0/1 全部遗留：BF-04 提示缓存前缀亲和、BF-05 MCP 对照、BF-06 基准脚本与文档、LT-01 LiteLLM 上下文兜底、LT-02 成本/延迟择优策略、LT-03 任务链路失败分类、MD-01 models.dev 周期刷新、MD-02 决议、IN-01 三项目 5 件套。下一项：Wave 1 W1-01 Portkey Gateway。

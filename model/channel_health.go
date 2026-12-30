@@ -3,6 +3,8 @@ package model
 import (
 	"math"
 	"sync"
+
+	"github.com/badhope/astra/setting/operation_setting"
 )
 
 const (
@@ -163,6 +165,70 @@ func effectiveChannelWeightValue(channel *Channel) int {
 		effective = 1
 	}
 	return effective
+}
+
+// channelSelectionWeight 在健康分权重之上叠加同优先级选择策略（默认 weight 不做任何叠加）。
+func channelSelectionWeight(channel *Channel) int {
+	weight := effectiveChannelWeightValue(channel)
+	if weight <= 0 || channel == nil {
+		return weight
+	}
+	factor := 1.0
+	switch operation_setting.ChannelSelectStrategy {
+	case "latency":
+		factor *= latencySelectionFactor(channel.ResponseTime)
+	case "cost":
+		factor *= costSelectionFactor(channel)
+	case "balanced":
+		factor *= latencySelectionFactor(channel.ResponseTime) * costSelectionFactor(channel)
+	}
+	if factor == 1.0 {
+		return weight
+	}
+	if factor < 0.05 {
+		factor = 0.05
+	}
+	if factor > 5 {
+		factor = 5
+	}
+	effective := int(math.Round(float64(weight) * factor))
+	if effective < 1 {
+		effective = 1
+	}
+	return effective
+}
+
+// latencySelectionFactor 把响应延迟映射到 (0,1] 的权重因子：越快越接近 1；未测速(<=0)按中性 0.5。
+func latencySelectionFactor(responseTimeMS int) float64 {
+	if responseTimeMS <= 0 {
+		return 0.5
+	}
+	return 1.0 / (1.0 + float64(responseTimeMS)/1000.0)
+}
+
+// costSelectionFactor 读取渠道 OtherInfo.cost_ratio（缺省 1）：成本越低权重越高。
+func costSelectionFactor(channel *Channel) float64 {
+	if channel == nil {
+		return 1
+	}
+	info := channel.GetOtherInfo()
+	raw, ok := info["cost_ratio"]
+	if !ok {
+		return 1
+	}
+	ratio := 0.0
+	switch value := raw.(type) {
+	case float64:
+		ratio = value
+	case int:
+		ratio = float64(value)
+	case int64:
+		ratio = float64(value)
+	}
+	if ratio <= 0 {
+		return 1
+	}
+	return 1.0 / ratio
 }
 
 // effectiveAbilityWeight 用于无内存缓存的 DB 选路路径：ability 权重 + 10 为基数，再乘健康系数。

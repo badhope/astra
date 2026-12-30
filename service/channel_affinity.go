@@ -1,6 +1,8 @@
 package service
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"hash/fnv"
 	"maps"
 	"strconv"
@@ -27,6 +29,7 @@ const (
 	ginKeyChannelAffinityLogInfo     = "channel_affinity_log_info"
 	ginKeyChannelAffinitySkipRetry   = "channel_affinity_skip_retry_on_failure"
 	ginKeyChannelAffinityRetryOffset = "channel_affinity_retry_offset"
+	ginKeyChannelAffinityPromptKey   = "channel_affinity_prompt_cache_key"
 
 	channelAffinityCacheNamespace           = "new-api:channel_affinity:v1"
 	channelAffinityUsageCacheStatsNamespace = "new-api:channel_affinity_usage_cache_stats:v1"
@@ -340,6 +343,64 @@ func extractChannelAffinityValue(c *gin.Context, src operation_setting.ChannelAf
 	}
 }
 
+var modelSupportsPromptCacheFunc = model.ModelSupportsPromptCache
+
+// channelAffinityPromptPrefixKey 为支持提示缓存的模型生成“同前缀共享”的缓存亲和键：
+// 用请求的 system / 首两条消息 / input / prompt 前 4KB 文本求 sha256，不依赖会话 Header，
+// 让相同长前缀的不同请求尽量落到上次命中的同一渠道。
+func channelAffinityPromptPrefixKey(c *gin.Context, modelName, usingGroup string) (string, bool) {
+	if c == nil || modelName == "" || !modelSupportsPromptCacheFunc(modelName) {
+		return "", false
+	}
+	storage, err := common.GetBodyStorage(c)
+	if err != nil {
+		return "", false
+	}
+	results, err := common.ReadBodyJSONFields(storage, "system", "messages.0.content", "messages.1.content", "input", "prompt")
+	if err != nil {
+		return "", false
+	}
+	var b strings.Builder
+	for _, result := range results {
+		if !result.Exists() {
+			continue
+		}
+		value := strings.TrimSpace(result.String())
+		if value == "" {
+			continue
+		}
+		b.WriteString(value)
+		b.WriteByte(0)
+	}
+	raw := b.String()
+	if raw == "" {
+		return "", false
+	}
+	if len(raw) > 4096 {
+		raw = raw[:4096]
+	}
+	sum := sha256.Sum256([]byte(raw))
+	return fmt.Sprintf("%s:cache:%s:%s:%x", channelAffinityCacheNamespace, modelName, usingGroup, sum[:8]), true
+}
+
+func setChannelAffinityPromptKey(c *gin.Context, key string) {
+	if c != nil && key != "" {
+		c.Set(ginKeyChannelAffinityPromptKey, key)
+	}
+}
+
+func getChannelAffinityPromptKey(c *gin.Context) string {
+	if c == nil {
+		return ""
+	}
+	value, ok := c.Get(ginKeyChannelAffinityPromptKey)
+	if !ok {
+		return ""
+	}
+	key, _ := value.(string)
+	return key
+}
+
 func buildChannelAffinityCacheKeySuffix(rule operation_setting.ChannelAffinityRule, modelName string, usingGroup string, affinityValue string) string {
 	parts := make([]string, 0, 4)
 	if rule.IncludeRuleName && rule.Name != "" {
@@ -631,6 +692,16 @@ func GetPreferredChannelByAffinity(c *gin.Context, modelName string, usingGroup 
 		}
 		return 0, false
 	}
+	// 没有显式会话规则命中时，对声明支持提示缓存的模型启用“同提示前缀”缓存亲和。
+	if promptKey, ok := channelAffinityPromptPrefixKey(c, modelName, usingGroup); ok {
+		setChannelAffinityPromptKey(c, promptKey)
+		if cache := getChannelAffinityCache(); cache != nil {
+			if channelID, found, err := cache.Get(promptKey); err == nil && found {
+				state.AddEvent(PolicyEvent{Decision: PolicyDecision{Action: "match", Reason: "prompt_cache_affinity_matched", Source: "prompt_cache"}})
+				return channelID, true
+			}
+		}
+	}
 	return 0, false
 }
 
@@ -656,13 +727,19 @@ func ClearCurrentChannelAffinityCache(c *gin.Context) bool {
 	if c == nil {
 		return false
 	}
-	cacheKey, _, ok := getChannelAffinityContext(c)
-	if !ok || cacheKey == "" {
+	keys := make([]string, 0, 2)
+	if cacheKey, _, ok := getChannelAffinityContext(c); ok && cacheKey != "" {
+		keys = append(keys, cacheKey)
+	}
+	if promptKey := getChannelAffinityPromptKey(c); promptKey != "" {
+		keys = append(keys, promptKey)
+	}
+	if len(keys) == 0 {
 		return false
 	}
 
 	cache := getChannelAffinityCache()
-	deleted, err := cache.DeleteMany([]string{cacheKey})
+	deleted, err := cache.DeleteMany(keys)
 	if err != nil {
 		common.SysError(common.LogText("channel affinity cache delete current failed: err=%v", err))
 		return false
@@ -747,7 +824,8 @@ func RecordChannelAffinity(c *gin.Context, channelID int) {
 		}
 	}
 	cacheKey, ttlSeconds, ok := getChannelAffinityContext(c)
-	if !ok {
+	promptKey := getChannelAffinityPromptKey(c)
+	if (!ok || cacheKey == "") && promptKey == "" {
 		return
 	}
 	if ttlSeconds <= 0 {
@@ -757,8 +835,16 @@ func RecordChannelAffinity(c *gin.Context, channelID int) {
 		ttlSeconds = 3600
 	}
 	cache := getChannelAffinityCache()
-	if err := cache.SetWithTTL(cacheKey, channelID, time.Duration(ttlSeconds)*time.Second); err != nil {
-		common.SysError(common.LogText("channel affinity cache set failed: key=%s, err=%v", cacheKey, err))
+	ttl := time.Duration(ttlSeconds) * time.Second
+	if ok && cacheKey != "" {
+		if err := cache.SetWithTTL(cacheKey, channelID, ttl); err != nil {
+			common.SysError(common.LogText("channel affinity cache set failed: key=%s, err=%v", cacheKey, err))
+		}
+	}
+	if promptKey != "" {
+		if err := cache.SetWithTTL(promptKey, channelID, ttl); err != nil {
+			common.SysError(common.LogText("channel affinity prompt cache set failed: key=%s, err=%v", promptKey, err))
+		}
 	}
 }
 

@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -103,5 +104,38 @@ func TestAstraAgentFindSymbolAndReferences(t *testing.T) {
 	}
 	if _, err := astraAgentFindReferencesTool(dir, `{"path":"../","query":"Server"}`); err == nil {
 		t.Fatal("find_references path traversal must be rejected")
+	}
+}
+
+func TestAstraAgentRepoMapRanksReferencedFiles(t *testing.T) {
+	dir := t.TempDir()
+	write := func(rel, content string) {
+		full := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("a_unused.go", "package main\n// "+strings.Repeat("padding ", 90)+"\nfunc UnusedHelper() {}\n")
+	write("z_used.go", "package main\nfunc UsedEverywhere() {}\n")
+	write("main.go", "package main\nfunc main() { UsedEverywhere() }\n")
+	out, err := astraAgentRepoMapTool(dir, `{"max_files":10,"max_symbols":20,"max_chars":4000}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zi := strings.Index(out, "z_used.go")
+	ai := strings.Index(out, "a_unused.go")
+	if zi < 0 || ai < 0 || zi > ai {
+		t.Fatalf("referenced file should rank before unused file:\n%s", out)
+	}
+	// max_chars 很小时只输出部分文件并给截断提示
+	for i := 0; i < 20; i++ {
+		write(fmt.Sprintf("extra/file_%02d.go", i), fmt.Sprintf("package extra\nfunc ExtraFunctionNumber%02d() {}\n", i))
+	}
+	short, err := astraAgentRepoMapTool(dir, `{"max_files":50,"max_symbols":50,"max_chars":500}`)
+	if err != nil || !strings.Contains(short, "已截断") {
+		t.Fatalf("max_chars truncation missing: err=%v out=%s", err, short)
 	}
 }

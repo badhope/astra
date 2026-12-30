@@ -39,7 +39,12 @@
 - `docs/astra/research/{librechat,assistant-ui,langfuse,lago-api,zitadel}` 的参考仓克隆在上一轮因超时停在半 checkout（`git ls-files = 0`，工作树有大量 `D` 状态），`inventory.csv` 是残缺工作树统计；不能作为完整盘点依据。已启动按仓库逐个重新克隆，完成后重出统计。
 - 上一轮 Wave 2–5 大部分只生成文档、未核对 Astra 实际代码能力；`gap.md` 写“无缺口”属于过度宣称。
 
-## 四、本轮已做修复（待提交/部署）
+## 四、本轮已做修复（v1.23.1–v1.23.2）
 
 1. `model/channel_latency.go`：真实请求耗时滑窗（64 次）+ p95；`service/request_policy.go` 在成功/失败路径记录；`model/channel_health.go` 的 `latency/balanced` 优先用窗口 p95，无样本再回退 `ResponseTime`。
 2. 测试：`model/channel_latency_test.go`（p95 驱动权重，不依赖手动 ResponseTime）、原 `TestChannelSelectionStrategyFactors` 通过；其它缺失项列入下节待办。
+
+### v1.23.2 追加修复
+3. **guarded 命令级授权**：`controller/astra_agent_approval.go` 新增 `astraAgentCommandGrantScope` / `astraAgentTaskToolGrantedForCall`：`run_command` 的“记住允许”只记住该条命令（sha256 指纹），不再按 `run_command` 工具名整类放行；历史整类授权不生效；单测 `TestRunCommandGrantIsScopedToExactCommand`。
+4. **cost_ratio 正式配置入口**：`model.Channel` 新增 `cost_ratio` 列（AutoMigrate，0/空按 1）；`validateChannel` 校验 0~1000；`costSelectionFactor` 优先读该列并兼容旧 `OtherInfo.cost_ratio`；`channel_authz.go` 归类为非敏感路由字段；单测 `TestCostSelectionUsesChannelCostRatio`。
+5. **Aider repo map 改进**：`astra_agent_repo_map.go` 增加跨文件符号引用评分排序（核心文件优先）、`max_chars` 输出预算与截断提示；仍为轻量扫描，无 tree-sitter/PageRank/缓存，W2-06 保持重开。

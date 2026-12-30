@@ -33,6 +33,8 @@ type astraRepoMapFile struct {
 	Path    string
 	Lines   int
 	Symbols []astraRepoMapSymbol
+	content string
+	score   int
 }
 
 func astraAgentRepoMapTool(workDir, raw string) (string, error) {
@@ -44,6 +46,7 @@ func astraAgentRepoMapTool(workDir, raw string) (string, error) {
 	}
 	maxFiles := astraAgentArgInt(args, 300, 1, 1000, "max_files", "files", "limit")
 	maxSymbols := astraAgentArgInt(args, 120, 1, 500, "max_symbols", "symbols")
+	maxChars := astraAgentArgInt(args, 16000, 500, 200000, "max_chars", "chars")
 	files := make([]astraRepoMapFile, 0, 32)
 	truncated := false
 	totalSymbols := 0
@@ -105,11 +108,25 @@ func astraAgentRepoMapTool(workDir, raw string) (string, error) {
 				}
 			}
 			if len(syms) > 0 || astraRepoMapAlwaysList(name) {
-				files = append(files, astraRepoMapFile{Path: childRel, Lines: len(lines), Symbols: syms})
+				// 只保留前 64KB 文本用于引用评分，控制内存占用。
+				text := string(data)
+				if len(text) > 64*1024 {
+					text = text[:64*1024]
+				}
+				files = append(files, astraRepoMapFile{Path: childRel, Lines: len(lines), Symbols: syms, content: text})
 			}
 		}
 	}
 	walk(full, cleanRel)
+	// 简化版重要度排序（对标 Aider repo map 的引用图排名）：被其他文件引用越多的文件越靠前，
+	// 在 max_files / max_chars 受限时优先保留核心文件；仍使用轻量扫描，不引入 tree-sitter。
+	astraRepoMapScoreFiles(files)
+	sort.SliceStable(files, func(i, j int) bool {
+		if files[i].score != files[j].score {
+			return files[i].score > files[j].score
+		}
+		return files[i].Path < files[j].Path
+	})
 	var b strings.Builder
 	head := "工作区仓库地图"
 	if cleanRel != "" {
@@ -121,20 +138,46 @@ func astraAgentRepoMapTool(workDir, raw string) (string, error) {
 		return b.String(), nil
 	}
 	for _, f := range files {
-		b.WriteString(fmt.Sprintf("\n%s (%d 行)", f.Path, f.Lines))
-		if len(f.Symbols) == 0 {
-			b.WriteString("\n")
-			continue
+		block := fmt.Sprintf("\n%s (%d 行)", f.Path, f.Lines)
+		if len(f.Symbols) > 0 {
+			block += "\n"
+			for _, s := range f.Symbols {
+				block += fmt.Sprintf("  %d: %s\n", s.Line, s.Text)
+			}
+		} else {
+			block += "\n"
 		}
-		b.WriteString("\n")
-		for _, s := range f.Symbols {
-			b.WriteString(fmt.Sprintf("  %d: %s\n", s.Line, s.Text))
+		if b.Len() > 0 && b.Len()+len(block) > maxChars {
+			truncated = true
+			break
 		}
+		b.WriteString(block)
 	}
 	if truncated {
-		b.WriteString("\n[已截断：可缩小 path 或降低 max_files / max_symbols 查看更细结果]")
+		b.WriteString("\n[已截断：可缩小 path 或降低 max_files / max_symbols / max_chars 查看更细结果]")
 	}
 	return strings.TrimSpace(b.String()), nil
+}
+
+func astraRepoMapScoreFiles(files []astraRepoMapFile) {
+	for i := range files {
+		if len(files[i].Symbols) == 0 {
+			continue
+		}
+		score := 0
+		for j := range files {
+			if i == j || files[j].content == "" {
+				continue
+			}
+			for _, sym := range files[i].Symbols {
+				_, name := astraRepoMapSymbolParts(sym.Text)
+				if len(name) >= 3 && strings.Contains(files[j].content, name) {
+					score++
+				}
+			}
+		}
+		files[i].score = score
+	}
 }
 
 func astraRepoMapSkipDir(name string) bool {

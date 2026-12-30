@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -584,6 +585,12 @@ func normalizePluginConfig(channel *model.Channel, plugin *jsplugin.LoadedPlugin
 func validateChannel(channel *model.Channel, isAdd bool) error {
 	if channel == nil {
 		return fmt.Errorf("channel cannot be empty")
+	}
+	if channel.CostRatio != nil {
+		ratio := *channel.CostRatio
+		if math.IsNaN(ratio) || math.IsInf(ratio, 0) || ratio < 0 || ratio > 1000 {
+			return fmt.Errorf("渠道 cost_ratio 必须是 0~1000 的数字（0 或留空表示按 1 计）")
+		}
 	}
 
 	// 校验 channel settings

@@ -50,13 +50,15 @@ type Channel struct {
 	//MaxInputTokens     *int    `json:"max_input_tokens" gorm:"default:0"`
 	StatusCodeMapping *string `json:"status_code_mapping" gorm:"type:varchar(1024);default:''"`
 	Priority          *int64  `json:"priority" gorm:"bigint;default:0"`
-	AutoBan           *int    `json:"auto_ban" gorm:"default:1"`
-	OtherInfo         string  `json:"other_info"`
-	Tag               *string `json:"tag" gorm:"index"`
-	Setting           *string `json:"setting" gorm:"type:text"` // 渠道额外设置
-	ParamOverride     *string `json:"param_override" gorm:"type:text"`
-	HeaderOverride    *string `json:"header_override" gorm:"type:text"`
-	Remark            *string `json:"remark" gorm:"type:varchar(255)" validate:"max=255"`
+	// CostRatio 是渠道成本倍率（相对基准，默认空/0 视为 1），供 ChannelSelectStrategy=cost/balanced 使用。
+	CostRatio      *float64 `json:"cost_ratio,omitempty" gorm:"default:null"`
+	AutoBan        *int     `json:"auto_ban" gorm:"default:1"`
+	OtherInfo      string   `json:"other_info"`
+	Tag            *string  `json:"tag" gorm:"index"`
+	Setting        *string  `json:"setting" gorm:"type:text"` // 渠道额外设置
+	ParamOverride  *string  `json:"param_override" gorm:"type:text"`
+	HeaderOverride *string  `json:"header_override" gorm:"type:text"`
+	Remark         *string  `json:"remark" gorm:"type:varchar(255)" validate:"max=255"`
 	// add after v0.8.5
 	ChannelInfo ChannelInfo `json:"channel_info" gorm:"type:json"`
 

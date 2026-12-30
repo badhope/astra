@@ -4036,7 +4036,7 @@ func astraRunAgentTask(taskId, userId int, workerId string) {
 					break
 				}
 				a := strings.ToLower(strings.TrimSpace(bcConv.Action))
-				if a == "finish" || a == "ask_user_question" || !astraAgentModeAllowsTool(mode, a) || (astraAgentModeRequiresApproval(mode, a) && !astraAgentTaskToolGranted(task, a)) {
+				if a == "finish" || a == "ask_user_question" || !astraAgentModeAllowsTool(mode, a) || (astraAgentModeRequiresApproval(mode, a) && !astraAgentTaskToolGrantedForCall(task, a, astraAgentInputString(bcConv.Input))) {
 					okBatch = false
 					break
 				}
@@ -4194,7 +4194,7 @@ func astraRunAgentTask(taskId, userId int, workerId string) {
 				if okBatch {
 					for i := range calls {
 						a := strings.ToLower(strings.TrimSpace(calls[i].Action))
-						if a == "finish" || a == "ask_user_question" || !astraAgentModeAllowsTool(mode, a) || (astraAgentModeRequiresApproval(mode, a) && !astraAgentTaskToolGranted(task, a)) {
+						if a == "finish" || a == "ask_user_question" || !astraAgentModeAllowsTool(mode, a) || (astraAgentModeRequiresApproval(mode, a) && !astraAgentTaskToolGrantedForCall(task, a, astraAgentInputString(calls[i].Input))) {
 							okBatch = false
 							break
 						}
@@ -4462,7 +4462,7 @@ func astraRunAgentTask(taskId, userId int, workerId string) {
 			}
 		}
 		// guarded 模式：写文件与执行类工具先挂起，等用户在任务面板批准/拒绝后从断点续跑。
-		if toolErr == nil && astraAgentModeRequiresApproval(mode, action) && !astraAgentTaskToolGranted(task, action) && ctx.Err() == nil {
+		if toolErr == nil && astraAgentModeRequiresApproval(mode, action) && !astraAgentTaskToolGrantedForCall(task, action, inputStr) && ctx.Err() == nil {
 			now := common.GetTimestamp()
 			pa := astraAgentPendingApproval{
 				Step:             step + 1,

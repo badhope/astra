@@ -6,6 +6,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -89,6 +90,29 @@ func astraAgentTaskToolGranted(t *model.AstraAgentTask, tool string) bool {
 		}
 	}
 	return false
+}
+
+// astraAgentCommandGrantScope 为 run_command 生成“仅记住这条命令”的授权键。
+// run_command 不能像普通工具那样按名称整类放行：否则用户批准一次命令后，后续任意命令都可绕过审批。
+func astraAgentCommandGrantScope(inputStr string) string {
+	args, raw := astraAgentWorkspaceArgs(inputStr)
+	cmd := strings.TrimSpace(astraAgentArgString(args, raw, "command"))
+	if cmd == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(cmd))
+	return "run_command:" + hex.EncodeToString(sum[:8])
+}
+
+// astraAgentTaskToolGrantedForCall 判断本次工具调用是否已被“记住允许”。
+// 普通工具按名称放行；run_command 只认命令级授权（兼容历史数据时不承认旧版整类 run_command 授权）。
+func astraAgentTaskToolGrantedForCall(t *model.AstraAgentTask, tool, inputStr string) bool {
+	tool = strings.ToLower(strings.TrimSpace(tool))
+	if tool == "run_command" {
+		scope := astraAgentCommandGrantScope(inputStr)
+		return scope != "" && astraAgentTaskToolGranted(t, scope)
+	}
+	return astraAgentTaskToolGranted(t, tool)
 }
 
 func astraAgentAppendGrantedTool(t *model.AstraAgentTask, tool string) []string {
@@ -202,9 +226,15 @@ func AstraAgentApproval(c *gin.Context) {
 	}
 	scope := strings.ToLower(strings.TrimSpace(req.Scope))
 	if decision == "approved" && (req.Remember || scope == "task" || scope == "always") {
-		granted := astraAgentAppendGrantedTool(t, p.Action)
-		if gb, e := json.Marshal(granted); e == nil {
-			fields["granted_tools_json"] = string(gb)
+		grantKey := p.Action
+		if strings.ToLower(strings.TrimSpace(p.Action)) == "run_command" {
+			grantKey = astraAgentCommandGrantScope(p.Input)
+		}
+		if grantKey != "" {
+			granted := astraAgentAppendGrantedTool(t, grantKey)
+			if gb, e := json.Marshal(granted); e == nil {
+				fields["granted_tools_json"] = string(gb)
+			}
 		}
 	}
 	ok, err := model.UpdateAstraAgentTaskIfStatusAny(id, []string{"waiting_approval"}, fields)
@@ -228,7 +258,11 @@ func AstraAgentApproval(c *gin.Context) {
 	}
 	msg := map[string]string{"approved": "已批准，任务继续执行", "denied": "已拒绝，模型将调整方案"}[decision]
 	if decision == "approved" && req.Remember {
-		msg = "已批准，本任务后续使用 " + p.Action + " 将不再逐次询问"
+		if strings.ToLower(strings.TrimSpace(p.Action)) == "run_command" {
+			msg = "已批准；本任务后续相同命令不再逐次询问，其他命令仍需审批"
+		} else {
+			msg = "已批准，本任务后续使用 " + p.Action + " 将不再逐次询问"
+		}
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": msg, "data": astraTaskDTO(t, true)})
 }

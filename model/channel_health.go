@@ -287,6 +287,12 @@ func costSelectionFactor(channel *Channel) float64 {
 	if channel == nil {
 		return 1
 	}
+	if channel.CostRatio != nil {
+		if ratio := *channel.CostRatio; ratio > 0 && !math.IsNaN(ratio) && !math.IsInf(ratio, 0) {
+			return 1.0 / ratio
+		}
+		return 1
+	}
 	info := channel.GetOtherInfo()
 	raw, ok := info["cost_ratio"]
 	if !ok {

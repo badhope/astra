@@ -27,3 +27,20 @@ func TestChannelLatencyP95DrivesSelection(t *testing.T) {
 	// p95=5000ms -> factor 1/(1+5)=0.1667 -> weight 17 (not relying on stale ResponseTime=10)
 	assert.Equal(t, 17, channelSelectionWeight(channel))
 }
+
+func TestCostSelectionUsesChannelCostRatio(t *testing.T) {
+	ResetChannelHealthForTest()
+	operation_setting.ResetChannelSelectStrategy()
+	t.Cleanup(func() {
+		ResetChannelHealthForTest()
+		operation_setting.ResetChannelSelectStrategy()
+	})
+	weight := uint(100)
+	ratio := 2.0
+	channel := &Channel{Id: 89, Weight: &weight, CostRatio: &ratio}
+	require.NoError(t, operation_setting.ParseChannelSelectStrategy("cost"))
+	assert.Equal(t, 50, channelSelectionWeight(channel), "cost_ratio=2 halves weight without OtherInfo")
+	zero := 0.0
+	channel.CostRatio = &zero
+	assert.Equal(t, 100, channelSelectionWeight(channel), "0 means default ratio 1")
+}

@@ -1,0 +1,8 @@
+{
+  "project": "higress-envoy-ai-gateway",
+  "repo": "https://github.com/alibaba/higress ; https://github.com/envoyproxy/ai-gateway",
+  "license": "Apache-2.0",
+  "snapshot_dir": "(只读设计对照，未克隆)",
+  "wave": 1,
+  "scope": "AI 网关的 token 级限流与可观测指标命名（只读设计，不引依赖）"
+}

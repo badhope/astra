@@ -98,11 +98,11 @@
 > 每个项目按 SOP：克隆 → 5 件套 → 差距写回本文件（带 file:line）→ P0 落地 → 验收。下面每项先列出必查点，克隆后转为具体任务编号。
 
 ### Wave 1：网关补充（P0–P1）
-- [ ] **W1-01 Portkey Gateway**（MIT）
+- [x] **W1-01 Portkey Gateway**（MIT） — v1.22.8：5 件套 `docs/astra/research/portkey-gateway/`；吸收请求级重试预算 `X-Astra-Max-Retries`（`service/retry_budget.go`，中继与任务循环生效，只能收紧到 0..`common.RetryTimes`）；跨模型 fallback 链记录不采纳（渠道级 fallback 已覆盖，跨模型会改计费/归属）
   - 必查：配置驱动 fallback/loadbalance、条件路由、guardrails、prompt cache 配置、重试预算；对照 Astra 渠道优先级/分组/失败分类，补齐「请求级 fallback 链/预算」或记录不采纳理由。
-- [ ] **W1-02 GPT-Load**（Go，MIT）
+- [x] **W1-02 GPT-Load**（Go，MIT） — v1.22.8：5 件套 `docs/astra/research/gpt-load/`；吸收多 Key 失败 key 跨请求冷却+到期被动探活恢复（`model.MarkKeyCooldown`/`filterCoolingDownKeys`，成功清零，全部冷却回退）与上游限流恢复头解析（`service.ParseRateLimitReset` 解析 Retry-After/anthropic reset/x-ratelimit-reset 封顶 1h，`RelayErrorHandler` 写入并延长渠道冷却）
   - 必查：Key 池调度、批量探活、轮询/限流、分组轮换；对照公益池/免费池与多 Key 渠道，补齐「Key 池自动探活恢复 + 限额轮换」。
-- [ ] **W1-03 Higress / Envoy AI Gateway**（可选，只读设计）
+- [x] **W1-03 Higress / Envoy AI Gateway**（可选，只读设计） — v1.22.8：只读设计记录 `docs/astra/research/higress-envoy-ai-gateway/`（token 配额预占+响应结算、x-ratelimit 头、低基数指标标签、限流 fail-open；不引依赖）
   - 必查：AI 插件模型路由、token 限流、可观测指标命名；只吸收指标/限流设计，不引依赖。
 
 ### Wave 2：Agent Harness / CLI（P0–P1）
@@ -170,3 +170,4 @@
 
 - 2026-12-30：v1.22.6 完成 BF-03（`ChannelCooldownSeconds` 冷却时长配置项 + Root 接口 `GET /api/option/channel_cooldown` 冷却/健康快照）；旧私有仓 `badhope/xingji-gateway` 已加密归档并入 `badhope/infra-ops/astra/legacy/` 并从 GitHub 删除。下一项：BF-04（提示缓存亲和路由）。
 - 2026-12-30：v1.22.7 完成 Wave 0/1 全部遗留：BF-04 提示缓存前缀亲和、BF-05 MCP 对照、BF-06 基准脚本与文档、LT-01 LiteLLM 上下文兜底、LT-02 成本/延迟择优策略、LT-03 任务链路失败分类、MD-01 models.dev 周期刷新、MD-02 决议、IN-01 三项目 5 件套。下一项：Wave 1 W1-01 Portkey Gateway。
+- 2026-12-30：v1.22.8 完成 Wave 1 网关补充：W1-01 Portkey（请求级重试预算）、W1-02 GPT-Load（key 跨请求冷却+被动探活、Retry-After 限流头延长冷却）、W1-03 Higress/Envoy（只读 token 限流与指标设计对照）。下一项：Wave 2 W2-01 OpenCode。

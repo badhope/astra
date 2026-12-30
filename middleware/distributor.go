@@ -714,7 +714,7 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	common.SetContextKey(c, constant.ContextKeyChannelModelMapping, channel.GetModelMapping())
 	common.SetContextKey(c, constant.ContextKeyChannelStatusCodeMapping, channel.GetStatusCodeMapping())
 
-	key, index, newAPIError := channel.GetNextEnabledKeyExcluding(service.FailedKeyIndexes(c, channel.Id))
+	key, index, newAPIError := channel.GetNextEnabledKeyForSession(service.FailedKeyIndexes(c, channel.Id), service.KeyAffinitySessionKey(c, modelName))
 	if newAPIError != nil {
 		return newAPIError
 	}

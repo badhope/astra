@@ -1,0 +1,216 @@
+package model
+
+import (
+	"math"
+	"sync"
+)
+
+const (
+	healthMinScore        = 0.1
+	healthFailureDecay    = 0.5
+	healthSuccessRecovery = 0.25
+	// ChannelBreakerFailureThreshold 连续上游失败达到该次数后，由调度层把渠道转入熔断冷却。
+	ChannelBreakerFailureThreshold = 3
+)
+
+type healthScoreEntry struct {
+	score               float64
+	consecutiveFailures int
+}
+
+var (
+	channelHealthMu      sync.Mutex
+	channelHealthStates  = make(map[int]*healthScoreEntry)
+	multiKeyHealthStates = make(map[int]map[int]*healthScoreEntry)
+)
+
+// RecordChannelFailure 按指数衰减下调渠道健康分，最低保留 healthMinScore 以便仍有低权重机会。
+func RecordChannelFailure(channelID int) {
+	if channelID <= 0 {
+		return
+	}
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	entry := channelHealthStates[channelID]
+	if entry == nil {
+		entry = &healthScoreEntry{score: 1}
+		channelHealthStates[channelID] = entry
+	}
+	entry.score = math.Max(healthMinScore, entry.score*healthFailureDecay)
+	entry.consecutiveFailures++
+}
+
+// RecordChannelSuccess 成功一次恢复部分健康分并清零连续失败计数；恢复满后清理状态。
+func RecordChannelSuccess(channelID int) {
+	if channelID <= 0 {
+		return
+	}
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	entry := channelHealthStates[channelID]
+	if entry == nil {
+		return
+	}
+	entry.consecutiveFailures = 0
+	entry.score += (1 - entry.score) * healthSuccessRecovery
+	if entry.score >= 0.999 {
+		delete(channelHealthStates, channelID)
+	}
+}
+
+// ChannelHealthScore 返回渠道当前健康系数（0.1~1，默认 1）。
+func ChannelHealthScore(channelID int) float64 {
+	if channelID <= 0 {
+		return 1
+	}
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	if entry, ok := channelHealthStates[channelID]; ok && entry != nil {
+		return entry.score
+	}
+	return 1
+}
+
+// ChannelFailureStreak 返回渠道当前连续失败次数。
+func ChannelFailureStreak(channelID int) int {
+	if channelID <= 0 {
+		return 0
+	}
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	if entry, ok := channelHealthStates[channelID]; ok && entry != nil {
+		return entry.consecutiveFailures
+	}
+	return 0
+}
+
+// RecordKeyFailure 在多 Key 渠道内下调单把 key 的健康分。
+func RecordKeyFailure(channelID, keyIndex int) {
+	if channelID <= 0 || keyIndex < 0 {
+		return
+	}
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	states := multiKeyHealthStates[channelID]
+	if states == nil {
+		states = make(map[int]*healthScoreEntry)
+		multiKeyHealthStates[channelID] = states
+	}
+	entry := states[keyIndex]
+	if entry == nil {
+		entry = &healthScoreEntry{score: 1}
+		states[keyIndex] = entry
+	}
+	entry.score = math.Max(healthMinScore, entry.score*healthFailureDecay)
+	entry.consecutiveFailures++
+}
+
+// RecordKeySuccess 恢复单把 key 的健康分。
+func RecordKeySuccess(channelID, keyIndex int) {
+	if channelID <= 0 || keyIndex < 0 {
+		return
+	}
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	states := multiKeyHealthStates[channelID]
+	if states == nil {
+		return
+	}
+	entry := states[keyIndex]
+	if entry == nil {
+		return
+	}
+	entry.consecutiveFailures = 0
+	entry.score += (1 - entry.score) * healthSuccessRecovery
+	if entry.score >= 0.999 {
+		delete(states, keyIndex)
+		if len(states) == 0 {
+			delete(multiKeyHealthStates, channelID)
+		}
+	}
+}
+
+// KeyHealthScore 返回多 Key 渠道内某把 key 的健康系数（默认 1）。
+func KeyHealthScore(channelID, keyIndex int) float64 {
+	if channelID <= 0 || keyIndex < 0 {
+		return 1
+	}
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	if states := multiKeyHealthStates[channelID]; states != nil {
+		if entry := states[keyIndex]; entry != nil {
+			return entry.score
+		}
+	}
+	return 1
+}
+
+// effectiveChannelWeightValue 把健康系数乘到渠道权重上；权重 <=0 时保持原语义（0 表示走平滑默认值或未配置）。
+func effectiveChannelWeightValue(channel *Channel) int {
+	if channel == nil {
+		return 0
+	}
+	weight := channel.GetWeight()
+	if weight <= 0 {
+		return weight
+	}
+	score := ChannelHealthScore(channel.Id)
+	if score >= 1 {
+		return weight
+	}
+	effective := int(math.Round(float64(weight) * score))
+	if effective < 1 {
+		effective = 1
+	}
+	return effective
+}
+
+// effectiveAbilityWeight 用于无内存缓存的 DB 选路路径：ability 权重 + 10 为基数，再乘健康系数。
+func effectiveAbilityWeight(channelID, abilityWeight int) int {
+	base := abilityWeight + 10
+	score := ChannelHealthScore(channelID)
+	if score >= 1 {
+		return base
+	}
+	effective := int(math.Round(float64(base) * score))
+	if effective < 1 {
+		effective = 1
+	}
+	return effective
+}
+
+// effectiveKeyWeights 合并显式配置权重与 key 健康系数，返回每个 key 下标的有效权重。
+func (channel *Channel) effectiveKeyWeights() map[int]int {
+	if channel == nil {
+		return nil
+	}
+	count := len(channel.GetKeys())
+	if channel.ChannelInfo.MultiKeySize > count {
+		count = channel.ChannelInfo.MultiKeySize
+	}
+	if count <= 0 {
+		return nil
+	}
+	weights := make(map[int]int, count)
+	for i := 0; i < count; i++ {
+		base := channel.ChannelInfo.MultiKeyWeights[i]
+		if base <= 0 {
+			base = 1
+		}
+		score := KeyHealthScore(channel.Id, i)
+		effective := int(math.Round(float64(base) * score))
+		if effective < 1 {
+			effective = 1
+		}
+		weights[i] = effective
+	}
+	return weights
+}
+
+// ResetChannelHealthForTest 清空渠道/key 健康状态（供测试使用）。
+func ResetChannelHealthForTest() {
+	channelHealthMu.Lock()
+	defer channelHealthMu.Unlock()
+	channelHealthStates = make(map[int]*healthScoreEntry)
+	multiKeyHealthStates = make(map[int]map[int]*healthScoreEntry)
+}

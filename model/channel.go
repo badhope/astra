@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"math/rand"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -218,12 +220,19 @@ func (channel *Channel) GetKeys() []string {
 }
 
 func (channel *Channel) GetNextEnabledKey() (string, int, *types.NewAPIError) {
-	return channel.GetNextEnabledKeyExcluding(nil)
+	return channel.GetNextEnabledKeyForSession(nil, "")
 }
 
 // GetNextEnabledKeyExcluding 与 GetNextEnabledKey 相同，但优先跳过 excluded 里的 key 下标
 // （同一请求内已经在该 key 上失败过）。当所有可用 key 都被排除时退回原有选择逻辑。
 func (channel *Channel) GetNextEnabledKeyExcluding(excluded map[int]bool) (string, int, *types.NewAPIError) {
+	return channel.GetNextEnabledKeyForSession(excluded, "")
+}
+
+// GetNextEnabledKeyForSession 在排除集合之上支持 key 级会话粘性：random/weighted 模式下，
+// 同一 sessionKey 在候选未变化时稳定落到同一把 key，提升上游提示缓存命中；
+// polling 模式保持轮询语义不受影响。
+func (channel *Channel) GetNextEnabledKeyForSession(excluded map[int]bool, sessionKey string) (string, int, *types.NewAPIError) {
 	// If not in multi-key mode, return the original key string directly.
 	if !channel.ChannelInfo.IsMultiKey {
 		return channel.Key, 0, nil
@@ -281,6 +290,11 @@ func (channel *Channel) GetNextEnabledKeyExcluding(excluded map[int]bool) (strin
 	for _, idx := range eligibleIdx {
 		eligibleSet[idx] = true
 	}
+	if sessionKey != "" && len(eligibleIdx) > 1 &&
+		(channel.ChannelInfo.MultiKeyMode == constant.MultiKeyModeRandom || channel.ChannelInfo.MultiKeyMode == constant.MultiKeyModeWeighted) {
+		selectedIdx := pickSessionKeyIndex(channel, eligibleIdx, sessionKey)
+		return keys[selectedIdx], selectedIdx, nil
+	}
 
 	switch channel.ChannelInfo.MultiKeyMode {
 	case constant.MultiKeyModeRandom:
@@ -288,7 +302,7 @@ func (channel *Channel) GetNextEnabledKeyExcluding(excluded map[int]bool) (strin
 		selectedIdx := eligibleIdx[rand.Intn(len(eligibleIdx))]
 		return keys[selectedIdx], selectedIdx, nil
 	case constant.MultiKeyModeWeighted:
-		selectedIdx := pickWeightedKeyIndex(eligibleIdx, channel.ChannelInfo.MultiKeyWeights)
+		selectedIdx := pickWeightedKeyIndex(eligibleIdx, channel.effectiveKeyWeights())
 		return keys[selectedIdx], selectedIdx, nil
 	case constant.MultiKeyModePolling:
 		// Use channel-specific lock to ensure thread-safe polling
@@ -326,6 +340,34 @@ func (channel *Channel) GetNextEnabledKeyExcluding(excluded map[int]bool) (strin
 		// Unknown mode, default to first enabled key (or original key string)
 		return keys[eligibleIdx[0]], eligibleIdx[0], nil
 	}
+}
+
+// pickSessionKeyIndex 把会话标识稳定映射到候选 key 下标（不消耗随机数，跨请求稳定）。
+// weighted 模式按权重区间映射，random 模式按候选数量均匀映射。
+func pickSessionKeyIndex(channel *Channel, candidates []int, sessionKey string) int {
+	if len(candidates) == 0 {
+		return -1
+	}
+	hasher := fnv.New64a()
+	_, _ = hasher.Write([]byte(sessionKey))
+	_, _ = hasher.Write([]byte{0})
+	_, _ = hasher.Write([]byte(strconv.Itoa(channel.Id)))
+	sum := hasher.Sum64()
+	if channel.ChannelInfo.MultiKeyMode == constant.MultiKeyModeWeighted {
+		weights := channel.effectiveKeyWeights()
+		total := int64(0)
+		for _, idx := range candidates {
+			w := int64(weights[idx])
+			if w <= 0 {
+				w = 1
+			}
+			total += w
+		}
+		if total > 0 {
+			return pickWeightedKeyIndexAt(candidates, weights, int64(sum%uint64(total)))
+		}
+	}
+	return candidates[int(sum%uint64(len(candidates)))]
 }
 
 // pickWeightedKeyIndex 按权重在候选 key 下标里随机选一个；权重 <=0 或缺省按 1 计。

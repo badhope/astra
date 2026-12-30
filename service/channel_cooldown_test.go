@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/badhope/astra/dto"
+	"github.com/badhope/astra/model"
 	"github.com/badhope/astra/relaykit/types"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -66,4 +67,37 @@ func TestProcessChannelErrorMarksCooldownOnlyForSingleKeyChannels(t *testing.T) 
 	ProcessChannelError(multiCtx, types.ChannelError{ChannelId: 8, ChannelName: "multi", IsMultiKey: true, UsingKey: "k1"}, err, nil)
 	assert.NotContains(t, CooledDownChannelIDs(time.Now()), 8, "multi-key channel cools the failed key per-request instead of the whole channel")
 	assert.Equal(t, map[int]bool{0: true}, FailedKeyIndexes(multiCtx, 8))
+}
+
+func TestNoteChannelFailureStreakOpensBreakerAndSuccessResets(t *testing.T) {
+	resetChannelCooldownsForTest()
+	model.ResetChannelHealthForTest()
+	t.Cleanup(func() {
+		resetChannelCooldownsForTest()
+		model.ResetChannelHealthForTest()
+	})
+	now := time.Date(2026, 12, 30, 9, 0, 0, 0, time.UTC)
+	channelCooldownNow = func() time.Time { return now }
+
+	NoteChannelFailureStreak(15, FailureClassTransient)
+	NoteChannelFailureStreak(15, FailureClassTransient)
+	_, _, ok := ChannelCooldownStatus(15)
+	assert.False(t, ok, "below threshold does not open breaker")
+
+	NoteChannelFailureStreak(15, FailureClassTransient)
+	until, class, ok := ChannelCooldownStatus(15)
+	require.True(t, ok)
+	assert.Equal(t, FailureClassTransient, class)
+	assert.Equal(t, now.Add(channelBreakerCooldown), until, "third consecutive failure opens 60s breaker")
+
+	model.RecordChannelFailure(15)
+	NoteChannelSuccessStreak(15)
+	model.RecordChannelSuccess(15)
+	assert.Equal(t, 0, model.ChannelFailureStreak(15))
+	// 清理已到期熔断记录后，连续失败计数已清零，再失败两次不应熔断。
+	CooledDownChannelIDs(now.Add(channelBreakerCooldown + time.Second))
+	NoteChannelFailureStreak(15, FailureClassTransient)
+	NoteChannelFailureStreak(15, FailureClassTransient)
+	_, _, ok = ChannelCooldownStatus(15)
+	assert.False(t, ok)
 }

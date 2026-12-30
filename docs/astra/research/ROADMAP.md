@@ -8,7 +8,8 @@
 - [x] bifrost → 失败分类 + 重试决策改造（P0：`failure_class.go`、`DecideRelayRetry`、PolicyEvent 失败类别、caller_fault 不再误停渠道）
 - [x] bifrost → 本次请求内多 Key 失败排除（P0：`MarkFailedKey` + `GetNextEnabledKeyExcluding`）
 - [x] bifrost → 多 Key 加权随机选择（P1：`MultiKeyModeWeighted` + `MultiKeyWeights` + 权重选择单测）
-- [ ] bifrost → key 级会话粘性 / 健康度动态降权（P1）
+- [x] bifrost → key 级会话粘性（v1.22.5：`KeyAffinitySessionKey` + `GetNextEnabledKeyForSession`）
+- [x] bifrost → 健康度动态权重与连续失败熔断恢复（v1.22.5：`model/channel_health.go` + 60s 熔断）
 - [x] litellm → 渠道临时冷却分级（P2：rate_limit 30s / transient 10s / quota 2min + 冷却渠道软过滤）
 - [x] litellm → 最小缓存 token 口径（`cache_min_tokens`：同步 157 个模型，API 与详情页展示）
 - [ ] litellm → 生命周期字段（P1：核查后暂不同步——litellm 数据是各转售商自己的退役计划，非厂商通用口径）

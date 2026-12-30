@@ -162,16 +162,14 @@ func GetChannel(
 	}
 	channel := Channel{}
 	if len(abilities) > 0 {
-		// Randomly choose one
-		weightSum := uint(0)
+		// Randomly choose one, weighting each candidate by its channel health score.
+		weightSum := 0
 		for _, ability_ := range abilities {
-			weightSum += ability_.Weight + 10
+			weightSum += effectiveAbilityWeight(ability_.ChannelId, int(ability_.Weight))
 		}
-		// Randomly choose one
-		weight := common.GetRandomInt(int(weightSum))
+		weight := common.GetRandomInt(weightSum)
 		for _, ability_ := range abilities {
-			weight -= int(ability_.Weight) + 10
-			//log.Printf("weight: %d, ability weight: %d", weight, *ability_.Weight)
+			weight -= effectiveAbilityWeight(ability_.ChannelId, int(ability_.Weight))
 			if weight <= 0 {
 				channel.Id = ability_.ChannelId
 				break

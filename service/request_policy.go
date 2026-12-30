@@ -168,8 +168,17 @@ func RecordPolicyFailure(c *gin.Context, channelID int, err *types.NewAPIError, 
 		return
 	}
 	source := RelayErrorSource(err)
+	class := ClassifyFailure(err)
 	state := RequestPolicy(c)
-	event := PolicyEvent{ChannelID: channelID, Status: err.StatusCode, ErrorCode: string(err.GetErrorCode()), ErrorSource: source, FailureClass: string(ClassifyFailure(err)), Decision: PolicyDecision{Action: "failure", Reason: "upstream_failure", Source: source}}
+	if channelID > 0 && class.Retryable() {
+		model.RecordChannelFailure(channelID)
+		if common.GetContextKeyBool(c, constant.ContextKeyChannelIsMultiKey) {
+			model.RecordKeyFailure(channelID, common.GetContextKeyInt(c, constant.ContextKeyChannelMultiKeyIndex))
+		} else {
+			NoteChannelFailureStreak(channelID, class)
+		}
+	}
+	event := PolicyEvent{ChannelID: channelID, Status: err.StatusCode, ErrorCode: string(err.GetErrorCode()), ErrorSource: source, FailureClass: string(class), Decision: PolicyDecision{Action: "failure", Reason: "upstream_failure", Source: source}}
 	if source == "local" {
 		event.Decision.Reason = "local_rejection"
 	}
@@ -198,6 +207,14 @@ func MarkRequestPolicySuccess(c *gin.Context, stream *relaycommon.StreamStatus) 
 	channelID := 0
 	if c != nil {
 		channelID = c.GetInt("channel_id")
+	}
+	if channelID > 0 && state.Successful {
+		model.RecordChannelSuccess(channelID)
+		if common.GetContextKeyBool(c, constant.ContextKeyChannelIsMultiKey) {
+			model.RecordKeySuccess(channelID, common.GetContextKeyInt(c, constant.ContextKeyChannelMultiKeyIndex))
+		} else {
+			NoteChannelSuccessStreak(channelID)
+		}
 	}
 	state.AddEvent(PolicyEvent{ChannelID: channelID, Decision: decision})
 }

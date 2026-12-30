@@ -37,12 +37,12 @@
 
 ### A1. bifrost 遗留
 
-- [ ] **BF-01 key 级会话粘性（P1）**
+- [x] **BF-01 key 级会话粘性（P1）** — v1.22.5：`GetNextEnabledKeyForSession` + `service.KeyAffinitySessionKey`，random/weighted 模式按渠道亲和值/会话 Header/conversation_id/token 指纹稳定映射，polling 保持轮询
   - 参考：`refs/bifrost/core/sessionaffinity.go`
   - 现状：`service/channel_affinity.go` 只粘「渠道」，多 Key 渠道内每次仍随机/轮询换 key，上游缓存命中会被打断。
   - 要加：在 `model/channel.go` 的 key 选择层加可选会话粘性——同一会话标识（复用 `extractChannelAffinityValue` / 请求 session 头 / token+model 指纹）在 random/weighted 模式下稳定映射到同一 key；失败/排除集合变化或会话过期时回退到正常选择。
   - 落点：`model/channel.go`、`middleware/distributor.go`、`service/request_policy.go`；单测：同会话连续选择稳定、排除后切换、过期释放。
-- [ ] **BF-02 key / 渠道健康度动态权重 + 熔断恢复（P1）**
+- [x] **BF-02 key / 渠道健康度动态权重 + 熔断恢复（P1）** — v1.22.5：`model/channel_health.go`（失败指数衰减、成功渐进恢复、0.1 下限、key 级健康），选渠道/选 key 有效权重乘健康系数；连续 3 次可重试失败触发 60s 熔断冷却，成功清零
   - 参考：`refs/bifrost/core/keyselectors/weightedrandom.go`、`core/healthcheck/`（如有）
   - 现状：权重是静态配置；失败只做请求内排除/临时冷却，没有跨请求的失败率记忆。
   - 要加：内存级健康评分（成功 +1、失败按 FailureClass 扣分、窗口内 EWMA），只影响同优先级内加权选择；连续失败达到阈值转入冷却/熔断，冷却到期半开探测；重启清零（不写库，避免污染配置）。
@@ -166,3 +166,4 @@
 ## 5. 进度记录（追加）
 
 - 2026-12-30：本计划书创建，基线 v1.22.4（`5d40a42`）；已完成项见第 1 节，待办见第 2–3 节。
+- 2026-12-30：v1.22.5 完成 BF-01（key 级会话粘性）与 BF-02（渠道/key 健康度动态权重 + 连续 3 次失败 60s 熔断恢复）；新增 `service/key_affinity.go`、`model/channel_health.go` 及单测，service/model/middleware/controller 全部测试通过。下一项：BF-03（冷却/重试策略配置化 + 可观测）。

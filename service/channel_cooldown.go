@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/badhope/astra/dto"
+	"github.com/badhope/astra/model"
 )
 
 const (
@@ -19,10 +20,13 @@ type channelCooldownState struct {
 	triggered time.Time
 }
 
+const channelBreakerCooldown = 60 * time.Second
+
 var (
-	channelCooldownMu  sync.Mutex
-	channelCooldowns   = make(map[int]channelCooldownState)
-	channelCooldownNow = time.Now
+	channelCooldownMu     sync.Mutex
+	channelCooldowns      = make(map[int]channelCooldownState)
+	channelFailureStreaks = make(map[int]int)
+	channelCooldownNow    = time.Now
 )
 
 // ChannelCooldownDuration 返回失败类别对应的渠道临时冷却时长；0 表示不做临时冷却。
@@ -42,11 +46,15 @@ func ChannelCooldownDuration(class FailureClass) time.Duration {
 
 // MarkChannelCooldown 记录某个单 Key 渠道进入临时冷却。
 func MarkChannelCooldown(channelID int, class FailureClass) {
-	if channelID <= 0 {
+	duration := ChannelCooldownDuration(class)
+	if channelID <= 0 || duration <= 0 {
 		return
 	}
-	duration := ChannelCooldownDuration(class)
-	if duration <= 0 {
+	markChannelCooldownFor(channelID, class, duration)
+}
+
+func markChannelCooldownFor(channelID int, class FailureClass, duration time.Duration) {
+	if channelID <= 0 || duration <= 0 {
 		return
 	}
 	now := channelCooldownNow()
@@ -60,6 +68,36 @@ func MarkChannelCooldown(channelID int, class FailureClass) {
 		failure:   class,
 		triggered: now,
 	}
+}
+
+// NoteChannelFailureStreak 记录单 Key 渠道连续可重试失败次数；达到阈值后进入更长熔断冷却，
+// 冷却到期后自动半开放行（由普通冷却到期逻辑完成，不需要人工干预）。
+func NoteChannelFailureStreak(channelID int, class FailureClass) {
+	if channelID <= 0 || !class.Retryable() {
+		return
+	}
+	channelCooldownMu.Lock()
+	channelFailureStreaks[channelID]++
+	streak := channelFailureStreaks[channelID]
+	channelCooldownMu.Unlock()
+	if streak < model.ChannelBreakerFailureThreshold {
+		return
+	}
+	duration := ChannelCooldownDuration(class)
+	if duration < channelBreakerCooldown {
+		duration = channelBreakerCooldown
+	}
+	markChannelCooldownFor(channelID, class, duration)
+}
+
+// NoteChannelSuccessStreak 成功请求后清零连续失败计数。
+func NoteChannelSuccessStreak(channelID int) {
+	if channelID <= 0 {
+		return
+	}
+	channelCooldownMu.Lock()
+	delete(channelFailureStreaks, channelID)
+	channelCooldownMu.Unlock()
 }
 
 // CooledDownChannelIDs 返回当前仍在冷却期内的渠道 ID，并顺手清理已过期记录。
@@ -105,5 +143,6 @@ func resetChannelCooldownsForTest() {
 	channelCooldownMu.Lock()
 	defer channelCooldownMu.Unlock()
 	channelCooldowns = make(map[int]channelCooldownState)
+	channelFailureStreaks = make(map[int]int)
 	channelCooldownNow = time.Now
 }

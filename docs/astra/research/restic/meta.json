@@ -1,0 +1,8 @@
+{
+  "project": "restic",
+  "repo": "https://github.com/restic/restic",
+  "commit": "eba42da",
+  "license": "BSD-2-Clause",
+  "snapshot_dir": "refs/restic",
+  "wave": "Wave 5"
+}

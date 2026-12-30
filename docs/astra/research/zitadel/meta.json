@@ -1,0 +1,8 @@
+{
+  "project": "zitadel",
+  "repo": "https://github.com/zitadel/zitadel",
+  "commit": "75c0302",
+  "license": "AGPL-3.0",
+  "snapshot_dir": "refs/zitadel",
+  "wave": "Wave 5"
+}

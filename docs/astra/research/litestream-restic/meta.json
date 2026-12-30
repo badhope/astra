@@ -1,0 +1,8 @@
+{
+  "project": "litestream-restic",
+  "repo": "https://github.com/benbjohnson/litestream ; https://github.com/restic/restic",
+  "license": "Apache-2.0 / BSD-2-Clause",
+  "snapshot_dir": "refs/litestream ; refs/restic",
+  "wave": 5,
+  "scope": "SQLite WAL 增量复制与 restic 加密去重备份、恢复演练"
+}

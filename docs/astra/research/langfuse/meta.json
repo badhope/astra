@@ -1,0 +1,8 @@
+{
+  "project": "langfuse",
+  "repo": "https://github.com/langfuse/langfuse",
+  "commit": "79510aa",
+  "license": "MIT (ee 目录除外)",
+  "snapshot_dir": "refs/langfuse",
+  "wave": "Wave 4"
+}

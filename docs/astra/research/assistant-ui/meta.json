@@ -1,0 +1,8 @@
+{
+  "project": "assistant-ui",
+  "repo": "https://github.com/assistant-ui/assistant-ui",
+  "commit": "89174d1",
+  "license": "MIT",
+  "snapshot_dir": "refs/assistant-ui",
+  "wave": "Wave 3"
+}

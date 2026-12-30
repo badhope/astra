@@ -1,0 +1,8 @@
+{
+  "project": "openmeter",
+  "repo": "https://github.com/openmeterio/openmeter",
+  "commit": "19ce7e5",
+  "license": "Apache-2.0",
+  "snapshot_dir": "refs/openmeter",
+  "wave": "Wave 4"
+}

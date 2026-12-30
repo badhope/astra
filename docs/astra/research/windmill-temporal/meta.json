@@ -1,0 +1,8 @@
+{
+  "project": "windmill-temporal",
+  "repo": "https://github.com/windmill-labs/windmill ; https://github.com/temporalio/temporal",
+  "license": "Windmill AGPL-3.0 / Temporal MIT",
+  "snapshot_dir": "(只读设计，未克隆)",
+  "wave": 4,
+  "scope": "durable execution、幂等/租约/重试、调度状态面板"
+}

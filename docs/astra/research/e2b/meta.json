@@ -1,0 +1,8 @@
+{
+  "project": "e2b",
+  "repo": "https://github.com/e2b-dev/E2B",
+  "commit": "3b5bddd",
+  "license": "Apache-2.0",
+  "snapshot_dir": "refs/e2b",
+  "wave": "Wave 5"
+}

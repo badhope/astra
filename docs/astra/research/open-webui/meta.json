@@ -1,0 +1,8 @@
+{
+  "project": "open-webui",
+  "repo": "https://github.com/open-webui/open-webui",
+  "commit": "8f8ff29",
+  "license": "MIT (LICENSE_HISTORY)",
+  "snapshot_dir": "refs/open-webui",
+  "wave": "Wave 3"
+}

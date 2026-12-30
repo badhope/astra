@@ -1,0 +1,8 @@
+{
+  "project": "microsandbox",
+  "repo": "https://github.com/microsandbox/microsandbox",
+  "commit": "efb2f8d",
+  "license": "Apache-2.0",
+  "snapshot_dir": "refs/microsandbox",
+  "wave": "Wave 5"
+}

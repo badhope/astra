@@ -1,0 +1,8 @@
+{
+  "project": "lago-api",
+  "repo": "https://github.com/getlago/lago-api",
+  "commit": "39073b4",
+  "license": "AGPL-3.0",
+  "snapshot_dir": "refs/lago-api",
+  "wave": "Wave 4"
+}

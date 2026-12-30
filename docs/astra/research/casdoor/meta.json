@@ -1,0 +1,8 @@
+{
+  "project": "casdoor",
+  "repo": "https://github.com/casdoor/casdoor",
+  "commit": "2083028",
+  "license": "Apache-2.0",
+  "snapshot_dir": "refs/casdoor",
+  "wave": "Wave 5"
+}

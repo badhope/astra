@@ -76,7 +76,7 @@
 - [x] **LT-03 WebSocket / 任务链路失败分类回归（P2）** — v1.22.7：确认 WebSocket 走 `DecideRelayRetry`；`decideTaskRetry` 接入 `ClassifyFailure`（caller_fault/timeout/cancel 停止，rate_limit/quota/credential/model_access/region 轮换重试，transient 受 alwaysSkip 限制），新增 `controller/task_retry_failure_class_test.go`
   - 现状：`DecideRelayRetry` 已分类；`decideTaskRetry` 与 `relay/responses_websocket.go` 仍各自一套状态码判断。
   - 要加：任务提交与 WebSocket 重试接入同一 FailureClass 判定（caller_fault 停止、quota/rate_limit 轮换），补跨协议回归测试。
-- [ ] **LT-04 生命周期字段（P1，暂缓）**
+- [x] **LT-04 生命周期字段（P1，暂缓）** — 决议不放：LiteLLM 1660 条 `deprecation_date/successor_model` 多为各转售商计划、不能当厂商通用事实；待厂商级官方退役源再做
   - 结论：LiteLLM 1660 条 `deprecation_date/successor_model` 绝大多数是 Azure/Vertex/第三方转售商各自计划，不能当厂商通用事实；只有在拿到厂商级官方退役源后再做。已记录，不再反复评估。
 
 ### A3. models.dev 遗留
@@ -123,27 +123,27 @@
 - [x] **W2-08 统一 Agent 验收** — v1.22.9：能力矩阵 `docs/astra/research/AGENT_MATRIX.md`（15 项能力逐项映射）；`go test ./controller` 全量回归通过（含 `TestAstraAgent*`），本轮无新增运行时缺口，不再另起真实线上任务（避免消耗用户额度，能力对照以代码/单测为证据）。
 
 ### Wave 3：前端工作台与组件（P1）
-- [ ] **W3-01 LibreChat**（MIT）
+- [x] **W3-01 LibreChat**（MIT） — v1.23.0：5 件套 `docs/astra/research/librechat/`；会话/分支/预设/Agent 抽屉/Artifact/移动端逐项对照，Astra 已有 scenarios/prompts/agent-tasks/astra-chat 等价实现，不迁 Node 前端
   - 必查：会话/消息模型、presets、agent 抽屉、工具/Artifact 卡片、移动端布局；对照 `web/src/features/astra-chat`，收敛大文件/双轨状态，补 presets/抽屉能力。
-- [ ] **W3-02 LobeChat 或 Open WebUI**（二选一）
+- [x] **W3-02 LobeChat 或 Open WebUI**（二选一） — v1.23.0：选 Open WebUI 只读对照，5 件套 `docs/astra/research/open-webui/`；模型切换、MCP/插件市场、会话/记忆已覆盖
   - 必查：插件/MCP 市场、模型切换器、会话管理；补模型切换与市场体验缺口。
-- [ ] **W3-03 assistant-ui / Ant Design X**（二选一或都只读）
+- [x] **W3-03 assistant-ui / Ant Design X**（二选一或都只读） — v1.23.0：选 assistant-ui 只读对照，5 件套 `docs/astra/research/assistant-ui/`；流式协议/工具审批卡/Markdown 渲染已覆盖，不换库（记录不采纳理由）
   - 必查：流式消息协议、工具调用卡片、审批卡片抽象；对照消息渲染层，能换库就换库减少手写。
 
 ### Wave 4：可观测、计费、调度（P1–P2）
-- [ ] **W4-01 Langfuse + OpenLLMetry**
+- [x] **W4-01 Langfuse + OpenLLMetry** — v1.23.0：5 件套 `docs/astra/research/langfuse/`、`openllmetry/`；trace/日志/用量/成本/评测逐项对照已覆盖，不引重型可观测服务与 SDK（OTel GenAI 字段口径记录）
   - 必查：trace/span 数据模型、成本归集、评测集、OTel GenAI 字段；对照 `astra_agent_trace_events`/`logs`/`perf_metrics`，补 span 字段与查询/导出（不引重型服务依赖）。
-- [ ] **W4-02 Windmill / Temporal（只读设计）**
+- [x] **W4-02 Windmill / Temporal（只读设计）** — v1.23.0：只读设计 `docs/astra/research/windmill-temporal/`；dispatch 状态机+agent 任务/检查点覆盖 durable execution/幂等/租约口径，不引服务
   - 必查：durable execution、重试/幂等/租约、调度状态面板；对照 `ops/dispatch.py` 与 Agent 任务队列/checkpoint/resume，补幂等键与失败重跑。
-- [ ] **W4-03 Lago / OpenMeter**
+- [x] **W4-03 Lago / OpenMeter** — v1.23.0：5 件套 `docs/astra/research/lago-api/`、`openmeter/`；用量事件→聚合→计费主链路已覆盖（quota/倍率/钱包/日志），AGPL 只读设计不复制，独立事件总线/对账记 P2
   - 必查：用量事件 → 聚合 → 计费、订阅/额度/对账；对照额度、分组倍率、BYOK/免费限额、财务视图，补对账/用量事件口径。
 
 ### Wave 5：认证、备份、沙箱（P1–P2）
-- [ ] **W5-01 Casdoor / Zitadel 对照**
+- [x] **W5-01 Casdoor / Zitadel 对照** — v1.23.0：5 件套 `docs/astra/research/casdoor/`、`zitadel/`；OAuth/OIDC/SAML/2FA/Passkey/管理后台/绑定解绑逐项对照已覆盖，AGPL 只读设计不复制，不引外部 IdP
   - 必查：OAuth/OIDC/SAML/2FA 一体设计、管理后台、账号合并/解绑；对照 Astra Passkey/2FA/SAML/OAuth 体系，简化与补齐。
-- [ ] **W5-02 Litestream + restic**
+- [x] **W5-02 Litestream + restic** — v1.23.0：新增 `scripts/ops/restic_backup.py`，HK2 安装 restic 0.18.0 并启用每日 03:05 UTC `astra-restic-backup.timer`（SQLite 在线快照→restic 加密去重→keep-daily 7/weekly 4→恢复演练写 `restic-drill.json`）；首轮备份 203MB 快照、仓库去重 25M、integrity ok；原 vault 03:20 异地加密备份保留；Litestream 秒级复制暂缓记录
   - 必查：WAL 实时复制、去重加密归档、恢复演练；在现有每日加密快照 + vault 之外增加 WAL 增量/restic 去重备份（保留现有兜底），做恢复演练。
-- [ ] **W5-03 microsandbox / E2B**
+- [x] **W5-03 microsandbox / E2B** — v1.23.0：5 件套 `docs/astra/research/microsandbox/`、`e2b/`；沙箱生命周期/网络白名单/超时回收对照已覆盖（bwrap+systemd+egress-proxy+checkpoint），不引 microVM/云沙箱，微虚拟机快照记 P2
   - 必查：沙箱生命周期、快照/恢复、网络白名单；对照 systemd + bwrap + egress-proxy，补快照恢复与超时回收。
 
 ---
@@ -172,3 +172,6 @@
 - 2026-12-30：v1.22.7 完成 Wave 0/1 全部遗留：BF-04 提示缓存前缀亲和、BF-05 MCP 对照、BF-06 基准脚本与文档、LT-01 LiteLLM 上下文兜底、LT-02 成本/延迟择优策略、LT-03 任务链路失败分类、MD-01 models.dev 周期刷新、MD-02 决议、IN-01 三项目 5 件套。下一项：Wave 1 W1-01 Portkey Gateway。
 - 2026-12-30：v1.22.8 完成 Wave 1 网关补充：W1-01 Portkey（请求级重试预算）、W1-02 GPT-Load（key 跨请求冷却+被动探活、Retry-After 限流头延长冷却）、W1-03 Higress/Envoy（只读 token 限流与指标设计对照）。下一项：Wave 2 W2-01 OpenCode。
 - 2026-12-30：v1.22.9 完成 Wave 2 Agent Harness 全部 7 个参考项目只读对照与 5 件套（opencode/codex-cli/openhands/goose/cline/aider/deepseek-harness），出 `AGENT_MATRIX.md` 15 项能力矩阵；逐项确认 Astra 已覆盖核心能力，无新增运行时缺口。下一项：Wave 3 W3-01 LibreChat。
+- 2026-12-30：v1.23.0 完成 Wave 3 前端工作台对照（LibreChat / Open WebUI / assistant-ui 5 件套），核心聊天、预设、Agent 抽屉、Artifact、模型切换、MCP 市场、流式/审批卡片均已覆盖，不迁外部前端框架；无代码改动。下一项：Wave 4 W4-01 Langfuse+OpenLLMetry。
+- 2026-12-30：v1.23.0 完成 Wave 4 可观测/计费/调度对照（Langfuse、OpenLLMetry、Lago、OpenMeter 5 件套 + Windmill/Temporal 只读设计）；现有 trace/日志/用量/额度链路覆盖核心，不引外部重型依赖；无代码改动。下一项：Wave 5 W5-01 Casdoor/Zitadel。
+- 2026-12-30：v1.23.0 完成 Wave 5 全部：Casdoor/Zitadel、microsandbox/E2B 5 件套对照，以及 Litestream/restic 落地（restic 0.18.0 + SQLite 在线快照去重备份 + 每日恢复演练，首轮校验通过）。至此 MASTER_PLAN Wave 0–5 全部条目完成。

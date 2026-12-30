@@ -1,0 +1,8 @@
+{
+  "project": "openllmetry",
+  "repo": "https://github.com/traceloop/openllmetry",
+  "commit": "af8efc2",
+  "license": "Apache-2.0",
+  "snapshot_dir": "refs/openllmetry",
+  "wave": "Wave 4"
+}

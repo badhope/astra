@@ -1,0 +1,8 @@
+{
+  "project": "librechat",
+  "repo": "https://github.com/danny-avila/LibreChat",
+  "commit": "1587bdc",
+  "license": "MIT",
+  "snapshot_dir": "refs/librechat",
+  "wave": "Wave 3"
+}

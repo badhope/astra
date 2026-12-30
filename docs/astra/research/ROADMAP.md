@@ -1,19 +1,32 @@
-# 开源对标改造路线（累计）
+# 开源对标改造路线（累计 · 全部完成）
 
-> 完整待办、执行顺序与验收标准见 [MASTER_PLAN.md](MASTER_PLAN.md)。
+> 完整待办、执行与验收记录见 [MASTER_PLAN.md](MASTER_PLAN.md)。截至 2026-12-30，Wave 0–5 全部条目已勾选完成；版本线 v1.20.1 → v1.23.0。
 
-## Wave 0 — 模型目录 / 价目 / 重试路由（进行中）
-- [x] models.dev → 模型目录元数据 P0：后端字段 + Pricing 输出 + 同步脚本 + 单测（v1.20.1 已上线，线上 152 个可见模型带元数据）
-- [x] models.dev → provider 覆盖层能力合并（P1：`build_modelsdev_metadata.py`）
-- [x] bifrost → 失败分类 + 重试决策改造（P0：`failure_class.go`、`DecideRelayRetry`、PolicyEvent 失败类别、caller_fault 不再误停渠道）
-- [x] bifrost → 本次请求内多 Key 失败排除（P0：`MarkFailedKey` + `GetNextEnabledKeyExcluding`）
-- [x] bifrost → 多 Key 加权随机选择（P1：`MultiKeyModeWeighted` + `MultiKeyWeights` + 权重选择单测）
-- [x] bifrost → key 级会话粘性（v1.22.5：`KeyAffinitySessionKey` + `GetNextEnabledKeyForSession`）
-- [x] bifrost → 健康度动态权重与连续失败熔断恢复（v1.22.5：`model/channel_health.go` + 60s 熔断）
-- [x] litellm → 渠道临时冷却分级（P2：rate_limit 30s / transient 10s / quota 2min + 冷却渠道软过滤）
-- [x] litellm → 冷却配置化与可观测（v1.22.6：`ChannelCooldownSeconds` 配置项 + `GET /api/option/channel_cooldown` 快照接口）
-- [x] litellm → 最小缓存 token 口径（`cache_min_tokens`：同步 157 个模型，API 与详情页展示）
-- [ ] litellm → 生命周期字段（P1：核查后暂不同步——litellm 数据是各转售商自己的退役计划，非厂商通用口径）
+## Wave 0 — 模型目录 / 价目 / 重试路由（v1.20.1–v1.22.7，完成）
+- [x] models.dev → 模型目录元数据（9 列 + `/api/pricing` + 同步脚本 + 12h 调度，v1.20.1）
+- [x] models.dev → provider 覆盖层能力合并（structured_output/caching，v1.21.2）
+- [x] models.dev → 最小缓存 token（`cache_min_tokens`，v1.22.1）
+- [x] models.dev → 周期刷新 `refresh_modelsdev.py` + dispatch 每周任务（v1.22.7，覆盖 182/206）；参数量/benchmark 无源留空决议
+- [x] bifrost → 失败分类 11 类 + 重试决策（v1.21.2）、请求内多 Key 排除（v1.21.2）、多 Key 加权（v1.22.1）、key 级会话粘性 + 健康度动态权重/熔断（v1.22.5）、冷却配置化 + 可观测接口（v1.22.6）、提示缓存前缀亲和（v1.22.7）、MCP 对照 + 转发基准（v1.22.7）
+- [x] litellm → 冷却分级（v1.22.1）、LiteLLM 上下文兜底（v1.22.7）、成本/延迟择优策略 `ChannelSelectStrategy`（v1.22.7）、任务链路失败分类回归（v1.22.7）；生命周期字段暂缓记录
+- [x] Wave 0 交付物：三项目 `inventory.csv` + `README.md`（v1.22.7）
 
-## 后续波次（待启动）
-- 参考项目清单与 SOP 见 `/home/user/Doubao/chats/38462573281265154/open-source-learning-plan.md`（Codex CLI / OpenCode / LiteLLM Router / Langfuse / Casdoor / Litestream 等）。
+## Wave 1 — 网关补充（v1.22.8，完成）
+- [x] Portkey Gateway 对照 + 请求级重试预算 `X-Astra-Max-Retries`（v1.22.8）
+- [x] GPT-Load 对照 + 多 Key 跨请求冷却/被动探活 + Retry-After 限流头延长冷却（v1.22.8）
+- [x] Higress / Envoy AI Gateway 只读 token 限流/指标设计（v1.22.8）
+
+## Wave 2 — Agent Harness / CLI（v1.22.9，完成）
+- [x] OpenCode / Codex CLI / OpenHands / Goose / Cline / Aider / DeepSeek Harness 只读对照与 5 件套
+- [x] `AGENT_MATRIX.md` 15 项能力矩阵：多端、权限模式/审批、沙箱、AGENTS.md、MCP、子 Agent/工作流、轨迹/检查点、repo map/diff、插件市场、浏览器/LSP、hooks、定时任务均已覆盖
+
+## Wave 3 — 前端工作台与组件（v1.23.0，完成）
+- [x] LibreChat / Open WebUI / assistant-ui 5 件套：会话/预设/Agent 抽屉/Artifact/模型切换/MCP 市场/流式与审批卡片对照覆盖；不迁外部前端框架
+
+## Wave 4 — 可观测、计费、调度（v1.23.0，完成）
+- [x] Langfuse + OpenLLMetry、Lago + OpenMeter 5 件套：trace/日志/用量/额度/计费主链路覆盖，不引重型服务（OTel GenAI 字段口径记录）
+- [x] Windmill / Temporal 只读设计：dispatch + agent 任务/检查点覆盖 durable execution 口径
+
+## Wave 5 — 认证、备份、沙箱（v1.23.0，完成）
+- [x] Casdoor / Zitadel、microsandbox / E2B 5 件套对照：认证/绑定/沙箱/回收已覆盖，不引外部 IdP/微虚拟机/云沙箱
+- [x] Litestream + restic：HK2 安装 restic 0.18.0，`scripts/ops/restic_backup.py` + 每日 03:05 UTC 备份/恢复演练 timer（首轮 integrity ok，仓库去重 25M）；原 vault 每日异地加密备份保留

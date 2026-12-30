@@ -1,0 +1,11 @@
+module,files,bytes,text_loc
+internal,540,17067980,74661
+cmd,103,6899958,16482
+doc,89,2914163,4146
+(root),19,425566,9061
+changelog,661,288234,0
+helpers,4,24668,970
+.github,9,24013,701
+contrib,1,3646,0
+docker,5,3175,56
+(total),1431,27651403,106077

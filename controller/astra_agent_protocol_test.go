@@ -208,7 +208,7 @@ func TestAstraAgentPermissionModes(t *testing.T) {
 		t.Fatal("unsupported mode should be rejected")
 	}
 	plan := astraAgentModeAllowedToolNames("plan")
-	if strings.Join(plan, ",") != "web_search,fetch_url,browser_open,browser_snapshot,browser_scroll,browser_screenshot,load_skill,read_skill_file,list_files,read_file,search_files,repo_map,find_symbol,find_references,remember_project,blackboard_write,blackboard_read,diagnostics,read_pdf,read_image,task_output,update_plan,subagent_output,subagent_wait,subagent_stop,ask_user_question,verify_goal,finish" {
+	if strings.Join(plan, ",") != "web_search,fetch_url,browser_open,browser_snapshot,browser_scroll,browser_screenshot,load_skill,read_skill_file,list_files,read_file,search_files,repo_map,find_symbol,find_references,remember_project,blackboard_write,blackboard_read,diagnostics,read_pdf,read_image,task_output,update_plan,subagent_output,subagent_wait,subagent_stop,search_knowledge,plugin_list,lsp,ask_user_question,verify_goal,finish" {
 		t.Fatalf("plan tools = %v", plan)
 	}
 	if astraAgentModeAllowsTool("plan", "run_python") || astraAgentModeAllowsTool("plan", "run_command") || astraAgentModeAllowsTool("plan", "write_file") || astraAgentModeAllowsTool("plan", "apply_patch") || astraAgentModeAllowsTool("plan", "spawn_subagent") || astraAgentModeAllowsTool("plan", "run_workflow") || !astraAgentModeAllowsTool("plan", "update_plan") || !astraAgentModeAllowsTool("plan", "read_file") || !astraAgentModeAllowsTool("plan", "read_image") {
@@ -223,13 +223,13 @@ func TestAstraAgentPermissionModes(t *testing.T) {
 	if !astraAgentModeRequiresApproval("guarded", "run_python") || !astraAgentModeRequiresApproval("guarded", "write_file") || astraAgentModeRequiresApproval("guarded", "web_search") || astraAgentModeRequiresApproval("build", "run_python") {
 		t.Fatal("guarded approval policy wrong")
 	}
-	if got := len(astraAgentToolDefinitionsForMode("plan")); got != 28 {
+	if got := len(astraAgentToolDefinitionsForMode("plan")); got != 31 {
 		t.Fatalf("plan tool definitions = %d, want 26", got)
 	}
-	if got := len(astraAgentToolDefinitionsForMode("edit")); got != 30 {
+	if got := len(astraAgentToolDefinitionsForMode("edit")); got != 33 {
 		t.Fatalf("edit tool definitions = %d, want 28", got)
 	}
-	if got := len(astraAgentToolDefinitionsForMode("build")); got != 39 {
+	if got := len(astraAgentToolDefinitionsForMode("build")); got != 43 {
 		t.Fatalf("build tool definitions = %d, want 37", got)
 	}
 }
@@ -259,7 +259,7 @@ func TestAstraAgentCallModelFiltersToolsByMode(t *testing.T) {
 		name, _ := fn["name"].(string)
 		names[name] = true
 	}
-	if len(names) != 28 || !names["web_search"] || !names["fetch_url"] || !names["load_skill"] || !names["read_skill_file"] || !names["list_files"] || !names["read_file"] || !names["search_files"] || !names["repo_map"] || !names["find_symbol"] || !names["find_references"] || !names["remember_project"] || !names["blackboard_write"] || !names["blackboard_read"] || !names["diagnostics"] || !names["read_pdf"] || !names["read_image"] || !names["browser_open"] || !names["browser_snapshot"] || !names["browser_scroll"] || !names["browser_screenshot"] || names["browser_click"] || names["browser_fill"] || names["browser_close"] || !names["update_plan"] || !names["ask_user_question"] || !names["subagent_output"] || !names["subagent_wait"] || !names["subagent_stop"] || !names["verify_goal"] || !names["finish"] || names["run_python"] || names["run_workflow"] || names["run_command"] || names["write_file"] || names["apply_patch"] || names["spawn_subagent"] {
+	if len(names) != 31 || !names["web_search"] || !names["fetch_url"] || !names["load_skill"] || !names["read_skill_file"] || !names["list_files"] || !names["read_file"] || !names["search_files"] || !names["repo_map"] || !names["find_symbol"] || !names["find_references"] || !names["remember_project"] || !names["blackboard_write"] || !names["blackboard_read"] || !names["diagnostics"] || !names["read_pdf"] || !names["read_image"] || !names["browser_open"] || !names["browser_snapshot"] || !names["browser_scroll"] || !names["browser_screenshot"] || names["browser_click"] || names["browser_fill"] || names["browser_close"] || !names["update_plan"] || !names["ask_user_question"] || !names["subagent_output"] || !names["subagent_wait"] || !names["subagent_stop"] || !names["search_knowledge"] || !names["plugin_list"] || !names["lsp"] || !names["verify_goal"] || !names["finish"] || names["run_python"] || names["run_workflow"] || names["run_command"] || names["write_file"] || names["apply_patch"] || names["spawn_subagent"] {
 		t.Fatalf("plan mode tools leaked: %v", names)
 	}
 }

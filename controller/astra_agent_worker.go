@@ -2127,6 +2127,55 @@ var astraAgentToolRegistry = []astraAgentToolSpec{
 		},
 	},
 	{
+		Name:        "search_knowledge",
+		Description: "在工作区文档/代码知识库中做词法检索（Markdown、文本、配置与源码），返回最相关片段及 文件:路径/行号。适合回答“项目里关于 X 的说明/约定/配置在哪里”。",
+		Permission:  "read",
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"query":       map[string]any{"type": "string", "description": "关键词或问题"},
+				"path":        map[string]any{"type": "string", "description": "可选，限定工作区内的子目录"},
+				"max_results": map[string]any{"type": "integer", "description": "最多返回片段数 1-20，默认 5"},
+			},
+			"required": []string{"query"},
+		},
+	},
+	{
+		Name:        "plugin_list",
+		Description: "列出工作区 .astra/plugins/ 下定义的外部工具插件（JSON 清单：name/description/command/args/timeout_sec）。",
+		Permission:  "read",
+		Parameters:  map[string]any{"type": "object", "properties": map[string]any{}},
+	},
+	{
+		Name:        "plugin_call",
+		Description: "调用工作区 .astra/plugins/ 下的外部工具插件：参数 JSON 通过 stdin 和 ASTRA_PLUGIN_ARGS 传入，stdout 作为结果返回；超时 1-120 秒。",
+		Permission:  "exec",
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"name":      map[string]any{"type": "string", "description": "插件名（对应 .astra/plugins/<name>.json）"},
+				"arguments": map[string]any{"type": "object", "description": "传给插件的 JSON 参数"},
+			},
+			"required": []string{"name"},
+		},
+	},
+	{
+		Name:        "lsp",
+		Description: "调用工作区 .astra/lsp.json 配置的语言服务器（stdio LSP）：action=diagnostics 获取类型/语法诊断，或 hover/definition/references 查询符号（需提供 file 或 language，line/character 从 1 开始）。",
+		Permission:  "read",
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"action":     map[string]any{"type": "string", "enum": []string{"diagnostics", "hover", "definition", "references"}, "description": "操作，默认 diagnostics"},
+				"language":   map[string]any{"type": "string", "description": "语言键（如 go/python/typescript/rust），缺省按文件扩展名推断"},
+				"file":       map[string]any{"type": "string", "description": "工作区相对文件路径"},
+				"line":       map[string]any{"type": "integer", "description": "行号（从 1 开始）"},
+				"character":  map[string]any{"type": "integer", "description": "列号（从 1 开始）"},
+				"timeout_ms": map[string]any{"type": "integer", "description": "超时毫秒，默认 4000，最大 15000"},
+			},
+		},
+	},
+	{
 		Name:        "ask_user_question",
 		Description: "当你缺少关键信息、需要在多个方案中做选择、或执行前不确定用户意图时，暂停任务向用户提出一个关键问题并等待回答。不要用它询问你能自行查证或无关紧要的细节；一次只问一个问题，可附 2-6 个简短选项。任务会暂停，用户回答后自动继续下一步。",
 		Permission:  "meta",
@@ -4036,7 +4085,7 @@ func astraRunAgentTask(taskId, userId int, workerId string) {
 					break
 				}
 				a := strings.ToLower(strings.TrimSpace(bcConv.Action))
-				if a == "finish" || a == "ask_user_question" || !astraAgentModeAllowsTool(mode, a) || (astraAgentModeRequiresApproval(mode, a) && !astraAgentTaskToolGrantedForCall(task, a, astraAgentInputString(bcConv.Input))) {
+				if a == "finish" || a == "ask_user_question" || !astraAgentModeAllowsTool(mode, a) || astraAgentCallNeedsApproval(mode, workspaceDir, task, a, astraAgentInputString(bcConv.Input)) {
 					okBatch = false
 					break
 				}
@@ -4194,7 +4243,7 @@ func astraRunAgentTask(taskId, userId int, workerId string) {
 				if okBatch {
 					for i := range calls {
 						a := strings.ToLower(strings.TrimSpace(calls[i].Action))
-						if a == "finish" || a == "ask_user_question" || !astraAgentModeAllowsTool(mode, a) || (astraAgentModeRequiresApproval(mode, a) && !astraAgentTaskToolGrantedForCall(task, a, astraAgentInputString(calls[i].Input))) {
+						if a == "finish" || a == "ask_user_question" || !astraAgentModeAllowsTool(mode, a) || astraAgentCallNeedsApproval(mode, workspaceDir, task, a, astraAgentInputString(calls[i].Input)) {
 							okBatch = false
 							break
 						}
@@ -4462,7 +4511,7 @@ func astraRunAgentTask(taskId, userId int, workerId string) {
 			}
 		}
 		// guarded 模式：写文件与执行类工具先挂起，等用户在任务面板批准/拒绝后从断点续跑。
-		if toolErr == nil && astraAgentModeRequiresApproval(mode, action) && !astraAgentTaskToolGrantedForCall(task, action, inputStr) && ctx.Err() == nil {
+		if toolErr == nil && astraAgentCallNeedsApproval(mode, workspaceDir, task, action, inputStr) && ctx.Err() == nil {
 			now := common.GetTimestamp()
 			pa := astraAgentPendingApproval{
 				Step:             step + 1,

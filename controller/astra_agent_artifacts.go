@@ -399,7 +399,8 @@ func AstraAgentTaskTrace(c *gin.Context) {
 			_ = json.Unmarshal([]byte(r.PayloadJson), &payload)
 		}
 		events = append(events, astraAgentTraceEventDTO{
-			Id: r.Id, Kind: r.Kind, Payload: payload, DurationMs: r.DurationMs, CreatedAt: r.CreatedAt,
+			Id: r.Id, TraceId: r.TraceId, SpanId: r.SpanId, ParentSpanId: r.ParentSpanId,
+			Kind: r.Kind, Status: r.Status, Level: r.Level, Payload: payload, DurationMs: r.DurationMs, CreatedAt: r.CreatedAt,
 		})
 	}
 	c.JSON(http.StatusOK, gin.H{
@@ -569,4 +570,132 @@ func AstraAgentResumeTask(c *gin.Context) {
 	astraAgentEventPublish(id)
 	astraAgentAuditTaskAction(c, task, "task.resume", "断点续跑任务")
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": astraTaskDTO(fresh, true)})
+}
+
+// AstraAgentTaskTraceExport 导出任务 trace：format=otlp 返回 OTLP JSON（供 OpenTelemetry/Langfuse 兼容采集器接收），否则返回原始 JSON。
+func AstraAgentTaskTraceExport(c *gin.Context) {
+	userId := c.GetInt("id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	task, err := model.GetAstraAgentTask(id, userId)
+	if err != nil || task == nil {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "任务不存在"})
+		return
+	}
+	steps := astraAgentParseStepsJSON(task.StepsJson)
+	summary := astraAgentTraceSummary(task, steps)
+	rows := model.ListAstraAgentTraceEvents(task.Id, 400)
+	if strings.EqualFold(strings.TrimSpace(c.Query("format")), "otlp") {
+		c.JSON(http.StatusOK, astraAgentOTLPTraceExport(task, summary, rows))
+		return
+	}
+	events := make([]astraAgentTraceEventDTO, 0, len(rows))
+	for _, r := range rows {
+		if r == nil {
+			continue
+		}
+		payload := map[string]any{}
+		_ = json.Unmarshal([]byte(r.PayloadJson), &payload)
+		events = append(events, astraAgentTraceEventDTO{
+			Id: r.Id, TraceId: r.TraceId, SpanId: r.SpanId, ParentSpanId: r.ParentSpanId,
+			Kind: r.Kind, Status: r.Status, Level: r.Level, Payload: payload, DurationMs: r.DurationMs, CreatedAt: r.CreatedAt,
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{"task_id": task.Id, "summary": summary, "events": events}})
+}
+
+// astraAgentOTLPTraceExport 构造 OTLP/HTTP JSON 结构的 trace；属性遵循 GenAI 语义约定常用字段。
+func astraAgentOTLPTraceExport(task *model.AstraAgentTask, summary map[string]any, rows []*model.AstraAgentTraceEvent) map[string]any {
+	spans := make([]map[string]any, 0, len(rows))
+	traceID := astraTraceIDForTask(task.Id)
+	for _, r := range rows {
+		if r == nil {
+			continue
+		}
+		spanID := r.SpanId
+		if spanID == "" {
+			spanID = astraTraceSpanID(task.Id, r.CreatedAt, r.Kind)
+		}
+		start := r.CreatedAt
+		if start <= 0 {
+			start = common.GetTimestamp()
+		}
+		startNano := strconv.FormatInt(start*1e9, 10)
+		endNano := strconv.FormatInt(start*1e9+r.DurationMs*1e6, 10)
+		attrs := []map[string]any{
+			{"key": "gen_ai.system", "value": map[string]any{"stringValue": "astra"}},
+			{"key": "astra.task_id", "value": map[string]any{"intValue": task.Id}},
+			{"key": "astra.kind", "value": map[string]any{"stringValue": r.Kind}},
+			{"key": "astra.payload", "value": map[string]any{"stringValue": astraTruncate(r.PayloadJson, 2000)}},
+		}
+		for _, k := range []string{"model", "action"} {
+			if v := astraAgentTracePayloadString(r.PayloadJson, k); v != "" {
+				attrName := "gen_ai.request.model"
+				if k == "action" {
+					attrName = "gen_ai.operation.name"
+				}
+				attrs = append(attrs, map[string]any{"key": attrName, "value": map[string]any{"stringValue": v}})
+			}
+		}
+		for k, attrName := range map[string]string{"prompt_tokens": "gen_ai.usage.input_tokens", "completion_tokens": "gen_ai.usage.output_tokens"} {
+			if n := astraAgentTracePayloadInt(r.PayloadJson, k); n > 0 {
+				attrs = append(attrs, map[string]any{"key": attrName, "value": map[string]any{"intValue": n}})
+			}
+		}
+		statusCode := "STATUS_CODE_UNSET"
+		if r.Status == "error" {
+			statusCode = "STATUS_CODE_ERROR"
+		} else if r.Status == "ok" {
+			statusCode = "STATUS_CODE_OK"
+		}
+		spans = append(spans, map[string]any{
+			"traceId":           traceID,
+			"spanId":            spanID,
+			"parentSpanId":      r.ParentSpanId,
+			"name":              r.Kind,
+			"kind":              "SPAN_KIND_INTERNAL",
+			"startTimeUnixNano": startNano,
+			"endTimeUnixNano":   endNano,
+			"attributes":        attrs,
+			"status":            map[string]any{"code": statusCode},
+		})
+	}
+	return map[string]any{
+		"resourceSpans": []map[string]any{{
+			"resource": map[string]any{"attributes": []map[string]any{
+				{"key": "service.name", "value": map[string]any{"stringValue": "astra"}},
+			}},
+			"scopeSpans": []map[string]any{{
+				"scope": map[string]any{"name": "astra.agent"},
+				"spans": spans,
+			}},
+		}},
+	}
+}
+
+func astraAgentTracePayloadString(payloadJSON, key string) string {
+	var m map[string]any
+	if json.Unmarshal([]byte(payloadJSON), &m) != nil {
+		return ""
+	}
+	if v, ok := m[key]; ok && v != nil {
+		return fmt.Sprint(v)
+	}
+	return ""
+}
+
+func astraAgentTracePayloadInt(payloadJSON, key string) int {
+	var m map[string]any
+	if json.Unmarshal([]byte(payloadJSON), &m) != nil {
+		return 0
+	}
+	switch v := m[key].(type) {
+	case float64:
+		return int(v)
+	case int:
+		return v
+	case json.Number:
+		n, _ := v.Int64()
+		return int(n)
+	}
+	return 0
 }

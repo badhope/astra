@@ -66,6 +66,7 @@ import {
 } from './threads'
 import { loadActive, loadConversations, loadDefaultTier, loadGuestImportSeen, normalizeConversations, saveActive, saveConversations, saveGuestImportSeen } from './storage'
 import { estimateSendCost, orderedCandidates,type ChatScenario } from './scenarios'
+import { loadChatPresets, removeChatPreset, upsertChatPreset,type ChatPreset } from './presets'
 import { AgentProjectModal, useAgentProjects } from './projects'
 import { ProviderSettingsModal } from './provider-settings'
 import { getProviderConfig, providerReady, providerToTierData, selectProviderModel, type ProviderConfig } from './provider'
@@ -362,6 +363,7 @@ export function AstraChatPage() {
   const [compactProgress, setCompactProgress] = useState('')
   const [commandHelpOpen, setCommandHelpOpen] = useState(false)
   const [input, setInput] = useState('')
+  const [chatPresets, setChatPresets] = useState<ChatPreset[]>(() => loadChatPresets())
   const [atts, setAtts] = useState<Attachment[]>([])
   const [attBusy, setAttBusy] = useState(false)
   const [toast, setToast] = useState('')
@@ -1913,6 +1915,42 @@ export function AstraChatPage() {
   }
   void applyScenario
 
+  const saveCurrentPreset = () => {
+    if (!active || !input.trim()) {
+      showToast('先在输入框写下提示内容，再保存为预设')
+      return
+    }
+    const name = input.trim().replace(/\s+/g, ' ').slice(0, 18)
+    setChatPresets((prev) => upsertChatPreset(prev, {
+      name,
+      prompt: input,
+      model: active.preferredModel,
+      tier: active.tier,
+      scenario: active.scenario,
+      deepThink: active.deepThink,
+      webSearch: active.webSearch,
+    }))
+    showToast(`已保存预设「${name}」`)
+  }
+
+  const applyChatPreset = (preset: ChatPreset) => {
+    if (!active) return
+    setInput(preset.prompt)
+    patchConv(active.id, {
+      preferredModel: preset.model || active.preferredModel,
+      tier: (preset.tier as typeof active.tier) || active.tier,
+      scenario: preset.scenario as ChatScenario['id'] | undefined,
+      deepThink: preset.deepThink ?? active.deepThink,
+      webSearch: preset.webSearch ?? active.webSearch,
+    })
+    showToast(`已应用预设「${preset.name}」`)
+  }
+
+  const deleteChatPreset = (preset: ChatPreset) => {
+    setChatPresets((prev) => removeChatPreset(prev, preset.id))
+    showToast(`已删除预设「${preset.name}」`)
+  }
+
   const hasMessages = Boolean(active && active.turns.length > 0)
 
   const jumpToAgentTask = useCallback(
@@ -2300,6 +2338,43 @@ export function AstraChatPage() {
               e.target.value = ''
             }}
           />
+          <div className='flex shrink-0 items-center gap-1'>
+            <select
+              aria-label='会话预设'
+              className='h-8 max-w-[120px] rounded-full border border-white/15 bg-transparent px-2 text-xs text-zinc-300 outline-none'
+              value=''
+              onChange={(e) => {
+                const p = chatPresets.find((x) => x.id === e.target.value)
+                if (p) applyChatPreset(p)
+              }}
+            >
+              <option value=''>预设{chatPresets.length ? ` (${chatPresets.length})` : ''}</option>
+              {chatPresets.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+              {chatPresets.length > 0 && <option value='__manage__' disabled>— 已保存 {chatPresets.length} 条 —</option>}
+            </select>
+            <button
+              type='button'
+              title='把当前输入与设置保存为预设'
+              aria-label='保存当前为预设'
+              onClick={saveCurrentPreset}
+              className='h-8 rounded-full border border-white/15 px-2 text-xs text-zinc-300 hover:border-white/30'
+            >
+              存预设
+            </button>
+            {chatPresets.length > 0 && (
+              <button
+                type='button'
+                title={`删除最近预设：${chatPresets[0].name}`}
+                aria-label='删除最近预设'
+                onClick={() => deleteChatPreset(chatPresets[0])}
+                className='h-8 rounded-full border border-white/15 px-2 text-xs text-zinc-400 hover:border-white/30'
+              >
+                ×
+              </button>
+            )}
+          </div>
           <ModelPicker
             models={tierData ? tierData.all.map((m) => m.model) : []}
             current={predictedModel?.model || ''}

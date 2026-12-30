@@ -30,3 +30,6 @@
 ## Wave 5 — 认证、备份、沙箱（v1.23.0，完成）
 - [x] Casdoor / Zitadel、microsandbox / E2B 5 件套对照：认证/绑定/沙箱/回收已覆盖，不引外部 IdP/微虚拟机/云沙箱
 - [x] Litestream + restic：HK2 安装 restic 0.18.0，`scripts/ops/restic_backup.py` + 每日 03:05 UTC 备份/恢复演练 timer（首轮 integrity ok，仓库去重 25M）；原 vault 每日异地加密备份保留
+
+
+> 状态同步（v1.24.0，2026-12-31）：剩余 20 项已按 `REMAINING_PLAN.md` 一次性收口，含代码/单测/明确不采纳决议；以 `MASTER_PLAN.md` 复选框与证据为准。

@@ -644,6 +644,14 @@ func astraAgentExecuteTool(env astraAgentToolEnv, action, inputStr string, tc *a
 		out, err = astraAgentBlackboardReadTool(env.TaskID, inputStr)
 	case "diagnostics":
 		out, err = astraAgentDiagnosticsTool(env.Ctx, env.WorkspaceDir, inputStr)
+	case "search_knowledge":
+		out, err = astraAgentSearchKnowledgeTool(env.WorkspaceDir, inputStr)
+	case "plugin_list":
+		out, err = astraAgentListToolPluginsTool(env.WorkspaceDir)
+	case "plugin_call":
+		out, err = astraAgentCallToolPlugin(env.Ctx, env.WorkspaceDir, inputStr)
+	case "lsp":
+		out, err = astraAgentLSPTool(env.Ctx, env.WorkspaceDir, inputStr)
 	case "read_pdf":
 		out, err = astraAgentReadPDFTool(env.Ctx, env.TaskID, env.WorkspaceDir, env.Step, inputStr)
 	case "read_image":

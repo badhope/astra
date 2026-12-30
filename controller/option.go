@@ -415,6 +415,20 @@ func UpdateOption(c *gin.Context) {
 			common.ApiError(c, err)
 			return
 		}
+	case "TokenTPMWindowLimit":
+		var raw string
+		switch v := option.Value.(type) {
+		case string:
+			raw = v
+		case float64:
+			raw = strconv.FormatInt(int64(v), 10)
+		default:
+			raw = fmt.Sprint(v)
+		}
+		if err = operation_setting.ParseTokenTPMWindowLimit(raw); err != nil {
+			common.ApiError(c, err)
+			return
+		}
 	case "billing_setting.billing_expr":
 		expressions := make(map[string]string)
 		if err = common.UnmarshalJsonStr(option.Value.(string), &expressions); err != nil {

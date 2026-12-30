@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -343,6 +345,77 @@ type astraAgentWorkflowArgs struct {
 	Context  string                   `json:"context"`
 	Steps    []astraAgentWorkflowStep `json:"steps"`
 	MaxSteps int                      `json:"max_steps"`
+	Params   map[string]string        `json:"params,omitempty"`
+}
+
+// astraAgentRecipe 是可持久化、可参数复用的工作流配方（对标 Goose recipes，存放在工作区 .astra/recipes/<name>.json）。
+type astraAgentRecipe struct {
+	Title       string                   `json:"title,omitempty"`
+	Description string                   `json:"description,omitempty"`
+	Parameters  []string                 `json:"parameters,omitempty"`
+	MaxSteps    int                      `json:"max_steps,omitempty"`
+	Steps       []astraAgentWorkflowStep `json:"steps"`
+}
+
+func astraAgentRecipeNameValid(name string) bool {
+	if name == "" || len(name) > 64 {
+		return false
+	}
+	for _, r := range name {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+// astraAgentLoadRecipe 读取工作区 recipe 并替换 {{参数}} 占位符；缺少必填参数时报错。
+func astraAgentLoadRecipe(workspaceDir, name string, params map[string]string) (astraAgentWorkflowArgs, error) {
+	var a astraAgentWorkflowArgs
+	name = strings.ToLower(strings.TrimSpace(name))
+	if !astraAgentRecipeNameValid(name) {
+		return a, fmt.Errorf("recipe 名称非法：%s", name)
+	}
+	path := filepath.Join(workspaceDir, ".astra", "recipes", name+".json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return a, fmt.Errorf("未知工作流模板：%s（内置 research_report、implement_test、dual_review，或在工作区 .astra/recipes/%s.json 定义 recipe）", name, name)
+	}
+	var rec astraAgentRecipe
+	if err := json.Unmarshal(data, &rec); err != nil {
+		return a, fmt.Errorf("recipe %s 解析失败：%v", name, err)
+	}
+	for _, p := range rec.Parameters {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		if _, ok := params[p]; !ok {
+			return a, fmt.Errorf("recipe %s 缺少必填参数：%s", name, p)
+		}
+	}
+	repl := strings.NewReplacer()
+	pairs := make([]string, 0, len(params)*2)
+	for k, v := range params {
+		k = strings.TrimSpace(k)
+		if k == "" {
+			continue
+		}
+		pairs = append(pairs, "{{"+k+"}}", v)
+	}
+	repl = strings.NewReplacer(pairs...)
+	steps := make([]astraAgentWorkflowStep, 0, len(rec.Steps))
+	for _, st := range rec.Steps {
+		st.Task = repl.Replace(st.Task)
+		st.Context = repl.Replace(st.Context)
+		steps = append(steps, st)
+	}
+	a = astraAgentWorkflowArgs{Template: name, Task: params["task"], Context: params["context"], Steps: steps, MaxSteps: rec.MaxSteps}
+	if a.MaxSteps <= 0 {
+		a.MaxSteps = 6
+	}
+	return a, nil
 }
 
 func astraAgentWorkflowTemplateSteps(tpl, task, context string) ([]astraAgentWorkflowStep, string, error) {
@@ -516,6 +589,21 @@ func astraAgentRunWorkflow(env astraAgentToolEnv, inputStr string) (string, []as
 	a, err := astraAgentWorkflowParseArgs(inputStr)
 	if err != nil {
 		return "", nil, err
+	}
+	// 未定义 steps 且不是内置模板名时，尝试加载工作区持久化 recipe。
+	if len(a.Steps) == 0 && strings.TrimSpace(a.Template) != "" {
+		lower := strings.ToLower(strings.TrimSpace(a.Template))
+		if lower != "research_report" && lower != "implement_test" && lower != "dual_review" {
+			if loaded, rerr := astraAgentLoadRecipe(env.WorkspaceDir, lower, a.Params); rerr == nil {
+				if a.MaxSteps > 0 {
+					loaded.MaxSteps = a.MaxSteps
+				}
+				a = loaded
+				if a.MaxSteps <= 0 {
+					a.MaxSteps = 6
+				}
+			}
+		}
 	}
 	tpl, steps, err := astraAgentWorkflowNormalizeAndValidate(a)
 	if err != nil {

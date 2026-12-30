@@ -160,23 +160,67 @@ func astraAgentRepoMapTool(workDir, raw string) (string, error) {
 }
 
 func astraRepoMapScoreFiles(files []astraRepoMapFile) {
+	n := len(files)
+	if n == 0 {
+		return
+	}
+	// 构建文件间引用图：若文件 j 的内容包含文件 i 定义的符号，则给出 j -> i 的权重边。
+	type edge struct {
+		from int
+		w    float64
+	}
+	incoming := make([][]edge, n)
+	outWeight := make([]float64, n)
 	for i := range files {
 		if len(files[i].Symbols) == 0 {
 			continue
 		}
-		score := 0
+		refs := map[string]bool{}
+		for _, sym := range files[i].Symbols {
+			_, name := astraRepoMapSymbolParts(sym.Text)
+			if len(name) >= 3 {
+				refs[name] = true
+			}
+		}
 		for j := range files {
 			if i == j || files[j].content == "" {
 				continue
 			}
-			for _, sym := range files[i].Symbols {
-				_, name := astraRepoMapSymbolParts(sym.Text)
-				if len(name) >= 3 && strings.Contains(files[j].content, name) {
-					score++
+			count := 0
+			for name := range refs {
+				if strings.Contains(files[j].content, name) {
+					count++
+				}
+			}
+			if count > 0 {
+				w := float64(count)
+				incoming[i] = append(incoming[i], edge{from: j, w: w})
+				outWeight[j] += w
+			}
+		}
+	}
+	// 迭代排名（PageRank 近似）：被越多核心文件引用的文件排名越高。
+	rank := make([]float64, n)
+	for i := range rank {
+		rank[i] = 1.0 / float64(n)
+	}
+	for iter := 0; iter < 12; iter++ {
+		next := make([]float64, n)
+		base := 0.15 / float64(n)
+		for i := range next {
+			next[i] = base
+		}
+		for i := 0; i < n; i++ {
+			for _, e := range incoming[i] {
+				if outWeight[e.from] > 0 {
+					next[i] += 0.85 * rank[e.from] * e.w / outWeight[e.from]
 				}
 			}
 		}
-		files[i].score = score
+		rank = next
+	}
+	for i := range files {
+		files[i].score = int(rank[i] * 1e9)
 	}
 }
 

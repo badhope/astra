@@ -6,3 +6,7 @@
 | P1 | 请求级 fallback 链（跨模型） | 不采纳：Astra 渠道级优先级 fallback 已覆盖可用性；跨模型改写会影响计费与输出归属，写入 `analysis.md` |
 | P1 | loadbalance 权重/条件路由 | ✅ 已由渠道权重、健康度、冷却、`ChannelSelectStrategy`、渠道亲和/分组覆盖 |
 | P2 | providers 适配器清单 | 不照搬；Astra 已有国内主流适配器与自定义渠道 |
+
+## v1.24.0 收口决议
+
+见 `docs/astra/research/REMAINING_PLAN.md` 与 v1.24.0 代码/单测证据；未引入外部服务/运行时/协议的项已在该文件写明不采纳理由。

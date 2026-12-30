@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -110,6 +112,19 @@ func astraAgentUpdatePlanTool(env astraAgentToolEnv, inputStr string) (string, e
 var astraAgentTraceSeq int64
 
 // astraTraceEvent 记录 Agent 运行轨迹事件，失败不影响主流程。
+func astraTraceIDForTask(taskId int) string {
+	if taskId <= 0 {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(fmt.Sprintf("astra-agent-task:%d", taskId)))
+	return hex.EncodeToString(sum[:16])
+}
+
+func astraTraceSpanID(taskId int, ts int64, kind string) string {
+	sum := sha256.Sum256([]byte(fmt.Sprintf("astra-span:%d:%d:%s", taskId, ts, kind)))
+	return hex.EncodeToString(sum[:8])
+}
+
 func astraTraceEvent(taskId int, kind string, payload map[string]any, durationMs int64) {
 	if taskId <= 0 {
 		return
@@ -126,9 +141,18 @@ func astraTraceEvent(taskId int, kind string, payload map[string]any, durationMs
 	if len(b) > 4000 {
 		b = []byte(`{"truncated":true}`)
 	}
+	status, level := "ok", "INFO"
+	lowerKind := strings.ToLower(kind)
+	if strings.Contains(lowerKind, "fail") || strings.Contains(lowerKind, "error") || payload["error"] != nil || payload["error_message"] != nil {
+		status, level = "error", "ERROR"
+	}
 	_ = model.CreateAstraAgentTraceEvent(&model.AstraAgentTraceEvent{
 		TaskId:      taskId,
+		TraceId:     astraTraceIDForTask(taskId),
+		SpanId:      astraTraceSpanID(taskId, now, kind),
 		Kind:        kind,
+		Status:      status,
+		Level:       level,
 		PayloadJson: string(b),
 		DurationMs:  durationMs,
 		CreatedAt:   now,
@@ -139,11 +163,16 @@ func astraTraceEvent(taskId int, kind string, payload map[string]any, durationMs
 }
 
 type astraAgentTraceEventDTO struct {
-	Id         int64          `json:"id"`
-	Kind       string         `json:"kind"`
-	Payload    map[string]any `json:"payload"`
-	DurationMs int64          `json:"duration_ms"`
-	CreatedAt  int64          `json:"created_at"`
+	Id           int64          `json:"id"`
+	TraceId      string         `json:"trace_id,omitempty"`
+	SpanId       string         `json:"span_id,omitempty"`
+	ParentSpanId string         `json:"parent_span_id,omitempty"`
+	Kind         string         `json:"kind"`
+	Status       string         `json:"status,omitempty"`
+	Level        string         `json:"level,omitempty"`
+	Payload      map[string]any `json:"payload"`
+	DurationMs   int64          `json:"duration_ms"`
+	CreatedAt    int64          `json:"created_at"`
 }
 
 // astraAgentTraceSummary 汇总一次任务运行的耗时、模型调用、工具调用、缓存命中与费用。

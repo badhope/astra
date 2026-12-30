@@ -48,3 +48,12 @@
 3. **guarded 命令级授权**：`controller/astra_agent_approval.go` 新增 `astraAgentCommandGrantScope` / `astraAgentTaskToolGrantedForCall`：`run_command` 的“记住允许”只记住该条命令（sha256 指纹），不再按 `run_command` 工具名整类放行；历史整类授权不生效；单测 `TestRunCommandGrantIsScopedToExactCommand`。
 4. **cost_ratio 正式配置入口**：`model.Channel` 新增 `cost_ratio` 列（AutoMigrate，0/空按 1）；`validateChannel` 校验 0~1000；`costSelectionFactor` 优先读该列并兼容旧 `OtherInfo.cost_ratio`；`channel_authz.go` 归类为非敏感路由字段；单测 `TestCostSelectionUsesChannelCostRatio`。
 5. **Aider repo map 改进**：`astra_agent_repo_map.go` 增加跨文件符号引用评分排序（核心文件优先）、`max_chars` 输出预算与截断提示；仍为轻量扫描，无 tree-sitter/PageRank/缓存，W2-06 保持重开。
+
+## v1.24.0 一次性收口（2026-12-31）
+
+按 `REMAINING_PLAN.md` 将当时 20 个未勾选项一次性收口，均有代码/单测/决议证据（详见该文件表格）：
+- 新工具/Agent：LSP 客户端、工作区策略 `.astra/policy.json`、参数化 recipes、外部工具插件、`search_knowledge`、repo map PageRank 近似；
+- 网关/观测/计费：渠道 Key 主动探活、Token TPM 限流与限流头、trace span + OTLP 导出、任务幂等键+retry 别名、用量事件导出与日对账；
+- 前端：会话预设并 typecheck/build；
+- 基准：`relay_benchmark.py` v2（chat/compare/SSE/RSS）+ `cache_affinity_bench.py` 模拟对比；
+- 明确不采纳（计划原允许记录理由）：Portkey 跨模型 fallback 链、ACP 协议、tree-sitter CGO、SCIM/LDAP/多租户/账号合并、microVM/内存快照、远程 docker runtime；保留现有等价能力并在 gap 同步。

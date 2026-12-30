@@ -156,6 +156,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/option/model_pricing/preview":                     accessTokenScopeRule("option:read"),
 	"POST /api/option/payment_compliance":                        accessTokenSessionRule,
 	"GET /api/option/channel_affinity_cache":                     accessTokenScopeRule("option:read"),
+	"GET /api/option/channel_cooldown":                           accessTokenScopeRule("option:read"),
 	"DELETE /api/option/channel_affinity_cache":                  accessTokenScopeRule("option:write"),
 	"POST /api/option/rest_model_ratio":                          accessTokenScopeRule("option:write"),
 	"GET /api/option/waffo-pancake/catalog":                      accessTokenScopeRule("option:read"),
@@ -210,7 +211,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/request_plugin/dry_run":  accessTokenScopeRule("plugin:write"),
 
 	// router/channel-router.go: the key route is RootAuth, not Casbin-guarded.
-	"POST /api/channel/:id/key": accessTokenScopeRule(service.AccessTokenScopeOf(authz.ChannelSecretView)),
+	"POST /api/channel/:id/key":        accessTokenScopeRule(service.AccessTokenScopeOf(authz.ChannelSecretView)),
+	"POST /api/channel/:id/keys/probe": accessTokenScopeRule(service.AccessTokenScopeOf(authz.ChannelSecretView)),
 
 	// router/authz-router.go
 	"GET /api/authz/catalog": accessTokenScopeRule("user:read"),
@@ -247,6 +249,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/log/self":                         accessTokenScopeRule("usage:read"),
 	"GET /api/log/self/search":                  accessTokenScopeRule("usage:read"),
 	"GET /api/log/export":                       accessTokenScopeRule("log:read"),
+	"GET /api/log/usage-events":                 accessTokenScopeRule("log:read"),
+	"GET /api/log/usage-reconcile":              accessTokenScopeRule("log:read"),
 	"GET /api/log/self/export":                  accessTokenScopeRule("usage:read"),
 	"GET /api/data/":                            accessTokenScopeRule("log:read"),
 	"GET /api/data/perf-metrics/summary":        accessTokenScopeRule("log:read"),
@@ -338,8 +342,10 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/astra/agent/tasks/:id":                           accessTokenSessionRule,
 	"GET /api/astra/agent/tasks/:id/stream":                    accessTokenSessionRule,
 	"GET /api/astra/agent/tasks/:id/trace":                     accessTokenSessionRule,
+	"GET /api/astra/agent/tasks/:id/trace/export":              accessTokenSessionRule,
 	"GET /api/astra/agent/tasks/:id/blackboard":                accessTokenSessionRule,
 	"POST /api/astra/agent/tasks/:id/resume":                   accessTokenSessionRule,
+	"POST /api/astra/agent/tasks/:id/retry":                    accessTokenSessionRule,
 	"POST /api/astra/agent/tasks/:id/stop":                     accessTokenSessionRule,
 	"POST /api/astra/agent/tasks/:id/approval":                 accessTokenSessionRule,
 	"POST /api/astra/agent/tasks/:id/trust-hooks":              accessTokenSessionRule,

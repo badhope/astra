@@ -359,6 +359,7 @@ func AstraAgentCreateTask(c *gin.Context) {
 		Acceptance       string                 `json:"acceptance_criteria"`
 		NetworkAllowlist []string               `json:"network_allowlist"`
 		SpecId           int                    `json:"spec_id"`
+		IdempotencyKey   string                 `json:"idempotency_key"`
 		Attachments      []astraAgentAttachment `json:"attachments"`
 	}
 	if err := astraAgentBindJSONLimited(c, &req); err != nil {
@@ -379,6 +380,29 @@ func AstraAgentCreateTask(c *gin.Context) {
 	if req.Prompt == "" || utf8.RuneCountInString(req.Prompt) > 4000 {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "任务描述不能为空，且不超过 4000 字"})
 		return
+	}
+	req.IdempotencyKey = strings.TrimSpace(req.IdempotencyKey)
+	if req.IdempotencyKey != "" {
+		if len(req.IdempotencyKey) > 128 {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "idempotency_key 不能超过 128 字符"})
+			return
+		}
+		validKey := true
+		for _, r := range req.IdempotencyKey {
+			if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' || r == '.' || r == ':' {
+				continue
+			}
+			validKey = false
+			break
+		}
+		if !validKey {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "idempotency_key 只能包含字母、数字、_ - . :"})
+			return
+		}
+		if existing := model.GetAstraAgentTaskByIdempotencyKey(userId, req.IdempotencyKey); existing != nil {
+			c.JSON(http.StatusOK, gin.H{"success": true, "data": astraTaskDTO(existing, true), "idempotent_replayed": true})
+			return
+		}
 	}
 	provider, _ := model.GetAstraAgentProvider(userId)
 	byok, modeMsg := astraAgentAccessByok(req.AccessMode, provider)
@@ -566,6 +590,7 @@ func AstraAgentCreateTask(c *gin.Context) {
 	route := astraAgentResolveRoute(req.Model, req.Group, req.Prompt, est.EstSteps, isFree, byok)
 	task := &model.AstraAgentTask{
 		UserId:               userId,
+		IdempotencyKey:       req.IdempotencyKey,
 		Title:                title,
 		Prompt:               req.Prompt,
 		Model:                req.Model,

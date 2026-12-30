@@ -25,3 +25,6 @@
 | models.dev | 目录元数据（上下文/输出/模态/能力/知识截止/发布日）、provider 能力覆盖层、cache min tokens | `models` 8+1 列 + `/api/pricing` + 快照生成器 + 每 12h 同步 + 详情页展示 | 国内上游文案例外、业务标签/供应商分组、CNY 官方价与缓存真实命中数据 |
 | bifrost | 11 类失败分类、按类别重试/换 key/停止、请求内 key 排除、加权 key 选择、错误尝试轨迹 | `failure_class.go` 11 类 + 中文文案；`DecideRelayRetry` 分类优先；`PolicyEvent.FailureClass`；`MarkFailedKey` + `GetNextEnabledKeyExcluding`；`MultiKeyModeWeighted` + `MultiKeyWeights` | 会话级渠道亲和（channel_affinity）、管理后台全链路策略日志、多渠道优先级/分组/自动禁用 |
 | litellm | 价目/上下文大表、生命周期、冷却分级、部署路由策略 | 渠道优先级+权重已内置；本轮补分级临时冷却（rate_limit/transient/quota）+ 冷却软过滤 + cache_min_tokens | 多协议适配、自动启用/禁用渠道、用量计费与真实日志缓存统计；生命周期暂不采用（转售商口径不可靠） |
+
+
+> 状态同步（v1.24.0，2026-12-31）：剩余 20 项已按 `REMAINING_PLAN.md` 一次性收口，含代码/单测/明确不采纳决议；以 `MASTER_PLAN.md` 复选框与证据为准。

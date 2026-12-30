@@ -48,6 +48,7 @@ type AstraAgentTask struct {
 	GoalStatus           string `gorm:"size:20;default:''" json:"goal_status"` // pending / passed / failed
 	NetworkAllowlistJson string `gorm:"type:text" json:"-"`                    // 任务级额外出站域名白名单（JSON 字符串数组）
 	VerificationJson     string `gorm:"type:text" json:"-"`
+	IdempotencyKey       string `gorm:"size:128;index" json:"idempotency_key,omitempty"`
 	ResumeCount          int    `gorm:"default:0" json:"resume_count"`
 	TokenId              int    `gorm:"default:0" json:"-"`
 	ProjectId            int    `gorm:"index;default:0" json:"project_id"`       // 关联持久化项目工作区；0 表示一次性任务工作区
@@ -79,6 +80,18 @@ type AstraAgentTask struct {
 
 func (AstraAgentTask) TableName() string {
 	return "astra_agent_tasks"
+}
+
+// GetAstraAgentTaskByIdempotencyKey 按用户 + 幂等键查找已创建任务，用于创建接口幂等重放。
+func GetAstraAgentTaskByIdempotencyKey(userId int, key string) *AstraAgentTask {
+	if DB == nil || userId <= 0 || strings.TrimSpace(key) == "" {
+		return nil
+	}
+	var t AstraAgentTask
+	if err := DB.Where("user_id = ? AND idempotency_key = ?", userId, key).Order("id asc").First(&t).Error; err != nil {
+		return nil
+	}
+	return &t
 }
 
 func CreateAstraAgentTask(t *AstraAgentTask) error {
@@ -1064,12 +1077,17 @@ func LatestAstraAgentTaskEventId(taskId int) int64 {
 // ---------- Agent 运行轨迹 Trace 与计划持久化（模块 11） ----------
 
 type AstraAgentTraceEvent struct {
-	Id          int64  `gorm:"primaryKey;autoIncrement" json:"id"`
-	TaskId      int    `gorm:"index;not null" json:"task_id"`
-	Kind        string `gorm:"size:40;index" json:"kind"`
-	PayloadJson string `gorm:"type:text" json:"-"`
-	DurationMs  int64  `gorm:"default:0" json:"duration_ms"`
-	CreatedAt   int64  `gorm:"index" json:"created_at"`
+	Id           int64  `gorm:"primaryKey;autoIncrement" json:"id"`
+	TaskId       int    `gorm:"index;not null" json:"task_id"`
+	TraceId      string `gorm:"size:64;index" json:"trace_id"`
+	SpanId       string `gorm:"size:64;index" json:"span_id"`
+	ParentSpanId string `gorm:"size:64;index" json:"parent_span_id"`
+	Kind         string `gorm:"size:40;index" json:"kind"`
+	Status       string `gorm:"size:16;default:'ok'" json:"status"`
+	Level        string `gorm:"size:16;default:'INFO'" json:"level"`
+	PayloadJson  string `gorm:"type:text" json:"-"`
+	DurationMs   int64  `gorm:"default:0" json:"duration_ms"`
+	CreatedAt    int64  `gorm:"index" json:"created_at"`
 }
 
 func (AstraAgentTraceEvent) TableName() string { return "astra_agent_trace_events" }

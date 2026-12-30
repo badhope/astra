@@ -189,6 +189,7 @@ func InitOptionMap() {
 	common.OptionMap["AutomaticRetryStatusCodes"] = operation_setting.AutomaticRetryStatusCodesToString()
 	common.OptionMap["ChannelCooldownSeconds"] = operation_setting.ChannelCooldown.String()
 	common.OptionMap["ChannelSelectStrategy"] = operation_setting.ChannelSelectStrategy
+	common.OptionMap["TokenTPMWindowLimit"] = strconv.FormatInt(operation_setting.TokenTPMWindowLimit, 10)
 	common.OptionMap["ExposeRatioEnabled"] = strconv.FormatBool(ratio_setting.IsExposeRatioEnabled())
 
 	// 自动添加所有注册的模型配置
@@ -728,6 +729,8 @@ func updateOptionMap(key string, value string) (err error) {
 		err = operation_setting.UpdateChannelCooldownSetting(value)
 	case "ChannelSelectStrategy":
 		err = operation_setting.ParseChannelSelectStrategy(value)
+	case "TokenTPMWindowLimit":
+		err = operation_setting.ParseTokenTPMWindowLimit(value)
 	case "PayMethods":
 		err = operation_setting.UpdatePayMethodsByJsonString(value)
 	case "WaffoPayMethods":

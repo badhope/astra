@@ -14,8 +14,12 @@
 | 仓库地图 repo map | Aider | `astra_agent_repo_map.go` + 单测 | ✅ |
 | diff 应用/审查 | Aider、Codex CLI | `apply_patch` 工具、`astra_agent_artifacts_diff_test.go`、`astra_agent_p10_review.go` | ✅ |
 | 插件体系/插件市场/skills | OpenCode、DeepSeek Harness | `pluginkit/`、`astra_agent_marketplace.go`、`astra_agent_ext.go` | ✅ |
-| 浏览器/诊断（LSP） | DeepSeek Harness | `astra_agent_browser.go`、`astra_agent_diagnostics.go` | ✅ |
+| 浏览器/诊断（LSP） | DeepSeek Harness | `astra_agent_browser.go`、`astra_agent_diagnostics.go`；`lsp` 工具（`.astra/lsp.json`：诊断/悬停/定义/引用，`astra_agent_ext_ecosystem.go`） | ✅ |
 | hooks/审批回调 | Goose、Codex CLI | `astra_agent_hooks_cwd_test.go`、`hook_output.go`、requestplugin | ✅ |
 | 定时任务/自动化服务 | OpenHands、Goose | cron 调度 + autoscaler + agent tasks | ✅ |
+| 工作区自动批准/命令策略 | Codex CLI、Cline | `.astra/policy.json`（auto_approve_tools / command_allowlist / command_denylist）+ 命令级授权（`astra_agent_policy.go`） | ✅ |
+| 可复用 recipes | Goose | 工作区 `.astra/recipes/<name>.json` 参数化工作流（`astra_agent_orchestration.go`） | ✅ |
+| 外部工具插件 | DeepSeek Harness | `.astra/plugins/<name>.json` + `plugin_list`/`plugin_call`（`astra_agent_ext_ecosystem.go`） | ✅ |
+| 文档知识检索 | Open WebUI | `search_knowledge` 词法检索（`astra_agent_ext_ecosystem.go`） | ✅ |
 
 说明：以上逐项来自各项目 5 件套（`docs/astra/research/<project>/`）的只读对照；Astra 的核心 Agent 能力已覆盖 Wave 2 各项目，不移植其非 Go 运行时/前端代码。回归执行现有 `go test ./controller -run 'TestAstraAgent'` 与 `go test ./controller`（全量通过后记录）。

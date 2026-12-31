@@ -261,15 +261,6 @@ func astraAgentSubagentReadTree(root string) (map[string][]byte, int) {
 	return files, skipped
 }
 
-func astraAgentSubagentSortedKeys(m map[string]string) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
-}
-
 // astraAgentSubagentCopyWorkspace 把主工作区复制到隔离目录，并返回“路径 → 基线哈希”清单。
 func astraAgentSubagentCopyWorkspace(parent, shadow string) (map[string]string, int, error) {
 	pfi, err := os.Lstat(parent)

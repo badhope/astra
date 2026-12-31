@@ -192,10 +192,6 @@ func astraAgentRunGitSandbox(dir string, timeout time.Duration, args ...string) 
 	return out, nil
 }
 
-func astraAgentGitCommitIdentityArgs(msg string) []string {
-	return []string{"-c", "user.name=Astra Agent", "-c", "user.email=agent@astra.local", "commit", "-q", "-m", msg}
-}
-
 func astraAgentEnsureGitExclude(projectDir string) error {
 	gitDir := filepath.Join(projectDir, ".git")
 	fi, err := os.Lstat(gitDir)

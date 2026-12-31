@@ -133,10 +133,6 @@ type astraAgentMCPResponse struct {
 	Error   *astraAgentMCPError `json:"error,omitempty"`
 }
 
-func astraAgentMCPToolDefs() []gin.H {
-	return astraAgentMCPToolDefsFor(nil)
-}
-
 func astraAgentMCPToolDefsFor(id *astraAgentMCPIdentity) []gin.H {
 	modeEnum := []string{"plan", "edit", "build", "guarded", "yolo"}
 	all := []gin.H{

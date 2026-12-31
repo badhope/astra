@@ -143,11 +143,3 @@ func astraAgentCronNext(expr string, after time.Time) (time.Time, error) {
 	}
 	return next, nil
 }
-
-func astraAgentCronNextUnix(expr string, now time.Time) (int64, error) {
-	next, err := astraAgentCronNext(expr, now)
-	if err != nil {
-		return 0, err
-	}
-	return next.Unix(), nil
-}

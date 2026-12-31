@@ -207,6 +207,9 @@ func Query(params QueryParams) (QueryResult, error) {
 		mergeCounters(merged, k, value.(*atomicBucket).snapshot())
 		return true
 	})
+	// Redis 汇总所有节点的当前小时桶；存在且不少于本节点快照时以它为准，
+	// 避免本地 hotBuckets 与 Redis 重复计数，同时保留异步写入尚未到达时的本地值。
+	mergeRedisActiveBuckets(merged, params, startTs, endTs)
 
 	result := buildQueryResult(params.Model, merged)
 	result.WindowStart, result.WindowEnd = startTs, endTs
@@ -614,7 +617,11 @@ func mergeRedisActiveBuckets(merged map[bucketKey]counters, params QueryParams, 
 	if err != nil || len(values) == 0 {
 		return
 	}
-	mergeCounters(merged, key, redisCounters(values))
+	remote := redisCounters(values)
+	if remote.requestCount == 0 || remote.requestCount < merged[key].requestCount {
+		return
+	}
+	merged[key] = remote
 }
 
 func redisBucketKey(key bucketKey) string {

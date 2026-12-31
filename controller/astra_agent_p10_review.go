@@ -93,21 +93,6 @@ func astraAgentReviewSeverityRank(s string) int {
 	}
 }
 
-func astraAgentReviewSeverityName(rank int) string {
-	switch rank {
-	case 4:
-		return "critical"
-	case 3:
-		return "high"
-	case 2:
-		return "medium"
-	case 1:
-		return "low"
-	default:
-		return "low"
-	}
-}
-
 func astraAgentReviewNormalizeSeverity(s string) string {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "critical", "blocker", "p0":

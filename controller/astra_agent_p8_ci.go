@@ -56,10 +56,6 @@ func astraAgentCITokenManageable(t *model.AstraAgentCIToken, userId int) bool {
 	return false
 }
 
-func astraAgentCITokenDTO(t *model.AstraAgentCIToken) gin.H {
-	return astraAgentCITokenDTOFor(t, 0)
-}
-
 func astraAgentCITokenDTOFor(t *model.AstraAgentCIToken, viewerId int) gin.H {
 	projectName := ""
 	teamName := ""

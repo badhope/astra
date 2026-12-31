@@ -348,10 +348,6 @@ func astraAgentReadSkillFileByNameFor(userId int, workspaceDir, name, path strin
 	return "", fmt.Errorf("未找到技能：%s", name)
 }
 
-func astraAgentLoadSkillByName(name string) (string, error) {
-	return astraAgentLoadSkillByNameFor(0, "", name)
-}
-
 func astraAgentSkillIndexPromptFor(userId int, workspaceDir string) string {
 	skills := astraAgentLoadSkillsForUser(userId, workspaceDir)
 	if len(skills) == 0 {
@@ -379,10 +375,6 @@ func astraAgentSkillIndexPromptFor(userId int, workspaceDir string) string {
 		total += len(line)
 	}
 	return b.String()
-}
-
-func astraAgentSkillIndexPrompt() string {
-	return astraAgentSkillIndexPromptFor(0, "")
 }
 
 // ---------- Hooks：管理员配置 + 任务工作区 .agents/hooks.json（需信任摘要） ----------

@@ -72,6 +72,9 @@ func GetLocalizer(lang string) *i18n.Localizer {
 	if ok {
 		return loc
 	}
+	if bundle == nil {
+		return nil
+	}
 
 	// Create new localizer for unknown language (fallback to default)
 	mu.Lock()
@@ -80,6 +83,9 @@ func GetLocalizer(lang string) *i18n.Localizer {
 	// Double-check after acquiring write lock
 	if loc, ok = localizers[lang]; ok {
 		return loc
+	}
+	if bundle == nil {
+		return nil
 	}
 
 	loc = i18n.NewLocalizer(bundle, lang, DefaultLang)
@@ -99,6 +105,9 @@ func Translate(lang, key string, args ...map[string]any) string {
 		lang = common.DefaultLanguage
 	}
 	loc := GetLocalizer(lang)
+	if loc == nil {
+		return key
+	}
 
 	config := &i18n.LocalizeConfig{
 		MessageID: key,

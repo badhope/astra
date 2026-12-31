@@ -17,17 +17,24 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 /**
- * Cookie helpers backed by js-cookie (SSR safe: no document, no-op).
+ * Cookie helpers (SSR safe: no document, no-op).
  */
-import Cookies from 'js-cookie'
-
 const DEFAULT_MAX_AGE = 60 * 60 * 24 * 7 // 7 days, in seconds
 
 /**
  * Get a cookie value by name
  */
 export function getCookie(name: string): string | undefined {
-  return Cookies.get(name)
+  if (typeof document === 'undefined') return undefined
+  const prefix = `${encodeURIComponent(name)}=`
+  const item = document.cookie.split('; ').find((part) => part.startsWith(prefix))
+  if (!item) return undefined
+  const raw = item.slice(prefix.length)
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
 }
 
 /**
@@ -38,12 +45,19 @@ export function setCookie(
   value: string,
   maxAge: number = DEFAULT_MAX_AGE
 ): void {
-  Cookies.set(name, value, { path: '/', expires: maxAge / 86400 })
+  if (typeof document === 'undefined') return
+  const parts = [
+    `${encodeURIComponent(name)}=${encodeURIComponent(value)}`,
+    'Path=/',
+    `Max-Age=${Math.max(0, Math.floor(maxAge))}`,
+  ]
+  if (maxAge <= 0) parts.push('Expires=Thu, 01 Jan 1970 00:00:00 GMT')
+  document.cookie = parts.join('; ')
 }
 
 /**
  * Remove a cookie
  */
 export function removeCookie(name: string): void {
-  Cookies.remove(name, { path: '/' })
+  setCookie(name, '', 0)
 }

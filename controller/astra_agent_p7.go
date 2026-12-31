@@ -685,13 +685,6 @@ type astraAgentGitParsedEvent struct {
 	Link    string
 }
 
-func astraAgentMapGet(m map[string]any, key string) any {
-	if m == nil {
-		return nil
-	}
-	return m[key]
-}
-
 func astraAgentAnyMap(v any) map[string]any {
 	m, _ := v.(map[string]any)
 	return m

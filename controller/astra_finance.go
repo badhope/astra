@@ -130,7 +130,6 @@ func astraOfficialRatio(modelName string, modelRatio float64) float64 {
 
 func astraUsdToCny(v float64) float64 { return v * astraFxCNY }
 func astraRound2(v float64) float64   { return math.Round(v*100) / 100 }
-func astraRound4(v float64) float64   { return math.Round(v*10000) / 10000 }
 
 type astraAbilityLite struct {
 	ChannelID   int    `gorm:"column:channel_id"`

@@ -31,10 +31,6 @@ func astraAgentScheduleManageable(s *model.AstraAgentSchedule, userId int) bool 
 	return false
 }
 
-func astraAgentScheduleDTO(s *model.AstraAgentSchedule) gin.H {
-	return astraAgentScheduleDTOFor(s, 0)
-}
-
 func astraAgentScheduleDTOFor(s *model.AstraAgentSchedule, viewerId int) gin.H {
 	projectName := ""
 	teamName := ""

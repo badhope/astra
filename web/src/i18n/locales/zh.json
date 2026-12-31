@@ -6755,7 +6755,6 @@
     "This action cannot be undone. This will permanently delete your account and remove all your data from our servers.": "此操作无法撤消。这将永久删除您的账户并从我们的服务器中移除您的所有数据。",
     "This action will permanently remove 2FA protection from your account.": "此操作将永久移除您账户的 2FA 保护。",
     "This announcement will be removed from the list.": "此公告将从列表中移除。",
-    "This API is deprecated": "该接口已废弃",
     "This API key has no quota limit. Requests still require available wallet or subscription quota.": "此令牌不限额，请求仍受钱包余额或订阅额度约束。",
     "This API shortcut will be removed from the list.": "此 API 快捷方式将从列表中移除。",
     "This base URL points at a private or local network host. Make sure it is an upstream you control.": "该 Base URL 指向内网或本机地址，请确认这是你可控的上游服务。",

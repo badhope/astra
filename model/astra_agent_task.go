@@ -194,10 +194,6 @@ func astraAgentDailyTaskCountWithDB(db *gorm.DB, userId int, group string, prior
 	return n
 }
 
-func astraAgentDailyTaskCount(userId int, group string, priority int, now int64) int64 {
-	return astraAgentDailyTaskCountWithDB(DB, userId, group, priority, now)
-}
-
 func astraAgentDailyFollowupCountWithDB(db *gorm.DB, userId int, group string, priority int, now int64) int64 {
 	if db == nil {
 		return 0
@@ -217,10 +213,6 @@ func astraAgentDailyFollowupCountWithDB(db *gorm.DB, userId int, group string, p
 	}
 	q.Count(&n)
 	return n
-}
-
-func astraAgentDailyFollowupCount(userId int, group string, priority int, now int64) int64 {
-	return astraAgentDailyFollowupCountWithDB(DB, userId, group, priority, now)
 }
 
 func astraAgentDailyQuotaError(t *AstraAgentTask, limit int) error {

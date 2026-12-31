@@ -6744,7 +6744,6 @@
     "This action cannot be undone. This will permanently delete your account and remove all your data from our servers.": "Hành động này không thể hoàn tác. Việc này sẽ xóa vĩnh viễn tài khoản của bạn và loại bỏ tất cả dữ liệu của bạn khỏi máy chủ của chúng tôi.",
     "This action will permanently remove 2FA protection from your account.": "Hành động này sẽ vĩnh viễn gỡ bỏ tính năng bảo vệ",
     "This announcement will be removed from the list.": "Thông báo này sẽ bị xóa khỏi danh sách.",
-    "This API is deprecated": "API này đã ngừng sử dụng",
     "This API key has no quota limit. Requests still require available wallet or subscription quota.": "Khóa API này không có hạn mức. Yêu cầu vẫn cần số dư ví hoặc hạn mức gói đăng ký khả dụng.",
     "This API shortcut will be removed from the list.": "Lối tắt API này sẽ bị xóa khỏi danh sách.",
     "This base URL points at a private or local network host. Make sure it is an upstream you control.": "Base URL này trỏ tới máy chủ mạng nội bộ hoặc cục bộ. Hãy chắc chắn đây là upstream do bạn kiểm soát.",

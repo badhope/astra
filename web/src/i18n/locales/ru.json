@@ -6744,7 +6744,6 @@
     "This action cannot be undone. This will permanently delete your account and remove all your data from our servers.": "Это действие невозможно отменить. Это безвозвратно удалит вашу учетную запись и все ваши данные с наших серверов.",
     "This action will permanently remove 2FA protection from your account.": "Это действие безвозвратно удалит защиту 2FA из вашей учетной записи.",
     "This announcement will be removed from the list.": "Это объявление будет удалено из списка.",
-    "This API is deprecated": "Этот API устарел",
     "This API key has no quota limit. Requests still require available wallet or subscription quota.": "У этого API-ключа нет лимита. Для запросов по-прежнему нужен доступный баланс кошелька или квота подписки.",
     "This API shortcut will be removed from the list.": "Этот ярлык API будет удален из списка.",
     "This base URL points at a private or local network host. Make sure it is an upstream you control.": "Этот базовый URL указывает на частный или локальный хост. Убедитесь, что это подконтрольный вам вышестоящий сервис.",

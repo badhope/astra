@@ -118,11 +118,14 @@ func astraAgentRunPDFExtract(ctx context.Context, work, rel string, startPage, e
 		"--setenv=PYTHONIOENCODING=utf-8",
 	}
 	pdfArgs := []string{"/usr/bin/python3", "-I", "-c", astraAgentPDFExtractCode, rel, fmt.Sprintf("%d", startPage), fmt.Sprintf("%d", endPage), fmt.Sprintf("%d", maxChars)}
-	props, finalArgs, werr := astraAgentContainerWrap(work, props, pdfArgs)
+	exe, cmdArgs, cleanupID, werr := astraAgentSandboxExecCommand(work, 55, "", props, pdfArgs)
 	if werr != nil {
 		return "", werr
 	}
-	cmd := exec.CommandContext(cctx, "systemd-run", append(props, finalArgs...)...)
+	if cleanupID != "" {
+		defer astraAgentDockerStopContainer(cleanupID)
+	}
+	cmd := exec.CommandContext(cctx, exe, cmdArgs...)
 	cmd.Dir = work
 	var buf bytes.Buffer
 	cmd.Stdout = &buf

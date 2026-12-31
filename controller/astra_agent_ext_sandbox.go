@@ -122,10 +122,18 @@ func astraAgentBuildExtensionCommand(work string, runtimeSec int, unitPrefix str
 	if err != nil {
 		return nil, "", err
 	}
-	if _, err := astraAgentSandboxBackendName(); err != nil {
-		return nil, "", err
+	backend, berr := astraAgentSandboxBackendName()
+	if berr != nil {
+		return nil, "", berr
 	}
 	unit := astraAgentExtensionUnit(unitPrefix)
+	if backend == "docker" {
+		bin, dargs, derr := astraAgentDockerBuildCommandArgs(clean, runtimeSec, unit, argv, nil)
+		if derr != nil {
+			return nil, "", derr
+		}
+		return append([]string{bin}, dargs...), unit, nil
+	}
 	props := []string{"--unit=" + unit}
 	props = append(props, astraAgentExtensionSandboxProps(clean, runtimeSec)...)
 	props, finalArgs, err := astraAgentContainerWrap(clean, props, argv)
@@ -141,6 +149,10 @@ func astraAgentBuildExtensionCommand(work string, runtimeSec int, unitPrefix str
 
 func astraAgentStopExtensionUnit(unit string) {
 	if strings.TrimSpace(unit) == "" {
+		return
+	}
+	if backend, err := astraAgentSandboxBackendName(); err == nil && backend == "docker" {
+		astraAgentDockerStopContainer(unit)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -205,7 +217,7 @@ func astraAgentExtensionUsesContainer() (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return name == "bwrap", nil
+	return name == "bwrap" || name == "docker", nil
 }
 
 func astraAgentSandboxPathForWork(work, hostPath string, container bool) string {

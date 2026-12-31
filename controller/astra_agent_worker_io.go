@@ -757,16 +757,30 @@ func astraAgentRunPython(ctx context.Context, taskId int, work string, step int,
 		"--setenv=OMP_NUM_THREADS=1",
 		"--setenv=MKL_NUM_THREADS=1",
 	}
-	netProps, nerr := astraAgentSandboxNetworkProps(taskId)
-	if nerr != nil {
-		return "", nil, nerr
+	backend, berr := astraAgentSandboxBackendName()
+	if berr != nil {
+		return "", nil, berr
 	}
-	props = append(props, netProps...)
-	props, finalArgs, werr := astraAgentContainerWrap(work, props, []string{"/usr/bin/python3", "-I", "main.py"})
+	cleanupID := ""
+	if backend == "docker" {
+		if err := astraAgentDockerTaskNetworkAllowed(taskId); err != nil {
+			return "", nil, err
+		}
+	} else {
+		netProps, nerr := astraAgentSandboxNetworkProps(taskId)
+		if nerr != nil {
+			return "", nil, nerr
+		}
+		props = append(props, netProps...)
+	}
+	exe, cmdArgs, cleanupID, werr := astraAgentSandboxExecCommand(work, astraAgentStepTimeoutSeconds, cleanupID, props, []string{"/usr/bin/python3", "-I", "main.py"})
 	if werr != nil {
 		return "", nil, werr
 	}
-	cmd := exec.CommandContext(cctx, "systemd-run", append(props, finalArgs...)...)
+	if cleanupID != "" {
+		defer astraAgentDockerStopContainer(cleanupID)
+	}
+	cmd := exec.CommandContext(cctx, exe, cmdArgs...)
 	cmd.Dir = work
 	buf := &astraLimitedBuffer{limit: astraAgentMaxOutputBytes}
 	cmd.Stdout = buf

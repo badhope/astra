@@ -55,6 +55,14 @@ func astraAgentSandboxBackendName() (string, error) {
 			return "", fmt.Errorf("已要求容器沙箱但未找到 bwrap（请安装 bubblewrap）")
 		}
 		return "bwrap", nil
+	case "docker", "remote-docker":
+		if _, err := astraAgentDockerBinary(); err != nil {
+			return "", err
+		}
+		if _, err := astraAgentDockerImage(); err != nil {
+			return "", err
+		}
+		return "docker", nil
 	}
 	if _, err := exec.LookPath("bwrap"); err == nil {
 		return "bwrap", nil
@@ -64,7 +72,7 @@ func astraAgentSandboxBackendName() (string, error) {
 
 func astraAgentSandboxUsesContainer() bool {
 	name, err := astraAgentSandboxBackendName()
-	return err == nil && name == "bwrap"
+	return err == nil && (name == "bwrap" || name == "docker")
 }
 
 // astraAgentContainerWrap 将 systemd-run 参数与执行命令包装为 bubblewrap 容器级隔离：

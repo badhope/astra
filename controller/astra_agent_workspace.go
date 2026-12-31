@@ -649,6 +649,9 @@ func astraAgentRunCommand(ctx context.Context, taskId int, work string, step int
 		return "", nil, err
 	}
 	if background {
+		if backend, berr := astraAgentSandboxBackendName(); berr == nil && backend == "docker" {
+			return "", nil, fmt.Errorf("远程 Docker 沙箱不支持后台任务（请使用前台 timeout_sec 或切换 bwrap/systemd 后端）")
+		}
 		out, err := astraAgentStartBackgroundCommand(ctx, taskId, work, command, bgTimeoutSec)
 		return out, nil, err
 	}
@@ -686,16 +689,30 @@ func astraAgentRunCommand(ctx context.Context, taskId int, work string, step int
 		"--setenv=TMPDIR=" + work,
 		"--setenv=BASH_ENV=/dev/null",
 	}
-	netProps, nerr := astraAgentSandboxNetworkProps(taskId)
-	if nerr != nil {
-		return "", nil, nerr
+	backend, berr := astraAgentSandboxBackendName()
+	if berr != nil {
+		return "", nil, berr
 	}
-	props = append(props, netProps...)
-	props, finalArgs, werr := astraAgentContainerWrap(work, props, []string{"/bin/bash", "-c", command})
+	cleanupID := ""
+	if backend == "docker" {
+		if err := astraAgentDockerTaskNetworkAllowed(taskId); err != nil {
+			return "", nil, err
+		}
+	} else {
+		netProps, nerr := astraAgentSandboxNetworkProps(taskId)
+		if nerr != nil {
+			return "", nil, nerr
+		}
+		props = append(props, netProps...)
+	}
+	exe, cmdArgs, cleanupID, werr := astraAgentSandboxExecCommand(work, timeoutSec, cleanupID, props, []string{"/bin/bash", "-c", command})
 	if werr != nil {
 		return "", nil, werr
 	}
-	cmd := exec.CommandContext(cctx, "systemd-run", append(props, finalArgs...)...)
+	if cleanupID != "" {
+		defer astraAgentDockerStopContainer(cleanupID)
+	}
+	cmd := exec.CommandContext(cctx, exe, cmdArgs...)
 	cmd.Dir = work
 	buf := &astraLimitedBuffer{limit: astraAgentMaxOutputBytes}
 	cmd.Stdout = buf
@@ -958,6 +975,9 @@ func astraAgentBgTail(path string, maxChars int) string {
 }
 
 func astraAgentStartBackgroundCommand(ctx context.Context, taskId int, work, command string, timeoutSec int) (string, error) {
+	if backend, err := astraAgentSandboxBackendName(); err == nil && backend == "docker" {
+		return "", fmt.Errorf("远程 Docker 沙箱不支持后台任务（请使用前台 timeout_sec 或切换 bwrap/systemd 后端）")
+	}
 	// 后台任务最长运行 15 分钟，避免孤儿进程长期占用资源。
 	if timeoutSec < 30 {
 		timeoutSec = 30

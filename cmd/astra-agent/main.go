@@ -1208,6 +1208,7 @@ func printHelp() {
   astra-agent tui [选项]                                    进入交互式终端会话
   astra-agent run [选项] "<任务描述>"                       创建任务并等待结果
   astra-agent exec [选项] "<任务描述>"                      非交互执行（脚本/CI，默认 JSON 输出）
+  astra-agent acp [--project ID] [--mode build]              启动 Agent Client Protocol stdio 服务（供编辑器接入）
   astra-agent status <任务ID> [--json]                      查看任务详情
   astra-agent tasks [--json]                                列出最近任务
   astra-agent stop <任务ID>                                 停止任务
@@ -1285,6 +1286,8 @@ func runMain() int {
 		err = cmdRun(args)
 	case "exec":
 		err = cmdExec(args)
+	case "acp":
+		err = cmdACP(args)
 	case "checkpoints":
 		err = cmdCheckpoints(args)
 	case "diff":

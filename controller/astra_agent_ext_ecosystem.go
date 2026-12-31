@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -98,8 +100,15 @@ func astraAgentSearchKnowledgeTool(workspaceDir, inputStr string) (string, error
 	}
 	chunks := make([]chunk, 0, 256)
 	files := 0
+	if li, e := os.Lstat(root); e != nil || !li.IsDir() || li.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("知识库路径不存在或不安全")
+	}
 	_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
+			return nil
+		}
+		// Never follow symlinks: a workspace entry could otherwise expose host files.
+		if d.Type()&os.ModeSymlink != 0 {
 			return nil
 		}
 		if d.IsDir() {
@@ -112,11 +121,16 @@ func astraAgentSearchKnowledgeTool(workspaceDir, inputStr string) (string, error
 			return nil
 		}
 		st, e := d.Info()
-		if e != nil || st.Size() > 256*1024 {
+		if e != nil || !st.Mode().IsRegular() || st.Size() > 256*1024 {
 			return nil
 		}
-		data, e := os.ReadFile(path)
+		f, e := os.OpenFile(path, os.O_RDONLY|openNoFollow, 0)
 		if e != nil {
+			return nil
+		}
+		data, e := io.ReadAll(io.LimitReader(f, 256*1024+1))
+		_ = f.Close()
+		if e != nil || len(data) > 256*1024 {
 			return nil
 		}
 		files++
@@ -184,14 +198,12 @@ func astraAgentLoadToolPlugin(workspaceDir, name string) (*astraAgentToolPlugin,
 	if !astraAgentPluginNameRe.MatchString(name) {
 		return nil, fmt.Errorf("插件名非法：%s", name)
 	}
-	path := filepath.Join(astraAgentPluginDir(workspaceDir), name+".json")
-	st, err := os.Stat(path)
-	if err != nil || st.IsDir() || st.Size() > 64*1024 {
-		return nil, fmt.Errorf("插件 %s 不存在", name)
-	}
-	data, err := os.ReadFile(path)
+	data, ok, err := astraAgentReadWorkspaceRegular(workspaceDir, ".astra/plugins/"+name+".json")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("插件 %s 读取失败：%v", name, err)
+	}
+	if !ok || len(data) > 64*1024 {
+		return nil, fmt.Errorf("插件 %s 不存在", name)
 	}
 	var p astraAgentToolPlugin
 	if err := json.Unmarshal(data, &p); err != nil {
@@ -212,11 +224,18 @@ func astraAgentLoadToolPlugin(workspaceDir, name string) (*astraAgentToolPlugin,
 
 func astraAgentListToolPluginsTool(workspaceDir string) (string, error) {
 	dir := astraAgentPluginDir(workspaceDir)
-	ents, err := os.ReadDir(dir)
-	if err != nil {
+	if _, err := os.Lstat(dir); err != nil {
 		if os.IsNotExist(err) {
 			return "当前工作区没有工具插件。可在 .astra/plugins/<name>.json 定义（command/args/description/timeout_sec）。", nil
 		}
+		return "", err
+	}
+	safeDir, _, err := astraAgentWorkspaceDirPath(workspaceDir, ".astra/plugins")
+	if err != nil {
+		return "", err
+	}
+	ents, err := os.ReadDir(safeDir)
+	if err != nil {
 		return "", err
 	}
 	names := make([]string, 0, len(ents))
@@ -252,17 +271,39 @@ func astraAgentCallToolPlugin(ctx context.Context, workspaceDir, inputStr string
 	if len(argBytes) == 0 {
 		argBytes = []byte("{}")
 	}
-	cctx, cancel := context.WithTimeout(ctx, time.Duration(p.TimeoutSec)*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(cctx, p.Command, p.Args...)
-	cmd.Dir = workspaceDir
-	cmd.Env = append(os.Environ(), "ASTRA_PLUGIN_ARGS="+string(argBytes), "ASTRA_WORKSPACE="+workspaceDir)
-	cmd.Stdin = bytes.NewReader(argBytes)
+	if len(argBytes) > 256*1024 {
+		return "", fmt.Errorf("插件 %s 参数过大（最多 256KB）", p.Name)
+	}
+	if _, err := astraAgentValidateSandboxWorkDir(workspaceDir); err != nil {
+		return "", err
+	}
+	execPath, err := astraAgentResolveSandboxExecutable(workspaceDir, p.Command)
+	if err != nil {
+		return "", fmt.Errorf("插件 %s 无法在沙箱内执行：%v", p.Name, err)
+	}
+	for _, arg := range p.Args {
+		if strings.ContainsRune(arg, 0) {
+			return "", fmt.Errorf("插件 %s 参数包含非法字符", p.Name)
+		}
+	}
+	container, err := astraAgentExtensionUsesContainer()
+	if err != nil {
+		return "", err
+	}
+	sandboxWorkspace := astraAgentSandboxPathForWork(workspaceDir, workspaceDir, container)
+	argv := append([]string{execPath}, p.Args...)
+	env := []string{"ASTRA_PLUGIN_ARGS=" + string(argBytes), "ASTRA_WORKSPACE=" + sandboxWorkspace}
 	var out bytes.Buffer
-	cmd.Stdout = &limitedWriter{buf: &out, max: 32 * 1024}
-	cmd.Stderr = &limitedWriter{buf: &out, max: 32 * 1024}
-	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("插件 %s 执行失败：%v；输出：%s", p.Name, err, astraTruncate(out.String(), 1200))
+	writer := &limitedWriter{buf: &out, max: 32 * 1024}
+	code, timedOut, runErr := astraAgentRunExtensionCommand(
+		ctx, workspaceDir, time.Duration(p.TimeoutSec)*time.Second, "astra-agent-plugin",
+		argv, env, argBytes, writer, writer,
+	)
+	if timedOut {
+		return "", fmt.Errorf("插件 %s 执行超时（%d 秒）；输出：%s", p.Name, p.TimeoutSec, astraTruncate(out.String(), 1200))
+	}
+	if runErr != nil {
+		return "", fmt.Errorf("插件 %s 执行失败（退出码 %d）：%v；输出：%s", p.Name, code, runErr, astraTruncate(out.String(), 1200))
 	}
 	res := strings.TrimSpace(out.String())
 	if res == "" {
@@ -295,21 +336,22 @@ type astraAgentLSPConfig struct {
 }
 
 type astraAgentLSPClient struct {
-	cmd     *exec.Cmd
-	stdin   io.WriteCloser
-	reader  *bufio.Reader
-	nextID  int
-	timeout time.Duration
+	cmd       *exec.Cmd
+	stdin     io.WriteCloser
+	reader    *bufio.Reader
+	nextID    int
+	timeout   time.Duration
+	unit      string
+	closeOnce sync.Once
 }
 
 func astraAgentLSPConfigFor(workspaceDir, language string) (*astraAgentLSPConfig, error) {
 	if strings.TrimSpace(language) == "" {
 		return nil, fmt.Errorf("缺少 language 或 file 参数")
 	}
-	path := filepath.Join(workspaceDir, ".astra", "lsp.json")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("未配置 LSP（工作区 .astra/lsp.json 缺失）")
+	data, ok, err := astraAgentReadWorkspaceRegular(workspaceDir, ".astra/lsp.json")
+	if err != nil || !ok || len(data) > 64*1024 {
+		return nil, fmt.Errorf("未配置 LSP（工作区 .astra/lsp.json 缺失或无效）")
 	}
 	var cfg struct {
 		Servers map[string]astraAgentLSPConfig `json:"servers"`
@@ -348,8 +390,38 @@ func astraAgentLSPLanguageForFile(file string) string {
 }
 
 func astraAgentLSPStart(ctx context.Context, workspaceDir string, cfg *astraAgentLSPConfig) (*astraAgentLSPClient, error) {
-	cmd := exec.Command(cfg.Command, cfg.Args...)
+	if _, err := astraAgentValidateSandboxWorkDir(workspaceDir); err != nil {
+		return nil, err
+	}
+	if err := astraAgentPrepareSandboxWork(workspaceDir); err != nil {
+		return nil, err
+	}
+	execPath, err := astraAgentResolveSandboxExecutable(workspaceDir, cfg.Command)
+	if err != nil {
+		return nil, fmt.Errorf("LSP 命令无法在沙箱内执行：%v", err)
+	}
+	container, err := astraAgentExtensionUsesContainer()
+	if err != nil {
+		return nil, err
+	}
+	for _, arg := range cfg.Args {
+		if strings.ContainsRune(arg, 0) {
+			return nil, fmt.Errorf("LSP 参数包含非法字符")
+		}
+	}
+	argv := append([]string{execPath}, cfg.Args...)
+	for i := 1; i < len(argv); i++ {
+		if filepath.IsAbs(argv[i]) {
+			argv[i] = astraAgentSandboxPathForWork(workspaceDir, argv[i], container)
+		}
+	}
+	fullArgs, unit, err := astraAgentBuildExtensionCommand(workspaceDir, 60, "astra-agent-lsp", astraAgentWrapEnvArgv(argv, nil))
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(fullArgs[0], fullArgs[1:]...)
 	cmd.Dir = workspaceDir
+	cmd.Env = []string{"PATH=" + astraAgentExtensionPath, "LC_ALL=C.UTF-8", "LANG=C.UTF-8"}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -361,7 +433,7 @@ func astraAgentLSPStart(ctx context.Context, workspaceDir string, cfg *astraAgen
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("启动 LSP 失败：%v", err)
 	}
-	c := &astraAgentLSPClient{cmd: cmd, stdin: stdin, reader: bufio.NewReaderSize(stdout, 64*1024), timeout: 4 * time.Second}
+	c := &astraAgentLSPClient{cmd: cmd, stdin: stdin, reader: bufio.NewReaderSize(stdout, 64*1024), timeout: 4 * time.Second, unit: unit}
 	// 兜底：超时/任务取消时回收子进程。
 	go func() {
 		<-ctx.Done()
@@ -371,12 +443,19 @@ func astraAgentLSPStart(ctx context.Context, workspaceDir string, cfg *astraAgen
 }
 
 func (c *astraAgentLSPClient) close() error {
-	if c == nil || c.cmd == nil || c.cmd.Process == nil {
+	if c == nil {
 		return nil
 	}
-	_ = c.stdin.Close()
-	_ = c.cmd.Process.Kill()
-	_, _ = c.cmd.Process.Wait()
+	c.closeOnce.Do(func() {
+		if c.stdin != nil {
+			_ = c.stdin.Close()
+		}
+		astraAgentStopExtensionUnit(c.unit)
+		if c.cmd != nil && c.cmd.Process != nil {
+			_ = c.cmd.Process.Kill()
+			_, _ = c.cmd.Process.Wait()
+		}
+	})
 	return nil
 }
 
@@ -492,12 +571,15 @@ func astraAgentLSPTool(ctx context.Context, workspaceDir, inputStr string) (stri
 	if err != nil {
 		return "", err
 	}
+	if st, e := os.Lstat(filePath); e != nil || !st.Mode().IsRegular() || st.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("读取文件失败：不是普通文件")
+	} else if st.Size() > 2*1024*1024 {
+		return "", fmt.Errorf("文件超过 2MB，不适合通过 LSP 打开")
+	}
 	content, err := os.ReadFile(filePath)
 	if err != nil {
 		return "", fmt.Errorf("读取文件失败：%v", err)
 	}
-	absPath, _ := filepath.Abs(filePath)
-	uri := "file://" + filepath.ToSlash(absPath)
 	if a.TimeoutMs <= 0 || a.TimeoutMs > 15000 {
 		a.TimeoutMs = 4000
 	}
@@ -507,7 +589,18 @@ func astraAgentLSPTool(ctx context.Context, workspaceDir, inputStr string) (stri
 		return "", err
 	}
 	defer c.close()
-	rootURI := "file://" + filepath.ToSlash(workspaceDir)
+	container, err := astraAgentExtensionUsesContainer()
+	if err != nil {
+		return "", err
+	}
+	uriPath := filepath.ToSlash(filePath)
+	rootPath := filepath.ToSlash(workspaceDir)
+	if container {
+		uriPath = astraAgentSandboxPathForWork(workspaceDir, filePath, true)
+		rootPath = astraAgentContainerWorkDir
+	}
+	uri := (&url.URL{Scheme: "file", Path: uriPath}).String()
+	rootURI := (&url.URL{Scheme: "file", Path: rootPath}).String()
 	_, err = c.request("initialize", map[string]any{
 		"processId": os.Getpid(),
 		"rootUri":   rootURI,

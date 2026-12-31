@@ -5,7 +5,6 @@ import (
 	"context"
 	"embed"
 	"errors"
-	"log"
 	"net"
 	"net/http"
 	"os"
@@ -58,7 +57,7 @@ func main() {
 	}
 	startTime := time.Now()
 	kitutil.SetLogging(common.SysLog, func(message string) {
-		logger.LogError(nil, message)
+		logger.LogError(context.Background(), message)
 	})
 	kitutil.SetSystemErrorLogging(common.SysError)
 
@@ -216,7 +215,16 @@ func main() {
 	if os.Getenv("ENABLE_PPROF") == "true" {
 		pprofAddr := pprofListenAddr()
 		gopool.Go(func() {
-			log.Println(http.ListenAndServe(pprofAddr, nil))
+			pprofSrv := &http.Server{
+				Addr:              pprofAddr,
+				ReadHeaderTimeout: 5 * time.Second,
+				ReadTimeout:       15 * time.Second,
+				WriteTimeout:      30 * time.Second,
+				IdleTimeout:       60 * time.Second,
+			}
+			if err := pprofSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				common.SysError(common.LogText("pprof server error: %s", err.Error()))
+			}
 		})
 		go common.Monitor()
 		common.SysLog(common.LogText("pprof enabled on %s (set PPROF_HOST to override loopback)", pprofAddr))
@@ -254,8 +262,11 @@ func main() {
 	}
 
 	srv := &http.Server{
-		Addr:    net.JoinHostPort(host, port),
-		Handler: server,
+		Addr:              net.JoinHostPort(host, port),
+		Handler:           server,
+		ReadHeaderTimeout: 15 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
 
 	go func() {

@@ -164,8 +164,8 @@ async function rasterizeSvg(file: File): Promise<string> {
   const svg = doc.documentElement
   if (!svg || svg.nodeName.toLowerCase() !== 'svg') throw new Error('SVG 解析失败，缺少 svg 根节点')
   doc.querySelectorAll('script, foreignObject, iframe, object, embed').forEach((node) => node.remove())
-  for (const el of [svg, ...Array.from(doc.querySelectorAll('*'))]) {
-    for (const attr of Array.from(el.attributes)) {
+  for (const el of [svg, ...doc.querySelectorAll('*')]) {
+    for (const attr of el.attributes) {
       const key = attr.name.toLowerCase()
       const val = attr.value.trim()
       if (key.startsWith('on') || /^javascript:/i.test(val)) el.removeAttribute(attr.name)
@@ -173,7 +173,7 @@ async function rasterizeSvg(file: File): Promise<string> {
     }
   }
   doc.querySelectorAll('style').forEach((node) => {
-    if (node.textContent) node.textContent = node.textContent.replace(/@import[^;]*;?/gi, '').replace(/url\(\s*(['"]?)(https?:|\/\/)[^)]*\)/gi, 'none')
+    if (node.textContent) node.textContent = node.textContent.replaceAll(/@import[^;]*;?/gi, '').replaceAll(/url\(\s*(['"]?)(https?:|\/\/)[^)]*\)/gi, 'none')
   })
   const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number)
   const hasVb = vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0

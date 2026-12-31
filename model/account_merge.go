@@ -32,6 +32,9 @@ func MergeUserAccounts(sourceID, targetID int, actorID int) error {
 		if source.Role >= common.RoleRootUser || target.Role >= common.RoleRootUser {
 			return errors.New("root users cannot be merged")
 		}
+		if target.Status != common.UserStatusEnabled {
+			return errors.New("target account is disabled")
+		}
 		if sourceID == actorID {
 			return errors.New("cannot merge the acting account into another account")
 		}
@@ -47,14 +50,22 @@ func MergeUserAccounts(sourceID, targetID int, actorID int) error {
 			return errors.New("both accounts are bound to different SCIM identities")
 		}
 		var sourcePasskeys, targetPasskeys int64
-		tx.Model(&PasskeyCredential{}).Where("user_id = ?", sourceID).Count(&sourcePasskeys)
-		tx.Model(&PasskeyCredential{}).Where("user_id = ?", targetID).Count(&targetPasskeys)
+		if err := tx.Model(&PasskeyCredential{}).Where("user_id = ?", sourceID).Count(&sourcePasskeys).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&PasskeyCredential{}).Where("user_id = ?", targetID).Count(&targetPasskeys).Error; err != nil {
+			return err
+		}
 		if sourcePasskeys > 0 && targetPasskeys > 0 {
 			return errors.New("both accounts have passkeys; remove one before merging")
 		}
 		var sourceTwoFA, targetTwoFA int64
-		tx.Model(&TwoFA{}).Where("user_id = ?", sourceID).Count(&sourceTwoFA)
-		tx.Model(&TwoFA{}).Where("user_id = ?", targetID).Count(&targetTwoFA)
+		if err := tx.Model(&TwoFA{}).Where("user_id = ?", sourceID).Count(&sourceTwoFA).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&TwoFA{}).Where("user_id = ?", targetID).Count(&targetTwoFA).Error; err != nil {
+			return err
+		}
 		if sourceTwoFA > 0 && targetTwoFA > 0 {
 			return errors.New("both accounts have two-factor authentication; disable one before merging")
 		}
@@ -132,7 +143,9 @@ func MergeUserAccounts(sourceID, targetID int, actorID int) error {
 				return err
 			}
 			if tx.Migrator().HasTable("two_fa_backup_codes") {
-				_ = tx.Table("two_fa_backup_codes").Where("user_id = ?", sourceID).Update("user_id", targetID).Error
+				if err := tx.Table("two_fa_backup_codes").Where("user_id = ?", sourceID).Update("user_id", targetID).Error; err != nil {
+					return err
+				}
 			}
 		}
 		// Organization memberships: combine when both are members, otherwise transfer.
@@ -164,7 +177,9 @@ func MergeUserAccounts(sourceID, targetID int, actorID int) error {
 		}
 		// Sessions of the merged source are revoked; target keeps its own sessions.
 		if tx.Migrator().HasTable("user_sessions") {
-			_ = tx.Where("user_id = ?", sourceID).Delete(&UserSession{}).Error
+			if err := tx.Where("user_id = ?", sourceID).Delete(&UserSession{}).Error; err != nil {
+				return err
+			}
 		}
 		// External identity claims attached to source.
 		if tx.Migrator().HasTable("external_identity_claims") {
@@ -176,14 +191,11 @@ func MergeUserAccounts(sourceID, targetID int, actorID int) error {
 				var existing ExternalIdentityClaim
 				err := tx.Where("user_id = ? AND provider = ?", targetID, claim.Provider).First(&existing).Error
 				if err == nil {
-					if err := tx.Delete(&ExternalIdentityClaim{}, claim.Id).Error; err != nil {
-						return err
-					}
-				} else if errors.Is(err, gorm.ErrRecordNotFound) {
-					if err := tx.Model(&ExternalIdentityClaim{}).Where("id = ?", claim.Id).Update("user_id", targetID).Error; err != nil {
-						return err
-					}
-				} else {
+					return fmt.Errorf("both accounts have external identity claims for provider %s", claim.Provider)
+				} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+					return err
+				}
+				if err := tx.Model(&ExternalIdentityClaim{}).Where("id = ?", claim.Id).Update("user_id", targetID).Error; err != nil {
 					return err
 				}
 			}

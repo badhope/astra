@@ -2,104 +2,45 @@ package limiter
 
 import (
 	"context"
-	_ "embed"
 	"fmt"
-	"strings"
-	"sync"
+	"time"
 
-	"github.com/badhope/astra/common"
 	"github.com/go-redis/redis/v8"
+	"github.com/go-redis/redis_rate/v9"
 )
 
-//go:embed lua/rate_limit.lua
-var rateLimitScript string
-
+// RedisLimiter is a thin wrapper around redis_rate's GCRA limiter. The
+// underlying implementation owns the atomic Redis script and key expiry, so we
+// do not maintain a custom Lua token bucket here.
 type RedisLimiter struct {
-	client         *redis.Client
-	limitScriptSHA string
+	limiter *redis_rate.Limiter
 }
 
-var (
-	instance *RedisLimiter
-	once     sync.Once
-)
-
-func New(ctx context.Context, r *redis.Client) *RedisLimiter {
-	once.Do(func() {
-		// 预加载脚本
-		limitSHA, err := r.ScriptLoad(ctx, rateLimitScript).Result()
-		if err != nil {
-			common.SysLog(common.LogText("Failed to load rate limit script: %v", err))
-		}
-		instance = &RedisLimiter{
-			client:         r,
-			limitScriptSHA: limitSHA,
-		}
-	})
-
-	return instance
+// New builds a Redis-backed limiter for the given client.
+func New(_ context.Context, client *redis.Client) *RedisLimiter {
+	return &RedisLimiter{limiter: redis_rate.NewLimiter(client)}
 }
 
-func (rl *RedisLimiter) Allow(ctx context.Context, key string, opts ...Option) (bool, error) {
-	// 默认配置
-	config := &Config{
-		Capacity:  10,
-		Rate:      1,
-		Requested: 1,
+// Allow reports whether n events are allowed for key under limit.
+func (rl *RedisLimiter) Allow(ctx context.Context, key string, limit redis_rate.Limit, n int) (bool, error) {
+	if n <= 0 {
+		n = 1
 	}
-
-	// 应用选项模式
-	for _, opt := range opts {
-		opt(config)
-	}
-
-	// 执行限流
-	result, err := rl.client.EvalSha(
-		ctx,
-		rl.limitScriptSHA,
-		[]string{key},
-		config.Requested,
-		config.Rate,
-		config.Capacity,
-	).Int()
-
+	res, err := rl.limiter.AllowN(ctx, key, limit, n)
 	if err != nil {
-		if strings.HasPrefix(err.Error(), "NOSCRIPT ") {
-			result, err := rl.client.Eval(
-				ctx,
-				rateLimitScript,
-				[]string{key},
-				config.Requested,
-				config.Rate,
-				config.Capacity,
-			).Int()
-			if err != nil {
-				return false, fmt.Errorf("rate limit failed: %w", err)
-			}
-			return result == 1, nil
-		}
 		return false, fmt.Errorf("rate limit failed: %w", err)
 	}
-	return result == 1, nil
+	return res.Allowed > 0, nil
 }
 
-// Config 配置选项模式
-type Config struct {
-	Capacity  int64
-	Rate      int64
-	Requested int64
-}
-
-type Option func(*Config)
-
-func WithCapacity(c int64) Option {
-	return func(cfg *Config) { cfg.Capacity = c }
-}
-
-func WithRate(r int64) Option {
-	return func(cfg *Config) { cfg.Rate = r }
-}
-
-func WithRequested(n int64) Option {
-	return func(cfg *Config) { cfg.Requested = n }
+// PeriodSeconds converts a positive second count to a time.Duration, saturating
+// instead of overflowing for out-of-range settings.
+func PeriodSeconds(seconds int64) time.Duration {
+	if seconds <= 0 {
+		return time.Second
+	}
+	if seconds > int64(1<<63-1)/int64(time.Second) {
+		return time.Duration(1<<63 - 1)
+	}
+	return time.Duration(seconds) * time.Second
 }

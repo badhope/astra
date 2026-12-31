@@ -267,15 +267,18 @@ func ldapResolveUser(entry *ldap.Entry, loginName string, cfg *system_setting.LD
 	if usernameAttr == "" {
 		usernameAttr = loginName
 	}
+	// Only synchronize Astra roles when administrator groups are configured.
+	// Without AdminGroups, a directory login must not demote manually granted admins.
+	syncRole := len(cfg.AdminGroupList()) > 0
 	role := common.RoleCommonUser
-	if ldapIsAdminGroupMember(cfg, entry) {
+	if syncRole && ldapIsAdminGroupMember(cfg, entry) {
 		role = common.RoleAdminUser
 	}
 	groupName := cfg.EffectiveDefaultGroup()
 
 	// 1) Existing binding by LDAP entry DN.
 	if user, err := model.GetUserByLdapId(dn); err == nil {
-		if cfg.EffectiveAutoUpdate() && ldapSyncUserProfile(user, email, displayName, role, groupName) {
+		if cfg.EffectiveAutoUpdate() && ldapSyncUserProfile(user, email, displayName, role, groupName, syncRole) {
 			if err := model.PublishUserAuthCache(user.Id); err != nil {
 				common.SysError(common.LogText("[LDAP] refresh auth cache failed: %s", err.Error()))
 			}
@@ -298,7 +301,7 @@ func ldapResolveUser(entry *ldap.Entry, loginName string, cfg *system_setting.LD
 			}
 			existing.LdapId = dn
 		}
-		if cfg.EffectiveAutoUpdate() && ldapSyncUserProfile(existing, email, displayName, role, groupName) {
+		if cfg.EffectiveAutoUpdate() && ldapSyncUserProfile(existing, email, displayName, role, groupName, syncRole) {
 			if err := model.PublishUserAuthCache(existing.Id); err != nil {
 				common.SysError(common.LogText("[LDAP] refresh auth cache failed: %s", err.Error()))
 			}
@@ -356,7 +359,7 @@ func ldapResolveUser(entry *ldap.Entry, loginName string, cfg *system_setting.LD
 
 // ldapSyncUserProfile updates display name, email, role and group from the directory.
 // Existing username is left intact to avoid breaking API-key ownership assumptions.
-func ldapSyncUserProfile(user *model.User, email, displayName string, role int, group string) bool {
+func ldapSyncUserProfile(user *model.User, email, displayName string, role int, group string, syncRole bool) bool {
 	updates := map[string]any{}
 	if displayName != "" && user.DisplayName != displayName {
 		updates["display_name"] = displayName
@@ -364,7 +367,7 @@ func ldapSyncUserProfile(user *model.User, email, displayName string, role int, 
 	if email != "" && !strings.EqualFold(user.Email, email) {
 		updates["email"] = model.NormalizeEmail(email)
 	}
-	if role != user.Role && (user.Role == common.RoleCommonUser || user.Role == common.RoleAdminUser) {
+	if syncRole && role != user.Role && (user.Role == common.RoleCommonUser || user.Role == common.RoleAdminUser) {
 		updates["role"] = role
 	}
 	if group != "" && user.Group != group {

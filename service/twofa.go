@@ -37,7 +37,7 @@ func StartTwoFASetup(identity AuthIdentity, authorization *model.AuthFlowAuthori
 	if err != nil {
 		return nil, err
 	}
-	return &TwoFASetup{Secret: key.Secret(), QRCodeData: common.GenerateQRCodeData(key.Secret(), user.Username), BackupCodes: codes, FlowToken: flowToken, ExpiresAt: expiresAt.Unix()}, nil
+	return &TwoFASetup{Secret: key.Secret(), QRCodeData: key.URL(), BackupCodes: codes, FlowToken: flowToken, ExpiresAt: expiresAt.Unix()}, nil
 }
 
 func FinishTwoFASetup(identity AuthIdentity, flowToken, code string) error {

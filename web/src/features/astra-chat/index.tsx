@@ -1668,7 +1668,7 @@ export function AstraChatPage() {
       showToast('先在输入框写下提示内容，再保存为预设')
       return
     }
-    const name = input.trim().replace(/\s+/g, ' ').slice(0, 18)
+    const name = input.trim().replaceAll(/\s+/g, ' ').slice(0, 18)
     setChatPresets((prev) => upsertChatPreset(prev, {
       name,
       prompt: input,

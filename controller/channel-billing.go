@@ -69,13 +69,6 @@ type OpenAIUsageResponse struct {
 	TotalUsage float64 `json:"total_usage"` // unit: 0.01 dollar
 }
 
-type OpenAISBUsageResponse struct {
-	Msg  string `json:"msg"`
-	Data *struct {
-		Credit string `json:"credit"`
-	} `json:"data"`
-}
-
 type AIProxyUserOverviewResponse struct {
 	Success   bool   `json:"success"`
 	Message   string `json:"message"`
@@ -189,28 +182,6 @@ func GetResponseBody(method, url string, channel *model.Channel, headers http.He
 		return nil, fmt.Errorf("balance response exceeds %d bytes", maxChannelBillingResponseBytes)
 	}
 	return body, nil
-}
-
-func updateChannelOpenAISBBalance(channel *model.Channel) (float64, error) {
-	url := fmt.Sprintf("https://api.openai-sb.com/sb-api/user/status?api_key=%s", channel.Key)
-	body, err := GetResponseBody("GET", url, channel, GetAuthHeader(channel.Key))
-	if err != nil {
-		return 0, err
-	}
-	response := OpenAISBUsageResponse{}
-	err = common.Unmarshal(body, &response)
-	if err != nil {
-		return 0, err
-	}
-	if response.Data == nil {
-		return 0, errors.New(response.Msg)
-	}
-	balance, err := strconv.ParseFloat(response.Data.Credit, 64)
-	if err != nil {
-		return 0, err
-	}
-	channel.UpdateBalance(balance)
-	return balance, nil
 }
 
 func updateChannelAIProxyBalance(channel *model.Channel) (float64, error) {

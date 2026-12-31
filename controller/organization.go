@@ -13,9 +13,9 @@ import (
 )
 
 type organizationRequest struct {
-	Name        string `json:"name"`
-	Slug        string `json:"slug"`
-	Description string `json:"description"`
+	Name        string  `json:"name"`
+	Slug        string  `json:"slug"`
+	Description *string `json:"description"`
 }
 
 type organizationMemberRequest struct {
@@ -116,7 +116,11 @@ func CreateOrganization(c *gin.Context) {
 		orgError(c, http.StatusBadRequest, "invalid request")
 		return
 	}
-	org := &model.Organization{Name: req.Name, Slug: req.Slug, Description: strings.TrimSpace(req.Description)}
+	description := ""
+	if req.Description != nil {
+		description = strings.TrimSpace(*req.Description)
+	}
+	org := &model.Organization{Name: req.Name, Slug: req.Slug, Description: description}
 	if err := model.CreateOrganization(model.DB, org, userID); err != nil {
 		if strings.Contains(err.Error(), "already exists") {
 			orgError(c, http.StatusConflict, err.Error())
@@ -174,8 +178,8 @@ func UpdateOrganization(c *gin.Context) {
 		}
 		org.Name = strings.TrimSpace(req.Name)
 	}
-	if req.Description != "" || c.Request.ContentLength > 0 {
-		org.Description = strings.TrimSpace(req.Description)
+	if req.Description != nil {
+		org.Description = strings.TrimSpace(*req.Description)
 	}
 	if req.Slug != "" {
 		slug := model.NormalizeOrganizationSlug(req.Slug)
@@ -184,7 +188,10 @@ func UpdateOrganization(c *gin.Context) {
 			return
 		}
 		var count int64
-		model.DB.Model(&model.Organization{}).Where("slug = ? AND id <> ?", slug, orgID).Count(&count)
+		if err := model.DB.Model(&model.Organization{}).Where("slug = ? AND id <> ?", slug, orgID).Count(&count).Error; err != nil {
+			orgError(c, http.StatusInternalServerError, "failed to validate organization slug")
+			return
+		}
 		if count > 0 {
 			orgError(c, http.StatusConflict, "organization slug already exists")
 			return
@@ -249,7 +256,8 @@ func AddOrganizationMember(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if _, ok := orgRequireAccess(c, orgID, model.OrganizationRoleAdmin); !ok {
+	caller, ok := orgRequireAccess(c, orgID, model.OrganizationRoleAdmin)
+	if !ok {
 		return
 	}
 	if _, ok := orgLoad(c, orgID); !ok {
@@ -281,9 +289,9 @@ func AddOrganizationMember(c *gin.Context) {
 		orgError(c, http.StatusBadRequest, "role must be admin or member")
 		return
 	}
-	_, callerRole := orgCaller(c)
-	if callerRole < common.RoleRootUser {
-		// Admin can only add member/admin roles (already enforced); owners can too.
+	if caller.Role != model.OrganizationRoleOwner && role != model.OrganizationRoleMember {
+		orgError(c, http.StatusForbidden, "only an owner can add admins")
+		return
 	}
 	var user model.User
 	if err := model.DB.Select("id").First(&user, userID).Error; err != nil {
@@ -338,8 +346,8 @@ func UpdateOrganizationMemberRole(c *gin.Context) {
 		return
 	}
 	if caller.Role != model.OrganizationRoleOwner {
-		if role == model.OrganizationRoleOwner || target.Role == model.OrganizationRoleOwner || target.Role == model.OrganizationRoleAdmin {
-			orgError(c, http.StatusForbidden, "only an owner can manage owners/admins or grant owner")
+		if role == model.OrganizationRoleOwner || role == model.OrganizationRoleAdmin || target.Role == model.OrganizationRoleOwner || target.Role == model.OrganizationRoleAdmin {
+			orgError(c, http.StatusForbidden, "only an owner can manage owners/admins")
 			return
 		}
 	}

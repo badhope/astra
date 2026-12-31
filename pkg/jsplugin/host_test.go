@@ -62,19 +62,19 @@ export function parseTaskResult() { return {status: "SUCCESS"}; }
 	require.NoError(t, err)
 	engine := plugin.Engine
 
-	disabledContext := context.WithValue(context.Background(), common.RequestIdKey, "plugin-console-disabled")
+	disabledContext := common.WithRequestID(context.Background(), "plugin-console-disabled")
 	_, err = engine.Call(disabledContext, "run", "disabled")
 	require.NoError(t, err)
 	assert.Empty(t, output.String())
 
 	common.DebugEnabled = true
-	contextA := context.WithValue(context.Background(), common.RequestIdKey, "plugin-console-request-a")
+	contextA := common.WithRequestID(context.Background(), "plugin-console-request-a")
 	_, err = engine.Call(contextA, "run", "context-a")
 	require.NoError(t, err)
 	logA := output.String()
 	output.Reset()
 
-	contextB := context.WithValue(context.Background(), common.RequestIdKey, "plugin-console-request-b")
+	contextB := common.WithRequestID(context.Background(), "plugin-console-request-b")
 	_, err = engine.Call(contextB, "run", "context-b")
 	require.NoError(t, err)
 	logB := output.String()

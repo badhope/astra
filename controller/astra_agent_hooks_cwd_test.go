@@ -9,7 +9,12 @@ import (
 )
 
 func TestAstraAgentProjectHookRunsInWorkspaceDir(t *testing.T) {
-	dir := t.TempDir()
+	requireAstraExtensionSandbox(t)
+	dir, err := os.MkdirTemp(astraAgentSandboxRoot, "ext-hook-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	if err := os.WriteFile(filepath.Join(dir, "marker.txt"), []byte("workspace-marker"), 0o644); err != nil {
 		t.Fatal(err)
 	}

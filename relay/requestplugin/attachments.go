@@ -297,8 +297,12 @@ func mediaRef(index int) string {
 
 // parseMediaRef returns N of "[media:N]".
 func parseMediaRef(ref string) (int, bool) {
-	digits, found := strings.CutPrefix(ref, "[media:")
-	if digits, found = strings.CutSuffix(digits, "]"); !found || digits == "" || len(digits) > 6 {
+	digits, ok := strings.CutPrefix(ref, "[media:")
+	if !ok {
+		return 0, false
+	}
+	digits, ok = strings.CutSuffix(digits, "]")
+	if !ok || digits == "" || len(digits) > 6 {
 		return 0, false
 	}
 	index, err := strconv.Atoi(digits)

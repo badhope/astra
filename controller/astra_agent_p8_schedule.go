@@ -232,7 +232,7 @@ func AstraAgentUpdateSchedule(c *gin.Context) {
 	if req.Enabled != nil {
 		enabled = *req.Enabled
 	}
-	_, teamId, name, cronExpr, prompt, modelName, group, nextAt, _, maxCostQuota, err := astraAgentValidateScheduleConfig(userId, row.ProjectId, req.Name, req.CronExpr, req.Prompt, req.Model, req.Group, req.PermissionMode, maxCost, enabled)
+	_, teamId, name, cronExpr, prompt, modelName, group, _, _, maxCostQuota, err := astraAgentValidateScheduleConfig(userId, row.ProjectId, req.Name, req.CronExpr, req.Prompt, req.Model, req.Group, req.PermissionMode, maxCost, enabled)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
 		return
@@ -242,6 +242,7 @@ func AstraAgentUpdateSchedule(c *gin.Context) {
 		mode = row.PermissionMode
 	}
 	recomputeNext := req.Enabled != nil || has("cron_expr") || row.NextRunAt == 0
+	var nextAt int64
 	if !enabled {
 		nextAt = 0
 	} else if recomputeNext {

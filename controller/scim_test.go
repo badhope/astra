@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -23,9 +24,12 @@ func setupSCIMTest(t *testing.T) (*gin.Engine, string) {
 	oldDB := model.DB
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	require.NoError(t, err)
-	require.NoError(t, db.AutoMigrate(&model.User{}))
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.UserAccessToken{}, &model.UserSession{}))
 	model.DB = db
 	t.Cleanup(func() { model.DB = oldDB })
+	oldRedisEnabled := common.RedisEnabled
+	common.RedisEnabled = false
+	t.Cleanup(func() { common.RedisEnabled = oldRedisEnabled })
 	t.Setenv("SCIM_TOKEN", "scim-test-token")
 	engine := gin.New()
 	group := engine.Group("/scim/v2")
@@ -119,6 +123,7 @@ func TestSCIMUserProvisioningLifecycle(t *testing.T) {
 	require.NoError(t, model.DB.First(&stored, stored.Id).Error)
 	assert.Equal(t, common.UserStatusDisabled, stored.Status)
 	assert.Equal(t, "Alice Chen", stored.DisplayName)
+	assert.Greater(t, stored.AuthVersion, int64(0), "disable via PATCH must bump auth_version")
 
 	// GET returns current active state.
 	rec = scimRequest(t, engine, http.MethodGet, "/scim/v2/Users/"+created.ID, token, "")
@@ -147,4 +152,53 @@ func TestSCIMUserProvisioningLifecycle(t *testing.T) {
 	assert.Equal(t, http.StatusNoContent, rec.Code)
 	rec = scimRequest(t, engine, http.MethodGet, "/scim/v2/Users/"+created.ID, token, "")
 	assert.Equal(t, http.StatusNotFound, rec.Code)
+}
+
+func TestSCIMSecurityAndEdgeCases(t *testing.T) {
+	engine, token := setupSCIMTest(t)
+
+	// Bearer scheme is case-insensitive.
+	req := httptest.NewRequest(http.MethodGet, "/scim/v2/Users", nil)
+	req.Header.Set("Authorization", "bearer "+token)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	assert.Equal(t, http.StatusOK, rec.Code)
+
+	// Client supplied id is ignored; server always assigns the SCIM id.
+	rec = scimRequest(t, engine, http.MethodPost, "/scim/v2/Users", token,
+		`{"id":"42","userName":"noid@example.com","externalId":"ext-1","active":true}`)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var created scimUser
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &created))
+	assert.NotEqual(t, "42", created.ID)
+	assert.NotEmpty(t, created.ID)
+	assert.NotContains(t, rec.Body.String(), `"emails"`, "empty email list must be omitted")
+
+	// externalId maps to saml_id and must be unique.
+	rec = scimRequest(t, engine, http.MethodPost, "/scim/v2/Users", token,
+		`{"userName":"other@example.com","externalId":"ext-1","active":true}`)
+	assert.Equal(t, http.StatusConflict, rec.Code)
+
+	// Replacing with empty email/externalId clears both columns.
+	rec = scimRequest(t, engine, http.MethodPost, "/scim/v2/Users", token,
+		`{"userName":"clear@example.com","externalId":"ext-clear","emails":[{"value":"clear@example.com","primary":true}],"active":true}`)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var clearUser scimUser
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &clearUser))
+	rec = scimRequest(t, engine, http.MethodPut, "/scim/v2/Users/"+clearUser.ID, token,
+		`{"userName":"clear@example.com","active":true}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var stored model.User
+	require.NoError(t, model.DB.Where("scim_id = ?", clearUser.ID).First(&stored).Error)
+	assert.Equal(t, "", stored.Email)
+	assert.Equal(t, "", stored.SamlId)
+
+	// Root users cannot be changed or deleted through SCIM.
+	root := model.User{Username: "scim-root", Role: common.RoleRootUser, Status: common.UserStatusEnabled, Password: "x"}
+	require.NoError(t, model.DB.Create(&root).Error)
+	rec = scimRequest(t, engine, http.MethodPatch, "/scim/v2/Users/"+strconv.Itoa(root.Id), token,
+		`{"Operations":[{"op":"replace","path":"active","value":false}]}`)
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+	rec = scimRequest(t, engine, http.MethodDelete, "/scim/v2/Users/"+strconv.Itoa(root.Id), token, "")
+	assert.Equal(t, http.StatusForbidden, rec.Code)
 }

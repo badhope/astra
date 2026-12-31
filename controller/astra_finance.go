@@ -550,7 +550,7 @@ func AstraAdminFinanceOverview(c *gin.Context) {
 	alerts := make([]gin.H, 0)
 	for _, u := range upstreams {
 		spendUSD := upSpendUSD[u.ID]
-		est := u.Balance
+		var est float64
 		if u.Currency == "USD" {
 			est = u.Balance - spendUSD
 		} else {

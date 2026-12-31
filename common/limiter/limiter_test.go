@@ -2,79 +2,41 @@ package limiter
 
 import (
 	"context"
-	"sync"
 	"testing"
+	"time"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/go-redis/redis/v8"
+	"github.com/go-redis/redis_rate/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func useLimiterMiniRedis(t *testing.T) (*miniredis.Miniredis, *redis.Client) {
-	t.Helper()
+func TestRedisLimiterAllowAndReject(t *testing.T) {
+	ctx := context.Background()
+	server := miniredis.RunT(t)
+	client := redis.NewClient(&redis.Options{Addr: server.Addr()})
+	require.NoError(t, client.Ping(ctx).Err())
+	t.Cleanup(func() { _ = client.Close() })
 
-	previousInstance := instance
+	rl := New(ctx, client)
+	limit := redis_rate.Limit{Rate: 2, Burst: 2, Period: PeriodSeconds(60)}
 
-	redisServer := miniredis.RunT(t)
-	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
-	require.NoError(t, redisClient.Ping(context.Background()).Err())
+	ok, err := rl.Allow(ctx, "rateLimit:test", limit, 1)
+	require.NoError(t, err)
+	assert.True(t, ok)
 
-	instance = nil
-	once = sync.Once{}
+	ok, err = rl.Allow(ctx, "rateLimit:test", limit, 1)
+	require.NoError(t, err)
+	assert.True(t, ok)
 
-	t.Cleanup(func() {
-		_ = redisClient.Close()
-		instance = previousInstance
-		once = sync.Once{}
-		if previousInstance != nil {
-			once.Do(func() {})
-		}
-	})
-
-	return redisServer, redisClient
+	ok, err = rl.Allow(ctx, "rateLimit:test", limit, 1)
+	require.NoError(t, err)
+	assert.False(t, ok)
 }
 
-func TestAllowFallsBackToEvalAfterScriptFlush(t *testing.T) {
-	ctx := context.Background()
-	_, redisClient := useLimiterMiniRedis(t)
-
-	redisLimiter := New(ctx, redisClient)
-
-	allowed, err := redisLimiter.Allow(
-		ctx,
-		"rateLimit:test-before-flush",
-		WithCapacity(60),
-		WithRate(60),
-		WithRequested(60),
-	)
-	require.NoError(t, err)
-	assert.True(t, allowed)
-
-	exists, err := redisClient.ScriptExists(ctx, redisLimiter.limitScriptSHA).Result()
-	require.NoError(t, err)
-	require.Len(t, exists, 1)
-	assert.True(t, exists[0])
-
-	require.NoError(t, redisClient.ScriptFlush(ctx).Err())
-
-	exists, err = redisClient.ScriptExists(ctx, redisLimiter.limitScriptSHA).Result()
-	require.NoError(t, err)
-	require.Len(t, exists, 1)
-	assert.False(t, exists[0])
-
-	allowed, err = redisLimiter.Allow(
-		ctx,
-		"rateLimit:test-after-flush",
-		WithCapacity(60),
-		WithRate(60),
-		WithRequested(60),
-	)
-	require.NoError(t, err)
-	assert.True(t, allowed)
-
-	exists, err = redisClient.ScriptExists(ctx, redisLimiter.limitScriptSHA).Result()
-	require.NoError(t, err)
-	require.Len(t, exists, 1)
-	assert.True(t, exists[0])
+func TestPeriodSecondsSaturates(t *testing.T) {
+	assert.Equal(t, int64(time.Second), int64(PeriodSeconds(0)))
+	assert.Equal(t, int64(60*1e9), int64(PeriodSeconds(60)))
+	assert.Positive(t, int64(PeriodSeconds(1<<62)))
 }

@@ -98,10 +98,8 @@ func LogDebug(ctx context.Context, msg string, args ...any) {
 
 func logHelper(ctx context.Context, level string, msg string) {
 	var id any = "SYSTEM"
-	if ctx != nil {
-		if requestID := ctx.Value(common.RequestIdKey); requestID != nil {
-			id = requestID
-		}
+	if requestID := common.RequestIDFromContext(ctx); requestID != "" {
+		id = requestID
 	}
 	now := time.Now()
 	common.LogWriterMu.RLock()

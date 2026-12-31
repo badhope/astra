@@ -404,12 +404,72 @@ func astraAgentAdminHooks() []astraAgentHookConfig {
 	return hooks
 }
 
+type astraAgentHookOutcome struct {
+	text     string
+	exitCode int
+	timedOut bool
+	err      error
+}
+
+func astraAgentRunSingleHook(ctx context.Context, taskId int, event, source, dir string, h astraAgentHookConfig, payloadBytes []byte) astraAgentHookOutcome {
+	timeout := time.Duration(h.TimeoutMs) * time.Millisecond
+	if timeout <= 0 || timeout > 10*time.Second {
+		timeout = 5 * time.Second
+	}
+	env := []string{
+		"ASTRA_AGENT_HOOK_EVENT=" + event,
+		"ASTRA_AGENT_HOOK_SOURCE=" + source,
+		fmt.Sprintf("ASTRA_AGENT_TASK_ID=%d", taskId),
+	}
+	out := newAstraAgentHookBuffer(64 << 10)
+	if source == "project" {
+		// Project hooks come from workspace files. They must run unprivileged,
+		// without network access and with a clean environment.
+		code, timedOut, runErr := astraAgentRunExtensionCommand(
+			ctx, dir, timeout, "astra-agent-hook",
+			[]string{"/bin/sh", "-c", h.Command}, env, payloadBytes, out, out,
+		)
+		return astraAgentHookOutcome{text: out.String(), exitCode: code, timedOut: timedOut, err: runErr}
+	}
+	hctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	cmd := exec.CommandContext(hctx, "/bin/sh", "-c", h.Command)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), env...)
+	cmd.Stdin = bytes.NewReader(payloadBytes)
+	cmd.Stdout = out
+	cmd.Stderr = out
+	// A hook that forks a background child inheriting stdout/stderr must not
+	// keep cmd.Run blocked after the hook timeout has fired.
+	cmd.WaitDelay = 500 * time.Millisecond
+	runErr := cmd.Run()
+	code := 0
+	if runErr != nil {
+		var ee *exec.ExitError
+		if errors.As(runErr, &ee) {
+			code = ee.ExitCode()
+		} else {
+			code = -1
+		}
+	}
+	return astraAgentHookOutcome{
+		text:     out.String(),
+		exitCode: code,
+		timedOut: hctx.Err() == context.DeadlineExceeded,
+		err:      runErr,
+	}
+}
+
 func astraAgentRunHookList(ctx context.Context, taskId int, event string, payload map[string]any, hooks []astraAgentHookConfig, source, dir string) (bool, string) {
 	if taskId <= 0 || len(hooks) == 0 {
 		return false, ""
 	}
 	payloadBytes, _ := json.Marshal(payload)
-	if strings.TrimSpace(dir) == "" {
+	if source == "project" {
+		if strings.TrimSpace(dir) == "" {
+			dir = ""
+		}
+	} else if strings.TrimSpace(dir) == "" {
 		dir = os.TempDir()
 	} else if st, err := os.Stat(dir); err != nil || !st.IsDir() {
 		dir = os.TempDir()
@@ -423,42 +483,20 @@ func astraAgentRunHookList(ctx context.Context, taskId int, event string, payloa
 		if !strings.EqualFold(strings.TrimSpace(h.Event), event) || strings.TrimSpace(h.Command) == "" {
 			continue
 		}
-		timeout := time.Duration(h.TimeoutMs) * time.Millisecond
-		if timeout <= 0 || timeout > 10*time.Second {
-			timeout = 5 * time.Second
-		}
-		hctx, cancel := context.WithTimeout(ctx, timeout)
-		cmd := exec.CommandContext(hctx, "/bin/sh", "-c", h.Command)
-		cmd.Dir = dir
-		cmd.Env = append(os.Environ(),
-			"ASTRA_AGENT_HOOK_EVENT="+event,
-			"ASTRA_AGENT_HOOK_SOURCE="+source,
-			fmt.Sprintf("ASTRA_AGENT_TASK_ID=%d", taskId),
-		)
-		cmd.Stdin = bytes.NewReader(payloadBytes)
-		out := newAstraAgentHookBuffer(64 << 10)
-		cmd.Stdout = out
-		cmd.Stderr = out
-		// A hook that forks a background child inheriting stdout/stderr must not
-		// keep cmd.Run blocked after the hook timeout has fired.
-		cmd.WaitDelay = 500 * time.Millisecond
-		err := cmd.Run()
-		cancel()
-		text := astraTruncate(strings.TrimSpace(out.String()), 1000)
-		if hctx.Err() == context.DeadlineExceeded {
+		outcome := astraAgentRunSingleHook(ctx, taskId, event, source, dir, h, payloadBytes)
+		text := astraTruncate(strings.TrimSpace(outcome.text), 1000)
+		if outcome.timedOut {
 			msgs = append(msgs, prefix+event+" hook 超时")
 			continue
 		}
-		if err != nil {
-			code := -1
-			if ee, ok := err.(*exec.ExitError); ok {
-				code = ee.ExitCode()
-			}
-			if code == 2 {
+		if outcome.err != nil {
+			if outcome.exitCode == 2 {
 				return true, prefix + event + " hook 阻断：" + text
 			}
 			if text != "" {
 				msgs = append(msgs, prefix+event+" hook 失败："+text)
+			} else if source == "project" {
+				msgs = append(msgs, prefix+event+" hook 执行失败："+outcome.err.Error())
 			}
 			continue
 		}
@@ -480,11 +518,6 @@ func astraAgentRunHookList(ctx context.Context, taskId int, event string, payloa
 		}
 	}
 	return false, strings.Join(msgs, "；")
-}
-
-// astraAgentRunHooks 保留旧签名：仅执行管理员配置的 hooks（单测与兼容使用）。
-func astraAgentRunHooks(ctx context.Context, taskId int, event string, payload map[string]any) (bool, string) {
-	return astraAgentRunHookList(ctx, taskId, event, payload, astraAgentAdminHooks(), "admin", os.TempDir())
 }
 
 // astraAgentProjectHooks 读取任务工作区 .agents/hooks.json，返回 hooks、sha256 摘要与事件列表。

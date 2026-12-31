@@ -132,13 +132,24 @@ func TestLDAPResolveUserAutoProvisionAndSync(t *testing.T) {
 	assert.Equal(t, "Alice Updated", stored.DisplayName)
 	assert.Equal(t, common.RoleCommonUser, stored.Role)
 
+	// Without AdminGroups LDAP must not overwrite a manually granted admin role.
+	require.NoError(t, model.DB.Model(&model.User{}).Where("id = ?", user.Id).Update("role", common.RoleAdminUser).Error)
+	cfg.AdminGroups = ""
+	entry.Attributes[2].Values = []string{"Alice Manual"}
+	_, err = ldapResolveUser(entry, "alice", cfg)
+	require.NoError(t, err)
+	stored, err = model.GetUserById(user.Id, false)
+	require.NoError(t, err)
+	assert.Equal(t, "Alice Manual", stored.DisplayName)
+	assert.Equal(t, common.RoleAdminUser, stored.Role)
+
 	// Auto-update disabled keeps the stored profile and clears admin role? No: sync skipped.
 	cfg.AutoUpdate = false
 	entry.Attributes[2].Values = []string{"Should Not Apply"}
 	_, err = ldapResolveUser(entry, "alice", cfg)
 	require.NoError(t, err)
 	stored, _ = model.GetUserById(user.Id, false)
-	assert.Equal(t, "Alice Updated", stored.DisplayName)
+	assert.Equal(t, "Alice Manual", stored.DisplayName)
 
 	// Domain whitelist blocks other verified emails.
 	entry2 := &ldap.Entry{DN: "uid=bob,ou=people,dc=example,dc=com", Attributes: []*ldap.EntryAttribute{

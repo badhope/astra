@@ -7,10 +7,9 @@ import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { Markdown } from '@/components/ui/markdown'
 import { ReasoningBlock } from './reasoning-block'
 import { AgentTurnCard } from './agent-inline'
-import type { AgentAccessMode } from './chat-utils'
 import type { Conversation, Reply, TierKey, Turn } from './types'
 import { pickCompareDefaults, TIER_META, TIER_ORDER, type TierData, type TierModel } from './tiers'
-import { fmtCost, fmtDuration, fmtInt, fmtTps, getReplyMetrics } from './chat-utils'
+import { fmtCost, fmtDuration, fmtInt, fmtTps, getReplyMetrics, type AgentAccessMode } from './chat-utils'
 
 export function ModelQuickPicker({
   tierData,

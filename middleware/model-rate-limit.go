@@ -18,6 +18,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-redis/redis/v8"
+	"github.com/go-redis/redis_rate/v9"
 )
 
 const (
@@ -98,18 +99,15 @@ func redisRateLimitHandler(subject string, duration int64, totalMaxCount, succes
 			return
 		}
 
-		//2.检查总请求数限制并记录总请求（当totalMaxCount为0时会自动跳过，使用令牌桶限流器
+		// 2. 检查总请求数限制（当 totalMaxCount 为 0 时跳过）；使用 redis_rate 的 GCRA 原子限流。
 		if totalMaxCount > 0 {
 			totalKey := fmt.Sprintf("rateLimit:%s", subject)
-			// 初始化
 			tb := limiter.New(ctx, rdb)
-			allowed, err = tb.Allow(
-				ctx,
-				totalKey,
-				limiter.WithCapacity(rateLimitCapacity(totalMaxCount, duration)),
-				limiter.WithRate(int64(totalMaxCount)),
-				limiter.WithRequested(duration),
-			)
+			allowed, err = tb.Allow(ctx, totalKey, redis_rate.Limit{
+				Rate:   totalMaxCount,
+				Burst:  totalMaxCount,
+				Period: limiter.PeriodSeconds(duration),
+			}, 1)
 
 			if err != nil {
 				fmt.Println(common.LogText("failed to check the total request limit: %s", err.Error()))
@@ -224,15 +222,4 @@ func rateLimitDurationSeconds(durationMinutes int) int64 {
 		return math.MaxInt64
 	}
 	return minutes * 60
-}
-
-func rateLimitCapacity(count int, durationSeconds int64) int64 {
-	if count <= 0 || durationSeconds <= 0 {
-		return 0
-	}
-	c := int64(count)
-	if c > math.MaxInt64/durationSeconds {
-		return math.MaxInt64
-	}
-	return c * durationSeconds
 }

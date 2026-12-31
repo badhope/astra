@@ -59,7 +59,7 @@ func astraAgentFetchPricing() (*astraAgentPricingResp, error) {
 		return astraAgentPricingCache, nil
 	}
 	// 优先读取当前线上实例的实时定价，避免 3013 旧代理快照把可用分组误判为不可用
-	urls := []string{}
+	var urls []string
 	if astraAgentHTTPBaseOverride != "" {
 		urls = []string{strings.TrimRight(astraAgentHTTPBaseOverride, "/") + "/api/pricing"}
 	} else {

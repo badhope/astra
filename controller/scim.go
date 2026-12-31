@@ -2,6 +2,7 @@ package controller
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -95,7 +96,6 @@ func scimUserResponse(c *gin.Context, user *model.User) scimUser {
 		ID:          scimUserID(user),
 		UserName:    user.Username,
 		DisplayName: display,
-		Emails:      []scimEmail{{Value: email, Type: "work", Primary: true}},
 		Active:      &active,
 		Roles:       []scimRole{{Value: scimRoleValue(user.Role), Display: scimRoleDisplay(user.Role), Primary: true}},
 		Meta: &scimMeta{
@@ -104,6 +104,9 @@ func scimUserResponse(c *gin.Context, user *model.User) scimUser {
 			LastModified: scimTime(user.LastLoginAt),
 			Location:     fmt.Sprintf("%s/scim/v2/Users/%s", absoluteSCIMBase(c), scimUserID(user)),
 		},
+	}
+	if email != "" {
+		resp.Emails = []scimEmail{{Value: email, Type: "work", Primary: true}}
 	}
 	if user.SamlId != "" {
 		resp.ExternalID = user.SamlId
@@ -312,16 +315,75 @@ func SCIMGetUser(c *gin.Context) {
 	c.JSON(http.StatusOK, scimUserResponse(c, user))
 }
 
-func scimConflict(query string, value string, excludeUserID int) bool {
+func scimConflict(query string, value string, excludeUserID int) (bool, error) {
 	if strings.TrimSpace(value) == "" {
-		return false
+		return false, nil
 	}
 	var count int64
 	q := model.DB.Model(&model.User{}).Where(query+" = ?", value)
 	if excludeUserID > 0 {
 		q = q.Where("id <> ?", excludeUserID)
 	}
-	return q.Count(&count).Error == nil && count > 0
+	if err := q.Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func scimHasConflict(username, email, externalID string, excludeUserID int) (bool, error) {
+	for _, check := range []struct {
+		column string
+		value  string
+	}{
+		{"username", username},
+		{"email", email},
+		{"saml_id", externalID},
+	} {
+		conflict, err := scimConflict(check.column, check.value, excludeUserID)
+		if err != nil {
+			return false, err
+		}
+		if conflict {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// scimPersistUser writes the SCIM-managed columns explicitly so that empty
+// values clear fields, and bumps auth_version when status changes so existing
+// browser sessions and cached authentication become invalid immediately.
+func scimPersistUser(user *model.User, statusChanged bool) error {
+	updates := map[string]any{
+		"username":     user.Username,
+		"display_name": user.DisplayName,
+		"email":        user.Email,
+		"saml_id":      user.SamlId,
+		"status":       user.Status,
+	}
+	err := model.DB.Transaction(func(tx *gorm.DB) error {
+		if statusChanged {
+			next, err := model.IncrementUserAuthVersionWithTx(tx, user.Id)
+			if err != nil {
+				return err
+			}
+			user.AuthVersion = next
+			updates["auth_version"] = next
+		}
+		return tx.Model(&model.User{}).Where("id = ?", user.Id).Updates(updates).Error
+	})
+	if err != nil {
+		return err
+	}
+	if err := model.PublishUserAuthCache(user.Id); err != nil {
+		common.SysError(common.LogText("[SCIM] refresh auth cache failed: %s", err.Error()))
+	}
+	if statusChanged && model.DB.Migrator().HasTable(&model.UserSession{}) {
+		if _, err := model.RevokeAllUserSessions(user.Id, "scim_user_status_changed"); err != nil {
+			common.SysError(common.LogText("[SCIM] revoke user sessions failed: %s", err.Error()))
+		}
+	}
+	return nil
 }
 
 // SCIMCreateUser implements POST /scim/v2/Users.
@@ -337,8 +399,14 @@ func SCIMCreateUser(c *gin.Context) {
 		return
 	}
 	email := scimPrimaryEmail(payload)
-	if scimConflict("username", username, 0) || scimConflict("email", email, 0) {
-		scimError(c, http.StatusConflict, "userName or email already exists")
+	externalID := strings.TrimSpace(payload.ExternalID)
+	conflict, err := scimHasConflict(username, email, externalID, 0)
+	if err != nil {
+		scimError(c, http.StatusInternalServerError, "failed to validate user")
+		return
+	}
+	if conflict {
+		scimError(c, http.StatusConflict, "userName, email or externalId already exists")
 		return
 	}
 	passwordHash, err := common.Password2Hash(common.GetUUID())
@@ -350,10 +418,8 @@ func SCIMCreateUser(c *gin.Context) {
 	if payload.Active != nil && !*payload.Active {
 		status = common.UserStatusDisabled
 	}
-	scimID := strings.TrimSpace(payload.ID)
-	if scimID == "" {
-		scimID = common.GetUUID()
-	}
+	// RFC 7643: id is assigned by the service provider and is immutable.
+	scimID := common.GetUUID()
 	user := &model.User{
 		Username:    username,
 		Password:    passwordHash,
@@ -364,7 +430,7 @@ func SCIMCreateUser(c *gin.Context) {
 		Group:       "default",
 		AffCode:     "scim-" + common.GetUUID()[:8],
 		ScimId:      scimID,
-		SamlId:      strings.TrimSpace(payload.ExternalID),
+		SamlId:      externalID,
 		AuthVersion: 1,
 	}
 	if err := model.DB.Create(user).Error; err != nil {
@@ -385,7 +451,7 @@ func scimApplyPatch(user *model.User, op scimPatchOperation) (bool, string) {
 	}
 	path := strings.ToLower(strings.TrimSpace(op.Path))
 	switch path {
-	case "active", "active ":
+	case "active":
 		active, ok := op.Value.(bool)
 		if !ok {
 			return false, "active must be a boolean"
@@ -396,11 +462,23 @@ func scimApplyPatch(user *model.User, op scimPatchOperation) (bool, string) {
 			user.Status = common.UserStatusDisabled
 		}
 	case "displayname":
-		user.DisplayName = fmt.Sprint(op.Value)
+		value, ok := op.Value.(string)
+		if !ok {
+			return false, "displayName must be a string"
+		}
+		user.DisplayName = strings.TrimSpace(value)
 	case "username":
-		user.Username = fmt.Sprint(op.Value)
+		value, ok := op.Value.(string)
+		if !ok || strings.TrimSpace(value) == "" {
+			return false, "userName must be a non-empty string"
+		}
+		user.Username = strings.TrimSpace(value)
 	case "externalid":
-		user.SamlId = fmt.Sprint(op.Value)
+		value, ok := op.Value.(string)
+		if !ok {
+			return false, "externalId must be a string"
+		}
+		user.SamlId = strings.TrimSpace(value)
 	case "name.givenname", "name.familyname":
 		// Astra stores one display name; fold structured name parts into it.
 		value := strings.TrimSpace(fmt.Sprint(op.Value))
@@ -456,13 +534,18 @@ func scimApplyPatch(user *model.User, op scimPatchOperation) (bool, string) {
 func SCIMPatchUser(c *gin.Context) {
 	user, err := findSCIMUser(c.Param("id"))
 	if err != nil {
-		if err == gorm.ErrRecordNotFound {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			scimError(c, http.StatusNotFound, "user not found")
 			return
 		}
 		scimError(c, http.StatusInternalServerError, "failed to load user")
 		return
 	}
+	if user.Role >= common.RoleRootUser {
+		scimError(c, http.StatusForbidden, "root users cannot be managed through SCIM")
+		return
+	}
+	originalStatus := user.Status
 	var request scimPatchRequest
 	if err := c.ShouldBindJSON(&request); err != nil || len(request.Operations) == 0 {
 		scimError(c, http.StatusBadRequest, "operations are required")
@@ -479,11 +562,16 @@ func SCIMPatchUser(c *gin.Context) {
 		scimError(c, http.StatusBadRequest, "userName cannot be empty")
 		return
 	}
-	if scimConflict("username", user.Username, user.Id) || scimConflict("email", user.Email, user.Id) {
-		scimError(c, http.StatusConflict, "userName or email already exists")
+	conflict, err := scimHasConflict(user.Username, user.Email, user.SamlId, user.Id)
+	if err != nil {
+		scimError(c, http.StatusInternalServerError, "failed to validate user")
 		return
 	}
-	if err := model.DB.Save(user).Error; err != nil {
+	if conflict {
+		scimError(c, http.StatusConflict, "userName, email or externalId already exists")
+		return
+	}
+	if err := scimPersistUser(user, user.Status != originalStatus); err != nil {
 		scimError(c, http.StatusInternalServerError, "failed to update user")
 		return
 	}
@@ -494,13 +582,18 @@ func SCIMPatchUser(c *gin.Context) {
 func SCIMReplaceUser(c *gin.Context) {
 	user, err := findSCIMUser(c.Param("id"))
 	if err != nil {
-		if err == gorm.ErrRecordNotFound {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			scimError(c, http.StatusNotFound, "user not found")
 			return
 		}
 		scimError(c, http.StatusInternalServerError, "failed to load user")
 		return
 	}
+	if user.Role >= common.RoleRootUser {
+		scimError(c, http.StatusForbidden, "root users cannot be managed through SCIM")
+		return
+	}
+	originalStatus := user.Status
 	var payload scimUser
 	if err := c.ShouldBindJSON(&payload); err != nil {
 		scimError(c, http.StatusBadRequest, "invalid SCIM user payload")
@@ -512,14 +605,20 @@ func SCIMReplaceUser(c *gin.Context) {
 		return
 	}
 	email := scimPrimaryEmail(payload)
-	if scimConflict("username", username, user.Id) || scimConflict("email", email, user.Id) {
-		scimError(c, http.StatusConflict, "userName or email already exists")
+	externalID := strings.TrimSpace(payload.ExternalID)
+	conflict, err := scimHasConflict(username, email, externalID, user.Id)
+	if err != nil {
+		scimError(c, http.StatusInternalServerError, "failed to validate user")
+		return
+	}
+	if conflict {
+		scimError(c, http.StatusConflict, "userName, email or externalId already exists")
 		return
 	}
 	user.Username = username
 	user.Email = email
 	user.DisplayName = scimDisplayName(payload)
-	user.SamlId = strings.TrimSpace(payload.ExternalID)
+	user.SamlId = externalID
 	if payload.Active != nil {
 		if *payload.Active {
 			user.Status = common.UserStatusEnabled
@@ -527,7 +626,7 @@ func SCIMReplaceUser(c *gin.Context) {
 			user.Status = common.UserStatusDisabled
 		}
 	}
-	if err := model.DB.Save(user).Error; err != nil {
+	if err := scimPersistUser(user, user.Status != originalStatus); err != nil {
 		scimError(c, http.StatusInternalServerError, "failed to update user")
 		return
 	}
@@ -538,14 +637,18 @@ func SCIMReplaceUser(c *gin.Context) {
 func SCIMDeleteUser(c *gin.Context) {
 	user, err := findSCIMUser(c.Param("id"))
 	if err != nil {
-		if err == gorm.ErrRecordNotFound {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			scimError(c, http.StatusNotFound, "user not found")
 			return
 		}
 		scimError(c, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	if err := model.DB.Delete(user).Error; err != nil {
+	if user.Role >= common.RoleRootUser {
+		scimError(c, http.StatusForbidden, "root users cannot be managed through SCIM")
+		return
+	}
+	if _, err := user.Delete(); err != nil {
 		scimError(c, http.StatusInternalServerError, "failed to delete user")
 		return
 	}

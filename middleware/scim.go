@@ -23,10 +23,9 @@ func SCIMAuth() gin.HandlerFunc {
 			})
 			return
 		}
-		header := strings.TrimSpace(c.GetHeader("Authorization"))
-		const prefix = "Bearer "
-		if !strings.HasPrefix(header, prefix) ||
-			subtle.ConstantTimeCompare([]byte(strings.TrimSpace(strings.TrimPrefix(header, prefix))), []byte(token)) != 1 {
+		parts := strings.Fields(c.GetHeader("Authorization"))
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") ||
+			subtle.ConstantTimeCompare([]byte(parts[1]), []byte(token)) != 1 {
 			c.Header("WWW-Authenticate", `Bearer realm="scim"`)
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"schemas": []string{"urn:ietf:params:scim:api:messages:2.0:Error"},

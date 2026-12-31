@@ -4,23 +4,44 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
+func requireAstraExtensionSandbox(t *testing.T) {
+	t.Helper()
+	requireSandboxPrivileges(t)
+	if _, err := exec.LookPath("systemd-run"); err != nil {
+		t.Skip("requires systemd-run")
+	}
+	if st, err := os.Stat("/run/systemd/system"); err != nil || !st.IsDir() {
+		t.Skip("requires a running systemd instance")
+	}
+}
+
 func TestAstraAgentKnowledgeSearch(t *testing.T) {
-	dir := t.TempDir()
+	base := t.TempDir()
+	dir := filepath.Join(base, "workspace")
 	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	_ = os.WriteFile(filepath.Join(dir, "docs", "guide.md"), []byte("# 部署指南\n\n生产环境使用 blue-green 蓝绿部署，健康检查失败会自动回滚。\n\n## 缓存\n提示缓存命中率用于观察上游缓存。\n"), 0o644)
-	out, err := astraAgentSearchKnowledgeTool(dir, `{"query":"蓝绿部署 回滚","max_results":2}`)
+	secret := filepath.Join(base, "secret.md")
+	_ = os.WriteFile(secret, []byte("TOP_SECRET_SYMLINK_LEAK 蓝绿部署 回滚"), 0o644)
+	if err := os.Symlink(secret, filepath.Join(dir, "docs", "leak.md")); err != nil {
+		t.Fatal(err)
+	}
+	out, err := astraAgentSearchKnowledgeTool(dir, `{"query":"蓝绿部署 回滚 TOP_SECRET_SYMLINK_LEAK","max_results":5}`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out, "docs/guide.md") || !strings.Contains(out, "蓝绿部署") {
 		t.Fatalf("unexpected knowledge result: %s", out)
+	}
+	if strings.Contains(out, "docs/leak.md") || strings.Contains(out, "[1] leak.md") || strings.Contains(out, "secret.md") {
+		t.Fatalf("knowledge search followed a symlink outside the workspace: %s", out)
 	}
 }
 
@@ -37,6 +58,25 @@ func TestAstraAgentToolPluginListAndCall(t *testing.T) {
 	if err != nil || !strings.Contains(list, "echo_args") {
 		t.Fatalf("plugin list failed: %v %s", err, list)
 	}
+	if _, err := astraAgentCallToolPlugin(context.Background(), dir, `{"name":"../etc/passwd"}`); err == nil {
+		t.Fatal("invalid plugin name should fail")
+	}
+}
+
+func TestAstraAgentToolPluginCallInSandbox(t *testing.T) {
+	requireAstraExtensionSandbox(t)
+	dir, err := os.MkdirTemp(astraAgentSandboxRoot, "ext-plugin-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	if err := os.MkdirAll(filepath.Join(dir, ".astra", "plugins"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	manifest := `{"name":"echo_args","description":"回显参数","command":"/bin/sh","args":["-c","cat"],"timeout_sec":5}`
+	if err := os.WriteFile(filepath.Join(dir, ".astra", "plugins", "echo_args.json"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	out, err := astraAgentCallToolPlugin(context.Background(), dir, `{"name":"echo_args","arguments":{"hello":"world"}}`)
 	if err != nil {
 		t.Fatal(err)
@@ -44,8 +84,50 @@ func TestAstraAgentToolPluginListAndCall(t *testing.T) {
 	if !strings.Contains(out, `"hello":"world"`) {
 		t.Fatalf("plugin output unexpected: %s", out)
 	}
-	if _, err := astraAgentCallToolPlugin(context.Background(), dir, `{"name":"../etc/passwd"}`); err == nil {
-		t.Fatal("invalid plugin name should fail")
+}
+
+func TestAstraAgentExtensionSandboxPlan(t *testing.T) {
+	props := strings.Join(astraAgentExtensionSandboxProps("/var/lib/astra-agent-runs/task-1-abc", 5), " ")
+	for _, want := range []string{
+		"--property=User=astraagent",
+		"--property=Group=astraagent",
+		"--property=ProtectSystem=strict",
+		"--property=ProtectHome=yes",
+		"--property=NoNewPrivileges=yes",
+		"--property=PrivateNetwork=yes",
+		"--property=RestrictAddressFamilies=AF_UNIX",
+		"--property=CapabilityBoundingSet=",
+		"--property=ReadWritePaths=/var/lib/astra-agent-runs/task-1-abc",
+		"--property=RuntimeMaxSec=5s",
+		"--setenv=BASH_ENV=/dev/null",
+	} {
+		if !strings.Contains(props, want) {
+			t.Fatalf("sandbox props missing %q: %s", want, props)
+		}
+	}
+	if strings.Contains(props, "--property=ProtectSystem=no") || strings.Contains(props, "--property=PrivateNetwork=no") {
+		t.Fatalf("sandbox props weakened: %s", props)
+	}
+	wrapped := astraAgentWrapEnvArgv([]string{"/bin/sh", "-c", "true"}, []string{"ASTRA_PLUGIN_ARGS={\"x\":1}"})
+	if wrapped[0] != "/usr/bin/env" || wrapped[1] != `ASTRA_PLUGIN_ARGS={"x":1}` || wrapped[2] != "/bin/sh" {
+		t.Fatalf("unexpected env wrap: %#v", wrapped)
+	}
+	if astraAgentAllowedSystemExecutable("/etc/passwd") || astraAgentAllowedSystemExecutable("/opt/evil/bin/sh") {
+		t.Fatal("non-system executable path must be rejected")
+	}
+	if !astraAgentAllowedSystemExecutable("/usr/bin/python3") || !astraAgentAllowedSystemExecutable("/bin/sh") {
+		t.Fatal("system executable path should be allowed")
+	}
+	dir := t.TempDir()
+	resolved, err := astraAgentResolveSandboxExecutable(dir, "cat")
+	if err != nil || !strings.HasPrefix(resolved, "/") {
+		t.Fatalf("resolve cat failed: %s %v", resolved, err)
+	}
+	if _, err := astraAgentResolveSandboxExecutable(dir, "../etc/passwd"); err == nil {
+		t.Fatal("relative path traversal must be rejected")
+	}
+	if _, err := astraAgentResolveSandboxExecutable(dir, "/etc/passwd"); err == nil {
+		t.Fatal("host path outside system bin dirs must be rejected")
 	}
 }
 
@@ -97,7 +179,12 @@ if __name__ == "__main__":
 `
 
 func TestAstraAgentLSPClientWithFakeServer(t *testing.T) {
-	dir := t.TempDir()
+	requireAstraExtensionSandbox(t)
+	dir, err := os.MkdirTemp(astraAgentSandboxRoot, "ext-lsp-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	_ = os.MkdirAll(filepath.Join(dir, ".astra"), 0o755)
 	if err := os.WriteFile(filepath.Join(dir, ".astra", "fake_lsp.py"), []byte(fakeLSPServer), 0o644); err != nil {
 		t.Fatal(err)

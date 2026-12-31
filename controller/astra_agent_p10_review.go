@@ -24,8 +24,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-var astraAgentReviewBlockOns = []string{"never", "critical", "high", "medium", "any"}
-
 const astraAgentReviewMaxDiffBytes = 280000
 
 type astraAgentReviewFinding struct {

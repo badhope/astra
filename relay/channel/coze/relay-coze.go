@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/badhope/astra/common"
@@ -214,11 +215,11 @@ func handleCozeEvent(c *gin.Context, event string, data string, responseText *st
 }
 
 func checkIfChatComplete(a *Adaptor, c *gin.Context, info *relaycommon.RelayInfo) (error, bool) {
-	requestURL := fmt.Sprintf("%s/v3/chat/retrieve", info.ChannelBaseUrl)
-
-	requestURL = requestURL + "?conversation_id=" + c.GetString("coze_conversation_id") + "&chat_id=" + c.GetString("coze_chat_id")
-	// 将 conversationId和chatId作为参数发送get请求
-	req, err := http.NewRequest("GET", requestURL, nil)
+	query := url.Values{}
+	query.Set("conversation_id", c.GetString("coze_conversation_id"))
+	query.Set("chat_id", c.GetString("coze_chat_id"))
+	requestURL := strings.TrimRight(info.ChannelBaseUrl, "/") + "/v3/chat/retrieve?" + query.Encode()
+	req, err := http.NewRequestWithContext(c.Request.Context(), "GET", requestURL, nil)
 	if err != nil {
 		return err, false
 	}
@@ -235,16 +236,22 @@ func checkIfChatComplete(a *Adaptor, c *gin.Context, info *relaycommon.RelayInfo
 		return fmt.Errorf("resp is nil"), false
 	}
 	defer resp.Body.Close() // 确保响应体被关闭
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("coze retrieve failed with status %d", resp.StatusCode), false
+	}
 
 	// 解析 resp 到 CozeChatResponse
 	var cozeResponse CozeChatResponse
-	responseBody, err := io.ReadAll(resp.Body)
+	responseBody, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil {
 		return fmt.Errorf("read response body failed: %w", err), false
 	}
 	err = json.Unmarshal(responseBody, &cozeResponse)
 	if err != nil {
 		return fmt.Errorf("unmarshal response body failed: %w", err), false
+	}
+	if cozeResponse.Code != 0 {
+		return fmt.Errorf("coze retrieve error: %s", cozeResponse.Msg), false
 	}
 	if cozeResponse.Data.Status == "completed" {
 		// 在上下文设置 usage
@@ -260,10 +267,11 @@ func checkIfChatComplete(a *Adaptor, c *gin.Context, info *relaycommon.RelayInfo
 }
 
 func getChatDetail(a *Adaptor, c *gin.Context, info *relaycommon.RelayInfo) (*http.Response, error) {
-	requestURL := fmt.Sprintf("%s/v3/chat/message/list", info.ChannelBaseUrl)
-
-	requestURL = requestURL + "?conversation_id=" + c.GetString("coze_conversation_id") + "&chat_id=" + c.GetString("coze_chat_id")
-	req, err := http.NewRequest("GET", requestURL, nil)
+	query := url.Values{}
+	query.Set("conversation_id", c.GetString("coze_conversation_id"))
+	query.Set("chat_id", c.GetString("coze_chat_id"))
+	requestURL := strings.TrimRight(info.ChannelBaseUrl, "/") + "/v3/chat/message/list?" + query.Encode()
+	req, err := http.NewRequestWithContext(c.Request.Context(), "GET", requestURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("new request failed: %w", err)
 	}

@@ -4,8 +4,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
-	"os"
-	"strconv"
+	"math/big"
 	"strings"
 
 	"github.com/pquerna/otp"
@@ -67,12 +66,11 @@ func generateRandomBackupCode() (string, error) {
 	code := make([]byte, BackupCodeLength)
 
 	for i := range code {
-		randomBytes := make([]byte, 1)
-		_, err := rand.Read(randomBytes)
+		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(charset))))
 		if err != nil {
 			return "", err
 		}
-		code[i] = charset[int(randomBytes[0])%len(charset)]
+		code[i] = charset[n.Int64()]
 	}
 
 	// 格式化为 XXXX-XXXX 格式
@@ -117,14 +115,6 @@ func Get2FAIssuer() string {
 	return SystemName
 }
 
-// getEnvOrDefault 获取环境变量或默认值
-func getEnvOrDefault(key, defaultValue string) string {
-	if value, exists := os.LookupEnv(key); exists {
-		return value
-	}
-	return defaultValue
-}
-
 // ValidateNumericCode 验证数字验证码格式
 func ValidateNumericCode(code string) (string, error) {
 	// 移除空格
@@ -135,17 +125,11 @@ func ValidateNumericCode(code string) (string, error) {
 	}
 
 	// 检查是否为纯数字
-	if _, err := strconv.Atoi(code); err != nil {
-		return "", errors.New("the verification code must contain only digits")
+	for _, ch := range code {
+		if ch < '0' || ch > '9' {
+			return "", errors.New("the verification code must contain only digits")
+		}
 	}
 
 	return code, nil
-}
-
-// GenerateQRCodeData 生成二维码数据
-func GenerateQRCodeData(secret, username string) string {
-	issuer := Get2FAIssuer()
-	accountName := fmt.Sprintf("%s (%s)", username, issuer)
-	return fmt.Sprintf("otpauth://totp/%s:%s?secret=%s&issuer=%s&digits=6&period=30",
-		issuer, accountName, secret, issuer)
 }

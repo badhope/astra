@@ -329,7 +329,6 @@ func TestPluginTaskPricesBesideAChatPrice(t *testing.T) {
 		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
 		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
 	})
-	const tokenExpr = `tier("tokens", p * 2 + c * 8)`
 	const usageExpr = `tier("seconds", u("seconds") * 0.3)`
 	const seconds = `{seconds:{type:"number",unit:"second"}}`
 	for key, models := range map[string]string{

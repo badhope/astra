@@ -193,3 +193,15 @@
 - [x] **前端移动端审计修复** — 移动端 `.section-tabs`、设置横向导航、管理后台导航增加右侧渐隐遮罩与 scroll-snap 提示；回复元信息模型名限制 `min(260px,100%)` 防溢出；i18n 7 份同步。
 
 验证：后端全量 `go test ./... -count=1`；前端 `tsc -b`、`vitest run`（11 文件 53 项）、`npm run build`；线上蓝绿部署后回读版本与真实截图（详见项目记忆卡）。
+
+## 7. v1.27.1 全仓安全修复与依赖替代（2026-12-31）
+
+- [x] **依赖漏洞清理** — Go 工具链升至 1.26.12；升级 `golang.org/x/net`、`x/text`、`x/image`、`x/crypto`、`x/sys`、`x/sync`、`x/term`、`klauspost/compress`、`andybalholm/brotli`、SAML/XML 相关模块，修复 govulncheck 报出的标准库与依赖漏洞。
+- [x] **手写实现换成熟依赖** — Redis 限流由自维护 Lua 令牌桶改为 `go-redis/redis_rate`（GCRA），删除 `common/limiter/lua/rate_limit.lua`；TOTP 随机数改用 `crypto/rand.Int` 消除模偏置，QR/otpauth 统一走 `pquerna/otp` 的 `Key.URL()`。
+- [x] **Agent 扩展沙箱** — 插件、LSP 与已信任项目 hooks 统一进入 `systemd-run`/bwrap 非特权沙箱（astraagent 用户、无网络、只读系统、工作区可写、环境白名单、超时清理），不再以 API root 身份执行；知识检索、插件 manifest/LSP 配置拒绝符号链接逃逸，文件读取限长并校验普通文件。
+- [x] **认证/组织/SCIM/LDAP 修复** — SCIM Bearer 大小写兼容、客户端 id 忽略、externalId 唯一冲突、空 email 省略/可清空、root 用户禁止改删、状态变更递增 auth_version 并撤销会话、DELETE 统一走 `User.Delete()`；LDAP 未配置 AdminGroups 时不再降级手动 admin；组织仅 owner 可授予 admin、description 显式清空；账号合并拒绝禁用目标、校验 2FA/passkey 计数、冲突 external claim 拒绝而非删除源 claim。
+- [x] **计费/中继/服务健壮性** — 修复模型倍率 `1/1000` 整数除法归零、订阅用量空指针 panic、Coze 响应解析/关闭/限长/轮询超时与取消/ID 校验、Baidu/Cohere/Zhipu 写响应错误处理、main/pprof HTTP 超时、请求 ID/stop_chan 上下文键类型化，以及一批死赋值、未使用代码与错误忽略。
+- [x] **前端与静态检查** — 修复 oxlint 全部 error（重复导入、prefer-spread/replaceAll），tsc/vitest/lint/build 通过；清理无引用旧函数/常量/类型。
+- [ ] 仍待后续（P1）：Portkey 跨模型 fallback 链、ACP 协议、远程 Docker runtime、tree-sitter CGO、microVM/内存快照、Litestream 秒级 WAL、MCP Code Mode/检查器/discovery store。
+
+验证：`go build ./...`、`go vet ./...`、`go test ./... -count=1`、`govulncheck ./...`、staticcheck/gosec 复核；前端 `oxlint`（0 error）、`tsc -b`、`vitest run`（11 文件 53 项）、`build`；线上蓝绿部署回读版本与真实截图。

@@ -145,7 +145,7 @@ func TestResponsesWSRequestRunnerRefreshesBillingContextAndCleansBody(t *testing
 		assert.Equal(t, 100, c.GetInt("token_quota"))
 		assert.Equal(t, "203.0.113.8", c.ClientIP())
 		assert.Equal(t, "ws-first", c.GetString(common.RequestIdKey))
-		assert.Equal(t, "ws-first", c.Request.Context().Value(common.RequestIdKey))
+		assert.Equal(t, "ws-first", common.RequestIDFromContext(c.Request.Context()))
 		for _, header := range []string{"Connection", "Upgrade", "Sec-WebSocket-Key", "Sec-WebSocket-Version", "Sec-WebSocket-Extensions", "Sec-WebSocket-Protocol", "Content-Length", "Content-Encoding"} {
 			assert.Empty(t, c.GetHeader(header))
 		}

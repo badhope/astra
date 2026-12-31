@@ -95,6 +95,20 @@ func TestOrganizationRBACLifecycle(t *testing.T) {
 	rec = orgReq(t, http.MethodPost, "/api/organizations/1/members", `{"identity":"carol","role":"admin"}`, owner.Id, owner.Role, gin.Params{{Key: "id", Value: fmt.Sprint(org.Id)}}, AddOrganizationMember)
 	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 
+	// Only the owner may grant admin; an org admin can still add plain members.
+	dave := createOrgTestUser(t, "dave", common.RoleCommonUser)
+	rec = orgReq(t, http.MethodPost, "/api/organizations/1/members", fmt.Sprintf(`{"user_id":%d,"role":"admin"}`, dave.Id), carol.Id, carol.Role, gin.Params{{Key: "id", Value: fmt.Sprint(org.Id)}}, AddOrganizationMember)
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+	rec = orgReq(t, http.MethodPost, "/api/organizations/1/members", fmt.Sprintf(`{"user_id":%d,"role":"member"}`, dave.Id), carol.Id, carol.Role, gin.Params{{Key: "id", Value: fmt.Sprint(org.Id)}}, AddOrganizationMember)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+
+	// An explicitly empty description clears the field instead of keeping stale data.
+	rec = orgReq(t, http.MethodPatch, "/api/organizations/1", `{"description":""}`, owner.Id, owner.Role, gin.Params{{Key: "id", Value: fmt.Sprint(org.Id)}}, UpdateOrganization)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.NoError(t, model.DB.First(&org, org.Id).Error)
+	assert.Equal(t, "Acme", org.Name)
+	assert.Equal(t, "", org.Description)
+
 	// Plain member cannot add/update members or update org.
 	memberParams := gin.Params{{Key: "id", Value: fmt.Sprint(org.Id)}}
 	rec = orgReq(t, http.MethodPost, "/api/organizations/1/members", fmt.Sprintf(`{"user_id":%d}`, bob.Id), alice.Id, alice.Role, memberParams, AddOrganizationMember)
@@ -171,4 +185,20 @@ func TestMergeUserAccountsTransfersAssetsAndGuards(t *testing.T) {
 	require.NoError(t, model.DB.Create(&model.PasskeyCredential{UserID: conflictSrc.Id, CredentialID: "cred-a", PublicKey: "pk"}).Error)
 	require.NoError(t, model.DB.Create(&model.PasskeyCredential{UserID: conflictDst.Id, CredentialID: "cred-b", PublicKey: "pk"}).Error)
 	assert.Error(t, model.MergeUserAccounts(conflictSrc.Id, conflictDst.Id, actor.Id))
+
+	// Disabled targets must not absorb another account.
+	disabledSrc := createOrgTestUser(t, "merge-disabled-src", common.RoleCommonUser)
+	disabledDst := createOrgTestUser(t, "merge-disabled-dst", common.RoleCommonUser)
+	require.NoError(t, model.DB.Model(&model.User{}).Where("id = ?", disabledDst.Id).Update("status", common.UserStatusDisabled).Error)
+	assert.Error(t, model.MergeUserAccounts(disabledSrc.Id, disabledDst.Id, actor.Id))
+
+	// Conflicting external identity claims abort the merge instead of deleting the source claim.
+	claimSrc := createOrgTestUser(t, "merge-claim-src", common.RoleCommonUser)
+	claimDst := createOrgTestUser(t, "merge-claim-dst", common.RoleCommonUser)
+	require.NoError(t, model.DB.Create(&model.ExternalIdentityClaim{Provider: "github", Subject: "sub-src", UserId: claimSrc.Id}).Error)
+	require.NoError(t, model.DB.Create(&model.ExternalIdentityClaim{Provider: "github", Subject: "sub-dst", UserId: claimDst.Id}).Error)
+	assert.Error(t, model.MergeUserAccounts(claimSrc.Id, claimDst.Id, actor.Id))
+	var claimCount int64
+	model.DB.Model(&model.ExternalIdentityClaim{}).Where("user_id = ?", claimSrc.Id).Count(&claimCount)
+	assert.Equal(t, int64(1), claimCount, "failed merge must not delete source claims")
 }

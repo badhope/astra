@@ -58,6 +58,15 @@ func TestAstraAgentProjectHooksDigestAndTrust(t *testing.T) {
 	if astraAgentProjectHooksTrusted(digest2, digest) {
 		t.Fatal("changed file must not inherit trust")
 	}
+}
+
+func TestAstraAgentProjectHookBlockInSandbox(t *testing.T) {
+	requireAstraExtensionSandbox(t)
+	dir, err := os.MkdirTemp(astraAgentSandboxRoot, "ext-hook-block-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	blocked, msg := astraAgentRunHookList(context.Background(), 1, "PreToolUse", map[string]any{"tool": "x"},
 		[]astraAgentHookConfig{{Event: "PreToolUse", Command: `echo '{"block":true,"reason":"forbidden"}'`, TimeoutMs: 1000}}, "project", dir)
 	if !blocked || !strings.Contains(msg, "forbidden") || !strings.Contains(msg, "project") {

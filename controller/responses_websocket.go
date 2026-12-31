@@ -84,7 +84,7 @@ func newResponsesWSRequestRunner(c *gin.Context) relay.ResponsesWSRequestRunner 
 	return func(request *http.Request, requestID string, handle func(*gin.Context) *types.NewAPIError) *types.NewAPIError {
 		state := &responsesWSRequestState{requestID: requestID, handle: handle}
 		ctx := context.WithValue(request.Context(), responsesWSRequestContextKey{}, state)
-		ctx = context.WithValue(ctx, common.RequestIdKey, requestID)
+		ctx = common.WithRequestID(ctx, requestID)
 		request = request.Clone(ctx)
 		request.Method = http.MethodPost
 		request.URL.Path = "/v1/responses"

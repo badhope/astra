@@ -395,7 +395,6 @@ func astraAgentLoadRecipe(workspaceDir, name string, params map[string]string) (
 			return a, fmt.Errorf("recipe %s 缺少必填参数：%s", name, p)
 		}
 	}
-	repl := strings.NewReplacer()
 	pairs := make([]string, 0, len(params)*2)
 	for k, v := range params {
 		k = strings.TrimSpace(k)
@@ -404,7 +403,7 @@ func astraAgentLoadRecipe(workspaceDir, name string, params map[string]string) (
 		}
 		pairs = append(pairs, "{{"+k+"}}", v)
 	}
-	repl = strings.NewReplacer(pairs...)
+	repl := strings.NewReplacer(pairs...)
 	steps := make([]astraAgentWorkflowStep, 0, len(rec.Steps))
 	for _, st := range rec.Steps {
 		st.Task = repl.Replace(st.Task)

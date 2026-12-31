@@ -278,8 +278,6 @@ var (
 		"没有该模型的权限",
 	}
 
-	perKeyStatusCodes = []int{401, 402, 403, 429}
-
 	callerFaultStatusCodes = []int{400, 409, 413, 415, 422}
 )
 

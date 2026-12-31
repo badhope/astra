@@ -324,11 +324,3 @@ func astraAgentParseChatStream(ctx context.Context, meta *astraAgentModelStreamM
 }
 
 // astraAgentParseChatStreamLive 解析 SSE 并把每个增量写到 live 总线。拆开便于单测（无需全局状态时也可直接测 parser）。
-func astraAgentParseChatStreamLive(ctx context.Context, meta *astraAgentModelStreamMeta, r io.Reader) (*astraAgentModelResponse, error) {
-	resp, err := astraAgentParseChatStream(ctx, meta, "", r)
-	if err != nil {
-		return nil, err
-	}
-	_ = meta
-	return resp, nil
-}

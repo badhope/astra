@@ -46,3 +46,12 @@
 - [x] 多租户组织 RBAC（组织/成员/owner-admin-member 权限/最后 owner 保护）与管理员账号合并（资产汇聚+冲突保护）
 - [x] 移动端前端审计修复：tab 横向滚动渐隐提示、回复模型名溢出收紧
 - [ ] 仍待后续：Portkey 跨模型 fallback 链、ACP 协议、远程 Docker runtime、tree-sitter CGO、microVM/内存快照、Litestream 秒级 WAL、MCP Code Mode/检查器/discovery store
+
+
+## v1.27.1 — 全仓安全修复与依赖替代（2026-12-31）
+- [x] Go 1.26.12 + x/* 与压缩/SAML 依赖升级，清理 govulncheck 漏洞
+- [x] Redis 限流替换为 redis_rate（删除自维护 Lua），TOTP 随机数与 URI 改走 crypto/rand + pquerna/otp
+- [x] 插件/LSP/项目 hooks 统一 systemd/bwrap 非特权无网沙箱，知识检索与配置拒绝 symlink 逃逸
+- [x] SCIM/LDAP/组织 RBAC/账号合并边界修复与回归测试；计费/中继/HTTP 超时/上下文键修复
+- [x] 前端 lint 0 error + tsc/vitest/build 通过；清理死代码与忽略错误
+- [ ] 仍待后续（P1）：Portkey 跨模型 fallback 链、ACP 协议、远程 Docker runtime、tree-sitter CGO、microVM/内存快照、Litestream 秒级 WAL、MCP Code Mode/检查器/discovery store

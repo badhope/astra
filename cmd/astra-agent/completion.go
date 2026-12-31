@@ -6,27 +6,6 @@ import (
 	"strings"
 )
 
-var cliCompletions = []struct{ name, desc string }{
-	{"login", "登录并保存访问令牌"},
-	{"tui", "进入交互式终端会话"},
-	{"run", "创建任务并等待结果"},
-	{"exec", "非交互执行（脚本/CI）"},
-	{"status", "查看任务详情"},
-	{"tasks", "列出最近任务"},
-	{"stop", "停止任务"},
-	{"resume", "断点续跑失败/已停止的任务"},
-	{"approve", "审批任务中的写操作/命令"},
-	{"answer", "回答 Agent 的提问"},
-	{"projects", "管理项目工作区"},
-	{"checkpoints", "列出任务检查点"},
-	{"diff", "查看或应用任务检查点差异"},
-	{"completion", "输出 shell 自动补全脚本"},
-	{"ide", "生成 VS Code tasks.json"},
-	{"ci", "CI 任务辅助命令"},
-	{"version", "查看版本"},
-	{"help", "查看帮助"},
-}
-
 func cmdCompletion(args []string) error {
 	shell := ""
 	if len(args) > 0 {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/badhope/astra/relay/channel"
@@ -73,29 +74,44 @@ func (a *Adaptor) DoRequest(c *gin.Context, info *common.RelayInfo, requestBody 
 	if err != nil {
 		return nil, err
 	}
-	// 解析 resp
+	// 解析 resp（Coze 创建会话响应有界，关闭响应体以便复用连接）。
 	var cozeResponse CozeChatResponse
-	respBody, err := io.ReadAll(resp.Body)
+	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	_ = resp.Body.Close()
 	if err != nil {
 		return nil, err
 	}
-	err = json.Unmarshal(respBody, &cozeResponse)
+	if err := json.Unmarshal(respBody, &cozeResponse); err != nil {
+		return nil, fmt.Errorf("coze 创建会话响应解析失败：%w", err)
+	}
 	if cozeResponse.Code != 0 {
 		return nil, errors.New(cozeResponse.Msg)
 	}
+	if strings.TrimSpace(cozeResponse.Data.ConversationId) == "" || strings.TrimSpace(cozeResponse.Data.Id) == "" {
+		return nil, errors.New("coze 创建会话响应缺少会话标识")
+	}
 	c.Set("coze_conversation_id", cozeResponse.Data.ConversationId)
 	c.Set("coze_chat_id", cozeResponse.Data.Id)
-	// 轮询检查消息是否完成
+	// 轮询检查消息是否完成；最多等待 3 分钟，且随请求上下文取消。
+	ctx := c.Request.Context()
+	pollDeadline := time.NewTimer(3 * time.Minute)
+	defer pollDeadline.Stop()
 	for {
-		err, isComplete := checkIfChatComplete(a, c, info)
-		if err != nil {
+		if err := ctx.Err(); err != nil {
 			return nil, err
-		} else {
-			if isComplete {
-				break
-			}
 		}
-		time.Sleep(time.Second * 1)
+		if err, isComplete := checkIfChatComplete(a, c, info); err != nil {
+			return nil, err
+		} else if isComplete {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-pollDeadline.C:
+			return nil, errors.New("coze 响应超时")
+		case <-time.After(time.Second):
+		}
 	}
 	// 发送获取消息请求
 	return getChatDetail(a, c, info)

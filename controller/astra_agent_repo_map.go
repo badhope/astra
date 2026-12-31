@@ -33,6 +33,7 @@ type astraRepoMapFile struct {
 	Path    string
 	Lines   int
 	Symbols []astraRepoMapSymbol
+	refs    map[string]bool
 	content string
 	score   int
 }
@@ -97,14 +98,32 @@ func astraAgentRepoMapTool(workDir, raw string) (string, error) {
 			}
 			lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
 			var syms []astraRepoMapSymbol
-			for i, line := range lines {
-				if s, ok := astraRepoMapExtractSymbol(name, line); ok {
+			var refs map[string]bool
+			if astSyms, astRefs, astOK := astraRepoMapASTExtract(name, string(data)); astOK {
+				for _, sym := range astSyms {
 					if totalSymbols >= maxSymbols {
 						truncated = true
 						break
 					}
 					totalSymbols++
-					syms = append(syms, astraRepoMapSymbol{Line: i + 1, Text: s})
+					syms = append(syms, sym)
+				}
+				if len(astRefs) > 0 {
+					refs = make(map[string]bool, len(astRefs))
+					for _, r := range astRefs {
+						refs[r] = true
+					}
+				}
+			} else {
+				for i, line := range lines {
+					if s, ok := astraRepoMapExtractSymbol(name, line); ok {
+						if totalSymbols >= maxSymbols {
+							truncated = true
+							break
+						}
+						totalSymbols++
+						syms = append(syms, astraRepoMapSymbol{Line: i + 1, Text: s})
+					}
 				}
 			}
 			if len(syms) > 0 || astraRepoMapAlwaysList(name) {
@@ -113,13 +132,14 @@ func astraAgentRepoMapTool(workDir, raw string) (string, error) {
 				if len(text) > 64*1024 {
 					text = text[:64*1024]
 				}
-				files = append(files, astraRepoMapFile{Path: childRel, Lines: len(lines), Symbols: syms, content: text})
+				files = append(files, astraRepoMapFile{Path: childRel, Lines: len(lines), Symbols: syms, refs: refs, content: text})
 			}
 		}
 	}
 	walk(full, cleanRel)
-	// 简化版重要度排序（对标 Aider repo map 的引用图排名）：被其他文件引用越多的文件越靠前，
-	// 在 max_files / max_chars 受限时优先保留核心文件；仍使用轻量扫描，不引入 tree-sitter。
+	// 重要度排序（对标 Aider repo map 的引用图排名）：被其他文件引用越多的文件越靠前，
+	// 在 max_files / max_chars 受限时优先保留核心文件。符号与引用优先由 tree-sitter AST
+	// 提取（CGO 不可用或不支持的语言回退正则 + 词边界匹配）。
 	astraRepoMapScoreFiles(files)
 	sort.SliceStable(files, func(i, j int) bool {
 		if files[i].score != files[j].score {
@@ -188,7 +208,11 @@ func astraRepoMapScoreFiles(files []astraRepoMapFile) {
 			}
 			count := 0
 			for name := range refs {
-				if strings.Contains(files[j].content, name) {
+				if files[j].refs != nil {
+					if files[j].refs[name] {
+						count++
+					}
+				} else if astraRepoMapWordBoundaryContains(files[j].content, name) {
 					count++
 				}
 			}
@@ -222,6 +246,32 @@ func astraRepoMapScoreFiles(files []astraRepoMapFile) {
 	for i := range files {
 		files[i].score = int(rank[i] * 1e9)
 	}
+}
+
+func astraRepoMapIdentByte(b byte) bool {
+	return b == '_' || b == '$' || (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b >= 0x80
+}
+
+func astraRepoMapWordBoundaryContains(content, word string) bool {
+	if word == "" {
+		return false
+	}
+	start := 0
+	for start <= len(content)-len(word) {
+		idx := strings.Index(content[start:], word)
+		if idx < 0 {
+			return false
+		}
+		pos := start + idx
+		end := pos + len(word)
+		leftOK := pos == 0 || !astraRepoMapIdentByte(content[pos-1])
+		rightOK := end == len(content) || !astraRepoMapIdentByte(content[end])
+		if leftOK && rightOK {
+			return true
+		}
+		start = pos + 1
+	}
+	return false
 }
 
 func astraRepoMapSkipDir(name string) bool {
@@ -381,18 +431,13 @@ func astraAgentFindSymbolTool(workDir, raw string) (string, error) {
 				continue
 			}
 			filesScanned++
-			lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
-			for i, line := range lines {
-				display, ok := astraRepoMapExtractSymbol(name, line)
-				if !ok {
-					continue
-				}
+			consider := func(display string, line int) bool {
 				kind, symName := astraRepoMapSymbolParts(display)
 				if symName == "" {
-					continue
+					return true
 				}
 				if kindFilter != "" && !strings.Contains(kind, kindFilter) {
-					continue
+					return true
 				}
 				cmpName, cmpQuery := symName, query
 				if !caseSensitive {
@@ -400,16 +445,33 @@ func astraAgentFindSymbolTool(workDir, raw string) (string, error) {
 				}
 				if exact {
 					if cmpName != cmpQuery {
-						continue
+						return true
 					}
 				} else if !strings.Contains(cmpName, cmpQuery) {
-					continue
+					return true
 				}
 				if len(matches) >= maxResults {
 					truncated = true
-					return
+					return false
 				}
-				matches = append(matches, fmt.Sprintf("%s:%d: %s", childRel, i+1, display))
+				matches = append(matches, fmt.Sprintf("%s:%d: %s", childRel, line, display))
+				return true
+			}
+			if astSyms, _, astOK := astraRepoMapASTExtract(name, string(data)); astOK {
+				for _, sym := range astSyms {
+					if !consider(sym.Text, sym.Line) {
+						return
+					}
+				}
+			} else {
+				lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
+				for i, line := range lines {
+					if display, ok := astraRepoMapExtractSymbol(name, line); ok {
+						if !consider(display, i+1) {
+							return
+						}
+					}
+				}
 			}
 		}
 	}

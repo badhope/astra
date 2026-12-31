@@ -37,3 +37,12 @@
 > 状态同步（v1.25.0，2026-12-31）：`astra_agent_worker.go` 拆分为生命周期/IO/工具/模型/上下文 5 个同包文件；删除废弃日志搜索接口与 25 个无引用私有函数；`perf_metrics` 接入 Redis 活跃桶合并（避免本地重复计数）；前端 Cookie 改原生实现并清理未用依赖；补充 i18n 未初始化兜底。
 
 > 状态同步（v1.26.0，2026-12-31）：继续拆分 `astra-chat/index.tsx`（3988→2803 行）为 `chat-utils.ts`（纯函数/消息构造）与 `chat-parts.tsx`（展示组件）；`astra_agent_worker.go` 再拆出费用预估/免费熔断/任务令牌与调度器两文件（主文件降至 1319 行）；清除两处重复 default export 与 `model/main.go` 废弃 MySQL 迁移注释；新增 `chat-utils.test.ts`。
+
+
+## v1.27.0 — 严格零缺口补充（2026-12-31）
+- [x] LiteLLM 模型生命周期字段（弃用日期/来源/继任模型）+ `sync_model_lifecycle.py` + 模型详情展示（7 locale）
+- [x] SCIM 2.0 用户供应（独立 Bearer Token、ServiceProviderConfig、Users CRUD/PATCH/过滤/分页）
+- [x] LDAP / AD 目录直连登录（TLS、绑定搜索、自动开通/同步、管理员组映射、后台配置与登录页切换）
+- [x] 多租户组织 RBAC（组织/成员/owner-admin-member 权限/最后 owner 保护）与管理员账号合并（资产汇聚+冲突保护）
+- [x] 移动端前端审计修复：tab 横向滚动渐隐提示、回复模型名溢出收紧
+- [ ] 仍待后续：Portkey 跨模型 fallback 链、ACP 协议、远程 Docker runtime、tree-sitter CGO、microVM/内存快照、Litestream 秒级 WAL、MCP Code Mode/检查器/discovery store

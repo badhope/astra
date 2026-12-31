@@ -7824,6 +7824,18 @@
     "Successful request limit": "Лимит успешных запросов",
     "Per {{minutes}} minutes": "За {{minutes}} мин.",
     "Current site has rate limiting disabled for model requests.": "На сайте отключено ограничение частоты запросов к моделям.",
-    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Ограничения действуют на пользователя в пределах окна; администраторы освобождены. «Без ограничений» означает отсутствие лимита по этому измерению."
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Ограничения действуют на пользователя в пределах окна; администраторы освобождены. «Без ограничений» означает отсутствие лимита по этому измерению.",
+    "Model deprecated": "Модель устарела",
+    "Model retiring soon": "Модель скоро будет выведена",
+    "Deprecation date": "Дата вывода",
+    "Successor model": "Модель-преемник",
+    "Directory sign-in": "Вход через каталог",
+    "Directory account": "Учётная запись каталога",
+    "Enter directory username": "Введите учётную запись каталога",
+    "Directory password": "Пароль каталога",
+    "Enter directory password": "Введите пароль каталога",
+    "Use {{name}} sign-in": "Вход через {{name}}",
+    "Back to password sign-in": "Вернуться ко входу по паролю",
+    "Sign in with {{name}}": "Войти через {{name}}"
   }
 }

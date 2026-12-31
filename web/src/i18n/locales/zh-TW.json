@@ -7835,7 +7835,19 @@
     "Successful request limit": "成功請求上限",
     "Per {{minutes}} minutes": "每 {{minutes}} 分鐘",
     "Current site has rate limiting disabled for model requests.": "目前站點未啟用按使用者請求頻率限制。",
-    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "限流按使用者在視窗內計數，管理員豁免；顯示「不限」表示該維度未設定上限。"
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "限流按使用者在視窗內計數，管理員豁免；顯示「不限」表示該維度未設定上限。",
+    "Model deprecated": "模型已棄用",
+    "Model retiring soon": "模型即將棄用",
+    "Deprecation date": "棄用日期",
+    "Successor model": "繼任模型",
+    "Directory sign-in": "目錄登入",
+    "Directory account": "目錄帳號",
+    "Enter directory username": "輸入目錄帳號",
+    "Directory password": "目錄密碼",
+    "Enter directory password": "輸入目錄密碼",
+    "Use {{name}} sign-in": "使用 {{name}} 登入",
+    "Back to password sign-in": "返回帳號密碼登入",
+    "Sign in with {{name}}": "透過 {{name}} 登入"
   },
   "Official price": "官方原價"
 }

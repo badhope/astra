@@ -108,6 +108,9 @@ export type PricingModel = {
   output_modalities?: Modality[]
   capabilities?: ModelCapability[]
   cache_min_tokens?: number
+  deprecation_date?: string
+  deprecation_source?: string
+  successor_model?: string
 }
 
 /** Input/output modalities supported by a model. */

@@ -7824,6 +7824,18 @@
     "Successful request limit": "成功リクエスト上限",
     "Per {{minutes}} minutes": "{{minutes}} 分ごと",
     "Current site has rate limiting disabled for model requests.": "現在のサイトではモデルリクエストのレート制限が無効です。",
-    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "レート制限はウィンドウ内のユーザー単位で適用され、管理者は免除されます。「無制限」はその次元に上限がないことを意味します。"
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "レート制限はウィンドウ内のユーザー単位で適用され、管理者は免除されます。「無制限」はその次元に上限がないことを意味します。",
+    "Model deprecated": "モデルは非推奨",
+    "Model retiring soon": "モデルは近日廃止",
+    "Deprecation date": "廃止日",
+    "Successor model": "後継モデル",
+    "Directory sign-in": "ディレクトリログイン",
+    "Directory account": "ディレクトリアカウント",
+    "Enter directory username": "ディレクトリアカウントを入力",
+    "Directory password": "ディレクトリパスワード",
+    "Enter directory password": "ディレクトリパスワードを入力",
+    "Use {{name}} sign-in": "{{name}} でログイン",
+    "Back to password sign-in": "パスワードログインに戻る",
+    "Sign in with {{name}}": "{{name}} でログイン"
   }
 }

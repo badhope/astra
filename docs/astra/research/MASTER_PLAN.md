@@ -180,3 +180,16 @@
 - 2026-12-30：v1.23.2 深度复核修复批：LT-02 关闭（真实请求滑窗 p95 + Channel.CostRatio 列/校验/API）；guarded run_command 改为命令级授权（同类工具不再整类放行）；repo map 增加引用评分排序与 max_chars 预算（仍缺 tree-sitter/图/缓存）；新增 BF-04b 命中率对比待办；W2-02/W2-05/W2-06 仍重开并注明已补部分。
 - 2026-12-31：v1.25.0 代码质量收口：`controller/astra_agent_worker.go` 按职责拆为 5 个同包文件；删除废弃 `/api/log/search`、`/api/log/self/search` 及 25 个无引用私有函数；`pkg/perf_metrics` 将 Redis 活跃桶合并接入 `Query`（以 Redis 全局计数替换本地活跃快照，避免重复计数）；i18n 未初始化时翻译兜底不 panic；前端 Cookie 改原生实现、移除 `js-cookie`/`marked`/`mdast-util-to-markdown` 直接依赖并删除空旧目录。回归：后端全量、`relaykit`/`tokenkit`/`pluginkit`、前端 vitest/tsc/build 通过；三端同步并蓝绿部署。
 - 2026-12-31：v1.26.0 第二轮代码质量收口：`web/src/features/astra-chat/index.tsx`（3988 行）拆出 `chat-utils.ts`（249 行：费用/时间/标题/任务识别/消息构造/初始化）与 `chat-parts.tsx`（946 行：模型选择/档位/对比/回复/Turn 展示组件）；移除 `astra-chat/index.tsx` 与 `astra-keys/index.tsx` 重复 default export；新增 `chat-utils.test.ts` 3 项。后端 `controller/astra_agent_worker.go` 再拆出 `astra_agent_worker_billing.go`（438 行：定价/免费熔断/工作校验/任务令牌）与 `astra_agent_worker_dispatch.go`（264 行：worker 生命周期/调度/回收），主文件 1997→1319 行；删除 `model/main.go` 废弃的 MySQL 迁移注释块。回归：`go test ./... -count=1` 全过；前端 `tsc -b`、vitest 11 文件 53 项、build 全过；三端同步并蓝绿部署。
+
+
+## 6. v1.27.0 严格零缺口补充（2026-12-31）
+
+> 用户复核要求：此前记录为“不采纳/暂缓”的企业级能力也要能加就加，且“只能比参考项目多，不能少”。
+
+- [x] **LT-04 LiteLLM 生命周期字段** — `model/model_meta.go` 与 `model/pricing.go` 新增 `deprecation_date/deprecation_source/successor_model`，`AutoMigrate` 自动加列；新增 `scripts/ops/sync_model_lifecycle.py`（仅采纳带 http(s) `deprecation_source` 且日期 YYYY-MM-DD 的记录，防转售商猜测日期）；`/api/pricing` 透传；前端 `PricingModel` 类型 + 模型详情 `ModelLifecycleNotice`（已弃用/即将弃用徽标、继任模型链接、来源链接）+ 7 份 locale。
+- [x] **W5-01a SCIM 2.0** — 新增 `middleware/scim.go` 与 `controller/scim.go`：独立 `SCIM_TOKEN` Bearer 鉴权、`ServiceProviderConfig`、`Users` 列表过滤/分页、创建/查询/PUT/PATCH/DELETE；`User.ScimId` 列；重名/邮箱冲突 409；密码随机 hash；单测 `controller/scim_test.go`。
+- [x] **W5-01b LDAP / AD 直连登录** — 新增 `setting/system_setting/ldap.go`、`controller/astra_ldap.go`、`model/astra_ldap.go`：ldap:// 与 ldaps://（TLS1.2+）绑定搜索再以用户 DN 验证密码；`{{username}}` 过滤器转义；按 DN/邮箱绑定或自动开通、登录同步显示名/邮箱/角色/分组、邮箱域名白名单、管理员组映射；`POST /api/user/ldap/login`；管理后台企业 SSO 设置新增 LDAP/AD 卡片；登录页目录登录切换；7 份 locale；单测 `controller/astra_ldap_test.go`。
+- [x] **W5-01c 多租户组织 RBAC 与账号合并** — 新增 `model/organization.go`、`controller/organization.go`：`organizations` / `organization_members` 表；组织 CRUD、成员列表/添加（id 或用户名/邮箱）/角色调整/移除、owner/admin/member 三级权限、最后 owner 保护；`/api/organizations` 全套路由与 Access Token scope 规则；新增 `model/account_merge.go` 与 `POST /api/user/:id/merge`（RootAuth）：汇聚 Token/AccessToken/OAuth 绑定/Passkey/2FA/组织成员/额度，冲突时拒绝合并，合并源软删除；单测 `controller/organization_test.go`。
+- [x] **前端移动端审计修复** — 移动端 `.section-tabs`、设置横向导航、管理后台导航增加右侧渐隐遮罩与 scroll-snap 提示；回复元信息模型名限制 `min(260px,100%)` 防溢出；i18n 7 份同步。
+
+验证：后端全量 `go test ./... -count=1`；前端 `tsc -b`、`vitest run`（11 文件 53 项）、`npm run build`；线上蓝绿部署后回读版本与真实截图（详见项目记忆卡）。

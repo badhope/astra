@@ -39,7 +39,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { login, wechatLoginByCode } from '@/features/auth/api'
+import { ldapLogin, login, wechatLoginByCode } from '@/features/auth/api'
 import { LegalConsent } from '@/features/auth/components/legal-consent'
 import { OAuthProviders } from '@/features/auth/components/oauth-providers'
 import { loginFormSchema } from '@/features/auth/constants'
@@ -120,6 +120,7 @@ export function UserAuthForm({
 }: AuthFormProps) {
   const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
+  const [ldapMode, setLdapMode] = useState(false)
   const [wechatCode, setWeChatCode] = useState('')
   const [agreedToLegal, setAgreedToLegal] = useState(false)
   const [formError, setFormError] = useState<LoginFormError | null>(null)
@@ -145,6 +146,13 @@ export function UserAuthForm({
     (status?.password_login_enabled ??
       status?.data?.password_login_enabled ??
       true) !== false
+  const ldapEnabled =
+    (status?.ldap_enabled ?? status?.data?.ldap_enabled ?? false) === true
+  const ldapDisplayName =
+    (status?.ldap_display_name ??
+      status?.data?.ldap_display_name ??
+      'LDAP') ||
+    'LDAP'
   const passwordLoginEncryptionEnabled =
     (status?.password_login_encryption_enabled ??
       status?.data?.password_login_encryption_enabled ??
@@ -222,10 +230,11 @@ export function UserAuthForm({
       return
     }
 
-    if (!validateTurnstile()) return
+    const usingLdap = ldapEnabled && ldapMode
+    if (!usingLdap && !validateTurnstile()) return
 
     const submittedTurnstileToken = turnstileToken
-    if (isTurnstileEnabled) {
+    if (isTurnstileEnabled && !usingLdap) {
       setTurnstileToken('')
       setTurnstileWidgetKey((current) => current + 1)
     }
@@ -233,12 +242,17 @@ export function UserAuthForm({
     setFormError(null)
     setIsLoading(true)
     try {
-      const res = await login({
-        username: data.username,
-        password: data.password,
-        turnstile: submittedTurnstileToken,
-        passwordEncryptionEnabled: passwordLoginEncryptionEnabled,
-      })
+      const res = usingLdap
+        ? await ldapLogin({
+            username: data.username,
+            password: data.password,
+          })
+        : await login({
+            username: data.username,
+            password: data.password,
+            turnstile: submittedTurnstileToken,
+            passwordEncryptionEnabled: passwordLoginEncryptionEnabled,
+          })
 
       if (res.success) {
         form.setValue('password', '')
@@ -419,18 +433,48 @@ export function UserAuthForm({
       >
         {hasAlternativeLogin && alternativeLoginMethods}
 
-        {passwordLoginEnabled && (
+        {(passwordLoginEnabled || ldapEnabled) && (
           <>
+            {ldapEnabled && (
+              <div className='flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs'>
+                <span className='text-muted-foreground truncate'>
+                  {t('Directory sign-in')}: {ldapDisplayName}
+                </span>
+                {passwordLoginEnabled && (
+                  <button
+                    type='button'
+                    className='text-primary shrink-0 font-medium underline-offset-2 hover:underline'
+                    onClick={() => {
+                      setLdapMode((current) => !current)
+                      setFormError(null)
+                    }}
+                  >
+                    {ldapMode
+                      ? t('Back to password sign-in')
+                      : t('Use {{name}} sign-in', { name: ldapDisplayName })}
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Username Field */}
             <FormField
               control={form.control}
               name='username'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('Username or Email')}</FormLabel>
+                  <FormLabel>
+                    {ldapEnabled && ldapMode
+                      ? t('Directory account')
+                      : t('Username or Email')}
+                  </FormLabel>
                   <FormControl>
                     <Input
-                      placeholder={t('Enter your username or email')}
+                      placeholder={
+                        ldapEnabled && ldapMode
+                          ? t('Enter directory username')
+                          : t('Enter your username or email')
+                      }
                       {...field}
                       onChange={(event) => {
                         field.onChange(event)
@@ -438,9 +482,11 @@ export function UserAuthForm({
                       }}
                     />
                   </FormControl>
-                  <p className='text-muted-foreground text-[11px] leading-relaxed'>
-                    填写用户名或注册邮箱，不是显示名称/昵称。
-                  </p>
+                  {!(ldapEnabled && ldapMode) && (
+                    <p className='text-muted-foreground text-[11px] leading-relaxed'>
+                      填写用户名或注册邮箱，不是显示名称/昵称。
+                    </p>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}
@@ -452,10 +498,18 @@ export function UserAuthForm({
               name='password'
               render={({ field }) => (
                 <FormItem className='relative'>
-                  <FormLabel>{t('Password')}</FormLabel>
+                  <FormLabel>
+                    {ldapEnabled && ldapMode
+                      ? t('Directory password')
+                      : t('Password')}
+                  </FormLabel>
                   <FormControl>
                     <PasswordInput
-                      placeholder={t('Enter password')}
+                      placeholder={
+                        ldapEnabled && ldapMode
+                          ? t('Enter directory password')
+                          : t('Enter password')
+                      }
                       {...field}
                       onChange={(event) => {
                         field.onChange(event)
@@ -464,12 +518,14 @@ export function UserAuthForm({
                     />
                   </FormControl>
                   <FormMessage />
-                  <Link
-                    to='/forgot-password'
-                    className='text-muted-foreground absolute end-0 -top-0.5 z-10 text-sm font-medium hover:opacity-75'
-                  >
-                    {t('Forgot password?')}
-                  </Link>
+                  {!(ldapEnabled && ldapMode) && (
+                    <Link
+                      to='/forgot-password'
+                      className='text-muted-foreground absolute end-0 -top-0.5 z-10 text-sm font-medium hover:opacity-75'
+                    >
+                      {t('Forgot password?')}
+                    </Link>
+                  )}
                 </FormItem>
               )}
             />
@@ -505,11 +561,13 @@ export function UserAuthForm({
               disabled={isLoading}
             >
               {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
-              {t('Sign in')}
+              {ldapEnabled && ldapMode
+                ? t('Sign in with {{name}}', { name: ldapDisplayName })
+                : t('Sign in')}
             </Button>
 
             {/* Turnstile */}
-            {isTurnstileEnabled && (
+            {isTurnstileEnabled && !(ldapEnabled && ldapMode) && (
               <div className='mt-2'>
                 <Turnstile
                   key={turnstileWidgetKey}

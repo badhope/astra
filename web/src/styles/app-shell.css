@@ -631,7 +631,16 @@
     gap: 4px;
     overflow-x: auto;
     padding-bottom: 2px;
+    padding-right: 28px;
     scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-right: 24px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+  }
+  .astra-v-admin-nav > * {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
   }
   .astra-v-admin-nav::-webkit-scrollbar {
     display: none;

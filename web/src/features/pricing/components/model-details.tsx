@@ -394,6 +394,57 @@ function ModalityLabels(props: { items: string[] }) {
   )
 }
 
+function ModelLifecycleNotice(props: { model: PricingModel }) {
+  const { t } = useTranslation()
+  const model = props.model
+  const deprecationDate = model.deprecation_date?.trim()
+  const successor = model.successor_model?.trim()
+  if (!deprecationDate && !successor) return null
+  const today = new Date().toISOString().slice(0, 10)
+  const retired = Boolean(deprecationDate && deprecationDate <= today)
+  return (
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-xs',
+        retired
+          ? 'border-red-500/30 bg-red-500/5 text-red-700 dark:text-red-300'
+          : 'border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-200'
+      )}
+    >
+      <span className='inline-flex items-center gap-1 font-medium'>
+        <Info className='size-3.5 shrink-0' />
+        {retired ? t('Model deprecated') : t('Model retiring soon')}
+      </span>
+      {deprecationDate && (
+        <span className='tabular-nums'>
+          {t('Deprecation date')}: {deprecationDate}
+        </span>
+      )}
+      {successor && (
+        <span>
+          {t('Successor model')}:{' '}
+          <a
+            href={`/models/${encodeURIComponent(successor)}`}
+            className='font-medium underline underline-offset-2'
+          >
+            {successor}
+          </a>
+        </span>
+      )}
+      {model.deprecation_source && (
+        <a
+          href={model.deprecation_source}
+          target='_blank'
+          rel='noopener noreferrer'
+          className='underline underline-offset-2 opacity-80'
+        >
+          {t('Source')}
+        </a>
+      )}
+    </div>
+  )
+}
+
 function ModelBackendQuickStats(props: { model: PricingModel }) {
   const { t } = useTranslation()
   const model = props.model
@@ -639,6 +690,7 @@ function ModelBackendProviderSection(props: { model: PricingModel }) {
 function ModelBackendDetailsSection(props: { model: PricingModel }) {
   return (
     <>
+      <ModelLifecycleNotice model={props.model} />
       <ModelBackendQuickStats model={props.model} />
       <ModelBackendSignalsSection model={props.model} />
       <ModelBackendProviderSection model={props.model} />

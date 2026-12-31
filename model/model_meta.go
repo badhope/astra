@@ -44,18 +44,22 @@ type Model struct {
 	Status             int      `json:"status" gorm:"default:1"`
 	SyncOfficial       int      `json:"sync_official" gorm:"default:1"`
 	// 模型目录元数据（可由 scripts/ops/sync_model_meta.py 从 models.dev 同步；列表字段为 JSON 数组文本）
-	ContextLength    int            `json:"context_length,omitempty"`
-	MaxOutputTokens  int            `json:"max_output_tokens,omitempty"`
-	KnowledgeCutoff  string         `json:"knowledge_cutoff,omitempty" gorm:"size:32"`
-	ReleaseDate      string         `json:"release_date,omitempty" gorm:"size:32"`
-	ParameterCount   string         `json:"parameter_count,omitempty" gorm:"size:64"`
-	InputModalities  string         `json:"input_modalities,omitempty" gorm:"type:text"`
-	OutputModalities string         `json:"output_modalities,omitempty" gorm:"type:text"`
-	Capabilities     string         `json:"capabilities,omitempty" gorm:"type:text"`
-	CacheMinTokens   int            `json:"cache_min_tokens,omitempty"`
-	CreatedTime      int64          `json:"created_time" gorm:"bigint"`
-	UpdatedTime      int64          `json:"updated_time" gorm:"bigint"`
-	DeletedAt        gorm.DeletedAt `json:"-" gorm:"index;uniqueIndex:uk_model_name_delete_at,priority:2"`
+	ContextLength    int    `json:"context_length,omitempty"`
+	MaxOutputTokens  int    `json:"max_output_tokens,omitempty"`
+	KnowledgeCutoff  string `json:"knowledge_cutoff,omitempty" gorm:"size:32"`
+	ReleaseDate      string `json:"release_date,omitempty" gorm:"size:32"`
+	ParameterCount   string `json:"parameter_count,omitempty" gorm:"size:64"`
+	InputModalities  string `json:"input_modalities,omitempty" gorm:"type:text"`
+	OutputModalities string `json:"output_modalities,omitempty" gorm:"type:text"`
+	Capabilities     string `json:"capabilities,omitempty" gorm:"type:text"`
+	CacheMinTokens   int    `json:"cache_min_tokens,omitempty"`
+	// 模型生命周期（LiteLLM 兼容字段；仅由可核验的厂商/云厂商退役计划写入）
+	DeprecationDate   string         `json:"deprecation_date,omitempty" gorm:"size:32"`
+	DeprecationSource string         `json:"deprecation_source,omitempty" gorm:"type:text"`
+	SuccessorModel    string         `json:"successor_model,omitempty" gorm:"size:128"`
+	CreatedTime       int64          `json:"created_time" gorm:"bigint"`
+	UpdatedTime       int64          `json:"updated_time" gorm:"bigint"`
+	DeletedAt         gorm.DeletedAt `json:"-" gorm:"index;uniqueIndex:uk_model_name_delete_at,priority:2"`
 
 	BoundChannels []BoundChannel `json:"bound_channels,omitempty" gorm:"-"`
 	EnableGroups  []string       `json:"enable_groups,omitempty" gorm:"-"`

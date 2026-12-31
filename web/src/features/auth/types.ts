@@ -104,6 +104,8 @@ export interface SystemStatus {
     oidc_display_name?: string
     saml_enabled?: boolean
     saml_display_name?: string
+    ldap_enabled?: boolean
+    ldap_display_name?: string
     linuxdo_oauth?: boolean
     linuxdo_client_id?: string
     telegram_oauth?: boolean
@@ -153,6 +155,8 @@ export interface SystemStatus {
   oidc_display_name?: string
   saml_enabled?: boolean
   saml_display_name?: string
+  ldap_enabled?: boolean
+  ldap_display_name?: string
   linuxdo_oauth?: boolean
   linuxdo_client_id?: string
   telegram_oauth?: boolean

@@ -7866,7 +7866,19 @@
     "Successful request limit": "成功请求上限",
     "Per {{minutes}} minutes": "每 {{minutes}} 分钟",
     "Current site has rate limiting disabled for model requests.": "当前站点未启用按用户请求频率限制。",
-    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "限流按用户在窗口内计数，管理员豁免；显示「不限」表示该维度未设置上限。"
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "限流按用户在窗口内计数，管理员豁免；显示「不限」表示该维度未设置上限。",
+    "Model deprecated": "模型已弃用",
+    "Model retiring soon": "模型即将弃用",
+    "Deprecation date": "弃用日期",
+    "Successor model": "继任模型",
+    "Directory sign-in": "目录登录",
+    "Directory account": "目录账号",
+    "Enter directory username": "输入目录账号（如 uid 或 sAMAccountName）",
+    "Directory password": "目录密码",
+    "Enter directory password": "输入目录密码",
+    "Use {{name}} sign-in": "使用 {{name}} 登录",
+    "Back to password sign-in": "返回账号密码登录",
+    "Sign in with {{name}}": "通过 {{name}} 登录"
   },
   "Official price": "官方原价",
   "Discover curated AI models, compare pricing and capabilities, and choose the right model for every scenario.": "探索精选模型，比较价格与能力，按场景选择。行内「省钱/稳定/极速」就是模型所属分组，倍率越低越便宜；付费价均不高于官方价。行内「省钱/稳定/极速」就是模型所属分组，倍率越低越便宜；付费价均不高于官方价。"

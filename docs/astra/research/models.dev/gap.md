@@ -7,3 +7,5 @@
 | P2 | 参数规模 `parameter_count` 无数据源（models.dev v2 不提供） | 暂缓，字段留空不造假 |
 | P2 | 未接 `api.json` 实时更新，目前用仓库快照离线生成 | ✅ v1.22.7 已补：`refresh_modelsdev.py` 每周拉取 `api.json` 刷新并接入 `dispatch.py`（失败回退旧快照） |
 | P2 | 参数量/benchmark | ✅ v1.22.7 决议：无可靠数据源，留空不造假 |
+
+> v1.27.0 状态：`parameter_count` 仍无数据源，保持留空不造假。

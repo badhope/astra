@@ -7824,6 +7824,18 @@
     "Successful request limit": "Giới hạn yêu cầu thành công",
     "Per {{minutes}} minutes": "Mỗi {{minutes}} phút",
     "Current site has rate limiting disabled for model requests.": "Trang hiện tại chưa bật giới hạn tần suất yêu cầu mô hình.",
-    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Giới hạn được tính theo người dùng trong cửa sổ; quản trị viên được miễn. “Không giới hạn” nghĩa là chiều đó không có trần."
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Giới hạn được tính theo người dùng trong cửa sổ; quản trị viên được miễn. “Không giới hạn” nghĩa là chiều đó không có trần.",
+    "Model deprecated": "Mô hình đã ngừng hỗ trợ",
+    "Model retiring soon": "Mô hình sắp ngừng hỗ trợ",
+    "Deprecation date": "Ngày ngừng hỗ trợ",
+    "Successor model": "Mô hình kế nhiệm",
+    "Directory sign-in": "Đăng nhập thư mục",
+    "Directory account": "Tài khoản thư mục",
+    "Enter directory username": "Nhập tài khoản thư mục",
+    "Directory password": "Mật khẩu thư mục",
+    "Enter directory password": "Nhập mật khẩu thư mục",
+    "Use {{name}} sign-in": "Đăng nhập bằng {{name}}",
+    "Back to password sign-in": "Quay lại đăng nhập bằng mật khẩu",
+    "Sign in with {{name}}": "Đăng nhập bằng {{name}}"
   }
 }

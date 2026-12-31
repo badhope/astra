@@ -42,6 +42,9 @@ type Pricing struct {
 	OutputModalities       []string                             `json:"output_modalities,omitempty"`
 	Capabilities           []string                             `json:"capabilities,omitempty"`
 	CacheMinTokens         int                                  `json:"cache_min_tokens,omitempty"`
+	DeprecationDate        string                               `json:"deprecation_date,omitempty"`
+	DeprecationSource      string                               `json:"deprecation_source,omitempty"`
+	SuccessorModel         string                               `json:"successor_model,omitempty"`
 	QuotaType              int                                  `json:"quota_type"`
 	ModelRatio             float64                              `json:"model_ratio"`
 	ModelPrice             float64                              `json:"model_price"`
@@ -410,6 +413,9 @@ func updatePricing() {
 			pricing.OutputModalities = parseModelMetaList(meta.OutputModalities)
 			pricing.Capabilities = parseModelMetaList(meta.Capabilities)
 			pricing.CacheMinTokens = meta.CacheMinTokens
+			pricing.DeprecationDate = meta.DeprecationDate
+			pricing.DeprecationSource = meta.DeprecationSource
+			pricing.SuccessorModel = meta.SuccessorModel
 		}
 		modelPrice, findPrice := ratio_setting.GetModelPrice(model, false)
 		if findPrice {

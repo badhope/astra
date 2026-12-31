@@ -1166,3 +1166,26 @@
     white-space: nowrap;
   }
 }
+
+
+/* Mobile horizontal tab scroll: keep edge fade as an overflow affordance. */
+@media (max-width: 1023px) {
+  .section-tabs,
+  .astra-mobile-tab-scroll {
+    padding-right: 28px;
+    scroll-snap-type: x proximity;
+    scroll-padding-right: 24px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+  }
+  .section-tab,
+  .section-tabs > * {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+  .astra-v-reply-model {
+    max-width: min(260px, 100%);
+    min-width: 0;
+    flex-shrink: 1;
+  }
+}

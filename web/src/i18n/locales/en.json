@@ -7850,7 +7850,19 @@
     "Successful request limit": "Successful request limit",
     "Per {{minutes}} minutes": "Per {{minutes}} minutes",
     "Current site has rate limiting disabled for model requests.": "Current site has rate limiting disabled for model requests.",
-    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap."
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.",
+    "Model deprecated": "Model deprecated",
+    "Model retiring soon": "Model retiring soon",
+    "Deprecation date": "Deprecation date",
+    "Successor model": "Successor model",
+    "Directory sign-in": "Directory sign-in",
+    "Directory account": "Directory account",
+    "Enter directory username": "Enter directory username",
+    "Directory password": "Directory password",
+    "Enter directory password": "Enter directory password",
+    "Use {{name}} sign-in": "Use {{name}} sign-in",
+    "Back to password sign-in": "Back to password sign-in",
+    "Sign in with {{name}}": "Sign in with {{name}}"
   },
   "Official price": "Official price"
 }

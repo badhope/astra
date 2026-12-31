@@ -289,7 +289,7 @@ export function SettingsLayout() {
                     const Icon = item.icon
                     const active = pathname === item.to || pathname.startsWith(`${item.to}/`)
                     return (
-                      <Link key={item.to} to={item.to} className={navItemClass(active)} aria-current={active ? 'page' : undefined}>
+                      <Link key={item.to} to={item.to} className={`${navItemClass(active)} shrink-0 whitespace-nowrap`} aria-current={active ? 'page' : undefined}>
                         <Icon className='size-4 shrink-0' />
                         <span className='truncate'>{item.label}</span>
                       </Link>
@@ -326,7 +326,7 @@ export function SettingsLayout() {
           </header>
 
           {/* 移动端：ZCode compact-web 横向滚动导航 */}
-          <div className='border-border bg-sidebar flex shrink-0 items-center gap-1 overflow-x-auto border-b px-2 py-1.5 lg:hidden'>
+          <div className='border-border bg-sidebar astra-mobile-tab-scroll flex shrink-0 items-center gap-1 overflow-x-auto border-b px-2 py-1.5 lg:hidden'>
             <Link
               to='/'
               aria-label='返回工作区'

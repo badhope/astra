@@ -86,6 +86,17 @@ export async function login(payload: LoginPayload): Promise<LoginResponse> {
   }
 }
 
+// Enterprise directory (LDAP / Active Directory) login
+export async function ldapLogin(payload: {
+  username: string
+  password: string
+}): Promise<LoginResponse> {
+  const res = await api.post<LoginResponse>('/api/user/ldap/login', payload, {
+    skipAuthRefresh: true,
+  })
+  return res.data
+}
+
 // Two-factor authentication login
 export async function login2fa(payload: TwoFAPayload) {
   const res = await api.post<Login2FAResponse>('/api/user/login/2fa', payload, {

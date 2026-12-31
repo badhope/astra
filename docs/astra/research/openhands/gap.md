@@ -8,3 +8,5 @@
 ## v1.24.0 收口决议
 
 见 `docs/astra/research/REMAINING_PLAN.md` 与 v1.24.0 代码/单测证据；未引入外部服务/运行时/协议的项已在该文件写明不采纳理由。
+
+> v1.27.0 状态：远程 Docker runtime 仍待后续；本机 bwrap/systemd 沙箱保持不变。

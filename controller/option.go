@@ -305,6 +305,34 @@ func UpdateOption(c *gin.Context) {
 				return
 			}
 		}
+	case "ldap.enabled":
+		if option.Value == "true" {
+			if err := system_setting.GetLDAPSettings().ValidateConfiguration(); err != nil {
+				common.ApiError(c, err)
+				return
+			}
+		}
+	case "ldap.server_url":
+		if v := strings.TrimSpace(fmt.Sprint(option.Value)); v != "" {
+			if _, err := system_setting.ParseLDAPServerURL(v); err != nil {
+				common.ApiError(c, err)
+				return
+			}
+		}
+	case "ldap.user_filter":
+		if v := strings.TrimSpace(fmt.Sprint(option.Value)); v != "" && !strings.Contains(v, "{{username}}") && !strings.Contains(v, "%s") {
+			common.ApiErrorT(c, "LDAP user filter must contain {{username}} placeholder")
+			return
+		}
+	case "ldap.allowed_email_domains":
+		cfg := *system_setting.GetLDAPSettings()
+		cfg.AllowedEmailDomains = fmt.Sprint(option.Value)
+		for _, d := range cfg.AllowedDomains() {
+			if strings.ContainsAny(d, " /\\@:") || !strings.Contains(d, ".") {
+				common.ApiErrorT(c, "Invalid allowed email domain format")
+				return
+			}
+		}
 	case "LinuxDOOAuthEnabled":
 		if option.Value == "true" && common.LinuxDOClientId == "" {
 			common.ApiErrorT(c, "Cannot enable {{provider}}. Enter the {{provider}} Client ID and Client Secret first.", map[string]any{"provider": "LinuxDO OAuth"})

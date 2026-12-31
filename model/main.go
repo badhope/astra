@@ -396,6 +396,8 @@ func migrateDB() error {
 		&AstraGuardrailLog{},
 		&AstraAuthEvent{},
 		&AstraAuthBlock{},
+		&Organization{},
+		&OrganizationMember{},
 	)
 	if err != nil {
 		return err

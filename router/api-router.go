@@ -82,6 +82,7 @@ func SetApiRouter(router *gin.Engine) {
 			userRoute.POST("/register", middleware.CriticalRateLimit(), anonymousRequestBodyLimit, middleware.TurnstileCheck(), controller.Register)
 			userRoute.GET("/login/encryption-key", middleware.DisableCache(), controller.GetPasswordEncryptionKey)
 			userRoute.POST("/login", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, middleware.TurnstileCheck(), controller.Login)
+			userRoute.POST("/ldap/login", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, controller.AstraLDAPLogin)
 			userRoute.POST("/login/2fa", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, controller.Verify2FALogin)
 			userRoute.POST("/login/verify", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, controller.VerifyLogin)
 			userRoute.POST("/login/passkey/begin", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, controller.LoginPasskeyBegin)
@@ -167,12 +168,28 @@ func SetApiRouter(router *gin.Engine) {
 				adminRoute.POST("/manage", controller.ManageUser)
 				adminRoute.PUT("/", controller.UpdateUser)
 				adminRoute.DELETE("/:id", controller.DeleteUser)
+				adminRoute.POST("/:id/merge", middleware.RootAuth(), controller.AdminMergeUser)
 				adminRoute.DELETE("/:id/reset_passkey", controller.AdminResetPasskey)
 
 				// Admin 2FA routes
 				adminRoute.GET("/2fa/stats", controller.Admin2FAStats)
 				adminRoute.DELETE("/:id/2fa", controller.AdminDisable2FA)
 			}
+		}
+
+		// Multi-organization RBAC
+		orgRoute := apiRouter.Group("/organizations")
+		orgRoute.Use(middleware.UserAuth())
+		{
+			orgRoute.GET("", controller.ListOrganizations)
+			orgRoute.POST("", controller.CreateOrganization)
+			orgRoute.GET("/:id", controller.GetOrganization)
+			orgRoute.PATCH("/:id", controller.UpdateOrganization)
+			orgRoute.DELETE("/:id", controller.DeleteOrganization)
+			orgRoute.GET("/:id/members", controller.ListOrganizationMembers)
+			orgRoute.POST("/:id/members", controller.AddOrganizationMember)
+			orgRoute.PATCH("/:id/members/:user_id", controller.UpdateOrganizationMemberRole)
+			orgRoute.DELETE("/:id/members/:user_id", controller.RemoveOrganizationMember)
 		}
 
 		// Subscription billing (plans, purchase, admin management)
@@ -687,5 +704,18 @@ func SetApiRouter(router *gin.Engine) {
 			deploymentsRoute.POST("/:id/extend", controller.ExtendDeployment)
 			deploymentsRoute.DELETE("/:id", controller.DeleteDeployment)
 		}
+	}
+
+	// SCIM 2.0 user provisioning (separate bearer token via SCIM_TOKEN).
+	scimRouter := router.Group("/scim/v2")
+	scimRouter.Use(middleware.SCIMAuth())
+	{
+		scimRouter.GET("/ServiceProviderConfig", controller.SCIMServiceProviderConfig)
+		scimRouter.GET("/Users", controller.SCIMListUsers)
+		scimRouter.POST("/Users", controller.SCIMCreateUser)
+		scimRouter.GET("/Users/:id", controller.SCIMGetUser)
+		scimRouter.PUT("/Users/:id", controller.SCIMReplaceUser)
+		scimRouter.PATCH("/Users/:id", controller.SCIMPatchUser)
+		scimRouter.DELETE("/Users/:id", controller.SCIMDeleteUser)
 	}
 }

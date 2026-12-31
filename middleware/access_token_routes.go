@@ -117,9 +117,21 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/user/manage":                            accessTokenScopeRule("user:write"),
 	"PUT /api/user/":                                   accessTokenScopeRule("user:write"),
 	"DELETE /api/user/:id":                             accessTokenScopeRule("user:write"),
+	"POST /api/user/:id/merge":                         accessTokenScopeRule("user:write"),
 	"DELETE /api/user/:id/reset_passkey":               accessTokenScopeRule("user:write"),
 	"GET /api/user/2fa/stats":                          accessTokenScopeRule("user:read"),
 	"DELETE /api/user/:id/2fa":                         accessTokenScopeRule("user:write"),
+
+	// router/api-router.go: /api/organizations (multi-organization RBAC)
+	"GET /api/organizations":                         accessTokenScopeRule("profile:read"),
+	"POST /api/organizations":                        accessTokenScopeRule("profile:write"),
+	"GET /api/organizations/:id":                     accessTokenScopeRule("profile:read"),
+	"PATCH /api/organizations/:id":                   accessTokenScopeRule("profile:write"),
+	"DELETE /api/organizations/:id":                  accessTokenScopeRule("profile:write"),
+	"GET /api/organizations/:id/members":             accessTokenScopeRule("profile:read"),
+	"POST /api/organizations/:id/members":            accessTokenScopeRule("profile:write"),
+	"PATCH /api/organizations/:id/members/:user_id":  accessTokenScopeRule("profile:write"),
+	"DELETE /api/organizations/:id/members/:user_id": accessTokenScopeRule("profile:write"),
 
 	// router/api-router.go: /api/subscription
 	"GET /api/subscription/plans":                                    accessTokenScopeRule("wallet:read"),

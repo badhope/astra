@@ -10,3 +10,5 @@
 ## v1.24.0 收口决议
 
 见 `docs/astra/research/REMAINING_PLAN.md` 与 v1.24.0 代码/单测证据；未引入外部服务/运行时/协议的项已在该文件写明不采纳理由。
+
+> v1.27.0 状态：跨模型 fallback 链仍待后续；请求级重试预算与渠道级 fallback 已保留。

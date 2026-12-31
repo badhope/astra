@@ -115,6 +115,8 @@ func GetStatus(c *gin.Context) {
 		"oidc_display_name":           system_setting.GetOIDCSettings().GetEffectiveDisplayName(),
 		"saml_enabled":                system_setting.GetSAMLSettings().Enabled,
 		"saml_display_name":           system_setting.GetSAMLSettings().GetEffectiveDisplayName(),
+		"ldap_enabled":                system_setting.GetLDAPSettings().Enabled,
+		"ldap_display_name":           system_setting.GetLDAPSettings().GetEffectiveDisplayName(),
 		"passkey_login":               passkeySetting.Enabled,
 		"passkey_display_name":        passkeySetting.RPDisplayName,
 		"passkey_rp_id":               passkeySetting.EffectiveRPID(),

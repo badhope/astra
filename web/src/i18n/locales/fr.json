@@ -7824,6 +7824,18 @@
     "Successful request limit": "Limite de requêtes réussies",
     "Per {{minutes}} minutes": "Par {{minutes}} minutes",
     "Current site has rate limiting disabled for model requests.": "La limitation de débit des requêtes de modèle est désactivée sur ce site.",
-    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Les limites s’appliquent par utilisateur dans la fenêtre ; les administrateurs en sont exemptés. « Illimité » signifie qu’aucun plafond n’est défini pour cette dimension."
+    "Rate limits apply per user within the window; administrators are exempt. “Unlimited” means that dimension has no cap.": "Les limites s’appliquent par utilisateur dans la fenêtre ; les administrateurs en sont exemptés. « Illimité » signifie qu’aucun plafond n’est défini pour cette dimension.",
+    "Model deprecated": "Modèle obsolète",
+    "Model retiring soon": "Modèle bientôt retiré",
+    "Deprecation date": "Date d’obsolescence",
+    "Successor model": "Modèle successeur",
+    "Directory sign-in": "Connexion annuaire",
+    "Directory account": "Compte annuaire",
+    "Enter directory username": "Saisissez le compte annuaire",
+    "Directory password": "Mot de passe annuaire",
+    "Enter directory password": "Saisissez le mot de passe annuaire",
+    "Use {{name}} sign-in": "Connexion avec {{name}}",
+    "Back to password sign-in": "Retour à la connexion par mot de passe",
+    "Sign in with {{name}}": "Se connecter avec {{name}}"
   }
 }

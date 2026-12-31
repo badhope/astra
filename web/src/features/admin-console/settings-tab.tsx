@@ -136,6 +136,25 @@ const SAML_FIELDS: SettingField[] = [
   { key: 'saml.attribute_username', label: '用户名属性名', placeholder: 'username' },
 ]
 
+const LDAP_FIELDS: SettingField[] = [
+  { key: 'ldap.enabled', label: '启用 LDAP / AD 目录登录', type: 'boolean', hint: '开启前请完整填写服务器、Base DN 与用户过滤器；密码只用于向目录验证，不会保存' },
+  { key: 'ldap.display_name', label: '显示名称', placeholder: '例如 企业目录' },
+  { key: 'ldap.server_url', label: '目录服务器地址', mono: true, placeholder: 'ldaps://ldap.example.com:636' },
+  { key: 'ldap.bind_dn', label: '绑定 DN', mono: true, placeholder: 'cn=svc-astra,ou=services,dc=example,dc=com' },
+  { key: 'ldap.bind_password', label: '绑定密码', type: 'password' },
+  { key: 'ldap.base_dn', label: 'Base DN', mono: true, placeholder: 'ou=people,dc=example,dc=com' },
+  { key: 'ldap.user_filter', label: '用户过滤器', mono: true, placeholder: '(uid={{username}})', hint: '必须包含 {{username}} 占位符，登录时会自动转义' },
+  { key: 'ldap.username_attribute', label: '用户名属性', placeholder: 'uid' },
+  { key: 'ldap.email_attribute', label: '邮箱属性', placeholder: 'mail' },
+  { key: 'ldap.display_name_attribute', label: '显示名属性', placeholder: 'cn' },
+  { key: 'ldap.group_attribute', label: '用户组属性', placeholder: 'memberOf' },
+  { key: 'ldap.admin_groups', label: '管理员组', hint: '逗号分隔的组 DN 或 CN；命中后登录用户角色同步为管理员' },
+  { key: 'ldap.default_group', label: '默认分组', placeholder: 'default' },
+  { key: 'ldap.allowed_email_domains', label: '允许的邮箱域名', hint: '逗号或空格分隔；留空不限制' },
+  { key: 'ldap.auto_create', label: '首次登录自动创建账号', type: 'boolean' },
+  { key: 'ldap.auto_update', label: '登录时同步显示名 / 邮箱 / 角色 / 分组', type: 'boolean' },
+]
+
 const LIMIT_FIELDS: SettingField[] = [
   { key: 'ModelRequestRateLimitEnabled', label: '启用模型请求限流', type: 'boolean' },
   { key: 'ModelRequestRateLimitCount', label: '失败请求上限', type: 'number', hint: '窗口内达到该失败次数后触发限流' },
@@ -218,10 +237,13 @@ const SETTINGS_SECTIONS: SettingSection[] = [
   {
     id: 'sso',
     label: '企业 SSO',
-    kicker: 'SAML',
-    title: 'SAML 2.0 企业单点登录',
-    desc: '以 Astra 作为 Service Provider 接入企业 IdP。SP Metadata 默认位于 /api/oauth/saml/metadata，ACS 地址为 /api/oauth/saml/acs。',
-    cards: [{ id: 'saml', title: 'SAML IdP 配置', fields: SAML_FIELDS }],
+    kicker: 'SAML / LDAP',
+    title: 'SAML 2.0 与 LDAP 企业目录登录',
+    desc: 'SAML 以 Astra 作为 Service Provider 接入企业 IdP；LDAP/AD 使用目录账号密码直连登录，支持自动开通与登录时同步资料/角色。',
+    cards: [
+      { id: 'saml', title: 'SAML IdP 配置', fields: SAML_FIELDS },
+      { id: 'ldap', title: 'LDAP / Active Directory 目录登录', fields: LDAP_FIELDS },
+    ],
   },
   {
     id: 'limits',

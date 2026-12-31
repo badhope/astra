@@ -1,0 +1,19 @@
+# Astra Litestream 配置模板（v0.3.13）
+# 生成真实配置时替换 {{DB_PATH}}、{{REPLICA_PATH}}；不要在此文件写任何密钥。
+# 模板渲染示例：
+#   sed -e 's#{{DB_PATH}}#/opt/astra/one-api.db#g' \
+#       -e 's#{{REPLICA_PATH}}#/opt/astra/litestream-replica#g' \
+#       scripts/ops/litestream/litestream.yml.tmpl > /etc/astra-litestream.yml
+dbs:
+  - path: {{DB_PATH}}
+    replicas:
+      - type: file
+        path: {{REPLICA_PATH}}
+        sync-interval: 1s
+      # 可选 S3 异地副本：去掉注释并用环境变量提供 AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY 等凭据；
+      # 不要把任何密钥写入本文件或公开仓库。
+      # - type: s3
+      #   bucket: {{S3_BUCKET}}
+      #   path: {{S3_PREFIX}}
+      #   region: {{S3_REGION}}
+      #   sync-interval: 1s

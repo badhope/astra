@@ -67,7 +67,7 @@ type astraAgentCheckpointSummary struct {
 }
 
 func astraAgentCheckpointBaseDir(taskId int) string {
-	return filepath.Join(astraAgentArtifactTaskDir(taskId), ".checkpoints")
+	return filepath.Join(astraAgentSnapshotTaskBase(taskId), ".checkpoints")
 }
 
 func astraAgentCheckpointBlobDir(taskId int) string {
@@ -332,6 +332,7 @@ func astraAgentCreateCheckpoint(taskId int, workDir string, step int, action, la
 	if err := astraAgentCheckpointWriteManifest(taskId, cp); err != nil {
 		return nil, err
 	}
+	astraAgentMaybeRuntimeSnapshotAfterCheckpoint(taskId, cp.Id)
 	astraAgentCheckpointPrune(taskId)
 	return cp, nil
 }

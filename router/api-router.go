@@ -617,6 +617,9 @@ func SetApiRouter(router *gin.Engine) {
 				astraAgent.GET("/tasks/:id/checkpoints", controller.AstraAgentCheckpoints)
 				astraAgent.GET("/tasks/:id/checkpoints/:cid/diff", controller.AstraAgentCheckpointDiff)
 				astraAgent.POST("/tasks/:id/checkpoints/:cid/restore", middleware.CriticalRateLimit(), controller.AstraAgentCheckpointRestore)
+				astraAgent.GET("/tasks/:id/runtime-snapshots", controller.AstraAgentRuntimeSnapshots)
+				astraAgent.POST("/tasks/:id/runtime-snapshots", middleware.CriticalRateLimit(), controller.AstraAgentCreateRuntimeSnapshot)
+				astraAgent.POST("/tasks/:id/runtime-snapshots/:sid/restore", middleware.CriticalRateLimit(), controller.AstraAgentRestoreRuntimeSnapshot)
 			}
 		}
 

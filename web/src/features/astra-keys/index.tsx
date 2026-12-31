@@ -979,5 +979,3 @@ export function AstraApiKeysPage() {
     </SectionPageLayout>
   )
 }
-
-export default AstraApiKeysPage

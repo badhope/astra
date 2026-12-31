@@ -9,4 +9,4 @@
 
 见 `docs/astra/research/REMAINING_PLAN.md` 与 v1.24.0 代码/单测证据；未引入外部服务/运行时/协议的项已在该文件写明不采纳理由。
 
-> v1.27.0 状态：ACP 协议仍待后续；现有 HTTP/TUI/VSCode 客户端与 LSP/权限模式/事件流保持可用。
+> v1.27.2 状态：ACP 协议已落地 `astra-agent acp`（JSON-RPC 2.0 over stdio、initialize/session/new/prompt/cancel、session/update 推送；文档见 `docs/astra/research/AGENT_MATRIX.md`）。

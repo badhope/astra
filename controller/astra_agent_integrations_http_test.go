@@ -54,7 +54,7 @@ func TestAstraAgentIntegrationsHTTPCRUDMaskAndTest(t *testing.T) {
 	oldDB := model.DB
 	model.DB = db
 	defer func() { model.DB = oldDB }()
-	if err := db.AutoMigrate(&model.AstraAgentMCPServer{}, &model.AstraAgentNotifyChannel{}); err != nil {
+	if err := db.AutoMigrate(&model.AstraAgentMCPServer{}, &model.AstraAgentMCPDiscovery{}, &model.AstraAgentNotifyChannel{}); err != nil {
 		t.Fatal(err)
 	}
 	astraAgentExtMu.Lock()

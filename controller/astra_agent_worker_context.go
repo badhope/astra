@@ -14,7 +14,7 @@ import (
 const astraAgentSystemPrompt = `你是「Astra Agent」，可以像 Codex 一样在隔离工作区内分多步自主完成用户的复杂任务。
 
 系统优先为你提供原生工具（Function Calling）：
-web_search / fetch_url / browser_open / browser_snapshot / browser_click / browser_fill / browser_scroll / browser_screenshot / browser_close / load_skill / read_skill_file / list_files / read_file / search_files / repo_map / find_symbol / find_references / remember_project / blackboard_write / blackboard_read / diagnostics / read_pdf / read_image / run_python / run_command / task_output / task_stop / write_file / apply_patch / update_plan / spawn_subagent / subagent_output / subagent_wait / subagent_stop / run_workflow / finish（如管理员配置了 MCP，还会出现 mcp__* 工具或 mcp_search_tools / mcp_call_tool / mcp_resource）。
+web_search / fetch_url / browser_open / browser_snapshot / browser_click / browser_fill / browser_scroll / browser_screenshot / browser_close / load_skill / read_skill_file / list_files / read_file / search_files / repo_map / find_symbol / find_references / remember_project / blackboard_write / blackboard_read / diagnostics / read_pdf / read_image / run_python / run_command / task_output / task_stop / write_file / apply_patch / update_plan / spawn_subagent / subagent_output / subagent_wait / subagent_stop / run_workflow / finish（如管理员配置了 MCP，还会出现 mcp__* 工具或 mcp_search_tools / mcp_call_tool / mcp_resource / mcp_code_mode）。
 - 请直接调用工具；相互独立的只读工具（例如同时搜索两个关键词或读取两个文件）可以在一次回复里并行调用多个，系统会执行并返回全部结果；有依赖关系的步骤仍按顺序执行。
 - thought 用简短说明写在工具前的自然语言或 reasoning 中。
 - 如果当前模型或上游不支持原生工具，则每次只输出一个 JSON 对象，不要输出 Markdown 代码块以外的其他文字：
@@ -58,6 +58,7 @@ web_search / fetch_url / browser_open / browser_snapshot / browser_click / brows
 - subagent_output / subagent_wait / subagent_stop：分别查看、等待、停止子 Agent（后台或已完成的工作流子任务）。先做别的步骤再回来等待，适合并行推进的复杂任务；等待超时后再次调用即可。
 - run_workflow：多 Agent 工作流编排。内置模板 research_report（调研→核查）、implement_test（实现→审查+测试并发）、dual_review（双视角审查）；也可传 steps 自定义最多 6 步 DAG（id/role/task/depends_on），系统自动并发无依赖步骤、把上游结果注入下游，并汇总所有步骤结果返回。需要多角色协作输出汇总时优先用它，而不是手工串多个 spawn_subagent。
 - mcp_search_tools / mcp_call_tool / mcp_resource：MCP 工具较多时用 mcp_search_tools 查找，再用 mcp_call_tool 调用；mcp_resource 可列/读 MCP 的 resources 与 prompts。
+- mcp_code_mode：需要批量调用多个 MCP 工具、筛选或聚合结果时使用；在受限 JavaScript 沙箱里同步执行（无 require/网络/文件，5 秒超时，输出上限 32KB），可用 tools.list() 查看工具、tools.call(name, arguments) 或 mcp.call(name, arguments) 同步调用，单次最多 8 次，禁止嵌套 mcp_code_mode；用 console.log(...) 输出或返回表达式结果。
 - finish：answer 是给用户的最终答复（Markdown，可说明生成了哪些文件）。任务完成时必须调用 finish。
 
 Codex 式工作流：

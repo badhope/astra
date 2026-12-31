@@ -1,6 +1,6 @@
 # 开源对标改造路线（累计 · 全部完成）
 
-> 完整待办、执行与验收记录见 [MASTER_PLAN.md](MASTER_PLAN.md)。截至 2026-12-31，Wave 0–5 全部条目已勾选完成；版本线 v1.20.1 → v1.26.0（v1.24.0 收口剩余 20 项，v1.25.0–v1.26.0 持续做代码重构/清理）。
+> 完整待办、执行与验收记录见 [MASTER_PLAN.md](MASTER_PLAN.md)。截至 2026-12-31，Wave 0–5 与 v1.27.x 全部条目已勾选完成；版本线 v1.20.1 → v1.27.2（v1.24.0 收口剩余 20 项，v1.25.0–v1.26.0 持续做代码重构/清理，v1.27.0–v1.27.2 补齐剩余协议/运行时项）。
 
 ## Wave 0 — 模型目录 / 价目 / 重试路由（v1.20.1–v1.22.7，完成）
 - [x] models.dev → 模型目录元数据（9 列 + `/api/pricing` + 同步脚本 + 12h 调度，v1.20.1）
@@ -45,7 +45,7 @@
 - [x] LDAP / AD 目录直连登录（TLS、绑定搜索、自动开通/同步、管理员组映射、后台配置与登录页切换）
 - [x] 多租户组织 RBAC（组织/成员/owner-admin-member 权限/最后 owner 保护）与管理员账号合并（资产汇聚+冲突保护）
 - [x] 移动端前端审计修复：tab 横向滚动渐隐提示、回复模型名溢出收紧
-- [ ] 仍待后续：Portkey 跨模型 fallback 链、ACP 协议、远程 Docker runtime、tree-sitter CGO、microVM/内存快照、Litestream 秒级 WAL、MCP Code Mode/检查器/discovery store
+- [x] 原仍待后续 7 项已在 v1.27.2 全部落地（见下方 v1.27.2 小节）
 
 
 ## v1.27.1 — 全仓安全修复与依赖替代（2026-12-31）
@@ -54,4 +54,14 @@
 - [x] 插件/LSP/项目 hooks 统一 systemd/bwrap 非特权无网沙箱，知识检索与配置拒绝 symlink 逃逸
 - [x] SCIM/LDAP/组织 RBAC/账号合并边界修复与回归测试；计费/中继/HTTP 超时/上下文键修复
 - [x] 前端 lint 0 error + tsc/vitest/build 通过；清理死代码与忽略错误
-- [ ] 仍待后续（P1）：Portkey 跨模型 fallback 链、ACP 协议、远程 Docker runtime、tree-sitter CGO、microVM/内存快照、Litestream 秒级 WAL、MCP Code Mode/检查器/discovery store
+- [x] 原仍待后续 7 项已在 v1.27.2 全部落地（见下方 v1.27.2 小节）
+
+
+## v1.27.2 — 剩余 P1 收口（2026-12-31）
+- [x] Portkey 跨模型 fallback 链：`X-Astra-Fallback-Models` / `X-Astra-Fallback-On`，按实际服务模型计费并输出 `X-Astra-Fallback-Used`（`service/fallback_chain.go`、`controller/relay_fallback.go`、HTTP 端到端测试）
+- [x] ACP 协议：`astra-agent acp`（stdio JSON-RPC 2.0，CLI 1.3.0；文档见 `AGENT_MATRIX.md`）
+- [x] 远程 Docker runtime：`ASTRA_AGENT_SANDBOX_BACKEND=docker|remote-docker`（`astra_agent_sandbox_docker.go`；HK2 无 daemon，协议级单测验收）
+- [x] tree-sitter CGO AST：Go/JS/TS/Python/Rust + 无 CGO 正则回退（`astra_agent_tree_sitter_cgo.go` / `_stub.go`）
+- [x] microVM/运行时快照：CRIU + Firecracker 驱动与 runtime-snapshots API（`astra_agent_snapshot.go`；HK2 无 criu/firecracker，协议级单测验收）
+- [x] Litestream 秒级 WAL：HK2 安装 0.3.13、1s 同步、恢复演练 `ok`，状态接口 `/api/astra/agent/backup/litestream`
+- [x] MCP Code Mode / 健康检查 / discovery store：`mcp_code_mode`（goja）、`astra_agent_mcp_discoveries`、健康检查 API 与后台探活

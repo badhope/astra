@@ -34,4 +34,6 @@
 > 状态同步（v1.26.0，2026-12-31）：第二轮模块化收口——前端聊天页纯函数/展示组件分离、后端 Worker 计费与调度拆分、重复导出与旧注释清理，回归与线上验收记录见 `MASTER_PLAN.md` 进度记录。
 
 
-> 状态同步（v1.27.0，2026-12-31）：补充 LiteLLM 生命周期字段与前端展示、SCIM 2.0、LDAP/AD 目录登录、多租户组织 RBAC、账号合并与移动端导航裁剪修复；此前“不采纳”中的企业认证/生命周期项已落地，剩余高风险运行时/协议项（跨模型 fallback、ACP、远程 Docker、tree-sitter、microVM、Litestream WAL、MCP Code Mode）在 ROADMAP 单独列出待继续。
+> 状态同步（v1.27.0，2026-12-31）：补充 LiteLLM 生命周期字段与前端展示、SCIM 2.0、LDAP/AD 目录登录、多租户组织 RBAC、账号合并与移动端导航裁剪修复；此前“不采纳”中的企业认证/生命周期项已落地。
+
+> 状态同步（v1.27.2，2026-12-31）：剩余 7 项（跨模型 fallback、ACP、远程 Docker、tree-sitter、microVM/运行时快照、Litestream WAL、MCP Code Mode/健康检查/discovery store）已全部落地并完成本地单测/构建与线上验收，证据见 `MASTER_PLAN.md` 第 8 节。

@@ -804,6 +804,8 @@ func astraAgentExecuteTool(env astraAgentToolEnv, action, inputStr string, tc *a
 		}
 	case "mcp_resource":
 		out, err = astraAgentMCPResource(inputStr)
+	case "mcp_code_mode":
+		out, err = astraAgentMCPCodeMode(env.Ctx, inputStr)
 	default:
 		astraAgentExtMu.RLock()
 		_, isDirectMCP := astraAgentMCPMeta[action]

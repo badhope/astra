@@ -9,4 +9,4 @@
 
 见 `docs/astra/research/REMAINING_PLAN.md` 与 v1.24.0 代码/单测证据；未引入外部服务/运行时/协议的项已在该文件写明不采纳理由。
 
-> v1.27.0 状态：microVM/内存快照仍待后续；现有 bwrap/systemd 隔离与文件级 checkpoint 保持不变。
+> v1.27.2 状态：CRIU 进程内存快照与 Firecracker microVM 快照驱动/API 已落地（`astra_agent_snapshot.go`，路径白名单与 SHA256 校验、检查点联动）；HK2 无 criu/firecracker，以协议级单测验收；bwrap/systemd 与文件级 checkpoint 保留。

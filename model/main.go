@@ -357,6 +357,7 @@ func migrateDB() error {
 		&AstraAgentTeamAudit{},
 		&AstraAgentProvider{},
 		&AstraAgentMCPServer{},
+		&AstraAgentMCPDiscovery{},
 		&AstraAgentNotifyChannel{},
 		&AstraAgentGitHook{},
 		&AstraAgentReview{},

@@ -9,4 +9,4 @@
 
 见 `docs/astra/research/REMAINING_PLAN.md` 与 v1.24.0 代码/单测证据；未引入外部服务/运行时/协议的项已在该文件写明不采纳理由。
 
-> v1.27.0 状态：microVM/云沙箱仍待后续；现有本地沙箱与网络白名单保持不变。
+> v1.27.2 状态：运行时快照（CRIU/Firecracker 驱动与 API）已落地（`astra_agent_snapshot.go`）；本地沙箱与网络白名单保留，HK2 无 criu/firecracker 以协议级单测验收。

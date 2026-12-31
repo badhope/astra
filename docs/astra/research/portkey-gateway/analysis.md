@@ -15,7 +15,7 @@
 | Portkey 能力 | Astra 现状 | 决策 |
 | --- | --- | --- |
 | 请求级重试预算 `retry.attempts` | 只有全局 `common.RetryTimes`，单请求无法收紧 | ✅ v1.22.8 新增 `X-Astra-Max-Retries` 请求头（0..全局上限，非法值回退默认），中继与任务链路统一生效 |
-| 请求级 fallback 链 | 同模型多渠道优先级 + 失败分类换渠道换 key + 渠道亲和 | 记录不采纳跨模型 fallback：会改变计费归属/输出模型语义，Astra 用渠道级 fallback 覆盖 |
+| 请求级 fallback 链 | 同模型多渠道优先级 + 失败分类换渠道换 key + 渠道亲和 | ✅ v1.27.2 已落地跨模型 fallback：请求头声明有序模型链，按最终服务模型重新预扣/结算并写 `X-Astra-Fallback-Used` |
 | loadbalance 权重 | 渠道权重 + 健康度 + 冷却 + 可选 latency/cost/balanced（v1.22.7） | 已覆盖，不重复造 |
 | 条件路由 | 渠道分组/标签/模型 + 渠道亲和规则/会话规则 | 已覆盖主要场景，不引配置 DSL |
 | hooks/guardrails | requestplugin 请求前后插件、任务插件 | 已覆盖，不引外部服务 |

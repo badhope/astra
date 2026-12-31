@@ -174,6 +174,18 @@ func astraAgentMCPMetaToolSpecs() map[string]astraAgentToolSpec {
 				"required": []string{"server", "action"},
 			},
 		},
+		"mcp_code_mode": {
+			Name:        "mcp_code_mode",
+			Description: "MCP Code Mode：在受限 JavaScript 沙箱（无文件/网络/require，5 秒超时，输出上限 32KB）里编写代码批量调用 MCP 工具。可用 tools.list() 查看工具，tools.call(name, arguments) 同步调用（也可用 mcp.call 别名），单次最多 8 次调用；禁止嵌套 mcp_code_mode。用 console.log(...) 输出或返回表达式的值。适合把多次 MCP 查询、筛选、聚合收敛到一步完成。",
+			Permission:  "exec",
+			Parameters: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"code": map[string]any{"type": "string", "description": "要执行的 JavaScript 代码；同步调用 tools.call(name, args) / mcp.call(name, args)，用 console.log 输出或返回结果"},
+				},
+				"required": []string{"code"},
+			},
+		},
 	}
 }
 
@@ -222,6 +234,7 @@ func astraAgentMCPNormalizeServer(srv astraAgentMCPServer) (astraAgentMCPServer,
 }
 
 // astraAgentReloadMCPExtensions 重新加载 MCP 配置并刷新工具注册表（管理员后台修改后调用）。
+// 优先复用 discovery store 中未过期且 config_hash 一致的缓存；探测失败时回退旧缓存并记录错误。
 func astraAgentReloadMCPExtensions() {
 	astraAgentMCPReloadMu.Lock()
 	defer astraAgentMCPReloadMu.Unlock()
@@ -240,49 +253,54 @@ func astraAgentReloadMCPExtensions() {
 		}
 	}
 
-	merged := map[string]astraAgentMCPServer{}
-	for _, rawSrv := range astraAgentMCPConfigFromEnv() {
-		srv, ok := astraAgentMCPNormalizeServer(rawSrv)
-		if !ok {
-			continue
+	configured := astraAgentMCPConfiguredServers()
+	names := make([]string, 0, len(configured))
+	for name, srv := range configured {
+		if srv.Enabled {
+			names = append(names, name)
 		}
-		srv.Enabled = true
-		merged[srv.Name] = srv
-	}
-	dbServers, _ := astraAgentMCPConfigFromDB()
-	for _, rawSrv := range dbServers {
-		srv, ok := astraAgentMCPNormalizeServer(rawSrv)
-		if !ok {
-			continue
-		}
-		if !srv.Enabled {
-			delete(merged, srv.Name)
-			continue
-		}
-		merged[srv.Name] = srv
-	}
-	names := make([]string, 0, len(merged))
-	for name := range merged {
-		names = append(names, name)
 	}
 	sort.Strings(names)
 
+	now := time.Now()
 	loadedDirect, catalogCount, serverCount := 0, 0, 0
 	for _, name := range names {
-		srv := merged[name]
+		srv := configured[name]
 		astraAgentExtMu.Lock()
 		astraAgentMCPServers[srv.Name] = srv
 		astraAgentExtMu.Unlock()
-		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-		tools, err := astraAgentMCPListTools(ctx, srv)
-		cancel()
-		if err != nil {
-			astraAgentExtMu.Lock()
-			astraAgentMCPLoadErrors[srv.Name] = astraTruncate(err.Error(), 300)
-			astraAgentExtMu.Unlock()
-			common.SysError("astra agent mcp list tools failed (" + srv.Name + "): " + err.Error())
-			continue
+
+		cached, hasCache, cacheFresh := astraAgentMCPDiscoveryCache(srv, now)
+		var tools []astraAgentMCPRemoteTool
+		if cacheFresh {
+			tools = cached
+		} else {
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			started := time.Now()
+			discovered, proto, err := astraAgentMCPListToolsWithProtocol(ctx, srv)
+			latencyMs := time.Since(started).Milliseconds()
+			cancel()
+			if err == nil {
+				tools = discovered
+				astraAgentMCPRecordDiscoverySuccess(srv, tools, proto, latencyMs)
+			} else {
+				astraAgentMCPRecordDiscoveryFailure(srv, err.Error(), latencyMs)
+				if hasCache {
+					tools = cached
+					astraAgentExtMu.Lock()
+					astraAgentMCPLoadErrors[srv.Name] = astraTruncate(err.Error()+"（已回退旧缓存）", 300)
+					astraAgentExtMu.Unlock()
+					common.SysError("astra agent mcp list tools failed, using cached tools (" + srv.Name + "): " + err.Error())
+				} else {
+					astraAgentExtMu.Lock()
+					astraAgentMCPLoadErrors[srv.Name] = astraTruncate(err.Error(), 300)
+					astraAgentExtMu.Unlock()
+					common.SysError("astra agent mcp list tools failed (" + srv.Name + "): " + err.Error())
+					continue
+				}
+			}
 		}
+
 		serverCount++
 		astraAgentExtMu.Lock()
 		for _, t := range tools {
@@ -340,6 +358,7 @@ func astraAgentReloadMCPExtensions() {
 // astraAgentInitExtensions 在 worker 启动时加载 MCP 工具（环境变量 + 后台数据库配置）。
 func astraAgentInitExtensions() {
 	astraAgentReloadMCPExtensions()
+	astraAgentStartMCPHealthLoop()
 }
 
 type astraAgentMCPRemoteTool struct {
@@ -796,14 +815,22 @@ func astraAgentMCPRPC(ctx context.Context, srv astraAgentMCPServer, method strin
 	return astraAgentMCPHTTPRPC(ctx, srv, method, params, id)
 }
 
-func astraAgentMCPListTools(ctx context.Context, srv astraAgentMCPServer) ([]astraAgentMCPRemoteTool, error) {
+func astraAgentMCPListToolsWithProtocol(ctx context.Context, srv astraAgentMCPServer) ([]astraAgentMCPRemoteTool, string, error) {
+	proto := "2025-03-26"
 	if !srv.isStdio() {
 		// 标准 Streamable HTTP MCP 握手；部分服务不要求 initialize，失败也继续尝试 tools/list。
-		_, _ = astraAgentMCPHTTPRPC(ctx, srv, "initialize", map[string]any{
+		if raw, err := astraAgentMCPHTTPRPC(ctx, srv, "initialize", map[string]any{
 			"protocolVersion": "2025-03-26",
 			"capabilities":    map[string]any{},
 			"clientInfo":      map[string]any{"name": "astra-agent", "version": common.Version},
-		}, 1)
+		}, 1); err == nil && len(raw) > 0 {
+			var initRes struct {
+				ProtocolVersion string `json:"protocolVersion"`
+			}
+			if json.Unmarshal(raw, &initRes) == nil && strings.TrimSpace(initRes.ProtocolVersion) != "" {
+				proto = strings.TrimSpace(initRes.ProtocolVersion)
+			}
+		}
 		_, _ = astraAgentMCPHTTPRPC(ctx, srv, "notifications/initialized", nil, nil)
 	}
 	var all []astraAgentMCPRemoteTool
@@ -815,14 +842,14 @@ func astraAgentMCPListTools(ctx context.Context, srv astraAgentMCPServer) ([]ast
 		}
 		raw, err := astraAgentMCPRPC(ctx, srv, "tools/list", params, 2)
 		if err != nil {
-			return nil, err
+			return nil, proto, err
 		}
 		var res struct {
 			Tools      []astraAgentMCPRemoteTool `json:"tools"`
 			NextCursor string                    `json:"nextCursor"`
 		}
 		if err := json.Unmarshal(raw, &res); err != nil {
-			return nil, err
+			return nil, proto, err
 		}
 		all = append(all, res.Tools...)
 		if res.NextCursor == "" {
@@ -830,7 +857,12 @@ func astraAgentMCPListTools(ctx context.Context, srv astraAgentMCPServer) ([]ast
 		}
 		cursor = res.NextCursor
 	}
-	return all, nil
+	return all, proto, nil
+}
+
+func astraAgentMCPListTools(ctx context.Context, srv astraAgentMCPServer) ([]astraAgentMCPRemoteTool, error) {
+	tools, _, err := astraAgentMCPListToolsWithProtocol(ctx, srv)
+	return tools, err
 }
 
 // ---------- OAuth 客户端凭证 / 授权码 / 刷新令牌 / 元数据发现 ----------

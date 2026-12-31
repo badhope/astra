@@ -449,6 +449,8 @@ func SetApiRouter(router *gin.Engine) {
 				agentAdmin.PUT("/resources", controller.AstraAgentAdminSaveResources)
 			}
 			astraRoute.GET("/agent/backup/litestream", middleware.RootAuth(), controller.AstraAgentLitestreamStatus)
+			astraRoute.GET("/agent/mcp/health", middleware.RootAuth(), controller.AstraAgentMCPHealth)
+			astraRoute.POST("/agent/mcp/health/check", middleware.RootAuth(), controller.AstraAgentMCPHealthCheck)
 			agentUserAdmin := astraRoute.Group("/admin/agent/user-limits")
 			agentUserAdmin.Use(middleware.AdminAuth())
 			{

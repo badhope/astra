@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	cliVersion       = "1.2.0"
+	cliVersion       = "1.3.0"
 	defaultServerURL = "https://astra.badhope.top"
 )
 

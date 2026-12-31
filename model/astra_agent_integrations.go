@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // AstraAgentMCPServer 是管理员在后台维护的 MCP 服务配置。
@@ -123,6 +124,73 @@ func DeleteAstraAgentMCPServer(name string) (bool, error) {
 		return false, nil
 	}
 	res := DB.Where("LOWER(name) = ?", strings.ToLower(strings.TrimSpace(name))).Delete(&AstraAgentMCPServer{})
+	return res.RowsAffected > 0, res.Error
+}
+
+// AstraAgentMCPDiscovery 缓存 MCP 服务最近一次健康探测/工具发现的结果。
+// 不保存任何请求头、环境变量或 OAuth 密钥，仅保存工具元数据与探测状态。
+type AstraAgentMCPDiscovery struct {
+	ServerName      string `gorm:"primaryKey;size:80" json:"server_name"`
+	ConfigHash      string `gorm:"size:64" json:"config_hash"`
+	ProtocolVersion string `gorm:"size:40" json:"protocol_version"`
+	ToolsJson       string `gorm:"type:text" json:"-"`
+	ToolCount       int    `json:"tool_count"`
+	Healthy         bool   `json:"healthy"`
+	LatencyMs       int64  `json:"latency_ms"`
+	LastError       string `gorm:"size:600" json:"last_error"`
+	DiscoveredAt    int64  `json:"discovered_at"`
+	CheckedAt       int64  `json:"checked_at"`
+	ExpiresAt       int64  `json:"expires_at"`
+}
+
+func (AstraAgentMCPDiscovery) TableName() string { return "astra_agent_mcp_discoveries" }
+
+func GetAstraAgentMCPDiscovery(serverName string) (*AstraAgentMCPDiscovery, error) {
+	if DB == nil {
+		return nil, nil
+	}
+	var row AstraAgentMCPDiscovery
+	err := DB.Where("server_name = ?", strings.TrimSpace(serverName)).First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func ListAstraAgentMCPDiscoveries() ([]*AstraAgentMCPDiscovery, error) {
+	if DB == nil {
+		return nil, nil
+	}
+	var rows []*AstraAgentMCPDiscovery
+	err := DB.Order("server_name ASC").Find(&rows).Error
+	return rows, err
+}
+
+func SaveAstraAgentMCPDiscovery(row *AstraAgentMCPDiscovery) error {
+	if DB == nil {
+		return errors.New("数据库未初始化")
+	}
+	if row == nil || strings.TrimSpace(row.ServerName) == "" {
+		return errors.New("缺少 MCP 服务名称")
+	}
+	row.ServerName = strings.TrimSpace(row.ServerName)
+	return DB.Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "server_name"}},
+		DoUpdates: clause.AssignmentColumns([]string{
+			"config_hash", "protocol_version", "tools_json", "tool_count",
+			"healthy", "latency_ms", "last_error", "discovered_at", "checked_at", "expires_at",
+		}),
+	}).Create(row).Error
+}
+
+func DeleteAstraAgentMCPDiscovery(serverName string) (bool, error) {
+	if DB == nil {
+		return false, nil
+	}
+	res := DB.Where("server_name = ?", strings.TrimSpace(serverName)).Delete(&AstraAgentMCPDiscovery{})
 	return res.RowsAffected > 0, res.Error
 }
 

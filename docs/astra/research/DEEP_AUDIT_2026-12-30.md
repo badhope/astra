@@ -1,3 +1,5 @@
+> 后续状态（v1.27.2，2026-12-31）：本文件是 2026-12-30 的历史审计快照；文中列为“不采纳/缺失”的跨模型 fallback、ACP、远程 Docker、tree-sitter、microVM/内存快照、Litestream WAL、MCP Code Mode 已在 v1.27.2 全部落地，以 `MASTER_PLAN.md` 第 8 节为准。
+
 # Wave 2–5 深度复核：上一轮“全部完成”结论不成立
 
 复核日期：2026-12-30。方法：按参考项目核心代码文件对照 Astra 实际实现，不以“有同名文件/文档勾选”为完成证据；发现的问题重新打开 MASTER_PLAN 对应复选框。

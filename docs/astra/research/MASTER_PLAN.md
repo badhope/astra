@@ -179,6 +179,7 @@
 - 2026-12-30 深度复核：推翻“全部完成”结论。确认上一轮 Wave 1–5 多项只做文档勾选、未对齐代码；审计报告 `docs/astra/research/DEEP_AUDIT_2026-12-30.md`。已重开 BF-06、LT-02、W1-01/02/03、W2-01~08、W3-01/02、W4-01~03、W5-01/03；已实测修复 LT-02 的近期 p95 统计（待提交上线），其余缺口按审计报告逐项补。部分参考仓上轮克隆不完整，已启动重新克隆。
 - 2026-12-30：v1.23.2 深度复核修复批：LT-02 关闭（真实请求滑窗 p95 + Channel.CostRatio 列/校验/API）；guarded run_command 改为命令级授权（同类工具不再整类放行）；repo map 增加引用评分排序与 max_chars 预算（仍缺 tree-sitter/图/缓存）；新增 BF-04b 命中率对比待办；W2-02/W2-05/W2-06 仍重开并注明已补部分。
 - 2026-12-31：v1.25.0 代码质量收口：`controller/astra_agent_worker.go` 按职责拆为 5 个同包文件；删除废弃 `/api/log/search`、`/api/log/self/search` 及 25 个无引用私有函数；`pkg/perf_metrics` 将 Redis 活跃桶合并接入 `Query`（以 Redis 全局计数替换本地活跃快照，避免重复计数）；i18n 未初始化时翻译兜底不 panic；前端 Cookie 改原生实现、移除 `js-cookie`/`marked`/`mdast-util-to-markdown` 直接依赖并删除空旧目录。回归：后端全量、`relaykit`/`tokenkit`/`pluginkit`、前端 vitest/tsc/build 通过；三端同步并蓝绿部署。
+- 2026-12-31：v1.27.2 剩余 P1 全部收口（第 8 节 8.1–8.7）：跨模型 fallback 链与真实 HTTP 网关端到端测试、ACP（`astra-agent acp`，CLI 1.3.0）、远程 Docker runtime、tree-sitter CGO、CRIU/Firecracker 运行时快照与 API、Litestream 秒级 WAL（HK2 0.3.13 active + 恢复演练 ok）、MCP Code Mode/健康检查/discovery store（goja + `astra_agent_mcp_discoveries` + `/api/astra/agent/mcp/health`）；补齐访问令牌路由规则，`go mod tidy` 完成，`go test ./... -count=1` 与 `go vet ./...` 全过。
 - 2026-12-31：v1.26.0 第二轮代码质量收口：`web/src/features/astra-chat/index.tsx`（3988 行）拆出 `chat-utils.ts`（249 行：费用/时间/标题/任务识别/消息构造/初始化）与 `chat-parts.tsx`（946 行：模型选择/档位/对比/回复/Turn 展示组件）；移除 `astra-chat/index.tsx` 与 `astra-keys/index.tsx` 重复 default export；新增 `chat-utils.test.ts` 3 项。后端 `controller/astra_agent_worker.go` 再拆出 `astra_agent_worker_billing.go`（438 行：定价/免费熔断/工作校验/任务令牌）与 `astra_agent_worker_dispatch.go`（264 行：worker 生命周期/调度/回收），主文件 1997→1319 行；删除 `model/main.go` 废弃的 MySQL 迁移注释块。回归：`go test ./... -count=1` 全过；前端 `tsc -b`、vitest 11 文件 53 项、build 全过；三端同步并蓝绿部署。
 
 
@@ -202,7 +203,7 @@
 - [x] **认证/组织/SCIM/LDAP 修复** — SCIM Bearer 大小写兼容、客户端 id 忽略、externalId 唯一冲突、空 email 省略/可清空、root 用户禁止改删、状态变更递增 auth_version 并撤销会话、DELETE 统一走 `User.Delete()`；LDAP 未配置 AdminGroups 时不再降级手动 admin；组织仅 owner 可授予 admin、description 显式清空；账号合并拒绝禁用目标、校验 2FA/passkey 计数、冲突 external claim 拒绝而非删除源 claim。
 - [x] **计费/中继/服务健壮性** — 修复模型倍率 `1/1000` 整数除法归零、订阅用量空指针 panic、Coze 响应解析/关闭/限长/轮询超时与取消/ID 校验、Baidu/Cohere/Zhipu 写响应错误处理、main/pprof HTTP 超时、请求 ID/stop_chan 上下文键类型化，以及一批死赋值、未使用代码与错误忽略。
 - [x] **前端与静态检查** — 修复 oxlint 全部 error（重复导入、prefer-spread/replaceAll），tsc/vitest/lint/build 通过；清理无引用旧函数/常量/类型。
-- [ ] 仍待后续（P1）：Portkey 跨模型 fallback 链、ACP 协议、远程 Docker runtime、tree-sitter CGO、microVM/内存快照、Litestream 秒级 WAL、MCP Code Mode/检查器/discovery store。
+- [x] 原“仍待后续（P1）”7 项已在 v1.27.2 第 8 节全部落地：Portkey 跨模型 fallback 链、ACP 协议、远程 Docker runtime、tree-sitter CGO、microVM/内存快照、Litestream 秒级 WAL、MCP Code Mode/检查器/discovery store。
 
 验证：`go build ./...`、`go vet ./...`、`go test ./... -count=1`、`govulncheck ./...`、staticcheck/gosec 复核；前端 `oxlint`（0 error）、`tsc -b`、`vitest run`（11 文件 53 项）、`build`；线上蓝绿部署回读版本与真实截图。
 
@@ -211,26 +212,31 @@
 > 用户要求：把第 7 节未完成项逐项展开设计后全部做完，不再保留“待后续”。以下 7 项均按“代码 + 单测 + 文档 + 线上真实验收”闭环；仅人工合规签字类证据不伪造。
 
 ### 8.1 Portkey 跨模型 fallback 链
+- **状态：已完成（v1.27.2）** — `service/fallback_chain.go` + `controller/relay_fallback.go` + `controller/relay.go` 外层模型链；新增 `controller/relay_fallback_http_test.go` 走真实 HTTP 网关（`TokenAuth`+`Distribute`+`Relay`）验证主模型 502 后切到 `gpt-4o-mini` 成功、响应头 `X-Astra-Fallback-Used`、结算日志与额度均归到实际服务模型。
 - **目标**：请求可通过 `X-Astra-Fallback-Models: modelB,modelC`（可选 `X-Astra-Fallback-On: retryable\|any`，默认只对可重试上游失败切换）声明有序 fallback 模型链；主模型失败后按顺序切模型并继续走渠道选择/重试。
 - **设计**：新增 `service/fallback_chain.go`：解析/去重/剔除主模型、校验模型名安全字符与上限（最多 5 个）；`controller/relay.go` 外层按链循环，单个模型沿用现有渠道重试；切换模型时 `info.Billing.Refund()` 释放旧预估、重置 `OriginModelName/BillingModelName/PriceData/TieredBillingSnapshot/ChannelMeta`、写回请求体模型与 `ContextKeyOriginalModel`，重新执行 `PrepareRequestBilling`，确保按实际服务模型 pre-consume/settle；已向客户端写出响应体或流式开始后不切换，避免拼接两个响应；模型映射/计费/日志均以最终服务模型为准，并在响应头 `X-Astra-Fallback-Used` 标记实际 fallback 模型。
 - **验收**：单测覆盖解析（去重/空白/非法/上限）、不可重试错误（如 400/内容策略）不切换、可重试 5xx/429 切到第二个模型且预扣费/结算按第二模型计价、响应头标记；`go test ./service ./controller -run 'Fallback'` 通过。
 
 ### 8.2 OpenCode ACP 协议
+- **状态：已完成（v1.27.2）** — `cmd/astra-agent/acp.go` + `acp_test.go`；`astra-agent acp` 子命令与 CLI 帮助已注册（CLI 版本 1.3.0）；按“不新增 docs 文件”在既有 `docs/astra/research/AGENT_MATRIX.md` 补充 ACP 方法与 Zed 配置示例。
 - **目标**：支持编辑器通过 Agent Client Protocol（JSON-RPC 2.0 over stdio）驱动 Astra Agent：`astra-agent acp` 子命令。
 - **设计**：新增 `cmd/astra-agent/acp.go`（可测试 `acpServer` + `acpBackend` 接口）：实现 `initialize`（protocolVersion=1、agentCapabilities.promptCapabilities、loadSession=false）、`session/new`（cwd、mcpServers → 返回 sessionId，记录可选 `--project` 绑定）、`session/prompt`（把文本/资源块合并为任务 prompt，创建 Astra 任务并轮询 `watch`，通过 `session/update` 推送 `agent_message_chunk`/`tool_call`/`tool_call_update`，结束返回 `{stopReason:"end_turn"|"cancelled"|"error"}`）、`session/cancel`（调用 `/stop` 并取消等待）、未知方法返回 JSON-RPC -32601、参数错误 -32602；会话状态并发安全，单会话同时只允许一个 prompt。生产后端复用现有 REST API（`/api/astra/agent/tasks`、`/tasks/:id`、`/tasks/:id/stop`）；`acp --project N --mode build --model ...` 支持 CLI 配置。
 - **验收**：`acp_test.go` 用 fake backend 走完整 JSON-RPC 帧（initialize/new/prompt/update/end、cancel、未知方法、非法参数），stdin/stdout 换行分隔 JSON 端到端；`go test ./cmd/astra-agent -run TestACP` 通过；文档 `docs/astra/ACP.md` 给出 Zed/编辑器配置示例。
 
 ### 8.3 OpenHands 远程 Docker runtime
+- **状态：已完成（v1.27.2）** — `astra_agent_sandbox_docker.go` + 单测覆盖参数/用户/挂载/缺 docker 与镜像 fail-closed；HK2 无 docker daemon，已按验收口径记录环境限制并以协议级测试验收。
 - **目标**：新增 `docker` 沙箱后端，可通过 `DOCKER_HOST`/`ASTRA_AGENT_DOCKER_HOST` 调用远程或本机 Docker daemon 执行扩展与任务命令。
 - **设计**：新增 `controller/astra_agent_sandbox_docker.go` 并扩展 `astraAgentSandboxBackendName`（`ASTRA_AGENT_SANDBOX_BACKEND=docker|remote-docker`，强制要求 docker CLI + 镜像配置 `ASTRA_AGENT_DOCKER_IMAGE`，缺失 fail-closed）：`docker run --rm -i --name ... --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 --memory 512m --memory-swap 512m --cpus 1 --user <work uid:gid>`（拒绝 root uid）、`--tmpfs /tmp`、bind mount 工作区到 `/work`、`--workdir /work`、最小 `-e` 环境；扩展命令路径映射 `/work`；超时/取消 `docker rm -f <name>`；任务级出站白名单（egress-proxy）与后台命令在 remote Docker 下无法安全落地时显式报错，不静默绕过。
 - **验收**：纯单测断言 docker 参数安全项、环境/用户/挂载映射、缺 docker/镜像/root 用户 fail-closed；`TestAstraAgentDockerSandboxPlan` 通过；HK2 若可访问 docker daemon 则做真实容器回显/退出码验收，否则记录环境限制并用协议级测试。
 
 ### 8.4 Aider tree-sitter CGO 解析
+- **状态：已完成（v1.27.2）** — `astra_agent_tree_sitter_cgo.go` / `_stub.go` 接入 Go/JS/TS/Python/Rust；CGO 关闭构建回退正则；`TestAstraRepoTreesitterExtract`、stub 测试及既有 repo map 回归通过。
 - **目标**：repo map / find_symbol 使用 tree-sitter AST 提取符号与引用，正则仅在无语法包/纯 Go 构建降级。
 - **设计**：新增 `controller/astra_agent_tree_sitter_cgo.go`（`//go:build cgo`）与 `controller/astra_agent_tree_sitter_stub.go`（`//go:build !cgo`）；引入官方 `github.com/tree-sitter/go-tree-sitter` + Go/JS/TS/Python/Rust 语法绑定包；统一接口 `astraRepoMapASTExtract(filename, content) (symbols []astraRepoMapSymbol, refs []string, ok bool)`；AST 查询捕获函数/方法/类型/类/箭头常量定义（带精确行号）和标识符引用；`astraAgentRepoMapTool` 与 `astraAgentFindSymbolTool` 优先走 AST，解析失败/不支持语言回退现有正则；引用打分改用 AST refs + Go 标识符词边界匹配减少子串误报。
 - **验收**：`TestAstraRepoTreesitterExtract`（Go/Python/TS/Rust 文件包含嵌套函数、注释里的假符号不误报、行号正确）；现有 repo map/find_symbol 回归通过；`CGO_ENABLED=0 go test` 仍可编译并回退正则。
 
 ### 8.5 microsandbox/E2B microVM 与内存快照
+- **状态：已完成（v1.27.2）** — 实现集中在 `controller/astra_agent_snapshot.go`（不再单独新增 `microvm.go`）：清单/CRIU/Firecracker Unix socket 驱动与三条 API；HK2 有 `/dev/kvm` 但无 criu/firecracker，按验收口径以协议级单测验收（未实机 dump/load）。
 - **目标**：为 Agent 任务提供可恢复的运行时快照，文件级 checkpoint 之外新增可选 CRIU 进程内存快照与 Firecracker microVM 快照描述/驱动接口。
 - **设计**：新增 `controller/astra_agent_snapshot.go`：
   - 通用快照清单 `runtime-snapshot.json`（任务 ID、checkpoint ID、后端 `criu`/`firecracker`、时间、工作区摘要、快照文件路径/大小/SHA256、恢复命令/状态），保存到任务 `.checkpoints/<id>/runtime/`；
@@ -240,11 +246,13 @@
 - **验收**：单测覆盖快照清单读写/校验/路径安全、CRIU 参数构建与假 `criu` 可执行脚本成功/失败路径、Firecracker Unix socket fake API 的 create/load 请求体与清单校验；`go test ./controller -run 'RuntimeSnapshot|MicroVM'` 通过；HK2 有 `/dev/kvm`，若安装 Firecracker/CRIU 则实机验证最小快照否则记录内核/二进制前置条件并以协议级测试验收。
 
 ### 8.6 Litestream 秒级 WAL 复制
+- **状态：已完成（v1.27.2）** — `scripts/ops/litestream/`、`/api/astra/agent/backup/litestream`；HK2 已安装 Litestream 0.3.13，`astra-litestream.service active`、1s 同步，恢复演练 `/opt/astra/litestream-drill.json` 为 `ok`（integrity_check=ok，users/channels/tokens/options 行数一致，未覆盖线上库）。
 - **目标**：SQLite 主库具备秒级 WAL 增量复制、状态可观测、可恢复演练。
 - **设计**：新增 `scripts/ops/litestream/`（`astra-litestream.service`、`astra-litestream-restore.sh`、`litestream.yml.tmpl`、`README.md`），使用 Litestream 0.3.13 文件副本（`/opt/astra/litestream-replica`）或可选 S3/对象存储 URL；部署脚本增加安装/升级与 systemd 单元；新增 `GET /api/astra/agent/backup/litestream`（RootAuth）读取 `litestream` 进程状态/复制延迟（解析 `litestream wal` 目录时间戳或 `litestream databases` 输出；避免暴露密钥）；恢复演练脚本把最新副本恢复到临时目录并执行 `PRAGMA integrity_check` + 关键表行数比对，不覆盖线上库。
 - **验收**：HK2 安装 Litestream、`astra-litestream.service` active、每 1s 同步（`sync-interval: 1s`）、写入测试在 2s 内出现在副本；恢复演练输出 `integrity_check=ok` 且行数与线上一致；接口返回 200/状态；repo 巡检脚本单测/语法检查通过。
 
 ### 8.7 Bifrost MCP Code Mode / 连接检查器 / discovery store
+- **状态：已完成（v1.27.2）** — `controller/astra_agent_mcp_code_mode.go`（goja，5s/32KB/最多 8 次/禁止嵌套，`astra_agent_mcp_code_mode_test.go`）；`model.AstraAgentMCPDiscovery` + `astra_agent_mcp_discoveries`；`controller/astra_agent_mcp_health.go`（缓存优先/旧缓存回退/健康 API/后台探活）与 `astra_agent_mcp_health_test.go`；Meta 工具注册 `mcp_code_mode`。
 - **目标**：MCP 工具支持代码模式编排、连接健康检查与发现结果持久化缓存。
 - **设计**：
   - **Code Mode**：新增 `mcp_code_mode` 工具（exec）：LLM 写 JS 代码，在受限 `goja` 运行时执行（无文件/网络/require，超时 5s、最大输出 32KB），注入 `tools.list()`、`tools.call(name,args)`（同步调用现有 `astraAgentMCPCallToolArgs`，单次执行最多 8 次调用、递归调用 `mcp_code_mode` 拒绝）、`mcp.call` 别名；异常转工具错误；单测用 httptest MCP 服务 + goja 脚本验证批量调用/过滤/超时/调用次数上限/禁止嵌套；

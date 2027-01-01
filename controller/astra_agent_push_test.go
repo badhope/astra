@@ -5,7 +5,6 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdh"
-	"crypto/ecdsa"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -13,14 +12,12 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"io"
-	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
@@ -124,10 +121,12 @@ func astraPushTestDecrypt(t *testing.T, receiver *ecdh.PrivateKey, auth, body []
 	if err != nil {
 		t.Fatalf("decrypt failed: %v", err)
 	}
-	if len(plain) == 0 || plain[len(plain)-1] != 0x02 {
-		t.Fatalf("last record delimiter missing: %x", plain)
+	// RFC 8188: plaintext || 0x02 || 0x00 填充；webpush-go 会按记录大小补零。
+	unpadded := bytes.TrimRight(plain, "\x00")
+	if len(unpadded) == 0 || unpadded[len(unpadded)-1] != 0x02 {
+		t.Fatalf("record delimiter missing: %x", plain)
 	}
-	return plain[:len(plain)-1]
+	return unpadded[:len(unpadded)-1]
 }
 
 func astraPushTestContext(method, target string, uid int, body string) (*gin.Context, *httptest.ResponseRecorder) {
@@ -166,46 +165,16 @@ func TestAstraAgentPushVAPIDKeysAndEncryption(t *testing.T) {
 		t.Fatal("VAPID private key must be encrypted at rest")
 	}
 
-	receiver, uaPub, auth := astraPushTestReceiver(t)
-	plaintext := []byte(`{"title":"任务完成","body":"构建成功","url":"/notifications"}`)
-	body, err := astraAgentPushEncryptPayload(uaPub, auth, plaintext)
+	keyB64, err := astraAgentPushVAPIDPrivateKey(priv1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := astraPushTestDecrypt(t, receiver, auth, body)
-	if !bytes.Equal(got, plaintext) {
-		t.Fatalf("payload roundtrip mismatch: %s", got)
+	rawKey, err := base64.RawURLEncoding.DecodeString(keyB64)
+	if err != nil || len(rawKey) != 32 {
+		t.Fatalf("unexpected vapid private key encoding: len=%d err=%v", len(rawKey), err)
 	}
-
-	jwt, err := astraAgentPushBuildVAPIDJWT(priv1, "https://fcm.googleapis.com", time.Unix(1700000000, 0))
-	if err != nil {
-		t.Fatal(err)
-	}
-	parts := strings.Split(jwt, ".")
-	if len(parts) != 3 {
-		t.Fatalf("invalid jwt: %s", jwt)
-	}
-	headBytes, _ := base64.RawURLEncoding.DecodeString(parts[0])
-	var head map[string]string
-	_ = json.Unmarshal(headBytes, &head)
-	if head["alg"] != "ES256" || head["typ"] != "JWT" {
-		t.Fatalf("unexpected jwt header: %v", head)
-	}
-	claimBytes, _ := base64.RawURLEncoding.DecodeString(parts[1])
-	var claims map[string]any
-	_ = json.Unmarshal(claimBytes, &claims)
-	if claims["aud"] != "https://fcm.googleapis.com" || claims["sub"] == "" || int64(claims["exp"].(float64)) <= 1700000000 {
-		t.Fatalf("unexpected claims: %v", claims)
-	}
-	sig, _ := base64.RawURLEncoding.DecodeString(parts[2])
-	if len(sig) != 64 {
-		t.Fatalf("ES256 signature must be 64 raw bytes, got %d", len(sig))
-	}
-	digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
-	r := new(big.Int).SetBytes(sig[:32])
-	s := new(big.Int).SetBytes(sig[32:])
-	if !ecdsa.Verify(&priv1.PublicKey, digest[:], r, s) {
-		t.Fatal("VAPID JWT signature verification failed")
+	if _, err := astraAgentPushVAPIDPrivateKey(nil); err == nil {
+		t.Fatal("nil VAPID key must be rejected")
 	}
 }
 

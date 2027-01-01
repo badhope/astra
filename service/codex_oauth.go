@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"github.com/badhope/astra/common"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 const (
@@ -154,17 +154,10 @@ func ExtractEmailFromJWT(token string) (string, bool) {
 }
 
 func decodeJWTClaims(token string) (map[string]any, bool) {
-	parts := strings.Split(token, ".")
-	if len(parts) != 3 {
+	claims := jwt.MapClaims{}
+	parsed, _, err := jwt.NewParser().ParseUnverified(token, claims)
+	if err != nil || parsed == nil {
 		return nil, false
 	}
-	payloadRaw, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
-		return nil, false
-	}
-	var claims map[string]any
-	if err := common.Unmarshal(payloadRaw, &claims); err != nil {
-		return nil, false
-	}
-	return claims, true
+	return map[string]any(claims), true
 }

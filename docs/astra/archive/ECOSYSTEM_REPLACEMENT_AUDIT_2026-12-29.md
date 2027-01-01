@@ -188,3 +188,27 @@
 验证：`go test ./controller -count=1` 通过（53s）、`go vet ./controller` 无输出、`go build ./controller` 通过；web `bun run typecheck` 通过、`bun run lint` 0 errors。
 
 仍未做的大件：前端计费表达式换后端 AST、`pluginkit/config_schema` 换 jsonschema、`relay/requestplugin/pdf.go` 换纯 Go PDF 提取库、`cmd/astra-agent` TUI 换 bubbletea、`usehooks-ts` 小 hook。
+## 第三轮全量扫描与替换（2027-01-01，v1.27.3）
+
+对 Go 后端与 Web 前端整仓（含 controller / service / common / pkg / pluginkit / relay / relaykit / middleware / web/src）重新扫描手写实现，落地以下替换并完成回归：
+
+| 位置 | 原手写实现 | 替换为 | 验证 |
+| --- | --- | --- | --- |
+| `controller/astra_agent_push.go` | RFC 8291 HKDF/AES-128-GCM 加密、VAPID ES256 JWT、手工 HTTP 发送 | `github.com/SherClockHolmes/webpush-go v1.4.0`（`SendNotificationWithContext`，复用现有超时客户端/测试钩子） | `TestAstraAgentPush*`；保留 endpoint 域名白名单、HTTPS/端口校验、入库与发送前密钥校验、payload 站内链接清洗、404/410 清理订阅 |
+| `controller/astra_agent_inbound.go` | 企业微信回调 XML 正则提取 | `encoding/xml` 结构体解析 | `TestAstraAgentInbound*`（含 CDATA/实体、非 text、空内容、畸形 XML 用例） |
+| `controller/astra_agent_p17_github.go` | base64url + JSON + `rsa.SignPKCS1v15` 组装 GitHub App JWT | 已有 `github.com/golang-jwt/jwt/v5` 的 `RS256` 签发 | `TestAstraAgentP17*`、`TestAstraAgentGitHubApp*`；p19 复用同一 helper |
+| `service/codex_oauth.go` | 手写 split + base64 解码 JWT claims | `jwt.NewParser().ParseUnverified` | `go test ./service` |
+| `service/file_decoder.go`、`service/file_service.go` | `http.DetectContentType`、手写 Content-Disposition/URL 扩展名解析 | `github.com/gabriel-vasile/mimetype v1.4.3` + `mime.ParseMediaType`（支持 `filename*`）+ `mime.TypeByExtension` 兜底 | 新增 `service/file_mime_test.go`（PDF/PNG/WebP/HEIC、带参数 Content-Type、RFC 2231 文件名、URL 扩展名） |
+| `web/src/features/astra-chat/attachments.ts` | 手写 SVG 遍历过滤（事件属性/href/style 正则） | `dompurify 3.5.1` SVG 白名单 `IN_PLACE` 清洗 + 严格 XML 解析 + 站内片段/data 图片二次校验（`use` 仅允许 `#fragment`） | 新增 `attachments.test.ts`（恶意节点/外部引用/畸形 XML/无 xmlns），真实 Chromium 复核 |
+
+评估后保持手写的项目（有明确约束，强行替换会破坏语义或安全边界）：
+
+- `pluginkit/config_schema.go`：schema 含 `enumTitles`/`unit`/`visibleWhen` 等自定义表单元数据、默认值注入与精确报错文案，`santhosh-tekuri/jsonschema` 不能直接承载；保留并在外层继续由自研解码器处理。
+- `relay/requestplugin/pdf.go`：PDF 预检（页数/对象/流/ToUnicode 上限、CJK 解码、超时）基于 `ledongthuc/pdf` 的安全包装，暂无行为对等的纯 Go drop-in 库。
+- `pkg/requestpatch/patch.go`：要求未触及 JSON 字节/数字格式/键序完全保留并带 copy 字节预算，`evanphx/json-patch` 会重编码破坏该语义。
+- 前端 `web/src/features/pricing/lib/billing-expression/*` 与 `lib/billing-expr.ts`：与 Go 端 `pkg/billingexpr`（`expr-lang/expr`）的变量、时间函数、阶梯计费和条件展示强绑定；前端换通用表达式库需重写展示/求值语义，风险大于收益。
+- `common/audio.go` 的 AAC ADTS 流式扫描与 Ogg/Opus 页扫描：ADR 过滤后的流式小解析器已具备 ID3 伪同步保护与内存上限；评估 `Comcast/gaad` 后因需整帧解析、无法保留流式与容错语义而放弃（`go mod tidy` 已清除该未用依赖）。
+- `controller/astra_agent_model_stream.go` 的 SSE 行扫描、`controller/astra_agent_p10_review.go`（已用 `go-gitdiff`）、`controller/astra_agent_artifacts.go`（已用 `go-difflib`）、`pkg/egressauth/token.go` 自定义 HMAC token 格式：均为业务协议/预算边界内的小实现，无更优对等库。
+- `web/src/lib/passkey.ts`（已用 `@simplewebauthn/browser`）、`password-strength-utils.ts`（已用 `@zxcvbn-ts/core`）、`turnstile.tsx`（已用 `@marsidev/react-turnstile`）、`common/limiter`（已用 `go-redis/redis_rate`）已在上一轮完成，不重复。
+
+验证：`go mod tidy`、`go vet ./...`、`go test ./... -count=1` 全过；web `npm run typecheck`、`npm run lint`（0 error，仅既有 warning）、`npm run test`（12 文件 55 项）、`npm run build` 通过；真实 Chromium 验证 SVG 脚本/事件/外链清除与 `<use href="#...">` 保留。

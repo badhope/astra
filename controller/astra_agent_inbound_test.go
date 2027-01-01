@@ -29,6 +29,20 @@ func TestAstraAgentInboundParse(t *testing.T) {
 	if err != nil || msg.Text != "跑一下测试" || msg.EventId != "wecom:123" {
 		t.Fatalf("wecom xml: %+v %v", msg, err)
 	}
+	msg, err = astraAgentInboundParse("wecom", []byte(`<xml><MsgType><![CDATA[text]]></MsgType><Content><![CDATA[第一行
+第二行 &lt;不是标签&gt;]]></Content><MsgId><![CDATA[456]]></MsgId></xml>`), "", w)
+	if err != nil || msg.Text != "第一行\n第二行 &lt;不是标签&gt;" || msg.EventId != "wecom:456" {
+		t.Fatalf("wecom xml cdata/entity: %+v %v", msg, err)
+	}
+	if _, err := astraAgentInboundParse("wecom", []byte(`<xml><MsgType>image</MsgType><Content>abc</Content></xml>`), "", w); err == nil || !strings.Contains(err.Error(), "文本") {
+		t.Fatalf("wecom non-text should be rejected: %v", err)
+	}
+	if _, err := astraAgentInboundParse("wecom", []byte(`<xml><MsgType>text</MsgType><Content>   </Content></xml>`), "", w); err == nil || !strings.Contains(err.Error(), "为空") {
+		t.Fatalf("wecom empty content should be rejected: %v", err)
+	}
+	if _, err := astraAgentInboundParse("wecom", []byte(`<xml><MsgType>text</MsgType>`), "", w); err == nil {
+		t.Fatal("malformed wecom xml should be rejected")
+	}
 	msg, err = astraAgentInboundParse("generic", []byte(`{"text":"hello agent"}`), "", w)
 	if err != nil || msg.Text != "hello agent" {
 		t.Fatalf("generic json: %+v %v", msg, err)

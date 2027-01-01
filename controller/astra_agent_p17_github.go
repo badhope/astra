@@ -2,12 +2,9 @@ package controller
 
 import (
 	"bytes"
-	"crypto"
-	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
@@ -20,6 +17,7 @@ import (
 	"time"
 
 	"github.com/badhope/astra/model"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 // P17：GitHub App 鉴权与 Check Run 富摘要门禁。
@@ -86,28 +84,13 @@ func astraAgentGitHubAppJWT(appId int64, key *rsa.PrivateKey, now time.Time) (st
 	if appId <= 0 || key == nil {
 		return "", errors.New("缺少 GitHub App ID 或私钥")
 	}
-	header := map[string]any{"alg": "RS256", "typ": "JWT"}
-	payload := map[string]any{
+	// GitHub 要求 iat 略早于当前时间、exp 不超过 10 分钟；签名交给 golang-jwt 统一处理。
+	claims := jwt.MapClaims{
 		"iat": now.Add(-60 * time.Second).Unix(),
 		"exp": now.Add(9 * time.Minute).Unix(),
 		"iss": appId,
 	}
-	hb, err := json.Marshal(header)
-	if err != nil {
-		return "", err
-	}
-	pb, err := json.Marshal(payload)
-	if err != nil {
-		return "", err
-	}
-	enc := base64.RawURLEncoding
-	signingInput := enc.EncodeToString(hb) + "." + enc.EncodeToString(pb)
-	sum := sha256.Sum256([]byte(signingInput))
-	sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, sum[:])
-	if err != nil {
-		return "", err
-	}
-	return signingInput + "." + enc.EncodeToString(sig), nil
+	return jwt.NewWithClaims(jwt.SigningMethodRS256, claims).SignedString(key)
 }
 
 type astraAgentGitHubTokenCacheEntry struct {

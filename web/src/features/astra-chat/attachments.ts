@@ -1,3 +1,5 @@
+import DOMPurify from 'dompurify'
+
 import type { Attachment } from './types'
 
 export const ATTACHMENT_ACCEPT =
@@ -156,25 +158,49 @@ function canvasPng(img: HTMLImageElement, width: number, height: number): string
   return canvas.toDataURL('image/png')
 }
 
-/** 把 SVG 源码清理后用浏览器渲染成 PNG：视觉模型只接受位图，不能直接吃 SVG/XML。 */
-async function rasterizeSvg(file: File): Promise<string> {
-  const text = await file.text()
-  const doc = new DOMParser().parseFromString(text, 'image/svg+xml')
+/** 用 DOMPurify 的 SVG 白名单原地清洗脚本、事件处理器、foreignObject、SMIL 动画等危险节点/属性；
+ *  再保留站内策略要求的二次校验（只允许片段/data 图片引用，样式禁止外链）。 */
+export function sanitizeSvgDocument(text: string): Document {
+  // 先严格按 XML 解析，保留解析失败报错；缺少 xmlns 的常见手写 SVG 在解析前补全命名空间。
+  const source = text.replace(/<svg\b([^>]*)>/i, (tag, attrs: string) => (/\bxmlns\s*=/i.test(attrs) ? tag : `<svg xmlns="http://www.w3.org/2000/svg"${attrs}>`))
+  const doc = new DOMParser().parseFromString(source, 'image/svg+xml')
   if (doc.querySelector('parsererror')) throw new Error('SVG 解析失败，文件可能不是有效的 SVG')
   const svg = doc.documentElement
   if (!svg || svg.nodeName.toLowerCase() !== 'svg') throw new Error('SVG 解析失败，缺少 svg 根节点')
-  doc.querySelectorAll('script, foreignObject, iframe, object, embed').forEach((node) => node.remove())
+  DOMPurify.sanitize(svg, {
+    USE_PROFILES: { svg: true, svgFilters: true },
+    FORBID_TAGS: ['script', 'foreignObject', 'iframe', 'object', 'embed', 'link', 'meta', 'base'],
+    ALLOW_DATA_ATTR: false,
+    ADD_TAGS: ['use'],
+    IN_PLACE: true,
+  })
+  if (!svg.getAttribute('xmlns')) svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
   for (const el of [svg, ...doc.querySelectorAll('*')]) {
-    for (const attr of el.attributes) {
+    const tag = (el.localName || el.nodeName).toLowerCase()
+    const attrs: Attr[] = []
+    for (const attr of el.attributes) attrs.push(attr)
+    for (const attr of attrs) {
       const key = attr.name.toLowerCase()
       const val = attr.value.trim()
       if (key.startsWith('on') || /^javascript:/i.test(val)) el.removeAttribute(attr.name)
-      else if ((key === 'href' || key === 'xlink:href') && !/^(#|data:image\/)/i.test(val)) el.removeAttribute(attr.name)
+      else if (key === 'href' || key === 'xlink:href') {
+        if (tag === 'use' ? !/^#[^\s]*$/.test(val) : !/^(#|data:image\/)/i.test(val)) el.removeAttribute(attr.name)
+      } else if (key === 'style' && /@import|url\(\s*(['"]?)(https?:|\/\/)/i.test(val)) {
+        el.setAttribute(attr.name, val.replaceAll(/@import[^;]*;?/gi, '').replaceAll(/url\(\s*(['"]?)(https?:|\/\/)[^)]*\)/gi, 'none'))
+      }
     }
   }
   doc.querySelectorAll('style').forEach((node) => {
     if (node.textContent) node.textContent = node.textContent.replaceAll(/@import[^;]*;?/gi, '').replaceAll(/url\(\s*(['"]?)(https?:|\/\/)[^)]*\)/gi, 'none')
   })
+  return doc
+}
+
+/** 把 SVG 源码清理后用浏览器渲染成 PNG：视觉模型只接受位图，不能直接吃 SVG/XML。 */
+async function rasterizeSvg(file: File): Promise<string> {
+  const text = await file.text()
+  const doc = sanitizeSvgDocument(text)
+  const svg = doc.documentElement
   const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number)
   const hasVb = vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0
   const rawW = svg.getAttribute('width') || ''

@@ -7,11 +7,11 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -283,8 +283,11 @@ func AstraAgentDeleteInboundChannel(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true})
 }
 
-var astraAgentInboundXMLContent = regexp.MustCompile(`(?s)<Content>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</Content>`)
-var astraAgentInboundXMLMsgType = regexp.MustCompile(`(?s)<MsgType>(?:<!\[CDATA\[)?(\w+)`)
+type astraAgentInboundWeComXML struct {
+	MsgType string `xml:"MsgType"`
+	Content string `xml:"Content"`
+	MsgId   string `xml:"MsgId"`
+}
 
 type astraAgentInboundMessage struct {
 	Text      string
@@ -302,16 +305,19 @@ func astraAgentInboundParse(platform string, body []byte, secret string, c *gin.
 		if platform != "wecom" {
 			return nil, errors.New("仅企业微信支持 XML 回调")
 		}
-		if !astraAgentInboundXMLMsgType.MatchString(trimmed) || !strings.Contains(trimmed, "text") {
+		var doc astraAgentInboundWeComXML
+		if err := xml.Unmarshal([]byte(trimmed), &doc); err != nil {
+			return nil, errors.New("回调体不是合法 XML")
+		}
+		if !strings.EqualFold(strings.TrimSpace(doc.MsgType), "text") {
 			return nil, errors.New("仅支持文本消息")
 		}
-		m := astraAgentInboundXMLContent.FindStringSubmatch(trimmed)
-		if len(m) < 2 {
+		msg.Text = strings.TrimSpace(doc.Content)
+		if msg.Text == "" {
 			return nil, errors.New("消息内容为空")
 		}
-		msg.Text = strings.TrimSpace(m[1])
-		if strings.Contains(trimmed, "<MsgId>") {
-			msg.EventId = "wecom:" + astraAgentInboundRegexValue(trimmed, "MsgId")
+		if id := strings.TrimSpace(doc.MsgId); id != "" {
+			msg.EventId = "wecom:" + id
 		}
 		return msg, nil
 	}
@@ -403,14 +409,6 @@ func astraAgentInboundParse(platform string, body []byte, secret string, c *gin.
 	}
 	msg.Text = strings.TrimSpace(msg.Text)
 	return msg, nil
-}
-
-func astraAgentInboundRegexValue(xml, tag string) string {
-	re := regexp.MustCompile(`(?s)<` + tag + `>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</` + tag + `>`)
-	if m := re.FindStringSubmatch(xml); len(m) >= 2 {
-		return strings.TrimSpace(m[1])
-	}
-	return ""
 }
 
 func astraAgentInboundFirstString(m map[string]any, keys ...string) string {

@@ -10,6 +10,8 @@ import (
 	_ "image/png"
 	"io"
 	"net/http"
+	"net/url"
+	"path"
 	"strings"
 
 	"github.com/MoeForge/moego/base64"
@@ -245,74 +247,21 @@ func writeToDiskCache(base64Data string) (string, error) {
 	return common.WriteDiskCacheFileString(common.DiskCacheTypeFile, base64Data)
 }
 
-// smartDetectMimeType 智能检测 MIME 类型
+// smartDetectMimeType 智能检测 MIME 类型：响应头 -> Content-Disposition 文件名
+// -> URL 扩展名 -> 内容嗅探，统一复用 file_decoder.go 中的库实现。
 func smartDetectMimeType(resp *http.Response, url string, fileBytes []byte) string {
-	// 1. 尝试从 Content-Type header 获取
-	mimeType := resp.Header.Get("Content-Type")
-	if idx := strings.Index(mimeType, ";"); idx != -1 {
-		mimeType = strings.TrimSpace(mimeType[:idx])
-	}
-	if mimeType != "" && mimeType != "application/octet-stream" {
-		return mimeType
-	}
-
-	// 2. 尝试从 Content-Disposition header 的 filename 获取
-	if cd := resp.Header.Get("Content-Disposition"); cd != "" {
-		parts := strings.SplitSeq(cd, ";")
-		for part := range parts {
-			part = strings.TrimSpace(part)
-			if strings.HasPrefix(strings.ToLower(part), "filename=") {
-				name := strings.TrimSpace(strings.TrimPrefix(part, "filename="))
-				// 移除引号
-				if len(name) > 2 && name[0] == '"' && name[len(name)-1] == '"' {
-					name = name[1 : len(name)-1]
-				}
-				if dot := strings.LastIndex(name, "."); dot != -1 && dot+1 < len(name) {
-					ext := strings.ToLower(name[dot+1:])
-					if ext != "" {
-						mt := GetMimeTypeByExtension(ext)
-						if mt != "application/octet-stream" {
-							return mt
-						}
-					}
-				}
-				break
-			}
+	if resp != nil {
+		if mt := mimeTypeFromContentType(resp.Header.Get("Content-Type")); mt != "application/octet-stream" {
+			return mt
+		}
+		if mt := mimeTypeFromContentDisposition(resp.Header.Get("Content-Disposition")); mt != "application/octet-stream" {
+			return mt
 		}
 	}
-
-	// 3. 尝试从 URL 路径获取扩展名
-	mt := guessMimeTypeFromURL(url)
-	if mt != "application/octet-stream" {
+	if mt := guessMimeTypeFromURL(url); mt != "application/octet-stream" {
 		return mt
 	}
-
-	// 4. 使用 http.DetectContentType 内容嗅探
-	if len(fileBytes) > 0 {
-		sniffed := http.DetectContentType(fileBytes)
-		if sniffed != "" && sniffed != "application/octet-stream" {
-			// 去除可能的 charset 参数
-			if idx := strings.Index(sniffed, ";"); idx != -1 {
-				sniffed = strings.TrimSpace(sniffed[:idx])
-			}
-			return sniffed
-		}
-
-		// 4.5 尝试 HEIF/HEIC 检测（Go 标准库不识别）
-		if heifMime := detectHEIF(fileBytes); heifMime != "" {
-			return heifMime
-		}
-	}
-
-	// 5. 尝试作为图片解码获取格式
-	if len(fileBytes) > 0 {
-		if _, format, err := decodeImageConfig(fileBytes); err == nil && format != "" {
-			return "image/" + strings.ToLower(format)
-		}
-	}
-
-	// 最终回退
-	return "application/octet-stream"
+	return sniffFileType(fileBytes)
 }
 
 // loadFromBase64 从 base64 字符串加载文件
@@ -588,20 +537,15 @@ func findISPE(data []byte) (int, int, bool) {
 	return 0, 0, false
 }
 
-// guessMimeTypeFromURL 从 URL 猜测 MIME 类型
-func guessMimeTypeFromURL(url string) string {
-	cleanedURL := url
-	if q := strings.Index(cleanedURL, "?"); q != -1 {
-		cleanedURL = cleanedURL[:q]
+// guessMimeTypeFromURL 从 URL 路径扩展名猜测 MIME 类型。
+func guessMimeTypeFromURL(rawURL string) string {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return "application/octet-stream"
 	}
-
-	if slash := strings.LastIndex(cleanedURL, "/"); slash != -1 && slash+1 < len(cleanedURL) {
-		last := cleanedURL[slash+1:]
-		if dot := strings.LastIndex(last, "."); dot != -1 && dot+1 < len(last) {
-			ext := strings.ToLower(last[dot+1:])
-			return GetMimeTypeByExtension(ext)
-		}
+	ext := strings.TrimPrefix(strings.ToLower(path.Ext(u.Path)), ".")
+	if ext == "" {
+		return "application/octet-stream"
 	}
-
-	return "application/octet-stream"
+	return GetMimeTypeByExtension(ext)
 }

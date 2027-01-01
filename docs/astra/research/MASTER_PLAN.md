@@ -259,3 +259,14 @@
   - **Discovery store**：新增表 `astra_agent_mcp_discoveries`（server_name 主键、config_hash、protocol_version、tools_json、tool_count、healthy、latency_ms、last_error、discovered_at、checked_at、expires_at）与 model CRUD；`astraAgentReloadMCPExtensions` 优先读取未过期且 config_hash 一致的缓存避免重复 tools/list，成功后写回；过期/失败时回退旧缓存并记录错误；
   - **连接检查器**：新增 `POST /api/astra/agent/mcp/health/check`（RootAuth，可指定 servers 或全部）执行 initialize+tools/list 探活，更新 discovery store 健康/延迟/错误；`GET /api/astra/agent/mcp/health` 返回每服务健康快照；worker 启动可选后台定时探活（`ASTRA_AGENT_MCP_CHECK_INTERVAL_SECONDS`，默认 300s，0 关闭）。
 - **验收**：`go test ./controller -run 'MCPCodeMode|MCPDiscovery|MCPHealth'` 与 `go test ./model` 通过；接口权限/参数校验；线上 MCP 无配置时接口返回空列表 200，不破坏现有人工配置工具。
+
+## 9. v1.27.3 手写实现换开源生态全量复核（2027-01-01）
+
+- [x] **Web Push 协议** — `controller/astra_agent_push.go` 改用 `SherClockHolmes/webpush-go v1.4.0`（RFC 8291 加密 + VAPID 由库完成），保留 endpoint 白名单、订阅密钥校验、站内链接清洗与 404/410 清理。
+- [x] **企业微信回调 XML** — `controller/astra_agent_inbound.go` 用 `encoding/xml` 替换正则提取，补充 CDATA/实体/非文本/空内容/畸形 XML 单测。
+- [x] **GitHub App JWT** — `controller/astra_agent_p17_github.go` 用已有 `golang-jwt/jwt/v5` 的 RS256 签发替换手写签名。
+- [x] **Codex JWT 解码** — `service/codex_oauth.go` 用 `jwt.NewParser().ParseUnverified` 替换手写解码。
+- [x] **MIME 嗅探** — `service/file_decoder.go` / `service/file_service.go` 统一使用 `gabriel-vasile/mimetype v1.4.3` + `mime.ParseMediaType` + `mime.TypeByExtension`，新增 `service/file_mime_test.go`。
+- [x] **前端 SVG 消毒** — `web/src/features/astra-chat/attachments.ts` 用 `dompurify` SVG 白名单原地清洗替换手写遍历过滤，保留严格 XML 解析与站内引用二次校验；新增 `attachments.test.ts` 并用真实 Chromium 复核。
+- [x] 评估后保留：`pluginkit/config_schema.go`、`relay/requestplugin/pdf.go`、`pkg/requestpatch/patch.go`、前端计费表达式、`common/audio.go` AAC/Ogg 扫描（各有语义/安全边界，不宜直接换库；详见 `docs/astra/archive/ECOSYSTEM_REPLACEMENT_AUDIT_2026-12-29.md` 第三轮）。
+- 验证：`go mod tidy`、`go vet ./...`、`go test ./... -count=1`；web `npm run typecheck`、`npm run lint`（0 error）、`npm run test`（12 文件 55 项）、`npm run build`。

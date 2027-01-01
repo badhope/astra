@@ -1,17 +1,10 @@
 package controller
 
 import (
-	"bytes"
 	"context"
-	"crypto/aes"
-	"crypto/cipher"
 	"crypto/ecdh"
 	"crypto/ecdsa"
-	"crypto/hmac"
-	"crypto/rand"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,6 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/SherClockHolmes/webpush-go"
 	"github.com/badhope/astra/common"
 	"github.com/badhope/astra/model"
 	"github.com/gin-gonic/gin"
@@ -150,117 +144,21 @@ func astraAgentPushValidateSubscriptionKeys(p256dh, auth string) error {
 	return nil
 }
 
-func astraAgentPushHKDFExtract(salt, ikm []byte) []byte {
-	if len(salt) == 0 {
-		salt = make([]byte, sha256.Size)
-	}
-	mac := hmac.New(sha256.New, salt)
-	mac.Write(ikm)
-	return mac.Sum(nil)
-}
-
-func astraAgentPushHKDFExpand(prk, info []byte, length int) []byte {
-	out := make([]byte, 0, length+sha256.Size)
-	var prev []byte
-	for counter := byte(1); len(out) < length; counter++ {
-		mac := hmac.New(sha256.New, prk)
-		mac.Write(prev)
-		mac.Write(info)
-		mac.Write([]byte{counter})
-		prev = mac.Sum(nil)
-		out = append(out, prev...)
-	}
-	return out[:length]
-}
-
-// astraAgentPushEncryptPayload 按 RFC 8291 / RFC 8188 生成单条 aes128gcm 推送请求体。
-func astraAgentPushEncryptPayload(uaPub, authSecret, plaintext []byte) ([]byte, error) {
-	receiver, err := ecdh.P256().NewPublicKey(uaPub)
-	if err != nil {
-		return nil, fmt.Errorf("解析订阅公钥失败: %w", err)
-	}
-	if len(authSecret) != 16 {
-		return nil, errors.New("认证密钥长度无效")
-	}
-	ephemeral, err := ecdh.P256().GenerateKey(rand.Reader)
-	if err != nil {
-		return nil, err
-	}
-	asPub := ephemeral.PublicKey().Bytes()
-	ecdhSecret, err := ephemeral.ECDH(receiver)
-	if err != nil {
-		return nil, fmt.Errorf("协商推送密钥失败: %w", err)
-	}
-	keyInfo := make([]byte, 0, len("WebPush: info\x00")+len(uaPub)+len(asPub))
-	keyInfo = append(keyInfo, []byte("WebPush: info\x00")...)
-	keyInfo = append(keyInfo, uaPub...)
-	keyInfo = append(keyInfo, asPub...)
-	prkKey := astraAgentPushHKDFExtract(authSecret, ecdhSecret)
-	ikm := astraAgentPushHKDFExpand(prkKey, keyInfo, 32)
-	salt := make([]byte, 16)
-	if _, err := io.ReadFull(rand.Reader, salt); err != nil {
-		return nil, err
-	}
-	prk := astraAgentPushHKDFExtract(salt, ikm)
-	cek := astraAgentPushHKDFExpand(prk, []byte("Content-Encoding: aes128gcm\x00"), 16)
-	nonce := astraAgentPushHKDFExpand(prk, []byte("Content-Encoding: nonce\x00"), 12)
-	block, err := aes.NewCipher(cek)
-	if err != nil {
-		return nil, err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, err
-	}
-	record := make([]byte, 0, len(plaintext)+1)
-	record = append(record, plaintext...)
-	record = append(record, 0x02)
-	ciphertext := gcm.Seal(nil, nonce, record, nil)
-	const rs = 4096
-	headerLen := 16 + 4 + 1 + len(asPub)
-	body := make([]byte, 0, headerLen+len(ciphertext))
-	body = append(body, salt...)
-	var rsBuf [4]byte
-	binary.BigEndian.PutUint32(rsBuf[:], rs)
-	body = append(body, rsBuf[:]...)
-	body = append(body, byte(len(asPub)))
-	body = append(body, asPub...)
-	body = append(body, ciphertext...)
-	return body, nil
-}
-
-// astraAgentPushBuildVAPIDJWT 生成 RFC 8292 VAPID 鉴权令牌（ES256，原始 R||S 签名）。
-func astraAgentPushBuildVAPIDJWT(priv *ecdsa.PrivateKey, origin string, now time.Time) (string, error) {
-	if priv == nil {
+// astraAgentPushVAPIDPrivateKey 将 P-256 私钥转为 webpush-go 需要的 base64url 原始标量。
+func astraAgentPushVAPIDPrivateKey(priv *ecdsa.PrivateKey) (string, error) {
+	if priv == nil || priv.D == nil {
 		return "", errors.New("VAPID 私钥为空")
 	}
-	if origin == "" {
-		return "", errors.New("推送服务来源为空")
-	}
-	subject := strings.TrimSpace(common.AgentEnv("ASTRA_AGENT_PUSH_VAPID_SUBJECT"))
-	if subject == "" {
-		subject = astraAgentPushVAPIDDefaultSub
-	}
-	header := base64.RawURLEncoding.EncodeToString([]byte(`{"typ":"JWT","alg":"ES256"}`))
-	claims, err := json.Marshal(map[string]any{
-		"aud": origin,
-		"exp": now.Add(12 * time.Hour).Unix(),
-		"sub": subject,
-	})
-	if err != nil {
-		return "", err
-	}
-	payload := base64.RawURLEncoding.EncodeToString(claims)
-	signingInput := header + "." + payload
-	digest := sha256.Sum256([]byte(signingInput))
-	r, s, err := ecdsa.Sign(rand.Reader, priv, digest[:])
-	if err != nil {
-		return "", err
-	}
-	sig := make([]byte, 64)
-	r.FillBytes(sig[:32])
-	s.FillBytes(sig[32:])
-	return signingInput + "." + base64.RawURLEncoding.EncodeToString(sig), nil
+	raw := make([]byte, 32)
+	priv.D.FillBytes(raw)
+	return base64.RawURLEncoding.EncodeToString(raw), nil
+}
+
+// astraAgentPushHTTPClient 让 webpush-go 复用既有测试钩子与超时客户端。
+type astraAgentPushHTTPDoer struct{}
+
+func (astraAgentPushHTTPDoer) Do(req *http.Request) (*http.Response, error) {
+	return astraAgentPushDo(req)
 }
 
 func astraAgentPushMarshalPayload(title, body, link, tag string) ([]byte, error) {
@@ -286,39 +184,37 @@ func astraAgentPushSendToSubscription(publicKey string, priv *ecdsa.PrivateKey, 
 	if err != nil {
 		return 0, err
 	}
-	origin, err := astraAgentPushOrigin(endpoint)
+	if _, err := astraAgentPushOrigin(endpoint); err != nil {
+		return 0, err
+	}
+	// 入库前和发送前都校验订阅密钥，避免损坏的旧数据进入加密流程。
+	if err := astraAgentPushValidateSubscriptionKeys(sub.P256dh, sub.Auth); err != nil {
+		return 0, err
+	}
+	privateKey, err := astraAgentPushVAPIDPrivateKey(priv)
 	if err != nil {
 		return 0, err
 	}
-	uaPub, err := astraAgentPushDecodeBase64URL(sub.P256dh)
-	if err != nil {
-		return 0, errors.New("订阅公钥格式无效")
-	}
-	authSecret, err := astraAgentPushDecodeBase64URL(sub.Auth)
-	if err != nil || len(authSecret) != 16 {
-		return 0, errors.New("订阅认证密钥格式无效")
-	}
-	body, err := astraAgentPushEncryptPayload(uaPub, authSecret, payload)
-	if err != nil {
-		return 0, err
-	}
-	jwt, err := astraAgentPushBuildVAPIDJWT(priv, origin, time.Now())
-	if err != nil {
-		return 0, err
+	subject := strings.TrimSpace(common.AgentEnv("ASTRA_AGENT_PUSH_VAPID_SUBJECT"))
+	if subject == "" {
+		subject = astraAgentPushVAPIDDefaultSub
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
-	if err != nil {
-		return 0, err
-	}
-	req.Header.Set("Authorization", "vapid t="+jwt+", k="+publicKey)
-	req.Header.Set("Content-Encoding", "aes128gcm")
-	req.Header.Set("Content-Type", "application/octet-stream")
-	req.Header.Set("TTL", fmt.Sprintf("%d", astraAgentPushTTL))
-	req.Header.Set("Urgency", "normal")
-	req.Header.Set("User-Agent", "Astra-WebPush/1.0")
-	resp, err := astraAgentPushDo(req)
+	resp, err := webpush.SendNotificationWithContext(ctx, payload, &webpush.Subscription{
+		Endpoint: endpoint,
+		Keys: webpush.Keys{
+			P256dh: sub.P256dh,
+			Auth:   sub.Auth,
+		},
+	}, &webpush.Options{
+		HTTPClient:      astraAgentPushHTTPDoer{},
+		Subscriber:      subject,
+		TTL:             astraAgentPushTTL,
+		Urgency:         webpush.UrgencyNormal,
+		VAPIDPublicKey:  publicKey,
+		VAPIDPrivateKey: privateKey,
+	})
 	if err != nil {
 		return 0, fmt.Errorf("推送请求失败: %w", err)
 	}

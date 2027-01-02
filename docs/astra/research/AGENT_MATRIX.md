@@ -61,3 +61,12 @@ Zed `settings.json` 示例：
 其它支持 ACP 的编辑器（如支持自定义 agent command 的客户端）填同样的 command/args/env 即可。
 
 说明：以上逐项来自各项目 5 件套（`docs/astra/research/<project>/`）的只读对照；Astra 的核心 Agent 能力已覆盖 Wave 2 各项目，不移植其非 Go 运行时/前端代码。回归执行现有 `go test ./controller -run 'TestAstraAgent'` 与 `go test ./controller`（全量通过后记录）。
+
+## A2A 协议接入（v1.28.0）
+
+- Agent Card：`GET https://astra.badhope.top/.well-known/agent-card.json`（同时提供 `/api/astra/agent/.well-known/agent-card.json`），声明 protocolVersion `0.3.0`、JSONRPC transport、Bearer 安全方案与 `astra-agent-task` skill。
+- JSON-RPC endpoint：`POST https://astra.badhope.top/api/astra/agent/a2a`，支持 `message/send`、`tasks/get`、`tasks/cancel`；`streaming=false`，不支持流式/追加消息。
+- 鉴权：支持 Astra 会话、PAT 与 CI 令牌；CI 令牌绑定项目，PAT 需 `agent:write`（发送/取消）或 `agent:read`（查询）。
+- 任务语义：复用 Agent 任务队列、项目权限、权限模式、成本护栏与计费；非 CI 调用可通过 `params.metadata.project_id` 指定项目，否则自动选择最近一个可写项目；无任何可写项目时自动创建个人默认工作区「A2A 工作区」。未指定模型时按定价目录解析默认分组内可用模型。
+- 实现与测试：`controller/astra_agent_a2a.go`、`controller/astra_agent_a2a_test.go`。
+

@@ -56,7 +56,7 @@ func astraAgentRandomHex(nBytes int) string {
 func astraAgentGitDefaultRoute() (string, string) {
 	m := strings.TrimSpace(common.AgentEnv("ASTRA_AGENT_GIT_DEFAULT_MODEL"))
 	if m == "" {
-		m = "gpt-6.2-sol-TOG03"
+		m = "gpt-6.2-astra-TOG03"
 	}
 	g := strings.TrimSpace(common.AgentEnv("ASTRA_AGENT_GIT_DEFAULT_GROUP"))
 	if g == "" {

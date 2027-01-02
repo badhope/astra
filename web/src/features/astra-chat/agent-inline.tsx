@@ -17,24 +17,29 @@ import {
   GitCompare,
   History,
   Loader2,
+  Maximize2,
   MessageSquare,
+  Monitor,
   PanelRight,
   Paperclip,
   RefreshCw,
   RotateCcw,
   Send,
+  Smartphone,
   Square,
   Terminal,
   Wrench,
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { Markdown } from '@/components/ui/markdown'
 import { cn } from '@/lib/utils'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
 
 import { ATTACHMENT_ACCEPT, readAttachment } from './attachments'
+import { artifactCanvasKind, buildArtifactCanvasDoc } from './artifact-preview'
 import { TaskCommentsPanel } from './task-comments'
 import type { Attachment } from './types'
 
@@ -721,6 +726,9 @@ export function AgentTurnCard({
   const [commentCount, setCommentCount] = useState(0)
   const [stepsOpen, setStepsOpen] = useState<boolean | null>(null)
   const [mdRendered, setMdRendered] = useState(true)
+  const [canvasCodeView, setCanvasCodeView] = useState(false)
+  const [canvasFull, setCanvasFull] = useState(false)
+  const [canvasViewport, setCanvasViewport] = useState<'desktop' | 'mobile'>('desktop')
   const [artifactPanel, setArtifactPanel] = useState<{
     name: string
     mode: 'versions' | 'diff' | 'preview'
@@ -795,13 +803,27 @@ export function AgentTurnCard({
   }, [task])
 
   useEffect(() => {
-    if (!drawerOpen) return
+    if (!drawerOpen || canvasFull) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setDrawerOpen(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [drawerOpen])
+  }, [drawerOpen, canvasFull])
+
+  useEffect(() => {
+    if (!canvasFull) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCanvasFull(false)
+    }
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [canvasFull])
 
   useEffect(() => {
     let alive = true
@@ -1092,6 +1114,8 @@ export function AgentTurnCard({
     setDrawerTab('files')
     setDrawerOpen(true)
     setMdRendered(true)
+    setCanvasCodeView(false)
+    setCanvasFull(false)
     setArtifactPanel({ name, mode: 'preview', loading: true })
     const r = await fetchAgentArtifactPreview(taskId, name)
     if (r.ok && r.preview) {
@@ -1141,6 +1165,17 @@ export function AgentTurnCard({
       onToast(r.message || '恢复失败')
     }
   }
+
+  const canvasKind =
+    artifactPanel?.mode === 'preview' && artifactPanel.preview?.kind === 'text'
+      ? artifactCanvasKind(artifactPanel.name)
+      : null
+  const canvasDoc = canvasKind
+    ? buildArtifactCanvasDoc(
+        artifactPanel?.name || '',
+        artifactPanel?.preview?.kind === 'text' ? artifactPanel.preview.text || '' : ''
+      )
+    : ''
 
   const openWorkspace = (tab?: 'files' | 'history' | 'trace' | 'terminal' | 'comments') => {
     const artifacts = task?.artifacts || []
@@ -1855,7 +1890,26 @@ export function AgentTurnCard({
                               复制
                             </button>
                           )}
-                          {artifactPanel.mode === 'preview' && artifactPanel.preview?.kind === 'text' && /\.(md|markdown)$/i.test(artifactPanel.name) && (
+                          {artifactPanel.mode === 'preview' && artifactPanel.preview?.kind === 'text' && canvasKind && (
+                            <button type='button' className='astra-v-agent-mini-btn' onClick={() => setCanvasCodeView((v) => !v)}>
+                              {canvasCodeView ? <Eye className='h-3 w-3' /> : <Code2 className='h-3 w-3' />}
+                              {canvasCodeView ? '画布预览' : '查看源码'}
+                            </button>
+                          )}
+                          {artifactPanel.mode === 'preview' && artifactPanel.preview?.kind === 'text' && canvasKind && !canvasCodeView && (
+                            <button
+                              type='button'
+                              className='astra-v-agent-mini-btn'
+                              onClick={() => {
+                                setCanvasViewport('desktop')
+                                setCanvasFull(true)
+                              }}
+                            >
+                              <Maximize2 className='h-3 w-3' />
+                              全屏画布
+                            </button>
+                          )}
+                          {artifactPanel.mode === 'preview' && artifactPanel.preview?.kind === 'text' && !canvasKind && /\.(md|markdown)$/i.test(artifactPanel.name) && (
                             <button type='button' className='astra-v-agent-mini-btn' onClick={() => setMdRendered((v) => !v)}>
                               {mdRendered ? '查看源码' : '渲染预览'}
                             </button>
@@ -1907,7 +1961,20 @@ export function AgentTurnCard({
                           )}
                           {artifactPanel.preview.kind === 'text' && (
                             <>
-                              {/\.(md|markdown)$/i.test(artifactPanel.name) && mdRendered ? (
+                              {canvasKind && !canvasCodeView ? (
+                                <div className='astra-v-agent-canvas'>
+                                  <iframe
+                                    className='astra-v-agent-canvas-frame'
+                                    srcDoc={canvasDoc}
+                                    sandbox=''
+                                    referrerPolicy='no-referrer'
+                                    title={`${artifactPanel.name} 隔离画布预览`}
+                                  />
+                                  <div className='astra-v-agent-canvas-foot'>
+                                    隔离画布预览 · 脚本、表单提交与外部 frame 已禁用
+                                  </div>
+                                </div>
+                              ) : /\.(md|markdown)$/i.test(artifactPanel.name) && mdRendered ? (
                                 <div className='astra-v-agent-preview-md'>
                                   <Markdown breaks className='max-w-none'>
                                     {artifactPanel.preview.text || ''}
@@ -1996,6 +2063,68 @@ export function AgentTurnCard({
           </aside>
         </>
       )}
+
+      {canvasFull &&
+        canvasKind &&
+        artifactPanel?.preview?.kind === 'text' &&
+        createPortal(
+          <div
+            className='astra-v-agent-canvas-modal'
+            role='dialog'
+            aria-modal='true'
+            aria-label={`${artifactPanel.name} 全屏画布`}
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setCanvasFull(false)
+            }}
+          >
+            <div className='astra-v-agent-canvas-modal-card'>
+              <header className='astra-v-agent-canvas-modal-head'>
+                <span className='min-w-0 flex items-center gap-2'>
+                  <Maximize2 className='h-4 w-4 shrink-0' />
+                  <b className='truncate'>{artifactPanel.name}</b>
+                  <small>隔离画布</small>
+                </span>
+                <span className='flex items-center gap-1.5'>
+                  <button
+                    type='button'
+                    className={cn('astra-v-agent-mini-btn', canvasViewport === 'desktop' && 'primary')}
+                    onClick={() => setCanvasViewport('desktop')}
+                  >
+                    <Monitor className='h-3.5 w-3.5' />
+                    桌面
+                  </button>
+                  <button
+                    type='button'
+                    className={cn('astra-v-agent-mini-btn', canvasViewport === 'mobile' && 'primary')}
+                    onClick={() => setCanvasViewport('mobile')}
+                  >
+                    <Smartphone className='h-3.5 w-3.5' />
+                    手机
+                  </button>
+                  <button
+                    type='button'
+                    className='astra-v-agent-mini-btn'
+                    onClick={() => setCanvasFull(false)}
+                    aria-label='关闭全屏画布'
+                  >
+                    <X className='h-3.5 w-3.5' />
+                    关闭
+                  </button>
+                </span>
+              </header>
+              <div className={cn('astra-v-agent-canvas-modal-body', canvasViewport === 'mobile' && 'is-mobile')}>
+                <iframe
+                  className='astra-v-agent-canvas-frame'
+                  srcDoc={canvasDoc}
+                  sandbox=''
+                  referrerPolicy='no-referrer'
+                  title={`${artifactPanel.name} 全屏画布预览`}
+                />
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

@@ -1,0 +1,1197 @@
+/* ============================================================
+   Astra Studio（v1.28.0）
+   Shell / Sidebar / Home 的 2027 旗舰视觉层。
+   仅使用 ZCode 语义 token；浅色为默认，深色自动继承。
+   ============================================================ */
+
+.astra-v-shell-luxe {
+  --studio-rail: color-mix(in oklab, var(--zc-sidebar) 92%, var(--zc-background));
+  --studio-line: var(--zc-border);
+  --studio-card: var(--zc-card);
+  --studio-accent: #0ea5e9;
+  --studio-accent-ink: color-mix(in oklab, #0ea5e9 72%, var(--zc-foreground));
+  background: var(--zc-background);
+}
+.dark .astra-v-shell-luxe {
+  --studio-rail: color-mix(in oklab, var(--zc-sidebar) 90%, var(--zc-background));
+  --studio-accent-ink: color-mix(in oklab, #38bdf8 80%, var(--zc-foreground));
+}
+
+.astra-v-shell-luxe .astra-v-side-desktop {
+  width: 256px;
+  background: var(--studio-rail);
+  border-right: 1px solid var(--studio-line);
+}
+.astra-v-shell-luxe .astra-v-main {
+  background: var(--zc-background);
+}
+.astra-v-shell-luxe .astra-v-topbar {
+  height: 54px;
+  background: color-mix(in oklab, var(--zc-background) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom-color: var(--studio-line);
+}
+.astra-v-shell-luxe .astra-v-topbar-title,
+.astra-v-shell-luxe .astra-v-chat-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* ---------- Sidebar shared ---------- */
+.astra-v-side.astra-v-side-luxe,
+.astra-v-side-luxe {
+  justify-content: flex-start;
+  gap: 0;
+  color: var(--zc-foreground);
+}
+.astra-v-side.astra-v-side-luxe,
+.astra-chat-side {
+  background: var(--studio-rail, var(--zc-sidebar)) !important;
+}
+.astra-v-drawer .astra-v-side-luxe {
+  background: var(--zc-sidebar) !important;
+}
+
+.astra-v-side-luxe .astra-v-side-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  padding: 0 12px 0 14px;
+  flex: none;
+}
+.astra-v-side-luxe .astra-v-side-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--zc-foreground);
+  text-decoration: none;
+}
+.astra-v-side-luxe .astra-v-side-logo {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.28), transparent 46%),
+    linear-gradient(145deg, #111827 0%, #1f2937 54%, #0ea5e9 140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 12px rgba(15, 23, 42, 0.16);
+}
+.dark .astra-v-side-luxe .astra-v-side-logo {
+  background:
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.18), transparent 46%),
+    linear-gradient(145deg, #f8fafc 0%, #cbd5e1 56%, #0ea5e9 130%);
+  color: #0b1220;
+}
+.astra-v-side-luxe .astra-v-side-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  line-height: 1;
+}
+.astra-v-side-luxe .astra-v-side-brand-copy b {
+  font-size: 15px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+.astra-v-side-luxe .astra-v-side-brand-copy small {
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--zc-foreground-subtlest);
+  white-space: nowrap;
+}
+.astra-v-side-luxe .astra-v-side-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--zc-foreground-subtle);
+  cursor: pointer;
+}
+.astra-v-side-luxe .astra-v-side-close:hover {
+  background: var(--zc-hover);
+  color: var(--zc-foreground);
+}
+
+.astra-v-side-luxe .astra-v-side-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  padding: 2px 10px 8px;
+}
+.astra-v-side-luxe .astra-v-side-newchat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--zc-primary);
+  color: var(--zc-primary-foreground);
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.astra-v-side-luxe .astra-v-side-newchat:hover {
+  opacity: 0.94;
+  box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.4);
+  transform: translateY(-1px);
+}
+.astra-v-side-luxe .astra-v-side-newchat kbd {
+  margin-left: auto;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in oklab, var(--zc-primary-foreground) 24%, transparent);
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 550;
+  line-height: 1.25;
+  opacity: 0.62;
+}
+.astra-v-side-luxe .astra-v-side-search {
+  position: relative;
+}
+.astra-v-side-luxe .astra-v-side-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  color: var(--zc-foreground-subtlest);
+  pointer-events: none;
+}
+.astra-v-side-luxe .astra-v-side-search-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 30px;
+  border-radius: 9px;
+  border: 1px solid var(--studio-line, var(--zc-border));
+  background: color-mix(in oklab, var(--zc-card) 76%, transparent);
+  color: var(--zc-foreground);
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.astra-v-side-luxe .astra-v-side-search-input::placeholder {
+  color: var(--zc-foreground-subtlest);
+}
+.astra-v-side-luxe .astra-v-side-search-input:focus {
+  background: var(--zc-card);
+  border-color: color-mix(in oklab, var(--studio-accent, #0ea5e9) 52%, var(--studio-line, var(--zc-border)));
+}
+
+.astra-v-side-luxe .astra-v-side-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 10px 10px;
+  scrollbar-width: thin;
+}
+.astra-v-side-luxe .astra-v-side-group {
+  margin-top: 6px;
+}
+.astra-v-side-luxe .astra-v-side-group-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 6px;
+  font-size: 10px;
+  font-weight: 680;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--zc-foreground-subtlest);
+}
+.astra-v-side-luxe .astra-v-side-group-label em {
+  font-style: normal;
+  font-weight: 550;
+  letter-spacing: 0;
+  opacity: 0.75;
+}
+.astra-v-side-luxe .astra-v-side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.astra-v-side-luxe .astra-v-side-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 8px;
+  color: var(--zc-foreground-subtle);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.astra-v-side-luxe .astra-v-side-nav-item:hover {
+  background: var(--zc-hover);
+  color: var(--zc-foreground);
+}
+.astra-v-side-luxe .astra-v-side-nav-item.is-active {
+  background: var(--zc-card);
+  color: var(--zc-foreground);
+  font-weight: 560;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    inset 0 0 0 1px color-mix(in oklab, var(--studio-line, var(--zc-border)) 78%, transparent);
+}
+.astra-v-side-luxe .astra-v-side-nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 2.5px;
+  border-radius: 0 3px 3px 0;
+  background: var(--studio-accent, #0ea5e9);
+}
+.astra-v-side-luxe .astra-v-side-nav-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  opacity: 0.82;
+}
+.astra-v-side-luxe .astra-v-side-nav-item.is-active .astra-v-side-nav-icon {
+  opacity: 1;
+  color: var(--studio-accent-ink, var(--zc-foreground));
+}
+.astra-v-side-luxe .astra-v-side-nav-label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.astra-v-side-luxe .astra-v-side-nav-meta {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--zc-muted) 70%, transparent);
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--zc-foreground-subtlest);
+}
+
+.astra-v-side-luxe .astra-v-side-recents {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--studio-line, var(--zc-border));
+}
+.astra-v-side-luxe .astra-v-side-recents-label {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.astra-v-side-luxe .astra-v-side-recents-label em {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--zc-muted) 72%, transparent);
+  font-size: 9.5px;
+}
+.astra-v-side-luxe .astra-v-side-conv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.astra-v-side-luxe .astra-v-side-conv {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 31px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--zc-foreground-subtle);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.astra-v-side-luxe .astra-v-side-conv:hover {
+  background: var(--zc-hover);
+  color: var(--zc-foreground);
+}
+.astra-v-side-luxe .astra-v-side-conv.is-active {
+  background: var(--zc-selected);
+  color: var(--zc-foreground);
+  font-weight: 550;
+}
+.astra-v-side-luxe .astra-v-side-conv-dot {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--zc-foreground-subtlest) 45%, transparent);
+}
+.astra-v-side-luxe .astra-v-side-conv.is-active .astra-v-side-conv-dot {
+  background: var(--studio-accent, #0ea5e9);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--studio-accent, #0ea5e9) 16%, transparent);
+}
+.astra-v-side-luxe .astra-v-side-conv-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.astra-v-side-luxe .astra-v-side-conv-pin {
+  flex: none;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--zc-foreground-subtlest);
+}
+.astra-v-side-luxe .astra-v-side-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 8px 4px;
+  color: var(--zc-foreground-subtlest);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.astra-v-side-luxe .astra-v-side-empty-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--zc-muted) 70%, transparent);
+}
+
+.astra-v-side-luxe .astra-v-side-pitch {
+  margin: 18px 4px 6px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--studio-line, var(--zc-border));
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, #0ea5e9 10%, transparent), transparent 58%),
+    var(--zc-card);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.astra-v-side-luxe .astra-v-side-pitch-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: var(--zc-foreground-subtlest);
+}
+.astra-v-side-luxe .astra-v-side-pitch b {
+  display: block;
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  color: var(--zc-foreground);
+}
+.astra-v-side-luxe .astra-v-side-pitch-points {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 11px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--zc-foreground-subtle);
+}
+.astra-v-side-luxe .astra-v-side-pitch-points span {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.astra-v-side-luxe .astra-v-side-pitch-points i {
+  width: 4px;
+  height: 4px;
+  margin-top: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--studio-accent, #0ea5e9);
+}
+
+.astra-v-side-luxe .astra-v-side-footer {
+  flex: none;
+  padding: 10px 10px 12px;
+  border-top: 1px solid var(--studio-line, var(--zc-border));
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--studio-rail, var(--zc-sidebar)) 70%, var(--zc-background)));
+}
+.astra-v-side-luxe .astra-v-side-user {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.astra-v-side-luxe .astra-v-side-user-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 5px 6px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.14s ease;
+}
+.astra-v-side-luxe .astra-v-side-user-link:hover {
+  background: var(--zc-hover);
+}
+.astra-v-side-luxe .astra-v-side-avatar {
+  width: 29px;
+  height: 29px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--zc-primary);
+  color: var(--zc-primary-foreground);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.astra-v-side-luxe .astra-v-side-user-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.2;
+}
+.astra-v-side-luxe .astra-v-side-user-copy b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.astra-v-side-luxe .astra-v-side-user-copy small {
+  font-size: 10.5px;
+  color: var(--zc-foreground-subtlest);
+}
+.astra-v-side-luxe .astra-v-side-user-copy small span {
+  color: var(--zc-foreground-subtle);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.astra-v-side-luxe .astra-v-side-iconbtn {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--zc-foreground-subtle);
+  text-decoration: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.astra-v-side-luxe .astra-v-side-iconbtn:hover {
+  background: var(--zc-hover);
+  color: var(--zc-foreground);
+}
+.astra-v-side-luxe .astra-v-side-footlinks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 0 6px;
+  font-size: 10px;
+  color: var(--zc-foreground-subtlest);
+}
+.astra-v-side-luxe .astra-v-side-footlinks a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.14s ease;
+}
+.astra-v-side-luxe .astra-v-side-footlinks a:hover {
+  color: var(--zc-foreground);
+}
+.astra-v-side-luxe .astra-v-side-footlinks span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.astra-v-side-luxe .astra-v-side-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--zc-primary);
+  color: var(--zc-primary-foreground);
+  font-size: 12.5px;
+  font-weight: 550;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.astra-v-side-luxe .astra-v-side-login:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+}
+
+/* ---------- Chat sidebar services ---------- */
+.astra-chat-side .astra-v-side-brand {
+  height: 56px;
+}
+.astra-chat-services {
+  padding: 0 10px 8px;
+}
+.astra-chat-services .astra-v-side-group-label {
+  padding: 0 6px 5px;
+}
+.astra-chat-services-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+.astra-chat-service-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 29px;
+  padding: 0 7px;
+  border-radius: 8px;
+  color: var(--zc-foreground-subtle);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.astra-chat-service-item:hover {
+  background: var(--zc-hover);
+  color: var(--zc-foreground);
+}
+.astra-chat-service-item svg {
+  opacity: 0.72;
+}
+
+/* ---------- Home landing ---------- */
+.astra-home-studio {
+  position: relative;
+  min-height: calc(100dvh - 54px);
+  overflow: hidden;
+  background: var(--zc-background);
+  color: var(--zc-foreground);
+}
+.astra-home-aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(58% 42% at 50% -4%, color-mix(in oklab, #0ea5e9 11%, transparent), transparent 72%),
+    radial-gradient(38% 34% at 86% 14%, color-mix(in oklab, #6366f1 8%, transparent), transparent 72%),
+    radial-gradient(42% 32% at 10% 30%, color-mix(in oklab, #14b8a6 5%, transparent), transparent 76%);
+}
+.astra-home-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(44px, 6.5vh, 76px) 24px 32px;
+  display: flex;
+  flex-direction: column;
+}
+.astra-home-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 820px;
+  margin: 0 auto;
+  text-align: center;
+}
+.astra-home-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 27px;
+  padding: 0 11px 0 9px;
+  border: 1px solid var(--studio-line, var(--zc-border));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--zc-card) 78%, transparent);
+  color: var(--zc-foreground-subtle);
+  font-size: 9.5px;
+  font-weight: 680;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.astra-home-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px color-mix(in oklab, #10b981 18%, transparent);
+}
+.astra-home-title {
+  margin: 18px 0 0;
+  font-size: clamp(36px, 5.2vw, 56px);
+  line-height: 1.08;
+  font-weight: 660;
+  letter-spacing: -0.045em;
+  color: var(--zc-foreground);
+  text-wrap: balance;
+}
+.astra-home-lead {
+  margin: 16px 0 0;
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--zc-foreground-subtle);
+  text-wrap: balance;
+}
+.astra-home-stats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--zc-foreground-subtle);
+}
+.astra-home-stats b {
+  margin-right: 2px;
+  color: var(--zc-foreground);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.astra-home-stats i {
+  width: 1px;
+  height: 11px;
+  background: var(--studio-line, var(--zc-border));
+}
+.astra-home-stats-compat {
+  color: var(--studio-accent-ink, var(--zc-foreground-subtle));
+  font-weight: 550;
+}
+.astra-home-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  margin-top: 28px;
+  padding: 17px 16px 12px 18px;
+  border: 1px solid color-mix(in oklab, var(--studio-line, var(--zc-border)) 88%, transparent);
+  border-radius: 18px;
+  background: var(--zc-card);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 16px 44px -18px rgba(15, 23, 42, 0.22);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+.astra-home-composer:hover {
+  border-color: color-mix(in oklab, #0ea5e9 42%, var(--studio-line, var(--zc-border)));
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 22px 54px -20px rgba(14, 165, 233, 0.36);
+  transform: translateY(-1px);
+}
+.astra-home-composer-placeholder {
+  padding: 2px 2px 0;
+  color: var(--zc-foreground-subtlest);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.astra-home-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.astra-home-composer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.astra-home-composer-chips > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--zc-muted) 68%, transparent);
+  color: var(--zc-foreground-subtle);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.astra-home-composer-chips svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.78;
+}
+.astra-home-composer-chips .astra-home-composer-new {
+  background: color-mix(in oklab, #0ea5e9 10%, var(--zc-card));
+  color: var(--studio-accent-ink, var(--zc-foreground-subtle));
+}
+.astra-home-composer-send {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--zc-primary);
+  color: var(--zc-primary-foreground);
+  box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.45);
+  transition: transform 0.16s ease;
+}
+.astra-home-composer:hover .astra-home-composer-send {
+  transform: translateY(-1px) scale(1.03);
+}
+.astra-home-composer-send svg {
+  width: 17px;
+  height: 17px;
+}
+.astra-home-prompts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 18px;
+}
+.astra-home-prompt {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--studio-line, var(--zc-border));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--zc-card) 86%, transparent);
+  color: inherit;
+  text-decoration: none;
+  text-align: left;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.astra-home-prompt:hover {
+  background: var(--zc-card);
+  border-color: color-mix(in oklab, #0ea5e9 32%, var(--studio-line, var(--zc-border)));
+  box-shadow: 0 10px 26px -18px rgba(15, 23, 42, 0.35);
+  transform: translateY(-1px);
+}
+.astra-home-prompt-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--zc-muted) 72%, transparent);
+  color: var(--zc-foreground-subtle);
+}
+.astra-home-prompt-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.astra-home-prompt-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.35;
+}
+.astra-home-prompt-copy b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--zc-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.astra-home-prompt-copy small {
+  font-size: 11px;
+  color: var(--zc-foreground-subtlest);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.astra-home-prompt-arrow {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--zc-foreground-subtlest);
+  opacity: 0.45;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.astra-home-prompt:hover .astra-home-prompt-arrow {
+  opacity: 0.9;
+  transform: translateX(2px);
+}
+
+.astra-home-features {
+  width: 100%;
+  margin-top: clamp(38px, 5.5vh, 58px);
+}
+.astra-home-features-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 11px;
+  color: var(--zc-foreground-subtlest);
+  font-size: 10px;
+  font-weight: 680;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.astra-home-features-head i {
+  flex: 1;
+  height: 1px;
+  background: var(--studio-line, var(--zc-border));
+}
+.astra-home-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.astra-home-feature {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-height: 88px;
+  padding: 14px;
+  border: 1px solid var(--studio-line, var(--zc-border));
+  border-radius: 13px;
+  background: color-mix(in oklab, var(--zc-card) 88%, transparent);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.astra-home-feature:hover {
+  background: var(--zc-card);
+  border-color: color-mix(in oklab, var(--studio-line, var(--zc-border)) 60%, var(--zc-foreground-subtle));
+  box-shadow: 0 12px 28px -20px rgba(15, 23, 42, 0.32);
+  transform: translateY(-1px);
+}
+.astra-home-feature-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+.astra-home-feature-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.astra-home-feature-icon.tone-blue {
+  background: color-mix(in oklab, #3b82f6 11%, var(--zc-card));
+  color: color-mix(in oklab, #2563eb 82%, var(--zc-foreground));
+}
+.astra-home-feature-icon.tone-violet {
+  background: color-mix(in oklab, #8b5cf6 11%, var(--zc-card));
+  color: color-mix(in oklab, #7c3aed 82%, var(--zc-foreground));
+}
+.astra-home-feature-icon.tone-teal {
+  background: color-mix(in oklab, #14b8a6 11%, var(--zc-card));
+  color: color-mix(in oklab, #0d9488 82%, var(--zc-foreground));
+}
+.astra-home-feature-icon.tone-amber {
+  background: color-mix(in oklab, #f59e0b 12%, var(--zc-card));
+  color: color-mix(in oklab, #b45309 82%, var(--zc-foreground));
+}
+.astra-home-feature-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-right: 6px;
+  line-height: 1.45;
+}
+.astra-home-feature-copy b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--zc-foreground);
+}
+.astra-home-feature-copy small {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--zc-foreground-subtlest);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.astra-home-feature-arrow {
+  position: absolute;
+  top: 14px;
+  right: 11px;
+  width: 13px;
+  height: 13px;
+  color: var(--zc-foreground-subtlest);
+  opacity: 0;
+  transform: translateX(-3px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.astra-home-feature:hover .astra-home-feature-arrow {
+  opacity: 0.75;
+  transform: translateX(0);
+}
+.astra-home-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 20px;
+  margin-top: auto;
+  padding-top: 30px;
+  color: var(--zc-foreground-subtlest);
+  font-size: 11.5px;
+}
+.astra-home-footer a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.14s ease;
+}
+.astra-home-footer a:hover {
+  color: var(--zc-foreground);
+}
+
+@media (max-width: 980px) {
+  .astra-home-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .astra-home-wrap {
+    padding-top: 42px;
+  }
+}
+@media (max-width: 640px) {
+  .astra-v-shell-luxe .astra-v-topbar {
+    height: 50px;
+  }
+  .astra-home-studio {
+    min-height: calc(100dvh - 50px - 62px);
+  }
+  .astra-home-wrap {
+    padding: 34px 16px 26px;
+  }
+  .astra-home-eyebrow {
+    height: 25px;
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+  }
+  .astra-home-title {
+    margin-top: 15px;
+    font-size: clamp(32px, 9.4vw, 40px);
+  }
+  .astra-home-lead {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.75;
+  }
+  .astra-home-lead-break {
+    display: none;
+  }
+  .astra-home-stats {
+    gap: 7px;
+    margin-top: 14px;
+    font-size: 11px;
+  }
+  .astra-home-stats i {
+    height: 9px;
+  }
+  .astra-home-stats-compat {
+    width: 100%;
+  }
+  .astra-home-composer {
+    margin-top: 22px;
+    padding: 14px 13px 10px 14px;
+    border-radius: 16px;
+    gap: 13px;
+  }
+  .astra-home-composer-placeholder {
+    font-size: 13.5px;
+  }
+  .astra-home-composer-chips {
+    gap: 5px;
+  }
+  .astra-home-composer-chips > span {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  .astra-home-composer-chips svg {
+    width: 12px;
+    height: 12px;
+  }
+  .astra-home-composer-send {
+    width: 33px;
+    height: 33px;
+  }
+  .astra-home-prompts {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .astra-home-prompt {
+    padding: 10px 11px;
+  }
+  .astra-home-features {
+    margin-top: 32px;
+  }
+  .astra-home-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .astra-home-feature {
+    flex-direction: column;
+    gap: 9px;
+    min-height: 120px;
+    padding: 12px;
+  }
+  .astra-home-feature-arrow {
+    display: none;
+  }
+  .astra-home-feature-copy {
+    padding-right: 0;
+  }
+  .astra-home-footer {
+    padding-top: 24px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .astra-home-feature-grid {
+    grid-template-columns: 1fr;
+  }
+  .astra-home-feature {
+    flex-direction: row;
+    min-height: 76px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .astra-home-composer,
+  .astra-home-prompt,
+  .astra-home-feature,
+  .astra-v-side-luxe .astra-v-side-newchat,
+  .astra-v-side-luxe .astra-v-side-login {
+    transition: none;
+  }
+  .astra-home-composer:hover,
+  .astra-home-prompt:hover,
+  .astra-home-feature:hover,
+  .astra-v-side-luxe .astra-v-side-newchat:hover,
+  .astra-v-side-luxe .astra-v-side-login:hover {
+    transform: none;
+  }
+}
+
+/* ---------- Developer A2A protocol panel ---------- */
+.x6-dev-agent-proto .x6-dev-panel-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.x6-dev-agent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.x6-dev-agent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--card) 88%, var(--muted));
+}
+.x6-dev-agent-card > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.x6-dev-agent-card b {
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--foreground);
+}
+.x6-dev-agent-card small {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.x6-dev-agent-card code {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.x6-dev-agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.x6-dev-agent-actions button,
+.x6-dev-agent-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 29px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground-subtle);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.x6-dev-agent-actions button:hover,
+.x6-dev-agent-actions a:hover {
+  background: var(--hover);
+  color: var(--foreground);
+  border-color: color-mix(in oklab, var(--border) 55%, var(--foreground-subtle));
+}
+@media (max-width: 760px) {
+  .x6-dev-agent-grid {
+    grid-template-columns: 1fr;
+  }
+}

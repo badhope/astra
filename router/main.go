@@ -7,12 +7,16 @@ import (
 	"strings"
 
 	"github.com/badhope/astra/common"
+	"github.com/badhope/astra/controller"
 	"github.com/badhope/astra/middleware"
 
 	"github.com/gin-gonic/gin"
 )
 
 func SetRouter(router *gin.Engine, assets WebAssets) {
+	// A2A well-known agent card must be reachable at the origin root as well as
+	// under /api/astra/agent/.well-known/agent-card.json.
+	router.GET("/.well-known/agent-card.json", controller.AstraAgentA2AAgentCard)
 	SetApiRouter(router)
 	SetDashboardRouter(router)
 	SetRelayRouter(router)

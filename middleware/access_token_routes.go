@@ -505,6 +505,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/astra/agent/tasks/:id/runtime-snapshots":              accessTokenSessionRule,
 	"POST /api/astra/agent/tasks/:id/runtime-snapshots/:sid/restore": accessTokenSessionRule,
 	"POST /api/astra/agent/mcp":                                      accessTokenSessionRule,
+	"GET /api/astra/agent/.well-known/agent-card.json":               accessTokenAnyRule,
+	"POST /api/astra/agent/a2a":                                      accessTokenSessionRule,
 	"POST /api/astra/agent/projects":                                 accessTokenSessionRule,
 	"POST /api/astra/agent/provider/chat":                            accessTokenSessionRule,
 	"POST /api/astra/agent/provider/model":                           accessTokenSessionRule,

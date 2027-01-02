@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import {
   Brain,
-  ChevronDown,
   Command as CommandIcon,
   Download,
   Folder,
@@ -137,32 +136,52 @@ export function ZCodeChatSidebar({
   const [searchOpen, setSearchOpen] = useState(false)
   const isAdmin = Number(user?.role || 0) >= 10
 
+  const services = NAV_GROUPS.flatMap((group) => group.items)
+  const version = getAppVersion()
+
   return (
-    <aside className='flex h-full min-h-0 flex-col overflow-hidden bg-sidebar text-foreground'>
-      <div className='flex h-12 shrink-0 items-center gap-2 px-3'>
-        <RouterLink href='/' className='flex min-w-0 items-center gap-2 text-foreground' onClick={onClose}>
-          <AstraMark className='size-5' />
-          <span className='text-ui-base font-semibold tracking-tight'>Astra</span>
+    <aside className='astra-v-side-luxe astra-chat-side flex h-full min-h-0 flex-col overflow-hidden bg-sidebar text-foreground'>
+      <div className='astra-v-side-brand'>
+        <RouterLink href='/' className='astra-v-side-brand-link' onClick={onClose}>
+          <span className='astra-v-side-logo'>
+            <AstraMark className='size-[15px]' />
+          </span>
+          <span className='astra-v-side-brand-copy'>
+            <b>Astra</b>
+            <small>Gateway · Agent</small>
+          </span>
         </RouterLink>
-        <button
-          type='button'
-          aria-label='关闭侧栏'
-          onClick={onClose}
-          className='ml-auto inline-flex size-7 items-center justify-center rounded-md text-foreground-subtle hover:bg-hover hover:text-foreground md:hidden'
-        >
+        <button type='button' aria-label='关闭侧栏' onClick={onClose} className='astra-v-side-close md:hidden'>
           <X className='size-4' />
         </button>
       </div>
 
       <div className='shrink-0 px-2 pb-2'>
-        <button
-          type='button'
-          onClick={onNewChat}
-          className='flex h-8 w-full items-center gap-2 rounded-lg px-2 text-ui-base font-medium text-foreground transition-colors hover:bg-hover'
-        >
-          <SquarePen className='size-4 text-foreground-subtle' />
-          新任务
+        <button type='button' onClick={onNewChat} className='astra-v-side-newchat w-full'>
+          <SquarePen className='size-4' />
+          <span>新任务</span>
+          <kbd>新建</kbd>
         </button>
+      </div>
+
+      <div className='astra-chat-services shrink-0'>
+        <div className='astra-v-side-group-label'>工作台</div>
+        <div className='astra-chat-services-grid'>
+          {services.map((item) => {
+            const Icon = item.icon
+            return (
+              <RouterLink
+                key={item.key}
+                href={item.href}
+                onClick={onClose}
+                className='astra-chat-service-item'
+              >
+                <Icon className='size-3.5 shrink-0' />
+                <span className='truncate'>{item.label}</span>
+              </RouterLink>
+            )
+          })}
+        </div>
       </div>
 
       <div className='flex min-h-0 flex-1 flex-col border-t border-border/50'>
@@ -391,42 +410,26 @@ export function ZCodeChatSidebar({
       </div>
 
       <div className='shrink-0 border-t border-border/50 px-2 py-2'>
-        <details className='group'>
-          <summary className='flex cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-1.5 text-ui-sm text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground [&::-webkit-details-marker]:hidden'>
-            <MoreHorizontal className='size-3.5' />
-            <span className='flex-1'>更多服务</span>
-            {getAppVersion() ? (
-              <span className='text-ui-xs text-foreground-subtlest tabular-nums'>{getAppVersion()}</span>
-            ) : null}
-            <ChevronDown className='size-3.5 transition-transform group-open:rotate-180' />
-          </summary>
-          <div className='grid grid-cols-2 gap-0.5 pb-1 pt-1'>
-            {NAV_GROUPS.flatMap((group) => group.items).map((item) => {
-              const Icon = item.icon
-              return (
-                <RouterLink
-                  key={item.key}
-                  href={item.href}
-                  onClick={onClose}
-                  className='flex h-7 items-center gap-2 rounded-md px-2 text-ui-sm text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground'
-                >
-                  <Icon className='size-3.5 shrink-0' />
-                  <span className='truncate'>{item.label}</span>
-                </RouterLink>
-              )
-            })}
-            {isLoggedIn && isAdmin ? (
-              <RouterLink
-                href='/admin'
-                onClick={onClose}
-                className='col-span-2 flex h-7 items-center gap-2 rounded-md px-2 text-ui-sm text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground'
-              >
-                <ShieldCheck className='size-3.5 shrink-0' />
-                管理后台
-              </RouterLink>
-            ) : null}
-          </div>
-        </details>
+        <div className='mb-1 flex items-center gap-1 px-1'>
+          {isLoggedIn && isAdmin ? (
+            <RouterLink
+              href='/admin'
+              onClick={onClose}
+              className='inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-ui-xs text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground'
+            >
+              <ShieldCheck className='size-3.5' />
+              管理后台
+            </RouterLink>
+          ) : null}
+          <RouterLink
+            href='/help'
+            onClick={onClose}
+            className='inline-flex h-7 items-center rounded-md px-2 text-ui-xs text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground'
+          >
+            帮助
+          </RouterLink>
+          {version ? <span className='ml-auto pr-1 text-ui-xs tabular-nums text-foreground-subtlest'>{version}</span> : null}
+        </div>
 
         <div className='mt-1 flex items-center gap-0.5 px-0.5'>
           <button

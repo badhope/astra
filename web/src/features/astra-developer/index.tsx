@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import {
   ArrowRight,
   BookOpen,
+  Bot,
   Check,
   ChevronRight,
   Copy,
@@ -352,6 +353,54 @@ export function AccessCenterBody({ embedded = false }: { embedded?: boolean }) {
           </div>
         </aside>
       </div>
+
+      <section className='x6-dev-panel x6-dev-agent-proto'>
+        <div className='x6-dev-panel-head'>
+          <h2><Bot className='inline h-4 w-4 -translate-y-px' /> Agent 互操作协议</h2>
+          <span className='x6-dev-pill on'>A2A v0.3 · 远程 MCP</span>
+        </div>
+        <p className='x6-dev-note'>
+          把 Astra 托管 Agent 接入外部 AI 客户端或其它 Agent：A2A 使用标准 Agent Card 发现与 JSON-RPC 2.0；MCP 已支持工具发现与远程任务。两者都使用自己的 Bearer 令牌鉴权。
+        </p>
+        <div className='x6-dev-agent-grid'>
+          <div className='x6-dev-agent-card'>
+            <div>
+              <b>A2A Agent Card</b>
+              <small>浏览器或 A2A 客户端可直接读取公开展示能力、技能与鉴权方式</small>
+            </div>
+            <code>{API_ORIGIN}/.well-known/agent-card.json</code>
+            <div className='x6-dev-agent-actions'>
+              <button
+                type='button'
+                onClick={() => void copyToClipboard(`${API_ORIGIN}/.well-known/agent-card.json`).then((ok) => ok ? toast.success('已复制 A2A Agent Card 地址') : toast.error('复制失败'))}
+              >
+                <Copy className='h-3.5 w-3.5' /> 复制 Card 地址
+              </button>
+              <a href={`${API_ORIGIN}/.well-known/agent-card.json`} target='_blank' rel='noreferrer'>
+                查看 JSON <ArrowRight className='h-3.5 w-3.5' />
+              </a>
+            </div>
+          </div>
+          <div className='x6-dev-agent-card'>
+            <div>
+              <b>JSON-RPC 2.0 Endpoint</b>
+              <small>支持 message/send、tasks/get、tasks/cancel；任务复用同一套项目权限、队列与计费护栏</small>
+            </div>
+            <code>{API_ORIGIN}/api/astra/agent/a2a</code>
+            <div className='x6-dev-agent-actions'>
+              <button
+                type='button'
+                onClick={() => void copyToClipboard(`${API_ORIGIN}/api/astra/agent/a2a`).then((ok) => ok ? toast.success('已复制 A2A Endpoint') : toast.error('复制失败'))}
+              >
+                <Copy className='h-3.5 w-3.5' /> 复制 Endpoint
+              </button>
+              <Link to='/docs'>
+                查看鉴权说明 <ArrowRight className='h-3.5 w-3.5' />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className='x6-dev-panel'>
         <div className='x6-dev-panel-head'>

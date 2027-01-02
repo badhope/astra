@@ -1,13 +1,18 @@
 import { Link } from '@tanstack/react-router'
 import {
+  ArrowRight,
   ArrowUp,
   BookOpen,
+  Code2,
   Globe,
   KeyRound,
   Layers,
+  Lightbulb,
   LogIn,
   Paperclip,
+  PenLine,
   Plug,
+  Route,
   Sparkles,
 } from 'lucide-react'
 
@@ -17,11 +22,11 @@ import { useSiteStats } from '@/features/site-pages/lib/site-stats'
 import { useAuthStore } from '@/stores/auth-store'
 
 const PROMPTS = [
-  '帮我写一段代码',
-  '解释一个技术概念',
-  '帮我润色一段文字',
-  '规划一个学习路线',
-]
+  { text: '帮我写一段代码', detail: '生成、调试或解释代码', icon: Code2 },
+  { text: '解释一个技术概念', detail: '用例子把原理讲清楚', icon: Lightbulb },
+  { text: '帮我润色一段文字', detail: '让表达更准确、自然', icon: PenLine },
+  { text: '规划一个学习路线', detail: '拆成可执行的阶段', icon: Route },
+] as const
 
 export function AstraHomePage() {
   const user = useAuthStore((s) => s.auth.user)
@@ -34,84 +39,118 @@ export function AstraHomePage() {
 
   return (
     <WorkspaceShell active='home' compactSidebar title='首页'>
-      <div className='bg-background flex min-h-[calc(100dvh-48px)] items-center justify-center px-4 py-10'>
-        <div className='flex w-full max-w-[720px] flex-col items-center'>
-          <AstraMark className='text-foreground size-6' />
-          <h1 className='text-foreground mt-4 text-center text-ui-settings-title font-semibold tracking-tight lg:text-ui-settings-title-lg'>
-            有什么可以帮你？
-          </h1>
-          <p className='text-foreground-subtle mt-2 max-w-[520px] text-center text-ui-base leading-relaxed'>
-            对话、写代码、查资料，或者接入 API 调用全部模型。
-          </p>
-
-          <a
-            href={startHref()}
-            className='border-border bg-card hover:bg-menu-hover mt-8 flex w-full flex-col gap-3 rounded-xl border px-4 py-3 transition-colors'
-          >
-            <span className='text-foreground-subtlest text-ui-base'>给 Astra 发消息…</span>
-            <div className='flex items-center justify-between gap-2'>
-              <div className='text-foreground-subtle flex flex-wrap items-center gap-3 text-ui-sm'>
-                <span className='flex items-center gap-1'><Sparkles className='size-3.5' />自动选模型</span>
-                <span className='flex items-center gap-1'><Globe className='size-3.5' />联网搜索</span>
-                <span className='flex items-center gap-1'><Paperclip className='size-3.5' />读取文件</span>
-              </div>
-              <span className='bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full' aria-hidden='true'>
-                <ArrowUp className='size-4' />
-              </span>
+      <div className='astra-home-studio'>
+        <div className='astra-home-aura' aria-hidden='true' />
+        <div className='astra-home-wrap'>
+          <section className='astra-home-hero' aria-labelledby='astra-home-title'>
+            <div className='astra-home-eyebrow'>
+              <span className='astra-home-eyebrow-dot' aria-hidden='true' />
+              ASTRA · AI GATEWAY &amp; AGENT WORKSPACE
             </div>
-          </a>
+            <h1 id='astra-home-title' className='astra-home-title'>
+              有什么可以帮你？
+            </h1>
+            <p className='astra-home-lead'>
+              对话、写代码、查资料，或把一个完整任务交给可托管的 Agent。
+              <br className='astra-home-lead-break' />
+              一个入口，调用全部模型与工具。
+            </p>
 
-          <div className='mt-4 flex flex-wrap justify-center gap-2' aria-label='快速开始'>
-            {PROMPTS.map((prompt) => (
-              <a
-                key={prompt}
-                href={startHref(prompt)}
-                className='border-border bg-card text-foreground-subtle hover:bg-menu-hover hover:text-foreground rounded-full border px-3 py-1.5 text-ui-caption transition-colors'
-              >
-                {prompt}
-              </a>
-            ))}
-          </div>
+            <div className='astra-home-stats' aria-label='平台实时概览'>
+              <span><b>{stats.total}</b> 个模型</span>
+              <i aria-hidden='true' />
+              <span><b>{stats.lines}</b> 条实时线路</span>
+              <i aria-hidden='true' />
+              <span><b>{stats.free}</b> 个免费模型</span>
+              <i aria-hidden='true' />
+              <span className='astra-home-stats-compat'>OpenAI / Anthropic 兼容</span>
+            </div>
 
-          <div className='border-border mt-10 grid w-full grid-cols-2 gap-1 border-t pt-5 sm:grid-cols-4'>
-            <Link to='/models' className='hover:bg-menu-hover flex flex-col gap-1 rounded-lg px-3 py-2.5 transition-colors'>
-              <span className='text-foreground flex items-center gap-2 text-ui-caption font-medium'>
-                <Layers className='size-4' />模型广场
+            <a href={startHref()} className='astra-home-composer' aria-label='开始与 Astra 对话'>
+              <span className='astra-home-composer-placeholder'>
+                给 Astra 发消息、写代码，或交给 Agent 一个任务…
               </span>
-              <small className='text-foreground-subtlest text-ui-sm'>
-                {stats.lines ? `${stats.lines} 条实时线路` : '价格、缓存与速度对比'}
-              </small>
-            </Link>
-            <Link to='/developer' className='hover:bg-menu-hover flex flex-col gap-1 rounded-lg px-3 py-2.5 transition-colors'>
-              <span className='text-foreground flex items-center gap-2 text-ui-caption font-medium'>
-                <KeyRound className='size-4' />接入中心
+              <span className='astra-home-composer-bar'>
+                <span className='astra-home-composer-chips'>
+                  <span><Sparkles />自动选模型</span>
+                  <span><Globe />联网搜索</span>
+                  <span><Paperclip />读取文件</span>
+                  <span className='astra-home-composer-new'><AstraMark />Agent 任务</span>
+                </span>
+                <span className='astra-home-composer-send' aria-hidden='true'>
+                  <ArrowUp />
+                </span>
               </span>
-              <small className='text-foreground-subtlest text-ui-sm'>OpenAI / Anthropic 兼容接口</small>
-            </Link>
-            <Link to='/apps' className='hover:bg-menu-hover flex flex-col gap-1 rounded-lg px-3 py-2.5 transition-colors'>
-              <span className='text-foreground flex items-center gap-2 text-ui-caption font-medium'>
-                <Plug className='size-4' />客户端与工具
-              </span>
-              <small className='text-foreground-subtlest text-ui-sm'>{TOOL_COUNT} 个客户端、IDE 与平台入口</small>
-            </Link>
-            <Link to='/docs' className='hover:bg-menu-hover flex flex-col gap-1 rounded-lg px-3 py-2.5 transition-colors'>
-              <span className='text-foreground flex items-center gap-2 text-ui-caption font-medium'>
-                <BookOpen className='size-4' />API 文档
-              </span>
-              <small className='text-foreground-subtlest text-ui-sm'>接口说明与示例代码</small>
-            </Link>
-          </div>
+            </a>
 
-          <div className='text-foreground-subtlest mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-ui-sm'>
-            <Link to='/guide' className='hover:text-foreground'>新手指南</Link>
-            <Link to='/docs' className='hover:text-foreground'>API 文档</Link>
-            <Link to='/status' className='hover:text-foreground'>服务状态</Link>
+            <div className='astra-home-prompts' aria-label='快速开始'>
+              {PROMPTS.map((p) => {
+                const Icon = p.icon
+                return (
+                  <a key={p.text} href={startHref(p.text)} className='astra-home-prompt'>
+                    <span className='astra-home-prompt-icon'><Icon /></span>
+                    <span className='astra-home-prompt-copy'>
+                      <b>{p.text}</b>
+                      <small>{p.detail}</small>
+                    </span>
+                    <ArrowRight className='astra-home-prompt-arrow' />
+                  </a>
+                )
+              })}
+            </div>
+          </section>
+
+          <section className='astra-home-features' aria-label='平台入口'>
+            <div className='astra-home-features-head'>
+              <span>探索 Astra</span>
+              <i aria-hidden='true' />
+            </div>
+            <div className='astra-home-feature-grid'>
+              <Link to='/models' className='astra-home-feature'>
+                <span className='astra-home-feature-icon tone-blue'><Layers /></span>
+                <span className='astra-home-feature-copy'>
+                  <b>模型广场</b>
+                  <small>{stats.lines ? `${stats.lines} 条实时线路 · 价格、缓存与速度对比` : '价格、缓存与速度对比'}</small>
+                </span>
+                <ArrowRight className='astra-home-feature-arrow' />
+              </Link>
+              <Link to='/developer' className='astra-home-feature'>
+                <span className='astra-home-feature-icon tone-violet'><KeyRound /></span>
+                <span className='astra-home-feature-copy'>
+                  <b>接入中心</b>
+                  <small>OpenAI / Anthropic 兼容接口与密钥管理</small>
+                </span>
+                <ArrowRight className='astra-home-feature-arrow' />
+              </Link>
+              <Link to='/apps' className='astra-home-feature'>
+                <span className='astra-home-feature-icon tone-teal'><Plug /></span>
+                <span className='astra-home-feature-copy'>
+                  <b>客户端与工具</b>
+                  <small>{TOOL_COUNT} 个客户端、IDE 与平台入口</small>
+                </span>
+                <ArrowRight className='astra-home-feature-arrow' />
+              </Link>
+              <Link to='/docs' className='astra-home-feature'>
+                <span className='astra-home-feature-icon tone-amber'><BookOpen /></span>
+                <span className='astra-home-feature-copy'>
+                  <b>API 文档</b>
+                  <small>接口说明、参数与可直接运行的示例</small>
+                </span>
+                <ArrowRight className='astra-home-feature-arrow' />
+              </Link>
+            </div>
+          </section>
+
+          <footer className='astra-home-footer'>
+            <Link to='/guide'>新手指南</Link>
+            <Link to='/docs'>API 文档</Link>
+            <Link to='/status'>服务状态</Link>
             {!user ? (
-              <Link to='/sign-in' className='hover:text-foreground inline-flex items-center gap-1'>
+              <Link to='/sign-in' className='inline-flex items-center gap-1'>
                 <LogIn className='size-3.5' />登录 / 注册
               </Link>
             ) : null}
-          </div>
+          </footer>
         </div>
       </div>
     </WorkspaceShell>

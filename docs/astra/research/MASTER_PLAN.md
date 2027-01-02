@@ -270,3 +270,18 @@
 - [x] **前端 SVG 消毒** — `web/src/features/astra-chat/attachments.ts` 用 `dompurify` SVG 白名单原地清洗替换手写遍历过滤，保留严格 XML 解析与站内引用二次校验；新增 `attachments.test.ts` 并用真实 Chromium 复核。
 - [x] 评估后保留：`pluginkit/config_schema.go`、`relay/requestplugin/pdf.go`、`pkg/requestpatch/patch.go`、前端计费表达式、`common/audio.go` AAC/Ogg 扫描（各有语义/安全边界，不宜直接换库；详见 `docs/astra/archive/ECOSYSTEM_REPLACEMENT_AUDIT_2026-12-29.md` 第三轮）。
 - 验证：`go mod tidy`、`go vet ./...`、`go test ./... -count=1`；web `npm run typecheck`、`npm run lint`（0 error）、`npm run test`（12 文件 55 项）、`npm run build`。
+
+## 10. v1.28.0 深挖后的高级化升级：A2A Agent Server、隔离 Canvas、旗舰壳层（2027-01-02）
+
+- [x] **A2A v0.3 远程 Agent** — 新增 `controller/astra_agent_a2a.go` / `astra_agent_a2a_test.go`：
+  - `GET /.well-known/agent-card.json` 与 `GET /api/astra/agent/.well-known/agent-card.json` 输出公开 Agent Card（协议版本 0.3.0、JSONRPC transport、Bearer 安全方案、skills/input/output modes）；
+  - `POST /api/astra/agent/a2a` 实现无状态 JSON-RPC 2.0：`message/send`、`tasks/get`、`tasks/cancel`，支持单请求与 batch、notification（202/无响应）；`message/stream` 与 `tasks/resubscribe` 明确返回 `-32004`（capabilities.streaming=false）；
+  - 复用现有 `astraAgentCreateAutomationTask` / 项目权限 / CI 令牌 / PAT scope / MCP 停止任务逻辑；PAT 走 `agent:write`（发送/取消）与 `agent:read`（查询）；非 CI 令牌可通过 `metadata.project_id` 指定项目，缺省选择最近可写项目；没有任何可写项目时懒创建个人默认工作区「A2A 工作区」，开箱即可远程调用；
+  - 未指定模型时按当前定价目录解析默认路由（优先 `ASTRA_AGENT_GIT_DEFAULT_MODEL`，失效时回退到默认分组内首个可用模型），并把代码默认模型修正为目录中真实存在的 `gpt-6.2-astra-TOG03`；
+  - A2A Task 状态映射（queued→submitted、running→working、waiting_approval→input-required、done→completed、failed→failed、stopped→canceled），输出 history、result/files artifacts 与 metadata（模型、权限模式、步数、费用、PR/目标状态）；
+  - `router/main.go` 挂载根 well-known 路由，`router/api-router.go` 挂载 `/agent/a2a` 与 API 下 well-known，`middleware/access_token_routes.go` 补路由声明。
+- [x] **Agent Artifact 隔离 Canvas** — `web/src/features/astra-chat/artifact-preview.ts` + `artifact-preview.test.ts` + `agent-inline.tsx`：HTML/SVG 产物默认进入隔离画布（`iframe sandbox=""` + 内联 CSP + `referrerPolicy=no-referrer`），支持源码/画布切换、全屏画布、桌面/手机视口预览；Markdown/代码/图片/二进制原行为保留。
+- [x] **旗舰壳层与首页视觉升级** — 新增 `web/src/styles/astra-studio.css`（仅使用 ZCode 语义 token、亮/暗自动继承），重做侧栏品牌锁头、常驻单列工作台导航（替代“更多服务”折叠网格）、会话列表、账户区；匿名首页升级为品牌 Hero、实时统计（`useSiteStats` 真实数据）、主对话入口卡片、四张场景提示卡与四入口卡片；登录后聊天侧栏常驻 2 列工作台导航；接入中心新增 A2A 互操作协议面板（Agent Card / JSON-RPC 端点与复制按钮）。
+- [x] 深挖结论：通用解析/计费/安全边界类手写实现继续保留（PDF 有界预检、JSON Patch 字节保持、插件 schema 的 UI 元数据语义、前端计费表达式与 Go `expr-lang` 对齐、AAC/Ogg 流式扫描）；本轮补的是协议层与体验层真缺口（A2A  interoperability、产物可视化、旗舰壳层），而不是继续堆无差异依赖。
+- 验证：`go vet ./...`、`go test ./... -count=1`（新增 A2A 与路由规则测试）；web `npm run typecheck`、`npm run lint`（0 error）、`npm run test`（13 文件 58 项）、`npm run build`；在线 Chromium 截图复核桌面/移动首页、登录后侧栏与接入中心，隔离 Canvas iframe 脚本拦截验证。
+

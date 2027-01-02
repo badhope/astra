@@ -463,6 +463,8 @@ func SetApiRouter(router *gin.Engine) {
 			astraRoute.POST("/agent/git/webhook/:id", middleware.CriticalRateLimit(), controller.AstraAgentGitWebhook)
 			astraRoute.POST("/agent/inbound/:token", middleware.CriticalRateLimit(), controller.AstraAgentInboundWebhook)
 			astraRoute.POST("/agent/mcp", middleware.CriticalRateLimit(), controller.AstraAgentMCP)
+			astraRoute.GET("/agent/.well-known/agent-card.json", middleware.DisableCache(), controller.AstraAgentA2AAgentCard)
+			astraRoute.POST("/agent/a2a", middleware.CriticalRateLimit(), controller.AstraAgentA2A)
 			astraCIRoute := astraRoute.Group("/agent/ci")
 			astraCIRoute.Use(controller.AstraAgentCITokenAuth())
 			{
